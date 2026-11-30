@@ -1,4 +1,3 @@
-import { useAtomValue } from 'jotai'
 import { useCallback } from 'react'
 
 import { useConnection } from 'wagmi'
@@ -12,7 +11,6 @@ import { useSolanaAccount } from './useSolanaAccount'
 
 import { connectSameWalletForNamespace } from '../../reown/connectSameWalletForNamespace'
 import { getReownChainNamespace } from '../../reown/getReownChainNamespace'
-import { appWalletContextAtom } from '../../state/appWalletContext.atom'
 
 /**
  * Gets a wallet that can sign on `chainId` when the connected one belongs to another chain family.
@@ -21,22 +19,14 @@ import { appWalletContextAtom } from '../../state/appWalletContext.atom'
  *
  * Does nothing when no wallet is connected at all: the trade form's own "Connect wallet" covers
  * that, and a modal opening on plain navigation would be in the way.
- *
- * Does nothing in the widget's dapp mode either: the host decides which families it lends a wallet
- * for, and its two bridged connectors are not one multi-chain wallet, so the only thing left to
- * reach would be the widget's own wallet list — inside an iframe, in front of a user whose wallet
- * lives in the page around it.
  */
 export function useConnectWalletForChain(): (chainId: SupportedChainId) => Promise<void> {
   const { isConnected: isEvmConnected } = useConnection()
   const solanaAccount = useSolanaAccount()
   const { open } = useAppKit()
-  const isWidgetDappMode = useAtomValue(appWalletContextAtom)?.standaloneMode === false
 
   return useCallback(
     async (chainId: SupportedChainId) => {
-      if (isWidgetDappMode) return
-
       const isEvmTarget = isEvmChain(chainId)
       const hasAccountForChain = isEvmTarget ? isEvmConnected : Boolean(solanaAccount)
       const hasAccountInOtherFamily = isEvmTarget ? Boolean(solanaAccount) : isEvmConnected
@@ -60,6 +50,6 @@ export function useConnectWalletForChain(): (chainId: SupportedChainId) => Promi
 
       void open({ view: 'Connect', namespace })
     },
-    [isEvmConnected, solanaAccount, open, isWidgetDappMode],
+    [isEvmConnected, solanaAccount, open],
   )
 }
