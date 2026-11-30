@@ -103,7 +103,12 @@ export function SimpleChartCanvas({
       handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
       layout: { background: { color: 'transparent' } },
       rightPriceScale: { borderVisible: false, scaleMargins: { bottom: 0.15, top: 0.2 } },
-      timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, timeVisible: true },
+      timeScale: {
+        borderVisible: false,
+        fixRightEdge: true,
+        lockVisibleTimeRangeOnResize: true,
+        timeVisible: true,
+      },
     })
     const priceSeries =
       chartType === 'line'
