@@ -2844,6 +2844,7 @@ msgid "custom color"
 msgstr "custom color"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
+#: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
 msgid "This fee is waived with Wait & Save."
 msgstr "This fee is waived with Wait & Save."
 
@@ -5085,8 +5086,8 @@ msgstr "Your combined balance"
 #~ msgstr "Not eligible"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
-msgid "This {protocolFeeBps} BPS fee is waived with Wait & Save."
-msgstr "This {protocolFeeBps} BPS fee is waived with Wait & Save."
+#~ msgid "This {protocolFeeBps} BPS fee is waived with Wait & Save."
+#~ msgstr "This {protocolFeeBps} BPS fee is waived with Wait & Save."
 
 #: apps/cowswap-frontend/src/modules/tokensList/pure/ImportTokenModal/index.tsx
 msgid "Unknown Source"
