@@ -1,4 +1,5 @@
 const SEPARATORS = /[.,]/g
+const GROUPED = /^\d{1,3}([.,]\d{3})+$/
 
 export function normalizePastedAmount(pastedText: string): string {
   const text = pastedText.replace(/[^\d.,]/g, '')
@@ -6,7 +7,7 @@ export function normalizePastedAmount(pastedText: string): string {
   const trailingSeparator = text.charAt(body.length)
   const decimalIndex = Math.max(body.lastIndexOf('.'), body.lastIndexOf(','))
 
-  if (decimalIndex === -1 || (trailingSeparator && !body.includes(trailingSeparator))) {
+  if (decimalIndex === -1 || (trailingSeparator && !body.includes(trailingSeparator) && GROUPED.test(body))) {
     return body.replace(SEPARATORS, '')
   }
 

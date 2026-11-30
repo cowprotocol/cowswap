@@ -39,6 +39,13 @@ describe('normalizePastedAmount', () => {
     expect(normalizePastedAmount('1,000,000.')).toBe('1000000')
   })
 
+  it('keeps the decimal point when a different trailing separator follows an ungrouped amount', () => {
+    expect(normalizePastedAmount('0.5,')).toBe('0.5')
+    expect(normalizePastedAmount('12.50,')).toBe('12.50')
+    expect(normalizePastedAmount('0,25.')).toBe('0.25')
+    expect(normalizePastedAmount('1,5 ETH.')).toBe('1.5')
+  })
+
   it('returns an empty string when nothing numeric is pasted', () => {
     expect(normalizePastedAmount('abc')).toBe('')
   })
