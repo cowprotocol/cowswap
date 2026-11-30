@@ -51,8 +51,15 @@ function findSameWalletConnector(namespace: ChainNamespace): Connector | undefin
    * `getConnectorsByNamespace()` merges *within* one namespace instead, which yields a `MULTI_CHAIN`
    * placeholder carrying `chain: 'eip155'` and no provider, and connecting that wires the namespace
    * to something that cannot sign on it.
+   *
+   * Matching the group by the connected connector rather than by name: AppKit groups under a
+   * canonical name (`getConnectorName` maps "Trust Wallet" to "Trust") but labels the group with the
+   * raw name of whichever namespace registered first, so the group's name and the connected
+   * connector's name do not always agree.
    */
-  const sameWallet = ConnectorController.getConnectors().find((candidate) => candidate.name === connected.name)
+  const sameWallet = ConnectorController.getConnectors().find((candidate) =>
+    candidate.connectors?.some((sub) => sub.id === connected.id && sub.chain === connectedNamespace),
+  )
 
   return sameWallet?.connectors?.find((candidate) => candidate.chain === namespace)
 }

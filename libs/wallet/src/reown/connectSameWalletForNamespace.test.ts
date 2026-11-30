@@ -72,6 +72,26 @@ describe('connectSameWalletForNamespace', () => {
     expect(connectExternalMock).not.toHaveBeenCalled()
   })
 
+  it('finds the group whose canonical name differs from the connected connector name', async () => {
+    // AppKit groups under getConnectorName() ('Trust Wallet' -> 'Trust') but names the group after
+    // whichever namespace registered first, so the group name need not match the connected one.
+    const trustOnSolana = { id: 'trust-solana', type: 'ANNOUNCED', name: 'Trust', chain: 'solana' }
+    const trustOnEvm = { id: 'com.trustwallet.app', type: 'ANNOUNCED', name: 'Trust Wallet', chain: 'eip155' }
+
+    getConnectorIdMock.mockReturnValue(trustOnSolana.id)
+    getConnectorMock.mockReturnValue(trustOnSolana)
+    getConnectorsMock.mockReturnValue([
+      { name: 'Trust Wallet', type: 'MULTI_CHAIN', connectors: [trustOnEvm, trustOnSolana] },
+    ])
+
+    await expect(connectSameWalletForNamespace('eip155')).resolves.toBe(true)
+
+    expect(connectExternalMock).toHaveBeenCalledWith(
+      expect.objectContaining({ id: trustOnEvm.id, chain: 'eip155' }),
+      'eip155',
+    )
+  })
+
   it('never connects the merged multi-chain placeholder, which cannot sign on either namespace', async () => {
     // getConnectorsByNamespace() shape: merged within one namespace, so `chain` is a placeholder and
     // there is no provider. Connecting it wires the namespace to something that cannot sign.
