@@ -1390,9 +1390,8 @@ test.describe('Market Orders', () => {
           sellAmount: '1000',
         })
 
-        const feeRow = swapPage.page.locator(`[data-testid="${TEST_IDS.confirmOrderAmount}"]`, { hasText: 'Fee' })
-        if (!(await feeRow.isVisible())) await swapPage.routePanel.expandToggle.click()
-        await expect(feeRow).toContainText('FREE')
+        if (!(await swapPage.tradeDetailsFeeRow.isVisible())) await swapPage.tradeDetailsToggle.click()
+        await expect(swapPage.tradeDetailsFeeRow).toContainText('FREE')
 
         await swapPage.receiveAmountTooltipTrigger.hover()
 
