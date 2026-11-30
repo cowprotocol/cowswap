@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.21.1](https://github.com/cowprotocol/cowswap/compare/analytics-v3.21.0...analytics-v3.21.1) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+
 ## [3.21.0](https://github.com/cowprotocol/cowswap/compare/analytics-v3.20.1...analytics-v3.21.0) (2026-11-25)
 
 ### Minor Changes
