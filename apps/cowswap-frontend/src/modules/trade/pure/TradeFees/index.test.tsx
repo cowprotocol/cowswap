@@ -106,6 +106,30 @@ describe('TradeFees', () => {
     expect(screen.getByText(/Protocol fee \(0\.02%\)/)).toBeTruthy()
   })
 
+  it('keeps the Fee label when Wait & Save is on and there is no protocol fee', () => {
+    render(
+      <StyledComponentsThemeProvider theme={getCowswapTheme(false)}>
+        <I18nProvider i18n={i18n}>
+          <TradeFees
+            partnerFeeAmount={CurrencyAmount.fromRawAmount(usdc, '0')}
+            partnerFeeUsd={null}
+            partnerFeeBps={0}
+            protocolFeeAmount={CurrencyAmount.fromRawAmount(usdc, '0')}
+            protocolFeeUsd={null}
+            protocolFeeBps={0}
+            protocolFeeWaived
+            volumeFeeTooltip={volumeFeeTooltip}
+          />
+        </I18nProvider>
+      </StyledComponentsThemeProvider>,
+    )
+
+    expect(screen.getByText('Fee')).toBeTruthy()
+    expect(screen.queryByText(/Protocol fee/)).toBeNull()
+    expect(screen.getByText('FREE')).toBeTruthy()
+    expect(screen.queryByTestId('struck-amount')).toBeNull()
+  })
+
   it('keeps the charged protocol fee label when Wait & Save is off', () => {
     render(
       <StyledComponentsThemeProvider theme={getCowswapTheme(false)}>

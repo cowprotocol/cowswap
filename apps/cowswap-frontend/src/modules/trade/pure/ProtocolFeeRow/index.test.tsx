@@ -86,14 +86,12 @@ describe('ProtocolFeeRow', () => {
     expect(screen.getByText('FREE')).toBeTruthy()
   })
 
-  it('shows Protocol fee and FREE when the original rate is unknown', () => {
+  it('renders nothing when there is no protocol fee to waive', () => {
     renderRow({ waived: true, protocolFeeAmount: null, protocolFeeUsd: null, protocolFeeBps: undefined })
 
     expect(screen.queryByTestId('struck-amount')).toBeNull()
-    expect(screen.getByText(/Protocol fee/)).toBeTruthy()
-    expect(screen.queryByText(/%/)).toBeNull()
-    expect(screen.getByText('FREE')).toBeTruthy()
-    expect(screen.getByTestId('info-tooltip').textContent).toBe('This fee is waived with Wait & Save.')
+    expect(screen.queryByText(/Protocol fee/)).toBeNull()
+    expect(screen.queryByText('FREE')).toBeNull()
   })
 
   it('shows the fee as charged when Wait & Save is off', () => {

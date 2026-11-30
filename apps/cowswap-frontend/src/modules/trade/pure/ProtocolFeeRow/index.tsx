@@ -52,9 +52,7 @@ export function ProtocolFeeRow({
           .toSignificant(),
       )
     : null
-  const hasAmount = !!protocolFeeAmount && !protocolFeeAmount.equalTo(0)
-
-  if (!waived && (!hasAmount || !protocolFeeBps || !protocolFeeAsPercent)) {
+  if (!protocolFeeAmount || protocolFeeAmount.equalTo(0) || !protocolFeeBps || !protocolFeeAsPercent) {
     return null
   }
 
@@ -79,23 +77,7 @@ export function ProtocolFeeRow({
   )
 }
 
-function ProtocolFeeTooltip({
-  waived,
-  protocolFeeBps,
-}: {
-  waived: boolean
-  protocolFeeBps: number | undefined
-}): ReactNode {
-  if (!protocolFeeBps) {
-    return (
-      <SimpleStyledText>
-        <p>
-          <Trans>This fee is waived with Wait & Save.</Trans>
-        </p>
-      </SimpleStyledText>
-    )
-  }
-
+function ProtocolFeeTooltip({ waived, protocolFeeBps }: { waived: boolean; protocolFeeBps: number }): ReactNode {
   return (
     <SimpleStyledText>
       <p>
@@ -117,17 +99,9 @@ function WaivedProtocolFeeAmount({
   amount,
   usd,
 }: {
-  amount: Nullish<CurrencyAmount<Currency>>
+  amount: CurrencyAmount<Currency>
   usd: Nullish<CurrencyAmount<Currency>>
 }): ReactNode {
-  if (!amount || amount.equalTo(0)) {
-    return (
-      <FreeText>
-        <Trans>FREE</Trans>
-      </FreeText>
-    )
-  }
-
   return (
     <>
       <CoveredAmount data-testid="struck-amount">
