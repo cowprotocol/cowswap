@@ -20,11 +20,11 @@ export function SurplusField({ order }: Props) {
 
   const surplusToken = isSellOrder(kind) ? outputToken : inputToken
 
-  if (!surplusToken || !surplusAmount || surplusAmount?.isZero()) {
+  if (!surplusToken || !surplusAmount || surplusAmount.decimalPlaces(0).lte(0)) {
     return <styledEl.Value>-</styledEl.Value>
   }
 
-  const parsedSurplus = CurrencyAmount.fromRawAmount(surplusToken, surplusAmount?.decimalPlaces(0).toFixed())
+  const parsedSurplus = CurrencyAmount.fromRawAmount(surplusToken, surplusAmount.decimalPlaces(0).toFixed())
   const formattedPercent = surplusPercentage ? formatSurplusPercent(surplusPercentage) : undefined
 
   return (
