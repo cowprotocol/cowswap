@@ -5,14 +5,13 @@ import { getChainInfo } from '@cowprotocol/common-const'
 import { isRejectRequestProviderError } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useAddSnackbar } from '@cowprotocol/snackbars'
-import { hasWalletConnectAccountForChain, useSwitchNetwork } from '@cowprotocol/wallet'
+import { useConnectWalletForChain, useSwitchNetwork } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
 
 import { useCloseModal } from 'legacy/state/application/hooks'
 import { ApplicationModal } from 'legacy/state/application/reducer'
 
-import { CrossChainFamilySwitchState, useCrossChainFamilySwitch } from './useCrossChainFamilySwitch'
 import { useLegacySetChainIdToUrl } from './useLegacySetChainIdToUrl'
 
 export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: boolean) => Promise<void> {
@@ -20,28 +19,15 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
   const closeModal = useCloseModal(ApplicationModal.NETWORK_SELECTOR)
   const setChainIdToUrl = useLegacySetChainIdToUrl()
   const switchNetwork = useSwitchNetwork()
-  const handleCrossChainFamilySwitch = useCrossChainFamilySwitch()
+  const connectWalletForChain = useConnectWalletForChain()
 
   return useCallback(
     async (targetChain: SupportedChainId, skipClose?: boolean) => {
-      // Switching between EVM and non-EVM networks requires a different wallet and is handled
-      // separately (confirm + disconnect + reconnect) instead of a regular network switch,
-      // unless the WalletConnect session already approved the target chain's namespace.
-      if (!hasWalletConnectAccountForChain(targetChain)) {
-        const switchChainState = await handleCrossChainFamilySwitch(targetChain, skipClose)
-
-        if (
-          switchChainState !== CrossChainFamilySwitchState.NOT_CROSSING_CHAIN &&
-          switchChainState !== CrossChainFamilySwitchState.WALLET_NOT_CONNECTED
-        ) {
-          return
-        }
-      }
-
       try {
         await switchNetwork(targetChain)
 
         setChainIdToUrl(targetChain)
+        void connectWalletForChain(targetChain)
         // TODO: Replace any with proper type definitions
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (_error: any) {
@@ -71,6 +57,6 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
         closeModal()
       }
     },
-    [handleCrossChainFamilySwitch, switchNetwork, addSnackbar, closeModal, setChainIdToUrl],
+    [switchNetwork, connectWalletForChain, addSnackbar, closeModal, setChainIdToUrl],
   )
 }

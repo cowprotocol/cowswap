@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 
 import { useConnection } from 'wagmi'
 
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { useSolanaAccount } from '../../api/hooks/useSolanaAccount'
 import { walletInfoAtom } from '../../api/state'
@@ -39,8 +39,10 @@ export function useSwitchNetwork(): (chainId: SupportedChainId) => Promise<void>
         await reownAppKit.switchNetwork(network, { throwOnFailure: true })
 
         // AppKit only activates the target namespace on a cross-namespace switch and does not ask the wallet
-        // to change its chain, so a multi-namespace WalletConnect session would stay on its previous EVM chain
-        if (isSwitchingNamespace) {
+        // to change its chain, so a multi-namespace WalletConnect session would stay on its previous EVM chain.
+        // Only EVM has a wallet-side chain to move: `wallet_switchEthereumChain` has no Solana counterpart,
+        // so repeating the call for Solana can only reach the Solana adapter, never the chain we want.
+        if (isSwitchingNamespace && isEvmChain(chainId)) {
           await switchWalletChainOrRevert(network, previousNetwork)
         }
       } else {

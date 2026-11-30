@@ -21,6 +21,14 @@ type SolanaAccountState = UseAppKitAccountReturn & {
   connector?: never
 }
 
+const DISCONNECTED_ACCOUNT: UseAppKitAccountReturn = {
+  allAccounts: [],
+  caipAddress: undefined,
+  address: undefined,
+  isConnected: false,
+  status: 'disconnected',
+}
+
 export function useAccountState(): AccountState {
   const [chainId, setChainId] = useState<SupportedChainId>(getCurrentChainIdFromUrl())
   const [solanaAccountState, setSolanaAccountState] = useState<UseAppKitAccountReturn | null>(null)
@@ -31,6 +39,10 @@ export function useAccountState(): AccountState {
     if (!reownAppKit) return
 
     const subscriptions: Array<() => void> = []
+
+    // subscribeAccount only fires on later changes, so a session restored before this mount
+    // would otherwise never be reported and Solana would read as disconnected forever
+    setSolanaAccountState(reownAppKit.getAccount('solana') ?? null)
 
     subscriptions.push(reownAppKit.subscribeAccount(setSolanaAccountState, 'solana'))
 
@@ -51,9 +63,11 @@ export function useAccountState(): AccountState {
   }, [])
 
   return useMemo(() => {
-    if (chainId === SupportedChainId.SOLANA && solanaAccountState) {
+    // An EVM wallet can stay connected while Solana is active. It is not an account on Solana,
+    // so the namespace with no wallet reads as disconnected instead of borrowing the other one's.
+    if (chainId === SupportedChainId.SOLANA) {
       return {
-        ...solanaAccountState,
+        ...(solanaAccountState ?? DISCONNECTED_ACCOUNT),
         chainId,
       }
     }

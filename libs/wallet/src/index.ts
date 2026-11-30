@@ -4,10 +4,10 @@ export * from './api/types'
 export * from './assets'
 export * from './constants'
 export { COW_WIDGET_CONNECTOR_ID } from './reown/consts'
-export { hasWalletConnectAccountForChain } from './reown/hasWalletConnectAccountForChain'
 
 // Hooks
 export * from './api/hooks'
+export { useConnectWalletForChain } from './api/hooks/useConnectWalletForChain'
 export { useOpenWalletConnectionModal } from './api/hooks/useOpenWalletConnectionModal'
 export { useWidgetProviderMetaInfo } from './api/hooks/useWidgetProviderMetaInfo'
 export { useWatchChainBlockNumber } from './api/hooks/useWatchChainBlockNumber'

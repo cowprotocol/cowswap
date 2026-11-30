@@ -67,6 +67,14 @@ describe('useSwitchNetwork', () => {
     expect(switchNetworkMock).toHaveBeenCalledWith(solana, { throwOnFailure: true })
   })
 
+  it('does not ask the wallet to switch its chain when activating the solana namespace', async () => {
+    const { result } = renderHook(() => useSwitchNetwork())
+
+    await result.current(SupportedChainId.SOLANA)
+
+    expect(switchNetworkMock).toHaveBeenCalledTimes(1)
+  })
+
   it('switches to an EVM network', async () => {
     const { result } = renderHook(() => useSwitchNetwork())
 
