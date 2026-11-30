@@ -45,6 +45,14 @@ function findSameWalletConnector(namespace: ChainNamespace): Connector | undefin
 
   if (!connected) return undefined
 
-  // The same key AppKit groups multi-chain wallets by, see ConnectorController.generateConnectorMapByName
-  return ConnectorController.getConnectorsByNamespace(namespace).find((candidate) => candidate.name === connected.name)
+  /**
+   * `getConnectors()` merges across namespaces, so a multi-chain wallet's entry carries one real
+   * connector per namespace in `connectors` — the same shape AppKit's own "Select Chain" view reads.
+   * `getConnectorsByNamespace()` merges *within* one namespace instead, which yields a `MULTI_CHAIN`
+   * placeholder carrying `chain: 'eip155'` and no provider, and connecting that wires the namespace
+   * to something that cannot sign on it.
+   */
+  const sameWallet = ConnectorController.getConnectors().find((candidate) => candidate.name === connected.name)
+
+  return sameWallet?.connectors?.find((candidate) => candidate.chain === namespace)
 }
