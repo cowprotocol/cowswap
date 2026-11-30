@@ -54,7 +54,7 @@ export function ConfirmDetailsItem(props: ConfirmDetailsItemProps): ReactNode {
             </Label>
           )}
 
-          <Content contentTextColor={contentTextColor}>{children}</Content>
+          <Content $contentTextColor={contentTextColor}>{children}</Content>
         </Row>
       ) : (
         children

@@ -49,6 +49,7 @@ type Props = {
   hideUsdValues?: boolean
   withTimelineDot?: boolean
   showSlippagePrice?: boolean
+  protocolFeeWaived?: boolean
 }
 
 export function TradeBasicConfirmDetails(props: Props): ReactNode {
@@ -61,6 +62,7 @@ export function TradeBasicConfirmDetails(props: Props): ReactNode {
     hideUsdValues,
     withTimelineDot = true,
     showSlippagePrice = false,
+    protocolFeeWaived = false,
     children,
   } = props
   const isInvertedState = useState(false)
@@ -98,6 +100,7 @@ export function TradeBasicConfirmDetails(props: Props): ReactNode {
         withTimelineDot={withTimelineDot}
         networkCostsSuffix={networkCostsSuffix}
         networkCostsTooltipSuffix={networkCostsTooltipSuffix}
+        protocolFeeWaived={protocolFeeWaived}
       />
       {solanaTxCost && (
         <TxCostRow
