@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.23.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.2...common-hooks-v3.23.0) (2026-11-30)
+
+### Minor Changes
+
+- feat: use milk glass animation/countdown for Wait & Save too (#8667)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+
 ## [3.22.2](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.1...common-hooks-v3.22.2) (2026-11-25)
 
 ### Patch Changes

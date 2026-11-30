@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.18.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.17.0...widget-lib-v4.18.0) (2026-11-30)
+
+### Minor Changes
+
+- feat(widget): add priority tokens setting to the widget (#8687)
+
 ## [4.17.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.16.0...widget-lib-v4.17.0) (2026-11-25)
 
 ### Minor Changes
