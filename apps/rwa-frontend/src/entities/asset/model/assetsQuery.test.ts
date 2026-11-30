@@ -10,6 +10,7 @@ import {
   searchAssets,
   sortAssets,
 } from './assetsQuery'
+import { getAssets } from './registry'
 
 import type { RwaAssetListItem, RwaMarketData, RwaToken } from './types'
 
@@ -163,6 +164,11 @@ describe('searchAssets', () => {
     it('ranks title matches above description matches', () => {
       expect(tickers(searchAssets([GOOGL, GOOGLE_FAN], 'google'))).toEqual(['FAN', 'GOOGL'])
     })
+  })
+
+  it('finds Anthropic by its name and by Claude', () => {
+    expect(tickers(searchAssets(getAssets(), 'anthropic'))[0]).toBe('ANT')
+    expect(tickers(searchAssets(getAssets(), 'claude'))).toContain('ANT')
   })
 
   describe('typos', () => {
