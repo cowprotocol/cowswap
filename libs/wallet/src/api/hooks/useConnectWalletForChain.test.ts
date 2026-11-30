@@ -1,3 +1,6 @@
+import { createStore, Provider } from 'jotai'
+import { createElement, ReactNode } from 'react'
+
 import { useConnection } from 'wagmi'
 
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
@@ -9,6 +12,7 @@ import { useConnectWalletForChain } from './useConnectWalletForChain'
 import { useSolanaAccount } from './useSolanaAccount'
 
 import { connectSameWalletForNamespace } from '../../reown/connectSameWalletForNamespace'
+import { appWalletContextAtom } from '../../state/appWalletContext.atom'
 
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
 jest.mock('@reown/appkit/react', () => ({ useAppKit: jest.fn() }))
@@ -94,6 +98,22 @@ describe('useConnectWalletForChain', () => {
     await result.current(SupportedChainId.MAINNET)
 
     expect(open).toHaveBeenCalledWith({ view: 'Connect', namespace: 'eip155' })
+  })
+
+  it('stays quiet in the widget dapp mode, where the host owns the wallet', async () => {
+    useConnectionMock.mockReturnValue({ isConnected: false })
+    useSolanaAccountMock.mockReturnValue(SOLANA_ADDRESS)
+
+    const store = createStore()
+    store.set(appWalletContextAtom, { standaloneMode: false })
+
+    const { result } = renderHook(() => useConnectWalletForChain(), {
+      wrapper: ({ children }: { children: ReactNode }) => createElement(Provider, { store }, children),
+    })
+    await result.current(SupportedChainId.MAINNET)
+
+    expect(connectSameWalletForNamespaceMock).not.toHaveBeenCalled()
+    expect(open).not.toHaveBeenCalled()
   })
 
   it('does not offer the wallet list after the connect prompt was turned down', async () => {
