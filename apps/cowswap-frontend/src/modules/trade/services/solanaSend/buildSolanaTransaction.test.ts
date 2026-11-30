@@ -2,7 +2,7 @@
  * PublicKey.isOnCurve misreports every point as on-curve under jsdom, exhausting findProgramAddressSync's bumps.
  * @jest-environment node
  */
-import { Connection, PublicKey, TransactionInstruction, TransactionMessage } from '@solana/web3.js'
+import { Connection, PACKET_DATA_SIZE, PublicKey, TransactionInstruction, TransactionMessage } from '@solana/web3.js'
 
 import { buildSolanaTransaction } from './buildSolanaTransaction'
 
@@ -17,6 +17,10 @@ function createConnection(): Connection {
       .fn()
       .mockResolvedValue({ blockhash: BLOCKHASH, lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT }),
   } as unknown as Connection
+}
+
+function dataInstruction(bytes: number): TransactionInstruction {
+  return new TransactionInstruction({ keys: [], programId: OWNER, data: Buffer.alloc(bytes) })
 }
 
 function dummyInstruction(): TransactionInstruction {
@@ -70,5 +74,38 @@ describe('buildSolanaTransaction', () => {
 
     expect(transaction.message.version).toBe(0)
     expect(transaction.message.addressTableLookups).toEqual([])
+  })
+
+  // A v0 message compiles an empty batch into a valid transaction, where the legacy builder threw.
+  it('refuses an empty batch before fetching a blockhash', async () => {
+    const connection = createConnection()
+
+    await expect(buildSolanaTransaction({ connection, instructions: [], feePayer: OWNER })).rejects.toThrow(
+      'No instructions',
+    )
+    expect(connection.getLatestBlockhash).not.toHaveBeenCalled()
+  })
+
+  // `VersionedTransaction.serialize()` drops the packet-size assertion the legacy one carried: a batch
+  // just past the limit still serializes, and a far larger one only fails inside the encoder.
+  it.each([
+    ['just past the limit', [dataInstruction(1_120)], /Transaction too large: \d+ > 1232/],
+    ['far past the limit', Array.from({ length: 40 }, () => dataInstruction(64)), /Transaction too large: over/],
+  ])('refuses a batch %s', async (_case, instructions, message) => {
+    await expect(
+      buildSolanaTransaction({ connection: createConnection(), instructions, feePayer: OWNER }),
+    ).rejects.toThrow(message)
+  })
+
+  it('accepts a batch that fills the packet', async () => {
+    const instructions = [dataInstruction(1_000)]
+
+    const { transaction } = await buildSolanaTransaction({
+      connection: createConnection(),
+      instructions,
+      feePayer: OWNER,
+    })
+
+    expect(transaction.serialize().length).toBeLessThanOrEqual(PACKET_DATA_SIZE)
   })
 })
