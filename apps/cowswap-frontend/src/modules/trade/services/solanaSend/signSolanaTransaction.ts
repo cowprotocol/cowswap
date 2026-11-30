@@ -1,6 +1,6 @@
 import { VersionedTransaction } from '@solana/web3.js'
 
-import { mapSolanaSigningError } from './mapSolanaSigningError'
+import { mapTrustWalletSigningError } from './mapTrustWalletSigningError'
 
 import type { Provider as SolanaProvider } from '@reown/appkit-adapter-solana/react'
 
@@ -17,7 +17,7 @@ export async function signSolanaTransaction(
   try {
     signed = await provider.signTransaction(transaction)
   } catch (err: unknown) {
-    throw mapSolanaSigningError(err)
+    throw mapTrustWalletSigningError(err)
   }
 
   return Buffer.from(signed.serialize()).toString('base64')

@@ -4,12 +4,12 @@ import { normalizeError } from '@cowprotocol/common-utils'
 const USER_REJECTED_CODE = 4001
 
 /**
- * Whether the wallet ended the prompt without telling us why. Treated as a rejection for the user —
+ * Whether Trust Wallet ended the prompt without telling us why. Treated as a rejection for the user —
  * no signature, nothing submitted — but kept distinguishable so it still reaches Sentry: the same
  * swallow hides a wallet that is simply broken on a given transaction.
  */
-export function isSwallowedWalletRejection(error: unknown): boolean {
-  return error instanceof SolanaWalletRejectionError
+export function isTrustWalletSwallowedRejection(error: unknown): boolean {
+  return error instanceof TrustWalletRejectionError
 }
 
 /**
@@ -17,13 +17,13 @@ export function isSwallowedWalletRejection(error: unknown): boolean {
  * with a plain object keeps its `cause` chain, which `normalizeError` would drop along with the
  * 4001 hiding in it.
  */
-export function mapSolanaSigningError(err: unknown): unknown {
+export function mapTrustWalletSigningError(err: unknown): unknown {
   const error = normalizeError(err)
 
-  return isSignatureMissingError(error) ? new SolanaWalletRejectionError(error) : err
+  return isTrustSignatureMissingError(error) ? new TrustWalletRejectionError(error) : err
 }
 
-class SolanaWalletRejectionError extends Error {
+class TrustWalletRejectionError extends Error {
   readonly code = USER_REJECTED_CODE
 
   constructor(cause: Error) {
@@ -38,6 +38,6 @@ class SolanaWalletRejectionError extends Error {
  * trust-web3-provider). All that reaches us is a TypeError naming `version`, which would otherwise
  * be shown as a failed transaction. No signature came back either way, so nothing was submitted.
  */
-function isSignatureMissingError(error: Error): boolean {
+function isTrustSignatureMissingError(error: Error): boolean {
   return error instanceof TypeError && /version["']?\s*in\b/.test(error.message)
 }

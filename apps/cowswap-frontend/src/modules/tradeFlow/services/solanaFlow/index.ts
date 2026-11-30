@@ -25,7 +25,7 @@ import {
   estimateSolanaSigningDeadline,
   getIsBuyAtaCreationSkipped,
   getSigningWindowClosedError,
-  isSwallowedWalletRejection,
+  isTrustWalletSwallowedRejection,
   planCreateBuyAtaStep,
   planCreateLimitOrderStep,
   planCreateOrderStep,
@@ -318,7 +318,7 @@ export async function solanaFlow(
     const isRejection = swapErrorMessage === USER_SWAP_REJECTED_ERROR
     // A wallet that ends the prompt without saying why reads as a rejection here, but it may as
     // easily have failed to sign at all, so the report still goes out.
-    const isSwallowedRejection = isSwallowedWalletRejection(error)
+    const isSwallowedRejection = isTrustWalletSwallowedRejection(error)
     // The atom is shared and reset per attempt, so a stale run would read whatever the attempt that
     // replaced it left there and have its own failure filed as an expired window.
     const isSigningWindowClosed = attemptId === latestAttemptId && jotaiStore.get(solanaSigningAbandonedAtom)
