@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.26.1](https://github.com/cowprotocol/cowswap/compare/ui-v3.26.0...ui-v3.26.1) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/analytics@3.21.1
+  - @cowprotocol/core@3.16.3
+
 ## [3.26.0](https://github.com/cowprotocol/cowswap/compare/ui-v3.25.0...ui-v3.26.0) (2026-11-25)
 
 ### Minor Changes
