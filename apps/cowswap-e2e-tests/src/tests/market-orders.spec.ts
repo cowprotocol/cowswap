@@ -16,6 +16,8 @@ import { readTitledAmount } from '../support/readTitledAmount'
 import { seedTrader } from '../support/seedTrader'
 import { selectTokens } from '../support/selectTokens'
 
+import type { Locator } from '@playwright/test'
+
 const USDC = '0xbe72E441BF55620febc26715db68d3494213D8Cb'
 const WETH = '0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14'
 const DAI = '0xB4F1737Af37711e9A5890D9510c9bB60e170CB0D'
@@ -1313,10 +1315,9 @@ test.describe('Market Orders', () => {
       const readRowAmount = (testId: string): Promise<bigint> =>
         readTitledAmount(swapPage.page.locator(`[data-testid="${testId}"]`))
 
-      // See [CS-128]'s comment on the identical read: four separately-awaited reads risk a
-      // re-render (the form's own default-amount probe quote settling into the typed one) landing
-      // in between two of them, tearing the snapshot and skewing the ratio. Re-reading all four
-      // together on every poll attempt rides out that race.
+      // Four separately-awaited reads risk a re-render (the form's own default-amount probe quote
+      // settling into the typed one) landing in between two of them, tearing the snapshot and
+      // skewing the ratio. Re-reading all four together on every poll attempt rides out that race.
       let beforeCosts = 0n
       let protocolFee = 0n
       let networkCosts = 0n
@@ -1339,18 +1340,12 @@ test.describe('Market Orders', () => {
       expect(toAmount).toBe(beforeCosts - networkCosts - protocolFee)
     })
 
-    test('[CS-128] Swap form: protocol fee applied at 0.003% (0.3 bps) for correlated assets (stables/RWAs)', async ({
+    test('[CS-128] Swap form: no fee for correlated assets (stables/RWAs)', async ({
       setupTestConditions,
       swapPage,
       wallet,
       mocks,
     }) => {
-      const STANDARD_TIER_RATIO = 0.0002 // The non-correlated 2 bps tier from [CS-127], for the ~6.67× comparison below.
-
-      // Same mechanism as [CS-127] (`protocolFeeBps` is a top-level quote field, applied identically
-      // regardless of which tokens are picked — correlation-based tier selection is a backend/solver
-      // decision this frontend just renders), just a different bps value and, for the USDC→USDT leg
-      // below, a buy side with real 6 decimals instead of 18.
       function mockCorrelatedQuote(sellDecimals: number, buyDecimals: number): void {
         mocks.cowApi.set('quote', (req) => {
           const defaults = req.defaults as { quote: Record<string, unknown> }
@@ -1364,13 +1359,13 @@ test.describe('Market Orders', () => {
                 : sellAmount * 10n ** BigInt(-decimalsDelta)
           return {
             ...defaults,
-            protocolFeeBps: '0.3',
+            protocolFeeBps: '0',
             quote: { ...defaults.quote, feeAmount: '0', buyAmount: buyAmount.toString() },
           }
         })
       }
 
-      async function checkProtocolFeeTier(opts: {
+      async function checkNoFee(opts: {
         sellSymbol: string
         buySymbol: string
         sellAddress: string
@@ -1382,10 +1377,6 @@ test.describe('Market Orders', () => {
 
         mockCorrelatedQuote(sellDecimals, buyDecimals)
 
-        // `setupTestConditions`'s own `balances`/`allowances` option resolves decimals via
-        // `support/tokens.ts`, which already reports 18 decimals correctly for this deployment's
-        // USDC (see known quirks) — seeded directly by address/decimals here instead, same pattern
-        // as [CS-59]'s `seedTrader` use.
         seedTrader(mocks, wallet, CHAIN_ID, {
           balances: { [sellAddress]: parseUnits('1000', sellDecimals), [buyAddress]: 0n },
           allowances: { [sellAddress]: parseUnits('1000', sellDecimals) },
@@ -1399,55 +1390,28 @@ test.describe('Market Orders', () => {
           sellAmount: '1000',
         })
 
+        const feeRow = swapPage.page.locator(`[data-testid="${TEST_IDS.confirmOrderAmount}"]`, { hasText: 'Fee' })
+        if (!(await feeRow.isVisible())) await swapPage.routePanel.expandToggle.click()
+        await expect(feeRow).toContainText('FREE')
+
         await swapPage.receiveAmountTooltipTrigger.hover()
 
-        const protocolFeeCell = swapPage.page.locator(`[data-testid="${TEST_IDS.protocolFee}"]`)
-        await expect(protocolFeeCell).toBeVisible()
+        const tooltipRow = (testId: string): Locator => swapPage.page.locator(`[data-testid="${testId}"]`)
 
-        // The surplus/buy token, with a leading "-" — same rendering as [CS-127].
-        await expect(protocolFeeCell).toContainText('-')
-        const protocolFeeTitle = await protocolFeeCell.locator('[title]').getAttribute('title')
-        expect(protocolFeeTitle).toMatch(new RegExp(` ${buySymbol}$`))
-
-        const readRowAmount = (testId: string): Promise<bigint> =>
-          readTitledAmount(swapPage.page.locator(`[data-testid="${testId}"]`), buyDecimals)
-
-        // The tooltip briefly shows a stale quote (the form's own default-amount probe, fetched
-        // before the typed "1000" settles) — `waitForQuote()` only waits for the loading flag to
-        // clear once, not for these four rows to all reflect the *same* render. Reading them as
-        // four separately-awaited calls risks a re-render landing in between two of them, tearing
-        // the snapshot (e.g. `beforeCosts` from the stale quote, `protocolFee` from the fresh one)
-        // and skewing the ratio below by orders of magnitude. Re-reading all four together on every
-        // poll attempt, instead of trusting a single one-shot batch, rides out that race the same
-        // way the recipient-checkbox retry in `[CC-17]` rides out its own settling-debounce race.
-        let beforeCosts = 0n
-        let protocolFee = 0n
-        let networkCosts = 0n
-        let toAmount = 0n
+        await expect(tooltipRow(TEST_IDS.beforeCosts)).toBeVisible()
+        await expect(tooltipRow(TEST_IDS.protocolFee)).toHaveCount(0)
+        await expect(tooltipRow(TEST_IDS.networkCosts)).toContainText('Free')
 
         await expect
           .poll(async () => {
-            beforeCosts = await readRowAmount(TEST_IDS.beforeCosts)
-            protocolFee = await readRowAmount(TEST_IDS.protocolFee)
-            networkCosts = await readRowAmount(TEST_IDS.networkCosts)
-            toAmount = await readRowAmount(TEST_IDS.receiveAmountTotal)
-            return Number(protocolFee) / Number(beforeCosts)
+            const beforeCosts = await readTitledAmount(tooltipRow(TEST_IDS.beforeCosts), buyDecimals)
+            const toAmount = await readTitledAmount(tooltipRow(TEST_IDS.receiveAmountTotal), buyDecimals)
+            return beforeCosts > 0n && toAmount === beforeCosts
           })
-          .toBeCloseTo(0.00003, 6)
-
-        expect(protocolFee).toBeGreaterThan(0n)
-        expect(networkCosts).toBe(0n)
-
-        // Protocol fee ≈ Before costs × 0.00003 (0.3 bps) — ~6.67× smaller than [CS-127]'s 2 bps tier
-        // on equivalent volume.
-        const ratio = Number(protocolFee) / Number(beforeCosts)
-        expect(STANDARD_TIER_RATIO / ratio).toBeCloseTo(6.667, 1)
-
-        // The core relationship: To = Before costs − Network costs − Protocol fee.
-        expect(toAmount).toBe(beforeCosts - networkCosts - protocolFee)
+          .toBe(true)
       }
 
-      await checkProtocolFeeTier({
+      await checkNoFee({
         sellSymbol: 'USDC',
         buySymbol: 'USDT',
         sellAddress: USDC,
@@ -1456,7 +1420,7 @@ test.describe('Market Orders', () => {
         buyDecimals: 6,
       })
 
-      await checkProtocolFeeTier({
+      await checkNoFee({
         sellSymbol: 'DAI',
         buySymbol: 'USDC',
         sellAddress: DAI,
