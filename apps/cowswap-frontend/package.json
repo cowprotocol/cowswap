@@ -10,7 +10,7 @@
     "patch-package": "npx patch-package",
     "cosmos:clear": "rm -rf ./public/cosmos",
     "cosmos:run": "pnpm run _cosmos:run",
-    "build:cosmos": "npx cross-env NODE_ENV=development npx cosmos-export",
+    "build:cosmos": "npx cross-env NODE_ENV=development NODE_OPTIONS=--max-old-space-size=6144 npx cosmos-export",
     "_cosmos:run": "pnpm run cosmos:clear && npx cosmos",
     "postinstall": "npx patch-package"
   },
@@ -70,7 +70,7 @@
     "@lingui/core": "5.5.1",
     "@lingui/macro": "5.5.1",
     "@lingui/react": "5.5.1",
-    "@marsidev/react-turnstile": "1.4.2",
+    "@marsidev/react-turnstile": "1.6.3",
     "@reach/dialog": "0.18.0",
     "@reach/menu-button": "0.18.0",
     "@react-spring/web": "9.7.3",
