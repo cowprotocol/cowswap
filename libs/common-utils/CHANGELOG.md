@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.24.0](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.23.2...common-utils-v3.24.0) (2026-11-30)
+
+### Minor Changes
+
+- feat: include captcha into all BFF requests (#8673)
+
 ## [3.23.2](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.23.1...common-utils-v3.23.2) (2026-11-25)
 
 ### Patch Changes

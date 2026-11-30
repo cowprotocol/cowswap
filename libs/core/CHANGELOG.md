@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.16.3](https://github.com/cowprotocol/cowswap/compare/core-v3.16.2...core-v3.16.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+
 ## [3.16.2](https://github.com/cowprotocol/cowswap/compare/core-v3.16.1...core-v3.16.2) (2026-11-25)
 
 ### Patch Changes

@@ -23,6 +23,8 @@ const pyUsd = new Token(
   'PayPal USD',
 )
 
+const usdc = new Token(SupportedChainId.MAINNET, '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', 6, 'USDC', 'USD Coin')
+
 function buildOrder(overrides: Partial<Order> = {}): Order {
   return {
     id: 'solana-order',
@@ -49,7 +51,13 @@ function buildOrder(overrides: Partial<Order> = {}): Order {
 
 describe('parseOrder', () => {
   it('keeps the fee the order was created with', () => {
-    expect(parseOrder(buildOrder({ feeAmount: '3000' })).feeAmount).toBe('3000')
+    expect(parseOrder(buildOrder({ feeAmount: '3000', inputToken: usdc })).feeAmount).toBe('3000')
+  })
+
+  // A Solana order's on-chain sell amount is already gross, so a quote fee copied onto it would be
+  // counted a second time by every view that shows `sellAmount + feeAmount`.
+  it('ignores a fee stored on a Solana order', () => {
+    expect(parseOrder(buildOrder({ feeAmount: '3000' })).feeAmount).toBe('0')
   })
 
   // A Solana order persisted before sdk-order-book started filling the field in: `addOrUpdateOrders`
