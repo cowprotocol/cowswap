@@ -7,6 +7,13 @@ import { rememberedProtocolFeeBpsAtom } from '../state/rememberedProtocolFeeBpsA
 import { ReceiveAmountInfo } from '../types'
 import { getProtocolFeeAmountForBps, getProtocolFeeDisplayAmount } from '../utils/getProtocolFeeDisplayAmount'
 
+/**
+ * The protocol fee amount and rate to render for `receiveAmountInfo`.
+ *
+ * A positive fee on the quote is returned unchanged. When the quote has none, the last positive rate for this
+ * sell/buy pair is priced onto these amounts instead, while `protocolFeeWaived` or `track` is set. `track` also
+ * stores that rate. Callers that pass both flags false keep the quote's own fee.
+ */
 export function useDisplayedProtocolFee(
   receiveAmountInfo: ReceiveAmountInfo | null,
   track: boolean,
@@ -23,11 +30,13 @@ export function useDisplayedProtocolFee(
     buyCurrency: receiveAmountInfo?.beforeAllFees.buyAmount.currency,
   })
 
-  if (!protocolFeeWaived || hasQuotedFee) {
+  // `protocolFeeWaived` drops as soon as the toggle turns off, while the quote still has no rate. `track` holds
+  // the last rate on the swap form so the row does not flash "Fee". Callers with `track` false reuse it only while waived.
+  if (hasQuotedFee || rememberedBps === undefined || (!protocolFeeWaived && !track)) {
     return { amount: quotedAmount, bps: quotedBps }
   }
 
-  return { amount: getProtocolFeeAmountForBps(receiveAmountInfo, rememberedBps ?? 0), bps: rememberedBps }
+  return { amount: getProtocolFeeAmountForBps(receiveAmountInfo, rememberedBps), bps: rememberedBps }
 }
 
 export function useRememberedProtocolFeeBps(params: {
