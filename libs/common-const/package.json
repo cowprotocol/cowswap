@@ -40,6 +40,12 @@
       "import": "./src/analytics.ts",
       "require": "./src/analytics.ts",
       "default": "./src/analytics.ts"
+    },
+    "./cowprotocolTokenLogoUrl": {
+      "types": "./src/cowprotocolTokenLogoUrl.ts",
+      "import": "./src/cowprotocolTokenLogoUrl.ts",
+      "require": "./src/cowprotocolTokenLogoUrl.ts",
+      "default": "./src/cowprotocolTokenLogoUrl.ts"
     }
   },
   "publishConfig": {
@@ -75,6 +81,11 @@
         "types": "./analytics.d.ts",
         "import": "./analytics.mjs",
         "require": "./analytics.js"
+      },
+      "./cowprotocolTokenLogoUrl": {
+        "types": "./cowprotocolTokenLogoUrl.d.ts",
+        "import": "./cowprotocolTokenLogoUrl.mjs",
+        "require": "./cowprotocolTokenLogoUrl.js"
       }
     }
   },

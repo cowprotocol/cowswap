@@ -1,7 +1,7 @@
 import { atom, useAtom } from 'jotai'
 import { type ReactNode, useCallback } from 'react'
 
-import { cowprotocolTokenLogoUrl } from '@cowprotocol/common-const/tokens'
+import { cowprotocolTokenLogoUrl } from '@cowprotocol/common-const/cowprotocolTokenLogoUrl'
 import { getAddressKey, isSupportedChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import Image from 'next/image'
