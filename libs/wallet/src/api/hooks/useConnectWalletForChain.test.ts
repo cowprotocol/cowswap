@@ -88,11 +88,22 @@ describe('useConnectWalletForChain', () => {
   it('falls back to the wallet list when connecting the current wallet fails', async () => {
     useConnectionMock.mockReturnValue({ isConnected: false })
     useSolanaAccountMock.mockReturnValue(SOLANA_ADDRESS)
-    connectSameWalletForNamespaceMock.mockRejectedValue(new Error('User rejected the request'))
+    connectSameWalletForNamespaceMock.mockRejectedValue(new Error('Connector not found'))
 
     const { result } = renderHook(() => useConnectWalletForChain())
     await result.current(SupportedChainId.MAINNET)
 
     expect(open).toHaveBeenCalledWith({ view: 'Connect', namespace: 'eip155' })
+  })
+
+  it('does not offer the wallet list after the connect prompt was turned down', async () => {
+    useConnectionMock.mockReturnValue({ isConnected: false })
+    useSolanaAccountMock.mockReturnValue(SOLANA_ADDRESS)
+    connectSameWalletForNamespaceMock.mockRejectedValue({ code: 4001, message: 'User rejected the request' })
+
+    const { result } = renderHook(() => useConnectWalletForChain())
+    await result.current(SupportedChainId.MAINNET)
+
+    expect(open).not.toHaveBeenCalled()
   })
 })

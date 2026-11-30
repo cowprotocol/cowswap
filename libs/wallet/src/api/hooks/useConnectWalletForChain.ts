@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 
 import { useConnection } from 'wagmi'
 
-import { logWallet, normalizeError } from '@cowprotocol/common-utils'
+import { isRejectRequestProviderError, logWallet, normalizeError } from '@cowprotocol/common-utils'
 import { isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { useAppKit } from '@reown/appkit/react'
@@ -43,6 +43,9 @@ export function useConnectWalletForChain(): (chainId: SupportedChainId) => Promi
         const error = normalizeError(err)
 
         logWallet.debug(`Could not connect the current wallet to ${namespace}`, error)
+
+        // Turning the wallet's prompt down is an answer: offering the wallet list instead ignores it
+        if (isRejectRequestProviderError(error)) return
       }
 
       void open({ view: 'Connect', namespace })
