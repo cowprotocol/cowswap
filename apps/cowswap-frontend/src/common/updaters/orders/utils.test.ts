@@ -6,6 +6,7 @@ import {
   SigningScheme,
   SupportedChainId,
 } from '@cowprotocol/cow-sdk'
+import { Token } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
 
 import { Order, OrderStatus } from 'legacy/state/orders/actions'
@@ -20,6 +21,7 @@ import {
   getFulfilledOrderUidsForSurplusQueue,
   getOrdersFromTransitionData,
   getOrderTypesByUid,
+  getUltimateOrderTradeAmounts,
   OrderTransitionData,
   resolveValidToOnCreation,
 } from './utils'
@@ -217,6 +219,45 @@ describe('order updater utils', () => {
         '0xswap': UiOrderType.SWAP,
         '0xtwap': UiOrderType.TWAP,
       })
+    })
+  })
+
+  describe('getUltimateOrderTradeAmounts', () => {
+    const solToken = new Token(
+      SupportedChainId.SOLANA,
+      'So11111111111111111111111111111111111111112',
+      9,
+      'SOL',
+      'Wrapped SOL',
+    )
+    const evmToken = new Token(CHAIN_ID, '0x0000000000000000000000000000000000000003', 18, 'COW', 'CoW')
+
+    it('adds the fee an EVM order was quoted net of', () => {
+      const orderFromStore = buildStoredOrder({
+        inputToken: evmToken,
+        outputToken: evmToken,
+        sellAmount: '100',
+        feeAmount: '5',
+        buyAmount: '200',
+        apiAdditionalInfo: undefined,
+      })
+
+      expect(getUltimateOrderTradeAmounts({ orderFromStore }).inputAmount.quotient.toString()).toBe('105')
+    })
+
+    // A Solana order's on-chain sell amount is already gross, so a quote fee left on a stored order
+    // would be counted a second time in the order notification and the cancellation modal.
+    it('ignores a fee stored on a Solana order', () => {
+      const orderFromStore = buildStoredOrder({
+        inputToken: solToken,
+        outputToken: solToken,
+        sellAmount: '100',
+        feeAmount: '5',
+        buyAmount: '200',
+        apiAdditionalInfo: undefined,
+      })
+
+      expect(getUltimateOrderTradeAmounts({ orderFromStore }).inputAmount.quotient.toString()).toBe('100')
     })
   })
 

@@ -1,5 +1,17 @@
 # @cowprotocol/rwa-frontend
 
+## [0.2.1](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v0.2.0...rwa-frontend-v0.2.1) (2026-11-30)
+
+### Patch Changes
+
+- fix(rwa): open the wallet list when CoW Swap left a network this app doesn't offer
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/widget-lib@4.18.0
+  - @cowprotocol/analytics@3.21.1
+  - @cowprotocol/widget-react@3.3.8
+
 ## [0.2.0](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v0.1.12...rwa-frontend-v0.2.0) (2026-11-25)
 
 ### Minor Changes

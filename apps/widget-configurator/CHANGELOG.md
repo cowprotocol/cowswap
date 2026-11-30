@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.24.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v3.23.0...widget-configurator-v3.24.0) (2026-11-30)
+
+### Minor Changes
+
+- feat(widget): add priority tokens setting to the widget (#8687)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/widget-lib@4.18.0
+  - @cowprotocol/analytics@3.21.1
+  - @cowprotocol/ui@3.26.1
+  - @cowprotocol/widget-react@3.3.8
+
 ## [3.23.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v3.22.1...widget-configurator-v3.23.0) (2026-11-25)
 
 ### Minor Changes
