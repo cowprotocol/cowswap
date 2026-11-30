@@ -29,3 +29,9 @@
   font-size: 12px;
   line-height: 16px;
 }
+
+.disclaimer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
