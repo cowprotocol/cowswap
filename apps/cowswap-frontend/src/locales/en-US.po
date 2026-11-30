@@ -2844,7 +2844,6 @@ msgid "custom color"
 msgstr "custom color"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
-#: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
 msgid "This fee is waived with Wait & Save."
 msgstr "This fee is waived with Wait & Save."
 
@@ -10427,7 +10426,6 @@ msgstr "MEV is lethal these days!"
 
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/QuoteBridgeContent/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/FreeFeeRow/index.tsx
-#: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/RowFeeContent/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/TxCostRow/index.tsx
