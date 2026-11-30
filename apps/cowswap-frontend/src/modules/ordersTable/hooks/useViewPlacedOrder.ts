@@ -19,7 +19,7 @@ export function useViewPlacedOrder(onDismiss?: () => void): (() => void) | undef
   const placedOrder = useAtomValue(placedOrderHighlightAtom)
   const { onDismiss: dismissTradeConfirm } = useTradeConfirmActions()
   const setOrdersTableDrawerOpen = useSetOrdersTableDrawerOpen()
-  const isUpToLarge = useMediaQuery(Media.upToLarge(false))
+  const isUpToMedium = useMediaQuery(Media.upToMedium(false))
   const revealOrderInOrdersTable = useRevealOrderInOrdersTable()
   const navigateToOrdersTableTab = useNavigateToOrdersTableTab()
 
@@ -30,7 +30,7 @@ export function useViewPlacedOrder(onDismiss?: () => void): (() => void) | undef
       dismissTradeConfirm()
     }
 
-    if (isUpToLarge) {
+    if (isUpToMedium) {
       setOrdersTableDrawerOpen(true)
     }
 
@@ -46,7 +46,7 @@ export function useViewPlacedOrder(onDismiss?: () => void): (() => void) | undef
     navigateToOrdersTableTab(placedOrder.tabId)
   }, [
     dismissTradeConfirm,
-    isUpToLarge,
+    isUpToMedium,
     navigateToOrdersTableTab,
     onDismiss,
     placedOrder,
