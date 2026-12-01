@@ -1,0 +1,141 @@
+import { atom, type Getter, type Setter } from 'jotai'
+
+import { getCurrencyAddress, normalizeError } from '@cowprotocol/common-utils'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
+import { captchaCanQuoteAtom } from 'entities/captcha/state/captchaCanQuoteAtom'
+import { atomEffect } from 'jotai-effect'
+import { atomWithQuery } from 'jotai-tanstack-query'
+import { bridgingSdk } from 'tradingSdk/bridgingSdk'
+
+import { tradeQuoteParamsAtom, type QuoteParams } from 'modules/tradeQuote'
+
+import { derivedTradeStateAtom } from './derivedTradeStateAtom'
+import { protocolFeeBpsCacheAtom } from './protocolFeeBpsCacheAtom'
+import { waitAndSaveEnabledAtom } from './waitAndSaveEnabledAtom'
+
+import { fetchWaitAndSaveProtocolFeeBps } from '../services/fetchWaitAndSaveProtocolFeeBps'
+import {
+  getProtocolFeeBpsCacheKey,
+  rememberProtocolFeeBps,
+  shouldFetchWaitAndSaveProtocolFeeBps,
+  type ProtocolFeeBpsCacheTrade,
+} from '../utils/protocolFeeBpsCache'
+
+/** Pairs whose off quote came back without a rate. Kept so the query does not ask again. */
+const attemptedWaitAndSaveProtocolFeeKeysAtom = atom(new Set<string>())
+
+const waitAndSaveProtocolFeeQueryAtom = atomWithQuery<number | null>((get) => waitAndSaveProtocolFeeQueryOptions(get))
+
+const waitAndSaveProtocolFeeEffectAtom = atomEffect((get, set) => {
+  const result = get(waitAndSaveProtocolFeeQueryAtom)
+  if (result.status !== 'success') return
+
+  const key = protocolFeeCacheKey(get(derivedTradeStateAtom))
+  if (!key) return
+
+  const protocolFeeBps = result.data
+  if (typeof protocolFeeBps !== 'number') {
+    rememberAttempt(set, key)
+    return
+  }
+
+  set(protocolFeeBpsCacheAtom, (current) => rememberProtocolFeeBps(current, key, protocolFeeBps, Date.now()))
+})
+
+/** Reading this fetches a missing protocol-fee rate while Wait & Save is on, and stores it in the shared cache. */
+export const waitAndSaveProtocolFeeAtom = atom((get) => {
+  get(waitAndSaveProtocolFeeEffectAtom)
+})
+
+function currenciesMatch(request: NonNullable<QuoteParams['quoteParams']>, trade: ProtocolFeeBpsCacheTrade): boolean {
+  const sell = trade.inputCurrency
+  const buy = trade.outputCurrency
+  if (!sell || !buy) return false
+
+  return (
+    request.sellTokenChainId === sell.chainId &&
+    request.buyTokenChainId === buy.chainId &&
+    areAddressesEqual(request.sellTokenAddress, getCurrencyAddress(sell)) &&
+    areAddressesEqual(request.buyTokenAddress, getCurrencyAddress(buy))
+  )
+}
+
+function protocolFeeCacheKey(trade: ProtocolFeeBpsCacheTrade | null): string | undefined {
+  if (!trade?.inputCurrency || !trade.outputCurrency) return undefined
+
+  return getProtocolFeeBpsCacheKey({
+    orderKind: trade.orderKind,
+    sellCurrency: trade.inputCurrency,
+    buyCurrency: trade.outputCurrency,
+  })
+}
+
+function quoteParamsMatchTrade(params: QuoteParams | null, trade: ProtocolFeeBpsCacheTrade | null): boolean {
+  const request = params?.quoteParams
+  if (!request || !params.appData || !trade) return false
+  if (request.kind !== trade.orderKind) return false
+
+  return currenciesMatch(request, trade)
+}
+
+async function readProtocolFeeBps(params: QuoteParams | null): Promise<number | null> {
+  if (!params?.quoteParams || !params.appData) return null
+
+  try {
+    const protocolFeeBps = await fetchWaitAndSaveProtocolFeeBps(
+      params.quoteParams,
+      params.appData,
+      bridgingSdk.getQuote.bind(bridgingSdk),
+    )
+
+    return protocolFeeBps ?? null
+  } catch (err: unknown) {
+    const error = normalizeError(err)
+    console.error('[waitAndSaveProtocolFeeQueryAtom] failed to read protocol fee', error)
+    throw error
+  }
+}
+
+function rememberAttempt(set: Setter, key: string): void {
+  set(attemptedWaitAndSaveProtocolFeeKeysAtom, (current) => {
+    if (current.has(key)) return current
+
+    const next = new Set(current)
+    next.add(key)
+    return next
+  })
+}
+
+function waitAndSaveProtocolFeeQueryOptions(get: Getter): {
+  queryKey: readonly [string, string | undefined, string, boolean]
+  enabled: boolean
+  retry: false
+  staleTime: 0
+  queryFn: () => Promise<number | null>
+} {
+  const trade = get(derivedTradeStateAtom)
+  const params = get(tradeQuoteParamsAtom)
+  const key = protocolFeeCacheKey(trade)
+
+  return {
+    queryKey: [
+      'waitAndSaveProtocolFeeBps',
+      key,
+      params?.quoteParams?.amount.toString() ?? '',
+      params?.quoteParams?.partiallyFillable ?? false,
+    ],
+    enabled: shouldFetchWaitAndSaveProtocolFeeBps({
+      isEnabled: get(waitAndSaveEnabledAtom),
+      canQuote: get(captchaCanQuoteAtom),
+      key,
+      cache: get(protocolFeeBpsCacheAtom),
+      attemptedKeys: get(attemptedWaitAndSaveProtocolFeeKeysAtom),
+      hasQuoteParams: quoteParamsMatchTrade(params, trade),
+      now: Date.now(),
+    }),
+    retry: false,
+    staleTime: 0,
+    queryFn: () => readProtocolFeeBps(params),
+  }
+}
