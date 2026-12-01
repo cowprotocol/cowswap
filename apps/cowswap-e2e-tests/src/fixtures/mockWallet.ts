@@ -6,7 +6,7 @@ import { expect, test as base, type BrowserContext, type Page } from '@playwrigh
 
 import { sharedFixtures, type SharedFixtures } from './shared'
 
-import { E2E_WALLET_INFO, injectedShim } from '../mockWallet/injectedShim'
+import { getWalletInfo, injectedShim, type WalletBrand, type WalletInfo } from '../mockWallet/injectedShim'
 import { seedAutoConnect } from '../mockWallet/seedAutoConnect'
 import { E2E_SOLANA_WALLET_INFO, solanaStandardShim } from '../mockWallet/solanaStandardShim'
 import { createWalletEngine, type RpcCallRecord, type RpcStub, type WalletEngine } from '../mockWallet/walletEngine'
@@ -47,13 +47,19 @@ interface MockWalletOptions {
   // disconnected and specs drive `wallet.connectViaModal()` themselves.
   mockWalletAutoConnect: boolean
   mockWalletNamespaces: MockWalletNamespaces
+  /**
+   * Which wallet the mock presents itself as. `metamask` gives it MetaMask's EIP-6963 `rdns` and
+   * name, which is what `connectSameWalletForNamespace` matches to send MetaMask down the
+   * disconnect path even when it covers both chain families.
+   */
+  mockWalletBrand: WalletBrand
 }
 
 function createMockWalletApi(
   engine: WalletEngine,
   page: Page,
   context: BrowserContext,
-  opts: { hasEvm: boolean; isBootingConnected: boolean },
+  opts: { hasEvm: boolean; isBootingConnected: boolean; walletInfo: WalletInfo },
 ): MockWalletApi {
   return {
     get address() {
@@ -72,7 +78,7 @@ function createMockWalletApi(
       // fresh navigation actually sees unless re-registered here with the real target chain first.
       if (opts.hasEvm) {
         await context.addInitScript(injectedShim, {
-          ...E2E_WALLET_INFO,
+          ...opts.walletInfo,
           address: engine.address,
           chainIdHex: toHex(chainId),
         })
@@ -88,13 +94,13 @@ function createMockWalletApi(
       // currently-loaded document correctly.
       if (opts.hasEvm) {
         await context.addInitScript(injectedShim, {
-          ...E2E_WALLET_INFO,
+          ...opts.walletInfo,
           address: engine.address,
           chainIdHex: toHex(chainId),
         })
       }
     },
-    async connectViaModal({ walletName = E2E_WALLET_INFO.name, namespace } = {}) {
+    async connectViaModal({ walletName = opts.walletInfo.name, namespace } = {}) {
       await page
         .getByRole('button', { name: /connect wallet/i })
         .first()
@@ -132,13 +138,15 @@ export const test = base.extend<MockWalletFixtures & MockWalletOptions>({
   mockWalletKey: [undefined, { option: true }],
   mockWalletAutoConnect: [true, { option: true }],
   mockWalletNamespaces: ['eip155', { option: true }],
+  mockWalletBrand: ['e2e', { option: true }],
   // `auto: true` so the injected provider and auto-connect seeding are installed for every
   // test using this entrypoint — the app boots connected whether or not the test body ever
   // touches the `wallet` handle (Playwright instantiates fixtures lazily otherwise).
   wallet: [
-    async ({ context, page, mockWalletKey, mockWalletAutoConnect, mockWalletNamespaces }, use) => {
+    async ({ context, page, mockWalletKey, mockWalletAutoConnect, mockWalletNamespaces, mockWalletBrand }, use) => {
       const hasEvm = mockWalletNamespaces !== 'solana'
       const hasSolana = mockWalletNamespaces !== 'eip155'
+      const walletInfo = getWalletInfo(mockWalletBrand)
 
       const engine = createWalletEngine({
         privateKey: resolvePrivateKey(mockWalletKey),
@@ -159,7 +167,7 @@ export const test = base.extend<MockWalletFixtures & MockWalletOptions>({
       )
       if (hasEvm) {
         await context.addInitScript(injectedShim, {
-          ...E2E_WALLET_INFO,
+          ...walletInfo,
           address: engine.address,
           chainIdHex: toHex(SupportedChainId.SEPOLIA),
         })
@@ -169,7 +177,7 @@ export const test = base.extend<MockWalletFixtures & MockWalletOptions>({
           ...E2E_SOLANA_WALLET_INFO,
           // Sharing the EVM shim's name is the whole of what makes AppKit treat the two
           // registrations as one dual-namespace wallet.
-          name: mockWalletNamespaces === 'both' ? E2E_WALLET_INFO.name : E2E_SOLANA_WALLET_INFO.name,
+          name: mockWalletNamespaces === 'both' ? walletInfo.name : E2E_SOLANA_WALLET_INFO.name,
         })
       }
 
@@ -177,12 +185,12 @@ export const test = base.extend<MockWalletFixtures & MockWalletOptions>({
 
       if (isBootingConnected) {
         await context.addInitScript(seedAutoConnect, {
-          rdns: E2E_WALLET_INFO.rdns,
+          rdns: walletInfo.rdns,
           defaultChainId: SupportedChainId.SEPOLIA,
         })
       }
 
-      await use(createMockWalletApi(engine, page, context, { hasEvm, isBootingConnected }))
+      await use(createMockWalletApi(engine, page, context, { hasEvm, isBootingConnected, walletInfo }))
     },
     { auto: true },
   ],

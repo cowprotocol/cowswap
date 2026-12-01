@@ -106,6 +106,29 @@ test.describe('Chain family switching', () => {
     })
   })
 
+  test.describe('MetaMask covering both families', () => {
+    test.use({ mockWalletNamespaces: 'both', mockWalletBrand: 'metamask', mockWalletAutoConnect: false })
+
+    test('[CF-06] still asks before switching, because MetaMask prompts per namespace anyway', async ({
+      wallet,
+      swapPage,
+      chainFamilySwitchModal,
+    }) => {
+      await wallet.openApp({ chainId: SupportedChainId.SOLANA })
+      await wallet.connectViaModal({ namespace: 'solana' })
+      await swapPage.unlockIfNeeded()
+      await swapPage.waitForBothCurrenciesResolved()
+
+      await swapPage.tokens.openInput()
+      await swapPage.tokens.selectChain('Ethereum')
+      await swapPage.tokens.pick(WETH)
+
+      // Registering a connector for both families is not enough for MetaMask: it asks for a
+      // separate connection approval per namespace, so one explicit disconnect is the simpler path.
+      await expect(chainFamilySwitchModal.descriptionFor('Solana', 'Ethereum')).toBeVisible()
+    })
+  })
+
   test.describe('Wallet covering both families', () => {
     test.use({ mockWalletNamespaces: 'both', mockWalletAutoConnect: false })
 

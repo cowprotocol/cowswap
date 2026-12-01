@@ -7,7 +7,12 @@ export interface InjectedShimConfig {
   icon: string
 }
 
-export const E2E_WALLET_INFO: Omit<InjectedShimConfig, 'address' | 'chainIdHex'> = {
+export type WalletBrand = 'e2e' | 'metamask'
+
+/** A wallet's identity, i.e. everything about the shim that isn't the account it holds. */
+export type WalletInfo = Omit<InjectedShimConfig, 'address' | 'chainIdHex'>
+
+export const E2E_WALLET_INFO: WalletInfo = {
   uuid: 'e2e00000-0000-4000-8000-000000000001',
   name: 'E2E Wallet',
   rdns: 'fi.cow.e2e-wallet',
@@ -102,4 +107,20 @@ export function injectedShim(cfg: InjectedShimConfig): void {
   }
   window.addEventListener('eip6963:requestProvider', announce)
   announce()
+}
+
+/**
+ * The same shim wearing MetaMask's identity. `connectSameWalletForNamespace` sends MetaMask down
+ * the disconnect path however it is connected, and it recognises it by the EIP-6963 `rdns` and by
+ * the wallet's name — so a test only needs those two to exercise that rule.
+ */
+export const E2E_METAMASK_WALLET_INFO: WalletInfo = {
+  ...E2E_WALLET_INFO,
+  uuid: 'e2e00000-0000-4000-8000-000000000002',
+  name: 'MetaMask',
+  rdns: 'io.metamask',
+}
+
+export function getWalletInfo(brand: WalletBrand): WalletInfo {
+  return brand === 'metamask' ? E2E_METAMASK_WALLET_INFO : E2E_WALLET_INFO
 }

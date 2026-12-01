@@ -20,6 +20,8 @@ const getConnectorIdMock = ConnectorController.getConnectorId as jest.Mock
 const getConnectorMock = ConnectorController.getConnector as jest.Mock
 const getConnectorsMock = ConnectorController.getConnectors as jest.Mock
 
+const WALLET_CONNECT_ID = 'walletConnect'
+
 const phantomOnSolana = { id: 'phantom-solana', type: 'ANNOUNCED', name: 'Phantom', chain: 'solana' }
 const phantomOnEvm = {
   id: 'app.phantom',
@@ -27,6 +29,53 @@ const phantomOnEvm = {
   name: 'Phantom',
   chain: 'eip155',
   info: { rdns: 'app.phantom' },
+}
+
+/**
+ * Both adapters build one of these for their own namespace from the same universal provider, all
+ * under the same id and name, so they always merge into one multi-chain group no matter which
+ * wallet is on the other end. `provider.session` is what tells those wallets apart.
+ */
+interface WalletConnectSession {
+  namespaces: Record<string, { accounts: string[] }>
+  peer?: { metadata: { name: string } }
+}
+
+function walletConnectOn(chain: string, session?: WalletConnectSession): Record<string, unknown> {
+  return {
+    id: WALLET_CONNECT_ID,
+    type: 'WALLET_CONNECT',
+    name: 'WalletConnect',
+    chain,
+    provider: session ? { session } : {},
+  }
+}
+
+// Trust approves both families; MetaMask approves eip155 only.
+const TRUST_SESSION: WalletConnectSession = {
+  namespaces: { solana: { accounts: ['solana:mainnet:t45kYh'] }, eip155: { accounts: ['eip155:1:0x1111'] } },
+  peer: { metadata: { name: 'Trust Wallet' } },
+}
+const METAMASK_SESSION: WalletConnectSession = {
+  namespaces: { eip155: { accounts: ['eip155:1:0x1111'] } },
+  peer: { metadata: { name: 'MetaMask Wallet' } },
+}
+
+const metaMaskOnEvm = {
+  id: 'io.metamask',
+  type: 'ANNOUNCED',
+  name: 'MetaMask',
+  chain: 'eip155',
+  info: { rdns: 'io.metamask' },
+}
+const metaMaskOnSolana = { id: 'MetaMask', type: 'ANNOUNCED', name: 'MetaMask', chain: 'solana' }
+
+function walletConnectGroup(session?: WalletConnectSession): Record<string, unknown> {
+  return {
+    name: 'WalletConnect',
+    type: 'MULTI_CHAIN',
+    connectors: [walletConnectOn('solana', session), walletConnectOn('eip155', session)],
+  }
 }
 
 describe('canSameWalletCoverNamespace', () => {
@@ -58,6 +107,81 @@ describe('canSameWalletCoverNamespace', () => {
     getConnectorsMock.mockReturnValue([{ id: 'squads', name: 'Squads', chain: 'solana' }])
 
     expect(canSameWalletCoverNamespace('eip155')).toBe(false)
+  })
+
+  describe('MetaMask, which is always sent down the disconnect path', () => {
+    it('does not cover the other namespace even though it registers a connector for it', () => {
+      // MetaMask prompts for a separate connection approval per namespace anyway, so there is no
+      // seamless switch to preserve — one predictable disconnect-and-reconnect path instead.
+      getConnectorIdMock.mockReturnValue(metaMaskOnSolana.id)
+      getConnectorMock.mockReturnValue(metaMaskOnSolana)
+      getConnectorsMock.mockReturnValue([
+        { name: 'MetaMask', type: 'MULTI_CHAIN', connectors: [metaMaskOnSolana, metaMaskOnEvm] },
+      ])
+
+      expect(canSameWalletCoverNamespace('eip155')).toBe(false)
+    })
+
+    it('recognises MetaMask over WalletConnect by the session peer', () => {
+      // Same approved namespaces as Trust below, so only the peer's name keeps it off the
+      // seamless path — which is what makes this a test of the MetaMask rule and not of the
+      // session check that already covers MetaMask's real sessions.
+      const metaMaskApprovingBoth: WalletConnectSession = {
+        namespaces: TRUST_SESSION.namespaces,
+        peer: { metadata: { name: 'MetaMask Wallet' } },
+      }
+
+      getConnectorIdMock.mockReturnValue(WALLET_CONNECT_ID)
+      getConnectorMock.mockReturnValue(walletConnectOn('solana', metaMaskApprovingBoth))
+      getConnectorsMock.mockReturnValue([walletConnectGroup(metaMaskApprovingBoth)])
+
+      expect(canSameWalletCoverNamespace('eip155')).toBe(false)
+    })
+
+    it('leaves another multi-chain wallet on the seamless path', () => {
+      // The default Phantom setup from `beforeEach` — guards the rule against matching too widely
+      expect(canSameWalletCoverNamespace('eip155')).toBe(true)
+    })
+  })
+
+  describe('over WalletConnect, where a connector exists for every namespace', () => {
+    beforeEach(() => {
+      getConnectorIdMock.mockReturnValue(WALLET_CONNECT_ID)
+    })
+
+    it('covers a namespace the peer wallet approved in the session', () => {
+      // Trust over WalletConnect: both families approved, so the seamless path stays available
+      getConnectorMock.mockReturnValue(walletConnectOn('solana', TRUST_SESSION))
+      getConnectorsMock.mockReturnValue([walletConnectGroup(TRUST_SESSION)])
+
+      expect(canSameWalletCoverNamespace('eip155')).toBe(true)
+    })
+
+    it('does not cover a namespace missing from the session', () => {
+      // MetaMask over WalletConnect: connected on eip155 and approving nothing else, so asking it
+      // for Solana would leave that namespace accountless and bounce the app back to the EVM chain
+      isConnectedMock.mockImplementation((namespace: string) => namespace === 'eip155')
+      getConnectorMock.mockReturnValue(walletConnectOn('eip155', METAMASK_SESSION))
+      getConnectorsMock.mockReturnValue([walletConnectGroup(METAMASK_SESSION)])
+
+      expect(canSameWalletCoverNamespace('solana')).toBe(false)
+    })
+
+    it('does not cover an approved namespace that carries no account', () => {
+      const pending = { eip155: { accounts: [] } }
+
+      getConnectorMock.mockReturnValue(walletConnectOn('solana', pending))
+      getConnectorsMock.mockReturnValue([walletConnectGroup(pending)])
+
+      expect(canSameWalletCoverNamespace('eip155')).toBe(false)
+    })
+
+    it('does not cover anything when the session cannot be read', () => {
+      getConnectorMock.mockReturnValue(walletConnectOn('solana'))
+      getConnectorsMock.mockReturnValue([walletConnectGroup()])
+
+      expect(canSameWalletCoverNamespace('eip155')).toBe(false)
+    })
   })
 })
 
@@ -122,6 +246,17 @@ describe('connectSameWalletForNamespace', () => {
       expect.objectContaining({ id: trustOnEvm.id, chain: 'eip155' }),
       'eip155',
     )
+  })
+
+  it('does not connect a WalletConnect namespace the peer wallet never approved', async () => {
+    const solanaOnlySession = { solana: { accounts: ['solana:mainnet:t45kYh'] } }
+
+    getConnectorIdMock.mockReturnValue(WALLET_CONNECT_ID)
+    getConnectorMock.mockReturnValue(walletConnectOn('solana', solanaOnlySession))
+    getConnectorsMock.mockReturnValue([walletConnectGroup(solanaOnlySession)])
+
+    await expect(connectSameWalletForNamespace('eip155')).resolves.toBe(false)
+    expect(connectExternalMock).not.toHaveBeenCalled()
   })
 
   it('never connects the merged multi-chain placeholder, which cannot sign on either namespace', async () => {
