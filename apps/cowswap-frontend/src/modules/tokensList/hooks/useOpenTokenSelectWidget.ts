@@ -10,10 +10,13 @@ import { Field } from 'legacy/state/types'
 
 import { useTradeTypeInfo } from 'modules/trade'
 
+import { CrossChainFamilySwitchState, useCrossChainFamilySwitch } from 'common/hooks/useCrossChainFamilySwitch'
 import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 
 import { useCloseTokenSelectWidget } from './useCloseTokenSelectWidget'
 import { useUpdateSelectTokenWidgetState } from './useUpdateSelectTokenWidgetState'
+
+const STATES_ALLOWING_TOKEN_SELECTION = [CrossChainFamilySwitchState.NOT_NEEDED, CrossChainFamilySwitchState.FINISHED]
 
 export function useOpenTokenSelectWidget(): (
   selectedToken: Nullish<Currency>,
@@ -26,6 +29,7 @@ export function useOpenTokenSelectWidget(): (
   const isBridgingEnabled = useIsBridgingEnabled()
   const tradeTypeInfoFromState = useTradeTypeInfo()
   const tradeTypeInfoFromUrl = useTradeTypeInfoFromUrl()
+  const crossChainFamilySwitch = useCrossChainFamilySwitch()
   const tradeTypeInfo = tradeTypeInfoFromState ?? tradeTypeInfoFromUrl
   const tradeType = tradeTypeInfo?.tradeType
   // Advanced trades lock the target chain so price guarantees stay valid while the widget is open.
@@ -47,13 +51,28 @@ export function useOpenTokenSelectWidget(): (
         forceOpen: false,
         selectedTargetChainId: nextSelectedTargetChainId,
         tradeType,
-        onSelectToken: (currency) => {
+        onSelectToken: async (currency) => {
+          // A sell token in the other chain family moves the wallet; a buy token there is a bridge
+          // destination and needs no wallet on it.
+          if (!isOutputField) {
+            const switchState = await crossChainFamilySwitch(currency.chainId)
+
+            if (!STATES_ALLOWING_TOKEN_SELECTION.includes(switchState)) return
+          }
+
           // Keep selector UX consistent with #6251: always close after a selection, even if a chain switch follows.
           closeTokenSelectWidget({ overrideForceLock: true })
           onSelectToken(currency)
         },
       })
     },
-    [closeTokenSelectWidget, updateSelectTokenWidget, isBridgingEnabled, shouldLockTargetChain, tradeType],
+    [
+      closeTokenSelectWidget,
+      updateSelectTokenWidget,
+      crossChainFamilySwitch,
+      isBridgingEnabled,
+      shouldLockTargetChain,
+      tradeType,
+    ],
   )
 }

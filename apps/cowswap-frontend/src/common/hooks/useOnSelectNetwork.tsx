@@ -12,6 +12,7 @@ import { Trans } from '@lingui/react/macro'
 import { useCloseModal } from 'legacy/state/application/hooks'
 import { ApplicationModal } from 'legacy/state/application/reducer'
 
+import { CrossChainFamilySwitchState, useCrossChainFamilySwitch } from './useCrossChainFamilySwitch'
 import { useLegacySetChainIdToUrl } from './useLegacySetChainIdToUrl'
 
 export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: boolean) => Promise<void> {
@@ -20,10 +21,19 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
   const setChainIdToUrl = useLegacySetChainIdToUrl()
   const switchNetwork = useSwitchNetwork()
   const connectWalletForChain = useConnectWalletForChain()
+  const crossChainFamilySwitch = useCrossChainFamilySwitch()
 
   return useCallback(
     async (targetChain: SupportedChainId, skipClose?: boolean) => {
       try {
+        // A wallet that cannot sign on the target family is disconnected first, so the switch never
+        // leaves the app showing an account that belongs to the other namespace.
+        if ((await crossChainFamilySwitch(targetChain)) !== CrossChainFamilySwitchState.NOT_NEEDED) {
+          if (!skipClose) closeModal()
+
+          return
+        }
+
         await switchNetwork(targetChain)
 
         setChainIdToUrl(targetChain)
@@ -57,6 +67,6 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
         closeModal()
       }
     },
-    [switchNetwork, connectWalletForChain, addSnackbar, closeModal, setChainIdToUrl],
+    [switchNetwork, connectWalletForChain, crossChainFamilySwitch, addSnackbar, closeModal, setChainIdToUrl],
   )
 }

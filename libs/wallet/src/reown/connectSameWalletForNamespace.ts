@@ -4,6 +4,20 @@ import type { ChainNamespace } from '@reown/appkit-common'
 import type { Connector } from '@reown/appkit-controllers'
 
 /**
+ * Whether the connected wallet can sign on `namespace` without connecting a different wallet —
+ * either because that namespace already has a connection, or because the wallet connected in
+ * another namespace registers a connector for this one too.
+ *
+ * A wallet that covers only one family (Rabby on EVM, Squads on Solana) answers `false`, which is
+ * what makes the caller fall back to disconnecting before connecting another wallet.
+ */
+export function canSameWalletCoverNamespace(namespace: ChainNamespace): boolean {
+  if (ConnectorController.isConnected(namespace)) return true
+
+  return Boolean(findSameWalletConnector(namespace))
+}
+
+/**
  * Connects the wallet already connected in another namespace to `namespace`, when it covers both.
  *
  * AppKit's own flow sends a multi-chain wallet through its "Select Chain" step, which asks for a

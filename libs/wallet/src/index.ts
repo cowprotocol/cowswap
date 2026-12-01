@@ -4,6 +4,8 @@ export * from './api/types'
 export * from './assets'
 export * from './constants'
 export { COW_WIDGET_CONNECTOR_ID } from './reown/consts'
+export { canSameWalletCoverNamespace } from './reown/connectSameWalletForNamespace'
+export { getReownChainNamespace } from './reown/getReownChainNamespace'
 
 // Hooks
 export * from './api/hooks'

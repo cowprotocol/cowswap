@@ -1,6 +1,6 @@
 import { ConnectionController, ConnectorController } from '@reown/appkit-controllers'
 
-import { connectSameWalletForNamespace } from './connectSameWalletForNamespace'
+import { canSameWalletCoverNamespace, connectSameWalletForNamespace } from './connectSameWalletForNamespace'
 
 jest.mock('@reown/appkit-controllers', () => ({
   ConnectionController: { connectExternal: jest.fn() },
@@ -28,6 +28,38 @@ const phantomOnEvm = {
   chain: 'eip155',
   info: { rdns: 'app.phantom' },
 }
+
+describe('canSameWalletCoverNamespace', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+
+    getEnabledNamespacesMock.mockReturnValue(['eip155', 'solana'])
+    isConnectedMock.mockImplementation((namespace: string) => namespace === 'solana')
+    getConnectorIdMock.mockReturnValue(phantomOnSolana.id)
+    getConnectorMock.mockReturnValue(phantomOnSolana)
+    getConnectorsMock.mockReturnValue([
+      { name: 'Phantom', type: 'MULTI_CHAIN', connectors: [phantomOnSolana, phantomOnEvm] },
+    ])
+  })
+
+  it('covers a namespace the connected wallet registers a connector for', () => {
+    expect(canSameWalletCoverNamespace('eip155')).toBe(true)
+  })
+
+  it('covers a namespace that already has its own connection', () => {
+    isConnectedMock.mockReturnValue(true)
+    getConnectorsMock.mockReturnValue([])
+
+    expect(canSameWalletCoverNamespace('eip155')).toBe(true)
+  })
+
+  it('does not cover a namespace the connected single-family wallet has no connector for', () => {
+    // Squads on Solana: one connector, no merged group, nothing to carry over to eip155
+    getConnectorsMock.mockReturnValue([{ id: 'squads', name: 'Squads', chain: 'solana' }])
+
+    expect(canSameWalletCoverNamespace('eip155')).toBe(false)
+  })
+})
 
 describe('connectSameWalletForNamespace', () => {
   beforeEach(() => {
