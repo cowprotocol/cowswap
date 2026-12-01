@@ -20,7 +20,7 @@ export function SurplusField({ order }: Props) {
 
   const surplusToken = isSellOrder(kind) ? outputToken : inputToken
 
-  if (!surplusToken || !surplusAmount || surplusAmount.decimalPlaces(0).lte(0)) {
+  if (!surplusToken || !surplusAmount || surplusAmount.lt(1)) {
     return <styledEl.Value>-</styledEl.Value>
   }
 

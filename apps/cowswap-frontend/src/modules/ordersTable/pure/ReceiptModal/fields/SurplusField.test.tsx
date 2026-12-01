@@ -27,6 +27,7 @@ describe('SurplusField', () => {
   it.each([
     ['negative', '-0.5'],
     ['below one raw unit', '0.495'],
+    ['below one raw unit that rounds up', '0.75'],
   ])('shows - for a %s surplus amount', (_, amount) => {
     renderField(sellOrder(amount, '0'))
 
