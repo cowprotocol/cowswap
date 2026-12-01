@@ -25,6 +25,9 @@
 /* Browsers paint an opaque white backdrop behind an iframe whose color scheme differs from the embedding page */
 .widget iframe {
   color-scheme: normal;
+}
+
+.widget iframe {
   border-radius: var(--radius-card);
 }
 

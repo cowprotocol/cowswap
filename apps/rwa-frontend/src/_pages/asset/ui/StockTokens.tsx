@@ -16,6 +16,7 @@ import { useTradeSelection } from '../model/useTradeSelection'
 import {
   assetQueryAtomFamily,
   DividendNotes,
+  getDividendNotes,
   getIssuerLegalDocsUrl,
   getTokenKey,
   type RwaAsset,
@@ -69,6 +70,7 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
   const [network, setNetwork] = useState<number | null>(null)
   const [areDividendNotesShown, setAreDividendNotesShown] = useState(false)
   const dividendNotesId = useId()
+  const hasDividendNotes = useMemo(() => getDividendNotes(asset.tokens).length > 0, [asset.tokens])
 
   const issuers = useMemo(() => [...new Set(asset.tokens.map((token) => token.issuer))], [asset.tokens])
   const chainIds = useMemo(() => [...new Set(asset.tokens.map((token) => token.chainId))], [asset.tokens])
@@ -105,11 +107,13 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
               ]}
               onChange={setIssuer}
             />
-            <DividendNotesToggle
-              isExpanded={areDividendNotesShown}
-              controls={dividendNotesId}
-              onToggle={() => setAreDividendNotesShown((shown) => !shown)}
-            />
+            {hasDividendNotes && (
+              <DividendNotesToggle
+                isExpanded={areDividendNotesShown}
+                controls={dividendNotesId}
+                onToggle={() => setAreDividendNotesShown((shown) => !shown)}
+              />
+            )}
           </div>
           <Select
             variant="small"
