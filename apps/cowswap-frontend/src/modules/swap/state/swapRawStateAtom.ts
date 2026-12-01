@@ -14,7 +14,7 @@ export interface SwapDerivedState extends TradeDerivedState {
 
 export const DEFAULT_SWAP_DERIVED_STATE: SwapDerivedState = {
   ...DEFAULT_TRADE_DERIVED_STATE,
-  isUnlocked: false,
+  isUnlocked: isInjectedWidget(),
 }
 
 export interface SwapRawState extends ExtendedTradeRawState {
@@ -35,7 +35,4 @@ export const { atom: swapRawStateAtom, updateAtom: updateSwapRawStateAtom } = at
   atomWithStorage<SwapRawState>('swapStateAtom:v1', getDefaultSwapState(null), getJotaiIsolatedStorage()),
 )
 
-export const swapDerivedStateAtom = atom<SwapDerivedState>({
-  ...DEFAULT_SWAP_DERIVED_STATE,
-  isUnlocked: isInjectedWidget(),
-})
+export const swapDerivedStateAtom = atom<SwapDerivedState>(DEFAULT_SWAP_DERIVED_STATE)
