@@ -529,6 +529,32 @@ never a logic bug in the test — check infrastructure contention first.
   amount field (and their USD counterparts) proportionally to the live `inputAmount` query param to keep
   the fixture's own input:output ratio (and therefore price impact) realistic for any sell amount.
 
+## Solana and multi-chain wallets (`chain-family-switch.spec.ts`)
+
+- **The two chain families are discovered through completely different mechanisms, so a mock wallet
+  needs both.** AppKit's wagmi adapter finds EVM wallets over EIP-6963 (`mockWallet/injectedShim.ts`
+  announces one); its Solana adapter finds Solana wallets over the Wallet Standard
+  (`watchStandard` -> `@wallet-standard/app`), which `mockWallet/solanaStandardShim.ts` registers by
+  dispatching `wallet-standard:register-wallet` and answering `wallet-standard:app-ready`. A wallet
+  missing any of `standard:connect`, `standard:events` and one of
+  `solana:signTransaction`/`solana:signAndSendTransaction` is filtered out by
+  `isWalletAdapterCompatibleStandardWallet` before AppKit ever sees it — it does not appear in the
+  modal and nothing says why.
+- **What makes one wallet cover both families is its NAME, not anything structural.**
+  `ConnectorController.mergeMultiChainConnectors` groups connectors by canonical name, so the two
+  shims registering as "E2E Wallet" become a single `MULTI_CHAIN` entry (AppKit then shows a
+  "Select Chain" step, `data-testid=wui-list-chain-{solana,eip155}`), and registering under
+  different names leaves two single-family wallets. `mockWalletNamespaces` is the switch.
+- **A Solana account reaches CoW API endpoints that used to be hex-only.** `accountOrders`'
+  catalogue entry matches a base58 address as well as an EVM one; a new endpoint added for an
+  account path needs the same, or the request falls through and fails the test at teardown.
+- **`tokens.searchAndPick()` cannot be used for a sell token in the other chain family.** The
+  confirmation opens *over* the still-open picker and waits for an answer, so the close wait never
+  resolves. Use `tokens.pick()` (no close wait), answer through `ChainFamilySwitchModal`, and
+  `tokens.close()` if the flow leaves the picker up — declining does.
+- **Solana's default sell token renders as `WSOL`, not `SOL`** (wrapped native, same as the EVM
+  chains' `WETH`/`WXDAI` defaults).
+
 ## Known issues (discovered this session, unresolved)
 
 - **`mocks.balances.set()` called after the app already has an open SSE connection (e.g. from inside a

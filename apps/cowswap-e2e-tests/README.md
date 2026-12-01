@@ -9,7 +9,7 @@ writing tests (including known flakiness causes and how they were diagnosed), se
 
 Every test is a plain, fully automated Playwright test, titled `[XX-NN] description` — the prefix
 maps to its spec file (`CS`/`MO` → `market-orders.spec.ts`, `CC` → `cross-chain-swaps.spec.ts`,
-`LO` → `limit-orders.spec.ts`, `NW` → `network.spec.ts`). `@smoke`-tagged tests are the PR-gating
+`LO` → `limit-orders.spec.ts`, `NW` → `network.spec.ts`, `CF` → `chain-family-switch.spec.ts`). `@smoke`-tagged tests are the PR-gating
 subset; everything runs on the nightly job.
 
 `RWA`-prefixed tests are the exception: they live in `src/rwa/` and test `apps/rwa-frontend` through
@@ -85,6 +85,13 @@ test('my scenario', async ({ wallet, page }) => {
   `chainChanged`. To test the connect flow itself, opt out of auto-connect with
   `test.use({ mockWalletAutoConnect: false })` and drive `wallet.connectViaModal()`
   — the mock wallet appears in the AppKit modal via EIP-6963 as "E2E Wallet".
+- `test.use({ mockWalletNamespaces: 'eip155' | 'solana' | 'both' })` chooses which
+  chain families the wallet covers. The default, `eip155`, is the EIP-6963 wallet
+  above; `solana` registers a Wallet Standard wallet instead (no EVM provider at
+  all, so there is nothing to auto-connect); `both` registers one in each
+  namespace under a single name, which is what makes AppKit merge them into one
+  multi-chain wallet. Anything that depends on what the connected wallet can sign
+  on — see `chain-family-switch.spec.ts` — needs this rather than the default.
 - Chain reads go through the same per-worker RPC proxy partition as Synpress
   tests, so `rpcProxy.setBalance` / `stubCall` work unchanged.
 - Keep Synpress (`../fixtures`) for scenarios that must exercise real extension
