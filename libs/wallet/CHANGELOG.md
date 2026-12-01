@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.23.3](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.2...wallet-v3.23.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/ui@3.26.1
+  - @cowprotocol/core@3.16.3
+  - @cowprotocol/ens@3.13.3
+
 ## [3.23.2](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.1...wallet-v3.23.2) (2026-11-25)
 
 ### Patch Changes

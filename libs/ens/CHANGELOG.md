@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.13.3](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.2...ens-v3.13.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+
 ## [3.13.2](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.1...ens-v3.13.2) (2026-11-25)
 
 ### Patch Changes

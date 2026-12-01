@@ -252,7 +252,7 @@ function buildContext({
             buyAmount: outputAmount.quotient.toString(),
             validTo: Math.floor(Date.now() / 1000) + 600,
             appData: '{}',
-            feeAmount: '0',
+            feeAmount: '537',
             kind: OrderKind.SELL,
             partiallyFillable: false,
           },
@@ -494,6 +494,9 @@ describe('solanaFlow', () => {
           sellAmount: MARKET_SIGNED_SELL_AMOUNT.toString(),
           buyAmount: MARKET_SIGNED_BUY_AMOUNT.toString(),
           sellAmountBeforeFee: MARKET_SIGNED_SELL_AMOUNT.toString(),
+          // The quote reports its cost as `feeAmount` with `sellAmount` net of it, while the signed intent
+          // sells the gross amount: carrying the quote's fee over would have it counted a second time.
+          feeAmount: '0',
         }),
       }),
       context.callbacks.dispatch,
@@ -544,6 +547,7 @@ describe('solanaFlow', () => {
           sellAmount: LIMIT_SIGNED_SELL_AMOUNT.toString(),
           buyAmount: LIMIT_SIGNED_BUY_AMOUNT.toString(),
           sellAmountBeforeFee: LIMIT_SIGNED_SELL_AMOUNT.toString(),
+          feeAmount: '0',
         }),
       }),
       expect.anything(),

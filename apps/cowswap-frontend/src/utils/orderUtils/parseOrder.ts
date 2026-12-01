@@ -12,6 +12,7 @@ import { Order, OrderStatus } from 'legacy/state/orders/actions'
 import { ComposableCowInfo } from 'common/types'
 
 import { getOrderExecutedAmounts } from './getOrderExecutedAmounts'
+import { getOrderFeeAmount } from './getOrderFeeAmount'
 import { getOrderFilledAmount } from './getOrderFilledAmount'
 import { getOrderSurplus } from './getOrderSurplus'
 import { isOrderFilled } from './isOrderFilled'
@@ -63,13 +64,6 @@ export interface ParsedOrderExecutionData {
   executedPrice: Price<Currency, Currency> | null
   activityId: string | undefined
   activityTitle: MessageDescriptor | string
-}
-
-// Solana charges no fee, so its order-book omits `feeAmount` entirely. `transformOrder` in
-// sdk-order-book now fills it in, but `addOrUpdateOrders` merges onto an order already in the
-// store without overwriting the field — one persisted before that fix keeps `undefined`.
-function getFeeAmount(order: Order): string {
-  return order.feeAmount ?? '0'
 }
 
 export const parseOrder = (order: Order): ParsedOrder => {
@@ -126,7 +120,7 @@ export const parseOrder = (order: Order): ParsedOrder => {
     kind: order.kind,
     sellAmount: order.sellAmount,
     buyAmount: order.buyAmount,
-    feeAmount: getFeeAmount(order),
+    feeAmount: getOrderFeeAmount(order),
     class: order.class,
     status: order.status,
     partiallyFillable: order.partiallyFillable,
