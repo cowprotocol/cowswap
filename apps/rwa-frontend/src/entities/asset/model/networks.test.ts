@@ -13,7 +13,7 @@ const chainIdsOf = (assets: { tokens: { chainId: number }[] }[]): number[] =>
 describe('isListedAsset', () => {
   it.each([
     { chainIds: [SupportedChainId.ROBINHOOD, SupportedChainId.MAINNET], expected: true },
-    { chainIds: [SupportedChainId.ROBINHOOD], expected: false },
+    { chainIds: [SupportedChainId.ROBINHOOD], expected: true },
     { chainIds: [SupportedChainId.SEPOLIA], expected: false },
   ])('is $expected for tokens on $chainIds', ({ chainIds, expected }) => {
     expect(isListedAsset({ tokens: chainIds.map((chainId) => ({ chainId })) })).toBe(expected)
@@ -26,13 +26,15 @@ describe('registry views', () => {
     expect(chainIdsOf(getAssetSummaries())).toEqual([...RWA_CHAIN_IDS].sort())
   })
 
-  it('leaves out an asset with tokens only on other networks, but keeps it for holdings', () => {
-    expect(getAssetByTicker('RUN')).toBeUndefined()
+  it('lists a Robinhood-only asset, and keeps it for holdings', () => {
+    const run = getAssetByTicker('RUN')
+
+    expect(run?.tokens.map((token) => token.chainId)).toEqual([SupportedChainId.ROBINHOOD])
     expect(getAllAssets().find((asset) => asset.ticker === 'RUN')?.tokens.length).toBeGreaterThan(0)
     expect(getAllAssetSummaries().some((asset) => asset.ticker === 'RUN')).toBe(true)
   })
 
-  it('keeps the tokens on other networks for holdings', () => {
+  it('keeps Robinhood tokens for holdings', () => {
     expect(chainIdsOf(getAllAssets())).toContain(SupportedChainId.ROBINHOOD)
   })
 })
