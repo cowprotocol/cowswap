@@ -1,6 +1,7 @@
 .section {
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
 }
 
 .header {
@@ -35,6 +36,12 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
+}
+
+@container (max-width: 540px) {
+  .controls {
+    align-items: flex-start;
+  }
 }
 
 .filters {
