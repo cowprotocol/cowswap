@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.24.1](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.24.0...common-utils-v3.24.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/types@4.16.1
+
 ## [3.24.0](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.23.2...common-utils-v3.24.0) (2026-11-30)
 
 ### Minor Changes
