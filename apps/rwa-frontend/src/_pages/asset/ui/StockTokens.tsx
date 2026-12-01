@@ -169,13 +169,12 @@ function DividendNotesToggle({ isExpanded, controls, onToggle }: DividendNotesTo
   return (
     <button
       type="button"
-      className={styles.infoButton}
-      aria-label="How issuers pass on dividends"
+      className={styles.dividendNotesButton}
       aria-expanded={isExpanded}
       aria-controls={controls}
       onClick={onToggle}
     >
-      <InfoIcon />
+      How dividends reach holders
     </button>
   )
 }

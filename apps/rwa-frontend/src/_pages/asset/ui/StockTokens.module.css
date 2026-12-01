@@ -42,27 +42,25 @@
   gap: 4px;
 }
 
-.infoButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
+.dividendNotesButton {
+  padding: 0 4px;
   border: none;
-  border-radius: var(--radius-pill);
   background: none;
   color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
-.infoButton:hover,
-.infoButton[aria-expanded='true'] {
-  background: var(--color-surface);
+.dividendNotesButton:hover,
+.dividendNotesButton[aria-expanded='true'] {
   color: var(--color-text);
 }
 
-.infoButton:focus-visible {
+.dividendNotesButton:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
