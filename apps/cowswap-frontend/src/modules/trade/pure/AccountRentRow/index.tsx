@@ -13,6 +13,8 @@ interface AccountRentRowProps {
   buyTokenSymbol: string | undefined
   withTimelineDot?: boolean
   isLast?: boolean
+  /** Limit form detail-row typography (medium label, secondary value). */
+  detailRowStyle?: boolean
   testId?: string
 }
 
@@ -22,6 +24,7 @@ export function AccountRentRow({
   buyTokenSymbol,
   withTimelineDot,
   isLast = false,
+  detailRowStyle = false,
   testId,
 }: AccountRentRowProps): ReactNode {
   const { t } = useLingui()
@@ -44,6 +47,7 @@ export function AccountRentRow({
       }
       label={t`Account deposit`}
       isLast={isLast}
+      detailRowStyle={detailRowStyle}
       testId={testId}
     />
   )
