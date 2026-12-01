@@ -15,12 +15,7 @@ import { CowSwapTheme, Media, UI } from '@cowprotocol/ui'
 import * as CSS from 'csstype'
 import styled, { css } from 'styled-components/macro'
 
-import {
-  graffitiWallBackdropCss,
-  graffitiWallCardVeilCss,
-  graffitiWallFooterCss,
-  isGraffitiTheme,
-} from 'modules/graffitiWall'
+import { graffitiWallBackdropCss, graffitiWallFooterCss, isGraffitiTheme } from 'modules/graffitiWall'
 
 import { isViceTheme, viceThemeBackground, viceThemeCardCss, viceThemeFooterCss } from './viceTheme.styled'
 
@@ -151,9 +146,6 @@ export const BodyWrapper = styled.div<{
     }
   }};
   background-blend-mode: normal;
-
-  ${({ theme, customTheme, $fullBleed }) =>
-    graffitiWallCardVeilCss({ customTheme, fullBleed: $fullBleed, paper: theme.paper })}
 
   ${({ customTheme }) => viceThemeCardCss(customTheme)}
 
