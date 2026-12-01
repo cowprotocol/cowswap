@@ -91,6 +91,11 @@ describe('getStoredTokenAddress', () => {
     expect(getStoredTokenAddress(usdcKey, 42161)).toBeNull()
   })
 
+  it('ignores a malformed stored key', () => {
+    expect(getStoredTokenAddress('1:not-an-address', 1)).toBeNull()
+    expect(getStoredTokenAddress(`${usdcKey}:extra`, 1)).toBeNull()
+  })
+
   it('returns null without a stored token', () => {
     expect(getStoredTokenAddress(null, 1)).toBeNull()
   })

@@ -1,3 +1,5 @@
+import { isAddress } from 'viem'
+
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import type { OnTradeParamsPayload } from '@cowprotocol/events'
 
@@ -19,9 +21,9 @@ export function findWidgetTradeToken(
 }
 
 export function getStoredTokenAddress(tokenKey: string | null, chainId: number): string | null {
-  const [keyChainId, address] = tokenKey?.split(':') ?? []
+  const [keyChainId, address, ...rest] = tokenKey?.split(':') ?? []
 
-  return address && Number(keyChainId) === chainId ? address : null
+  return address && !rest.length && isAddress(address) && Number(keyChainId) === chainId ? address : null
 }
 
 export function getWidgetQuoteTokenKey(
