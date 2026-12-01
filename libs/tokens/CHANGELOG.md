@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.22.1](https://github.com/cowprotocol/cowswap/compare/tokens-v3.22.0...tokens-v3.22.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/ui@3.26.2
+
 ## [3.22.0](https://github.com/cowprotocol/cowswap/compare/tokens-v3.21.0...tokens-v3.22.0) (2026-11-30)
 
 ### Minor Changes
