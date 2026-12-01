@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.24.1](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v3.24.0...widget-configurator-v3.24.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@3.21.2
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/ui@3.26.2
+  - @cowprotocol/widget-lib@4.18.1
+  - @cowprotocol/widget-react@3.3.9
+
 ## [3.24.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v3.23.0...widget-configurator-v3.24.0) (2026-11-30)
 
 ### Minor Changes
