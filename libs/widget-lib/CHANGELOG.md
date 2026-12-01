@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.18.1](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.18.0...widget-lib-v4.18.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/iframe-transport@2.3.17
+
 ## [4.18.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.17.0...widget-lib-v4.18.0) (2026-11-30)
 
 ### Minor Changes

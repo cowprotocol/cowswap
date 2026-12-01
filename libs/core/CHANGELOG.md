@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.16.4](https://github.com/cowprotocol/cowswap/compare/core-v3.16.3...core-v3.16.4) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-utils@3.24.1
+
 ## [3.16.3](https://github.com/cowprotocol/cowswap/compare/core-v3.16.2...core-v3.16.3) (2026-11-30)
 
 ### Patch Changes
