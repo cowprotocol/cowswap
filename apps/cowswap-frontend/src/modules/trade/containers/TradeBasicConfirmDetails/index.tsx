@@ -1,6 +1,6 @@
 import { ReactNode, useMemo, useState } from 'react'
 
-import { Percent } from '@cowprotocol/currency'
+import { Currency, CurrencyAmount, Percent } from '@cowprotocol/currency'
 
 import { t } from '@lingui/core/macro'
 import { Nullish } from 'types'
@@ -13,7 +13,7 @@ import { LimitPriceRow } from './LimitPriceRow'
 import { SlippageConfirmRow } from './SlippageConfirmRow'
 import * as styledEl from './styled'
 
-import { useSolanaTxCost } from '../../hooks/useSolanaTxCost'
+import { SolanaTxCost, useSolanaTxCost } from '../../hooks/useSolanaTxCost'
 import { RecipientRow } from '../../pure/RecipientRow'
 import { ReviewOrderModalAmountRow } from '../../pure/ReviewOrderModalAmountRow'
 import { DividerHorizontal } from '../../pure/Row/styled'
@@ -50,6 +50,7 @@ type Props = {
   withTimelineDot?: boolean
   showSlippagePrice?: boolean
   protocolFeeWaived?: boolean
+  trackProtocolFee?: boolean
 }
 
 export function TradeBasicConfirmDetails(props: Props): ReactNode {
@@ -63,6 +64,7 @@ export function TradeBasicConfirmDetails(props: Props): ReactNode {
     withTimelineDot = true,
     showSlippagePrice = false,
     protocolFeeWaived = false,
+    trackProtocolFee = false,
     children,
   } = props
   const isInvertedState = useState(false)
@@ -73,11 +75,8 @@ export function TradeBasicConfirmDetails(props: Props): ReactNode {
   const { priceLabel, minReceivedLabel, expectReceiveLabel, minReceivedTooltip, slippageTooltip, slippageLabel } =
     getLabelsAndTooltipsWithDefaults(labelsAndTooltips)
 
-  const amountAfterSlippageUsd = useUsdAmount(hideUsdValues ? null : amountAfterSlippage).value
-  const amountAfterFeesUsd = useUsdAmount(hideUsdValues ? null : amountAfterFees).value
-  const solanaTxCost = useSolanaTxCost()
-  const solanaTxCostUsd = useUsdAmount(solanaTxCost?.amount).value
-  const solanaOwnerDepositUsd = useUsdAmount(solanaTxCost?.ownerDeposit).value
+  const { amountAfterSlippageUsd, amountAfterFeesUsd, solanaTxCost, solanaTxCostUsd, solanaOwnerDepositUsd } =
+    useConfirmFiatAmounts(hideUsdValues, amountAfterFees, amountAfterSlippage)
 
   // Limit price is the same for all parts
   const limitPrice = useMemo(() => getLimitPriceFromReceiveAmount(receiveAmountInfo), [receiveAmountInfo])
@@ -101,6 +100,7 @@ export function TradeBasicConfirmDetails(props: Props): ReactNode {
         networkCostsSuffix={networkCostsSuffix}
         networkCostsTooltipSuffix={networkCostsTooltipSuffix}
         protocolFeeWaived={protocolFeeWaived}
+        trackProtocolFee={trackProtocolFee}
       />
       {solanaTxCost && (
         <TxCostRow
@@ -174,4 +174,24 @@ function getLabelsAndTooltipsWithDefaults(labelsAndTooltips: LabelsAndTooltips |
     minReceivedTooltip,
     slippageLabel,
   }
+}
+
+function useConfirmFiatAmounts(
+  hideUsdValues: boolean | undefined,
+  amountAfterFees: CurrencyAmount<Currency>,
+  amountAfterSlippage: CurrencyAmount<Currency>,
+): {
+  amountAfterSlippageUsd: ReturnType<typeof useUsdAmount>['value']
+  amountAfterFeesUsd: ReturnType<typeof useUsdAmount>['value']
+  solanaTxCost: SolanaTxCost | null
+  solanaTxCostUsd: ReturnType<typeof useUsdAmount>['value']
+  solanaOwnerDepositUsd: ReturnType<typeof useUsdAmount>['value']
+} {
+  const amountAfterSlippageUsd = useUsdAmount(hideUsdValues ? null : amountAfterSlippage).value
+  const amountAfterFeesUsd = useUsdAmount(hideUsdValues ? null : amountAfterFees).value
+  const solanaTxCost = useSolanaTxCost()
+  const solanaTxCostUsd = useUsdAmount(solanaTxCost?.amount).value
+  const solanaOwnerDepositUsd = useUsdAmount(solanaTxCost?.ownerDeposit).value
+
+  return { amountAfterSlippageUsd, amountAfterFeesUsd, solanaTxCost, solanaTxCostUsd, solanaOwnerDepositUsd }
 }

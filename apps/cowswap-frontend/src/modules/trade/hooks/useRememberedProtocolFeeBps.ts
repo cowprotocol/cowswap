@@ -3,16 +3,19 @@ import { useEffect } from 'react'
 
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
-import { rememberedProtocolFeeBpsAtom } from '../state/rememberedProtocolFeeBpsAtom'
+import { useIsProtocolFeeQuoteRefreshing } from './useIsProtocolFeeQuoteRefreshing'
+
+import { rememberedProtocolFeeBpsAtom, type RememberedProtocolFeeBps } from '../state/rememberedProtocolFeeBpsAtom'
 import { ReceiveAmountInfo } from '../types'
 import { getProtocolFeeAmountForBps, getProtocolFeeDisplayAmount } from '../utils/getProtocolFeeDisplayAmount'
 
 /**
  * The protocol fee amount and rate to render for `receiveAmountInfo`.
  *
- * A positive fee on the quote is returned unchanged. When the quote has none, the last positive rate for this
- * sell/buy pair is priced onto these amounts instead, while `protocolFeeWaived` or `track` is set. `track` also
- * stores that rate. Callers that pass both flags false keep the quote's own fee.
+ * A positive fee on the quote is returned unchanged. With none, the last positive rate for this pair is used
+ * while the fee is waived, and while `track` is set and the quote is still refreshing, so the row does not
+ * flash free. A settled quote with no fee is shown with no charge and that remembered rate is cleared.
+ * Callers that pass both flags false keep the quote's own fee.
  */
 export function useDisplayedProtocolFee(
   receiveAmountInfo: ReceiveAmountInfo | null,
@@ -22,17 +25,22 @@ export function useDisplayedProtocolFee(
   const quotedAmount = getProtocolFeeDisplayAmount(receiveAmountInfo)
   const quotedBps = receiveAmountInfo?.costs.protocolFee?.bps
   const hasQuotedFee = isPositiveProtocolFee(quotedAmount, quotedBps)
+  const isQuoteRefreshing = useIsProtocolFeeQuoteRefreshing(track, protocolFeeWaived)
+  const sellCurrency = receiveAmountInfo?.beforeAllFees.sellAmount.currency
+  const buyCurrency = receiveAmountInfo?.beforeAllFees.buyAmount.currency
+  const retainRememberedRate = shouldRetainRememberedRate(protocolFeeWaived, track, isQuoteRefreshing)
+  const clearSettled = shouldClearRememberedRate(track, protocolFeeWaived, isQuoteRefreshing, hasQuotedFee)
   const rememberedBps = useRememberedProtocolFeeBps({
     track,
     bps: quotedBps,
     hasQuotedFee,
-    sellCurrency: receiveAmountInfo?.beforeAllFees.sellAmount.currency,
-    buyCurrency: receiveAmountInfo?.beforeAllFees.buyAmount.currency,
+    sellCurrency,
+    buyCurrency,
+    clearSettled,
   })
+  const usesQuotedFee = shouldUseQuotedFee(hasQuotedFee, rememberedBps, retainRememberedRate)
 
-  // `protocolFeeWaived` drops as soon as the toggle turns off, while the quote still has no rate. `track` holds
-  // the last rate on the swap form so the row does not flash "Fee". Callers with `track` false reuse it only while waived.
-  if (hasQuotedFee || rememberedBps === undefined || (!protocolFeeWaived && !track)) {
+  if (usesQuotedFee) {
     return { amount: quotedAmount, bps: quotedBps }
   }
 
@@ -45,8 +53,10 @@ export function useRememberedProtocolFeeBps(params: {
   hasQuotedFee: boolean
   sellCurrency: Currency | undefined
   buyCurrency: Currency | undefined
+  /** Drop the pair's remembered rate once a tracked quote has settled without a fee. */
+  clearSettled?: boolean
 }): number | undefined {
-  const { track, bps, hasQuotedFee, sellCurrency, buyCurrency } = params
+  const { track, bps, hasQuotedFee, sellCurrency, buyCurrency, clearSettled = false } = params
   const [remembered, setRemembered] = useAtom(rememberedProtocolFeeBpsAtom)
 
   useEffect(() => {
@@ -66,19 +76,48 @@ export function useRememberedProtocolFeeBps(params: {
     })
   }, [track, hasQuotedFee, bps, sellCurrency, buyCurrency, setRemembered])
 
-  if (
-    !remembered ||
-    !sellCurrency ||
-    !buyCurrency ||
-    !remembered.sellCurrency.equals(sellCurrency) ||
-    !remembered.buyCurrency.equals(buyCurrency)
-  ) {
-    return undefined
-  }
+  useEffect(() => {
+    if (!clearSettled) return
+
+    setRemembered((current) => (rememberedMatchesPair(current, sellCurrency, buyCurrency) ? null : current))
+  }, [clearSettled, sellCurrency, buyCurrency, setRemembered])
+
+  if (!rememberedMatchesPair(remembered, sellCurrency, buyCurrency)) return undefined
 
   return remembered.bps
 }
 
 function isPositiveProtocolFee(amount: CurrencyAmount<Currency> | undefined, bps: number | undefined): boolean {
   return !!amount && !!bps && bps > 0 && !amount.equalTo(0)
+}
+
+function rememberedMatchesPair(
+  remembered: RememberedProtocolFeeBps | null,
+  sellCurrency: Currency | undefined,
+  buyCurrency: Currency | undefined,
+): remembered is RememberedProtocolFeeBps {
+  if (!remembered || !sellCurrency || !buyCurrency) return false
+
+  return remembered.sellCurrency.equals(sellCurrency) && remembered.buyCurrency.equals(buyCurrency)
+}
+
+function shouldClearRememberedRate(
+  track: boolean,
+  protocolFeeWaived: boolean,
+  isQuoteRefreshing: boolean,
+  hasQuotedFee: boolean,
+): boolean {
+  return track && !protocolFeeWaived && !isQuoteRefreshing && !hasQuotedFee
+}
+
+function shouldRetainRememberedRate(protocolFeeWaived: boolean, track: boolean, isQuoteRefreshing: boolean): boolean {
+  return protocolFeeWaived || (track && isQuoteRefreshing)
+}
+
+function shouldUseQuotedFee(
+  hasQuotedFee: boolean,
+  rememberedBps: number | undefined,
+  retainRememberedRate: boolean,
+): boolean {
+  return hasQuotedFee || rememberedBps === undefined || !retainRememberedRate
 }

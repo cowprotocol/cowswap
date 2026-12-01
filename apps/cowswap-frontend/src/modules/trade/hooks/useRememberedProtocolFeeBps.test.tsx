@@ -7,11 +7,19 @@ import { Currency, Percent, Token } from '@cowprotocol/currency'
 
 import { renderHook } from '@testing-library/react'
 
+import { useTradeQuote, type TradeQuoteState } from 'modules/tradeQuote'
+
 import { useDisplayedProtocolFee, useRememberedProtocolFeeBps } from './useRememberedProtocolFeeBps'
 
 import { getReceiveAmountInfo } from '../utils/getReceiveAmountInfo'
 
 import type { ReceiveAmountInfo } from '../types'
+
+jest.mock('modules/tradeQuote', () => ({
+  useTradeQuote: jest.fn(),
+}))
+
+const mockUseTradeQuote = useTradeQuote as jest.MockedFunction<typeof useTradeQuote>
 
 function renderRemembered(initial: {
   track: boolean
@@ -31,6 +39,23 @@ function renderRemembered(initial: {
   })
 
   return { result: rendered.result, rerender: rendered.rerender }
+}
+
+function tradeQuote(overrides: Partial<TradeQuoteState> = {}): TradeQuoteState {
+  return {
+    quote: null,
+    bridgeQuote: null,
+    isBridgeQuote: null,
+    fetchParams: null,
+    error: null,
+    hasParamsChanged: false,
+    isLoading: false,
+    localQuoteTimestamp: null,
+    hasFinalQuote: false,
+    isQuoteOutdated: false,
+    pendingQuotes: null,
+    ...overrides,
+  }
 }
 
 describe('useRememberedProtocolFeeBps', () => {
@@ -81,22 +106,59 @@ function feeQuote(protocolFeeBps: number): ReceiveAmountInfo {
 }
 
 describe('useDisplayedProtocolFee', () => {
-  it('keeps the charged rate visible while the off quote is still the on quote', () => {
+  beforeEach(() => {
+    mockUseTradeQuote.mockReturnValue(tradeQuote())
+  })
+
+  function renderDisplayed(): {
+    result: { current: ReturnType<typeof useDisplayedProtocolFee> }
+    rerender: (props: { info: ReceiveAmountInfo; waived: boolean; track: boolean }) => void
+  } {
     const store = createStore()
     const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
-    const { result, rerender } = renderHook(
+
+    return renderHook(
       (props: { info: ReceiveAmountInfo; waived: boolean; track: boolean }) =>
         useDisplayedProtocolFee(props.info, props.track, props.waived),
       { wrapper, initialProps: { info: feeQuote(2), waived: false, track: true } },
     )
+  }
+
+  it('holds the charged rate only while the quote is refreshing', () => {
+    const { result, rerender } = renderDisplayed()
 
     expect(result.current.bps).toBe(2)
 
+    mockUseTradeQuote.mockReturnValue(tradeQuote({ isLoading: true }))
     rerender({ info: feeQuote(0), waived: false, track: true })
 
     expect(result.current.bps).toBe(2)
     expect(result.current.amount?.greaterThan(0)).toBe(true)
 
+    mockUseTradeQuote.mockReturnValue(tradeQuote())
+    rerender({ info: feeQuote(0), waived: false, track: true })
+
+    expect(result.current.bps).toBe(0)
+
+    mockUseTradeQuote.mockReturnValue(tradeQuote({ isLoading: true }))
+    rerender({ info: feeQuote(0), waived: false, track: true })
+
+    expect(result.current.bps).toBe(0)
+  })
+
+  it('keeps a waived rate after a zero-fee quote settles', () => {
+    const { result, rerender } = renderDisplayed()
+
+    rerender({ info: feeQuote(0), waived: true, track: true })
+
+    expect(result.current.bps).toBe(2)
+    expect(result.current.amount?.greaterThan(0)).toBe(true)
+  })
+
+  it('keeps the quote fee when tracking is off', () => {
+    const { result, rerender } = renderDisplayed()
+
+    mockUseTradeQuote.mockReturnValue(tradeQuote({ isLoading: true }))
     rerender({ info: feeQuote(0), waived: false, track: false })
 
     expect(result.current.bps).toBe(0)

@@ -221,6 +221,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
                     hideUsdValues
                     withTimelineDot={false}
                     protocolFeeWaived={frozenProtocolFeeWaived}
+                    trackProtocolFee={isWaitAndSaveAvailable}
                   >
                     {isRewardsRowEnabled && <AffiliateTraderRewardsRow />}
                     <RowDeadline deadline={frozenDeadline} />
