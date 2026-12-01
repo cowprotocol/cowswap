@@ -7,7 +7,13 @@ import { NATIVE_CURRENCIES, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/commo
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount } from '@cowprotocol/currency'
 
-import { Connection, TransactionInstruction, TransactionMessage, VersionedTransaction } from '@solana/web3.js'
+import {
+  ComputeBudgetProgram,
+  Connection,
+  TransactionInstruction,
+  TransactionMessage,
+  VersionedTransaction,
+} from '@solana/web3.js'
 
 import { solanaWrapUnwrapCallback, SolanaWrapUnwrapContext } from './solanaWrapUnwrapCallback'
 
@@ -101,6 +107,12 @@ function instructionsOf(transaction: VersionedTransaction): TransactionInstructi
   return TransactionMessage.decompile(transaction.message).instructions
 }
 
+// Every self-paid send prepends a compute budget the wrap plan did not ask for; these counts are
+// about the plan.
+function plannedInstructionsOf(transaction: VersionedTransaction): TransactionInstruction[] {
+  return instructionsOf(transaction).filter(({ programId }) => !programId.equals(ComputeBudgetProgram.programId))
+}
+
 describe('solanaWrapUnwrapCallback', () => {
   describe('wrapping SOL', () => {
     const amount = CurrencyAmount.fromRawAmount(SOL, 500n)
@@ -112,7 +124,7 @@ describe('solanaWrapUnwrapCallback', () => {
 
       expect(result).toEqual({ hash: SIGNATURE })
       expect(harness.sentTransactions).toHaveLength(1)
-      expect(instructionsOf(harness.sentTransactions[0])).toHaveLength(3)
+      expect(plannedInstructionsOf(harness.sentTransactions[0])).toHaveLength(3)
     })
 
     it('pays the fee from the connected account and uses a fresh blockhash', async () => {
@@ -195,7 +207,7 @@ describe('solanaWrapUnwrapCallback', () => {
 
       await solanaWrapUnwrapCallback(harness.context)
 
-      expect(instructionsOf(harness.sentTransactions[0])).toHaveLength(1)
+      expect(plannedInstructionsOf(harness.sentTransactions[0])).toHaveLength(1)
       expect(harness.addTransaction).toHaveBeenCalledWith(
         expect.objectContaining({ summary: 'Unwrap 0.000001 WSOL to 0.00001 SOL' }),
       )
@@ -225,7 +237,7 @@ describe('solanaWrapUnwrapCallback', () => {
 
       await solanaWrapUnwrapCallback(harness.context)
 
-      expect(instructionsOf(harness.sentTransactions[0])).toHaveLength(4)
+      expect(plannedInstructionsOf(harness.sentTransactions[0])).toHaveLength(4)
     })
 
     it('does not add the rent-exempt reserve when a remainder stays wrapped', async () => {
