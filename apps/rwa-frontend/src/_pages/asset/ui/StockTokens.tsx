@@ -95,8 +95,8 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
             {asset.tokens.length} {asset.tokens.length === 1 ? 'listing' : 'listings'}
           </span>
         </div>
-        <div className={styles.filters}>
-          <div className={styles.issuerFilter}>
+        <div className={styles.controls}>
+          <div className={styles.filters}>
             <Select
               variant="small"
               aria-label="Issuer"
@@ -107,28 +107,28 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
               ]}
               onChange={setIssuer}
             />
-            {hasDividendNotes && (
-              <DividendNotesToggle
-                isExpanded={areDividendNotesShown}
-                controls={dividendNotesId}
-                onToggle={() => setAreDividendNotesShown((shown) => !shown)}
+            <Select
+              variant="small"
+              aria-label="Network"
+              value={network}
+              options={[{ value: null, label: 'All networks' }, ...networkOptions]}
+              onChange={setNetwork}
+            />
+            {(issuer !== null || network !== null) && (
+              <ResetFiltersButton
+                variant="small"
+                onClick={() => {
+                  setIssuer(null)
+                  setNetwork(null)
+                }}
               />
             )}
           </div>
-          <Select
-            variant="small"
-            aria-label="Network"
-            value={network}
-            options={[{ value: null, label: 'All networks' }, ...networkOptions]}
-            onChange={setNetwork}
-          />
-          {(issuer !== null || network !== null) && (
-            <ResetFiltersButton
-              variant="small"
-              onClick={() => {
-                setIssuer(null)
-                setNetwork(null)
-              }}
+          {hasDividendNotes && (
+            <DividendNotesToggle
+              isExpanded={areDividendNotesShown}
+              controls={dividendNotesId}
+              onToggle={() => setAreDividendNotesShown((shown) => !shown)}
             />
           )}
         </div>

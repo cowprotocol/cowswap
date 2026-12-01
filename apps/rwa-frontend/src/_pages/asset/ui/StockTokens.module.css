@@ -30,20 +30,21 @@
   letter-spacing: -0.22px;
 }
 
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.issuerFilter {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .dividendNotesButton {
-  padding: 0 4px;
+  padding: 0;
   border: none;
   background: none;
   color: var(--color-text-secondary);
