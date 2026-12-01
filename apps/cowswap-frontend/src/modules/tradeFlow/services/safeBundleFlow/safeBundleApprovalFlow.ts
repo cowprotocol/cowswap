@@ -218,7 +218,12 @@ export async function safeBundleApprovalFlow({
     logTradeFlow(LOG_PREFIX, 'STEP 8: error', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId)
 
-    captureError(error, ERROR_TYPES.ON_APPROVE, { swapErrorMessage }, getOrderSentryTags(orderUid, orderParams.quoteId))
+    captureError(
+      error,
+      ERROR_TYPES.ON_APPROVE,
+      { swapErrorMessage },
+      getOrderSentryTags({ orderUid, quoteId: orderParams.quoteId }),
+    )
     analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
 
     tradeConfirmActions.onError(swapErrorMessage)

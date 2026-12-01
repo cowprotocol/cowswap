@@ -312,10 +312,10 @@ export async function swapFlow(
         waitAndSaveValidFrom,
         validTo: orderParams.validTo,
       },
-      {
-        ...getOrderSentryTags(orderUid, orderParams.quoteId),
-        ...(isDuplicatedOrder ? { duplicatedOrder: 'true' } : undefined),
-      },
+      getOrderSentryTags(
+        { orderUid, quoteId: orderParams.quoteId },
+        isDuplicatedOrder ? { duplicatedOrder: 'true' } : undefined,
+      ),
       isDuplicatedOrder ? ['duplicated-order'] : undefined,
     )
     analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)

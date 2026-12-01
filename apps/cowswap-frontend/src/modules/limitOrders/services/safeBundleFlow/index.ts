@@ -204,7 +204,7 @@ export async function safeBundleFlow(
       error,
       ERROR_TYPES.ON_SWAP,
       { swapErrorMessage },
-      getOrderSentryTags(orderUid, postOrderParams.quoteId),
+      getOrderSentryTags({ orderUid, quoteId: postOrderParams.quoteId }),
     )
     analytics.error(error, swapErrorMessage, swapFlowAnalyticsContext)
 

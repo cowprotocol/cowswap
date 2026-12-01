@@ -218,7 +218,7 @@ export async function ethFlow({
       error,
       ERROR_TYPES.ON_SWAP,
       { swapErrorMessage },
-      getOrderSentryTags(orderUid, tradeQuote.quoteResults.quoteResponse.id),
+      getOrderSentryTags({ orderUid, quoteId: tradeQuote.quoteResults.quoteResponse.id }),
     )
     analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
 

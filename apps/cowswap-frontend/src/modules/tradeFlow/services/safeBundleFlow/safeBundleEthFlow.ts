@@ -230,7 +230,12 @@ export async function safeBundleEthFlow(
     logTradeFlow(LOG_PREFIX, 'STEP 9: error', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId as SupportedChainId)
 
-    captureError(error, ERROR_TYPES.ON_SWAP, { swapErrorMessage }, getOrderSentryTags(orderUid, orderParams.quoteId))
+    captureError(
+      error,
+      ERROR_TYPES.ON_SWAP,
+      { swapErrorMessage },
+      getOrderSentryTags({ orderUid, quoteId: orderParams.quoteId }),
+    )
     analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
 
     tradeConfirmActions.onError(swapErrorMessage)
