@@ -105,6 +105,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
   const {
     shouldDisplayBridgeDetails: frozenShouldDisplayBridgeDetails,
     receiveAmountInfo: frozenReceiveAmountInfo,
+    protocolFeeWaived: frozenProtocolFeeWaived,
     rateInfoParams: frozenRateInfoParams,
     quoteResponse: frozenQuoteResponse,
     swapContext: frozenSwapContext,
@@ -115,6 +116,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
   } = useFreezeWhileConfirming({
     shouldDisplayBridgeDetails,
     receiveAmountInfo,
+    protocolFeeWaived,
     rateInfoParams,
     quoteResponse,
     swapContext,
@@ -218,7 +220,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
                     hideLimitPrice
                     hideUsdValues
                     withTimelineDot={false}
-                    protocolFeeWaived={protocolFeeWaived}
+                    protocolFeeWaived={frozenProtocolFeeWaived}
                   >
                     {isRewardsRowEnabled && <AffiliateTraderRewardsRow />}
                     <RowDeadline deadline={frozenDeadline} />
