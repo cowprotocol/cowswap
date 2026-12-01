@@ -1,14 +1,14 @@
 import { useMemo } from 'react'
 
 import { getCurrencyAddress, isSellOrder } from '@cowprotocol/common-utils'
-import { areAddressesEqual, isSolanaAddress } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, isSolanaAddress, type OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { PublicKey } from '@solana/web3.js'
 import { Nullish } from 'types'
 
-import { isSolanaQuoteAndPost, useTradeQuote } from 'modules/tradeQuote'
+import { isSolanaQuoteAndPost, useQuoteParamsRecipient, useTradeQuote } from 'modules/tradeQuote'
 
 import { useDerivedTradeState } from './useDerivedTradeState'
 
@@ -20,6 +20,21 @@ export interface SolanaAccountRent {
   amount: CurrencyAmount<Currency>
   /** The account the deposit opens is the buy token's, whichever token the deposit is charged in. */
   buyTokenSymbol: string | undefined
+}
+
+interface QuotedForm {
+  inputCurrency: Currency
+  outputCurrency: Currency
+  orderKind: OrderKind
+  receiver: Nullish<string>
+}
+
+/** The fields of the quote's `tradeParameters` that say which form state it was priced for. */
+interface QuotedTradeParams {
+  kind: OrderKind
+  sellToken: string
+  buyToken: string
+  receiver?: Nullish<string>
 }
 
 /**
@@ -38,6 +53,7 @@ export function useSolanaAccountRent(): SolanaAccountRent | null {
   const { quote } = useTradeQuote()
   const derivedState = useDerivedTradeState()
   const { account } = useWalletInfo()
+  const { receiver } = useQuoteParamsRecipient()
 
   const solanaQuoteAndPost = isSolanaQuoteAndPost(quote) ? quote : undefined
   const solanaQuote = solanaQuoteAndPost?.solanaQuote
@@ -45,23 +61,26 @@ export function useSolanaAccountRent(): SolanaAccountRent | null {
   const quoteParams = solanaQuoteAndPost?.quoteResults.tradeParameters
   const inputCurrency = derivedState?.inputCurrency
   const outputCurrency = derivedState?.outputCurrency
+  const orderKind = derivedState?.orderKind
 
   return useMemo(() => {
-    if (!costs || !quoteParams || !solanaQuote || !inputCurrency || !outputCurrency) return null
+    if (!costs || !quoteParams || !solanaQuote) return null
 
+    const form = toQuotedForm(inputCurrency, outputCurrency, orderKind, receiver)
     const rentAtoms = positiveIntegerAtom(costs.buyTokenAtaCosts)
 
-    if (!rentAtoms || !isCutFromFill(solanaQuote, account)) return null
-    if (!isQuoteForPair(quoteParams, inputCurrency, outputCurrency)) return null
+    if (!form || !rentAtoms) return null
+    if (!isCutFromFill(solanaQuote, account)) return null
+    if (!isQuoteForForm(quoteParams, form)) return null
 
     return {
       amount: CurrencyAmount.fromRawAmount(
-        isSellOrder(quoteParams.kind) ? outputCurrency : inputCurrency,
+        isSellOrder(quoteParams.kind) ? form.outputCurrency : form.inputCurrency,
         rentAtoms.toString(),
       ),
-      buyTokenSymbol: outputCurrency.symbol,
+      buyTokenSymbol: form.outputCurrency.symbol,
     }
-  }, [costs, quoteParams, solanaQuote, account, inputCurrency, outputCurrency])
+  }, [costs, quoteParams, solanaQuote, account, inputCurrency, outputCurrency, orderKind, receiver])
 }
 
 /**
@@ -78,18 +97,30 @@ function isCutFromFill(quote: BuyAtaQuote, account: Nullish<string>): boolean {
 }
 
 /**
- * A quote is only dropped when the chain changes, so one fetched for another pair or another side can
- * still be in state while the form has moved on — labelling the deposit with a token it was never
- * priced in, at that token's decimals. Compared through `getCurrencyAddress`, which is what
+ * A quote is only dropped when the chain changes, and a failed fetch leaves the last one in place, so
+ * one priced for another pair, side or recipient can still be in state while the form has moved on.
+ * Read as current it would name a deposit charged in another token, at another token's decimals, or —
+ * once a recipient is set — one the wallet funds rather than the fill.
+ *
+ * Addresses go through `getCurrencyAddress` and `useQuoteParamsRecipient`, which is what
  * `useQuoteParams` built the request with, so a native sell still matches its own quote.
  */
-function isQuoteForPair(
-  quoteParams: { sellToken: string; buyToken: string },
-  sellCurrency: Currency,
-  buyCurrency: Currency,
-): boolean {
+function isQuoteForForm(quoteParams: QuotedTradeParams, form: QuotedForm): boolean {
   return (
-    areAddressesEqual(quoteParams.sellToken, getCurrencyAddress(sellCurrency)) &&
-    areAddressesEqual(quoteParams.buyToken, getCurrencyAddress(buyCurrency))
+    quoteParams.kind === form.orderKind &&
+    areAddressesEqual(quoteParams.sellToken, getCurrencyAddress(form.inputCurrency)) &&
+    areAddressesEqual(quoteParams.buyToken, getCurrencyAddress(form.outputCurrency)) &&
+    areAddressesEqual(quoteParams.receiver, form.receiver)
   )
+}
+
+function toQuotedForm(
+  inputCurrency: Nullish<Currency>,
+  outputCurrency: Nullish<Currency>,
+  orderKind: OrderKind | undefined,
+  receiver: Nullish<string>,
+): QuotedForm | null {
+  if (!inputCurrency || !outputCurrency || !orderKind) return null
+
+  return { inputCurrency, outputCurrency, orderKind, receiver }
 }
