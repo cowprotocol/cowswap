@@ -37,6 +37,13 @@ export function captureError(
   })
 }
 
+export function getOrderSentryTags(orderUid?: string, quoteId?: number | string | null): Record<string, string> {
+  return {
+    ...(orderUid ? { orderUid } : undefined),
+    ...(quoteId != null ? { quoteId: String(quoteId) } : undefined),
+  }
+}
+
 export function reportPermitWithDefaultSigner(params: Record<string, unknown>): void {
   // report this to sentry if we ever use the default signer in the permit
   Sentry.captureException('User signed the permit using PERMIT_SIGNER instead of their account', {

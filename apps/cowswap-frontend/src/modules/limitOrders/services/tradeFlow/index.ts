@@ -1,7 +1,13 @@
 import type { Hex } from 'viem'
 import { sendTransaction } from 'wagmi/actions'
 
-import { captureError, ERROR_TYPES, normalizeError, reportPermitWithDefaultSigner } from '@cowprotocol/common-utils'
+import {
+  captureError,
+  getOrderSentryTags,
+  ERROR_TYPES,
+  normalizeError,
+  reportPermitWithDefaultSigner,
+} from '@cowprotocol/common-utils'
 import { SigningScheme } from '@cowprotocol/cow-sdk'
 import { UiOrderType } from '@cowprotocol/types'
 
@@ -63,6 +69,8 @@ export async function tradeFlow(
 
   const validTo = calculateLimitOrdersDeadline(settingsState, quoteState)
 
+  let orderUid: string | undefined
+
   try {
     logTradeFlow('LIMIT ORDER FLOW', 'STEP 2: handle permit')
     postOrderParams.appData = await handlePermit({
@@ -121,6 +129,7 @@ export async function tradeFlow(
         },
       ),
     )
+    orderUid = orderId
 
     let presignTxHash: string | null = null
 
@@ -201,7 +210,12 @@ export async function tradeFlow(
     logTradeFlow('LIMIT ORDER FLOW', 'STEP 9: ERROR: ', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId)
 
-    captureError(error, ERROR_TYPES.ON_SWAP, { swapErrorMessage })
+    captureError(
+      error,
+      ERROR_TYPES.ON_SWAP,
+      { swapErrorMessage },
+      getOrderSentryTags(orderUid, postOrderParams.quoteId),
+    )
     analytics.error(error, swapErrorMessage, swapFlowAnalyticsContext)
 
     throw error
