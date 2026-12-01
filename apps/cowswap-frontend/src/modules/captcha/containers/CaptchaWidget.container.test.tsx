@@ -54,6 +54,7 @@ jest.mock('@marsidev/react-turnstile', () => {
   return {
     __esModule: true,
     DEFAULT_SCRIPT_ID: 'cf-turnstile-script',
+    SCRIPT_URL: 'https://challenges.cloudflare.com/turnstile/v0/api.js',
     Turnstile: (props: TurnstileMockProps) => {
       useImperativeHandle(props.ref, () => ({ reset: mockReset, execute: () => undefined }))
       useEffect(() => mockMount(), [])
@@ -207,6 +208,18 @@ describe('CaptchaWidget', () => {
 
     await act(async () => fireEvent.click(screen.getByTestId('success')))
     await waitFor(() => expect(store.get(captchaErrorAtom)).toBeNull())
+  })
+
+  it('gives the script api.js swapped in when it upgraded itself the id react-turnstile looks for', () => {
+    useFeatureFlagsMock.mockReturnValue({ isCaptchaEnabled: true })
+    const script = document.createElement('script')
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=cb&render=explicit&_upgrade=true'
+    document.head.appendChild(script)
+
+    renderWithStore()
+
+    expect(script.id).toBe('cf-turnstile-script')
+    script.remove()
   })
 
   it('drops a failed Turnstile script at once and remounts Turnstile after a backoff delay', () => {

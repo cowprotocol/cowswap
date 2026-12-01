@@ -6,7 +6,7 @@ import { DEFAULT_LOCALE } from '@cowprotocol/common-const'
 import { useFeatureFlags, useTheme } from '@cowprotocol/common-hooks'
 import { getJwtTtl, normalizeError } from '@cowprotocol/common-utils'
 
-import { DEFAULT_SCRIPT_ID, Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
+import { DEFAULT_SCRIPT_ID, SCRIPT_URL, Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { setBearerToken } from 'cowSdk'
 import { captchaErrorAtom } from 'entities/captcha/state/captchaErrorAtom'
 import { captchaInteractionRequiredAtom } from 'entities/captcha/state/captchaInteractionRequiredAtom'
@@ -56,6 +56,16 @@ export function CaptchaWidget(): ReactNode {
 
     return () => setCaptchaInteractionRequired(false)
   }, [captchaError, captchaJwt, isCaptchaEnabled, setCaptchaInteractionRequired, siteKey, slot])
+
+  // When api.js reloads itself (hourly, or when its iframe asks), it swaps its <script> for one without our id.
+  // react-turnstile then injects api.js again on its next mount, and Cloudflare warns that it was loaded twice.
+  // Runs before Turnstile's own effects, so every mount finds the script.
+  useLayoutEffect(() => {
+    if (document.getElementById(DEFAULT_SCRIPT_ID)) return
+
+    const upgradedScript = document.querySelector(`script[src^="${SCRIPT_URL}"]`)
+    if (upgradedScript) upgradedScript.id = DEFAULT_SCRIPT_ID
+  })
 
   useEffect(() => {
     if (isCaptchaEnabled === undefined) return
