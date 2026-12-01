@@ -254,7 +254,8 @@ export function CaptchaWidget(): ReactNode {
     <>
       {!isUnsupported && !isScriptRetryPending && placedTurnstile}
       <CaptchaModal
-        isOpen={isModalOpen}
+        // A browser Turnstile doesn't support can't get a JWT, so the modal would have nothing to offer.
+        isOpen={isModalOpen && !isUnsupported}
         isError={!!captchaError}
         onDismiss={dismissModal}
         turnstileTargetRef={setModalTarget}

@@ -13,7 +13,7 @@ When a user without a JWT is rate limited (`bffRateLimitedAtom` or `quoteRateLim
 - after a captcha error, on any page;
 - when the challenge needs interaction off trade pages, with Turnstile moved into the modal. Trade forms already show the checkbox.
 
-Dismissing it lasts until reload.
+Dismissing it lasts until reload. It stays closed in browsers Turnstile doesn't support, since they can't get a JWT.
 
 On success, `api/captchaApi.ts` exchanges the Turnstile token for a JWT, `entities/captcha/state/captchaJwtAtom.ts` stores it, and `CaptchaWidget` applies it through `setBearerToken()` to order book requests and to BFF requests made with `bffFetch` (`@cowprotocol/common-utils`). BFF requests without a JWT are still sent.
 
