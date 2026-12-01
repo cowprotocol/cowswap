@@ -1,4 +1,4 @@
-import { atom } from 'jotai'
+import { atom, type WritableAtom } from 'jotai'
 import { atomWithStorage, createJSONStorage } from 'jotai/utils'
 
 import type { RwaQuoteSide } from '@/entities/asset'
@@ -11,6 +11,16 @@ const storedTradeSideAtom = atomWithStorage<RwaQuoteSide>(
 )
 const storedTradeTokenKeyAtom = atomWithStorage<string | null>(
   'rwaTradeTokenKey:v1',
+  null,
+  createJSONStorage<string | null>(getStorageWithoutTabSync),
+)
+const storedTradeSellTokenKeyAtom = atomWithStorage<string | null>(
+  'rwaTradeSellTokenKey:v1',
+  null,
+  createJSONStorage<string | null>(getStorageWithoutTabSync),
+)
+const storedTradeBuyTokenKeyAtom = atomWithStorage<string | null>(
+  'rwaTradeBuyTokenKey:v1',
   null,
   createJSONStorage<string | null>(getStorageWithoutTabSync),
 )
@@ -33,6 +43,10 @@ export const tradeTokenKeyAtom = atom(
   },
   (_get, set, tokenKey: string | null) => set(storedTradeTokenKeyAtom, tokenKey),
 )
+
+export const tradeSellTokenKeyAtom = validTokenKeyAtom(storedTradeSellTokenKeyAtom)
+
+export const tradeBuyTokenKeyAtom = validTokenKeyAtom(storedTradeBuyTokenKeyAtom)
 
 /** Network picked in the selector, used while the wallet isn't on a network of the asset */
 export const tradeChainIdAtom = atom<number | null>(null)
@@ -58,4 +72,17 @@ function getStorageWithoutTabSync(): Pick<Storage, 'getItem' | 'setItem' | 'remo
     setItem: (key, value) => accessStorage((storage) => storage.setItem(key, value), undefined),
     removeItem: (key) => accessStorage((storage) => storage.removeItem(key), undefined),
   }
+}
+
+function validTokenKeyAtom(
+  storedAtom: typeof storedTradeTokenKeyAtom,
+): WritableAtom<string | null, [string | null], void> {
+  return atom(
+    (get): string | null => {
+      const tokenKey = get(storedAtom)
+
+      return typeof tokenKey === 'string' ? tokenKey : null
+    },
+    (_get, set, tokenKey: string | null) => set(storedAtom, tokenKey),
+  )
 }

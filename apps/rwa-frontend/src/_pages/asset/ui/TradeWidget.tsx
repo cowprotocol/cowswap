@@ -16,6 +16,8 @@ import styles from './TradeWidget.module.css'
 
 import { getTradeTokensFilters } from '../lib/tradeTokensFilters'
 import { getTradingPauseMessage } from '../lib/tradingPause'
+import { getStoredTokenAddress } from '../lib/widgetTradeToken'
+import { tradeBuyTokenKeyAtom, tradeSellTokenKeyAtom } from '../model/tradeSelectionAtoms'
 import { ENABLED_TRADE_TYPES } from '../model/tradeTypeAtom'
 import { tradeWidgetHandlerRefAtom } from '../model/tradeWidgetHandlerRefAtom'
 import { TRADE_WIDGET_ID, useIsWalletOffTradeNetwork } from '../model/useSelectTradeToken'
@@ -60,6 +62,8 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
   const tradingPauseMessage =
     isHydrated && tradingPause?.issuer === assetToken?.issuer ? getTradingPauseMessage(tradingPause, new Date()) : null
   const side = selection?.side
+  const sellTokenKey = useAtomValue(tradeSellTokenKeyAtom)
+  const buyTokenKey = useAtomValue(tradeBuyTokenKeyAtom)
   const isWalletOffTradeNetwork = useIsWalletOffTradeNetwork(selection?.chainId ?? 0)
   const widgetRef = useRef<HTMLElement>(null)
   const widgetHandlerRef = useAtomValue(tradeWidgetHandlerRefAtom)
@@ -69,7 +73,11 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
   const widgetParams = useMemo((): CowSwapWidgetParams | null => {
     if (!assetToken || !side || !isSupportedChain(assetToken.chainId)) return null
 
-    const quote = { asset: QUOTE_ASSET, amount: QUOTE_ASSET_AMOUNT }
+    const sell = {
+      asset: getStoredTokenAddress(sellTokenKey, assetToken.chainId) ?? QUOTE_ASSET,
+      amount: QUOTE_ASSET_AMOUNT,
+    }
+    const buyAsset = getStoredTokenAddress(buyTokenKey, assetToken.chainId) ?? QUOTE_ASSET
 
     return {
       appCode: APP_CODE,
@@ -78,8 +86,8 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
       chainId: assetToken.chainId,
       enabledTradeTypes: [...ENABLED_TRADE_TYPES],
       ...(side === 'buy'
-        ? { sell: quote, buy: { asset: assetToken.address } }
-        : { sell: { asset: assetToken.address, amount: ASSET_TOKEN_AMOUNT }, buy: { asset: QUOTE_ASSET } }),
+        ? { sell, buy: { asset: assetToken.address } }
+        : { sell: { asset: assetToken.address, amount: ASSET_TOKEN_AMOUNT }, buy: { asset: buyAsset } }),
       customTokens: asset.tokens.map((token) => toTokenInfo(token, market)),
       ...getTradeTokensFilters(asset, assetToken, side, isConnected),
       // The filters follow the Buy/Sell toggle above the widget, so the widget can't swap the tokens
@@ -88,7 +96,7 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
       theme: isDark ? 'dark' : 'light',
       locale: WIDGET_LOCALE,
     }
-  }, [asset, assetToken, side, isConnected, isDark, market])
+  }, [asset, assetToken, side, sellTokenKey, buyTokenKey, isConnected, isDark, market])
   const params = useWidgetParamsTradeType(widgetParams, provider)
 
   if (!params || !selection) {
