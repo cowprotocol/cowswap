@@ -40,7 +40,7 @@ export function useDisplayedProtocolFee(
   })
   const usesQuotedFee = shouldUseQuotedFee(hasQuotedFee, rememberedBps, retainRememberedRate)
 
-  if (usesQuotedFee) {
+  if (usesQuotedFee || rememberedBps === undefined) {
     return { amount: quotedAmount, bps: quotedBps }
   }
 
