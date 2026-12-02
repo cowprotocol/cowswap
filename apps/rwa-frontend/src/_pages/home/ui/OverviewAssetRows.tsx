@@ -7,6 +7,7 @@ import { Sparkline, type SparklineTone } from './Sparkline'
 
 import type { RwaMarketOverviewItem } from '@/entities/asset'
 
+import { EMPTY_VALUE } from '@/shared/lib/format'
 import { TokenLogo } from '@/shared/ui/token-logo'
 
 const SKELETON_ROWS = 3
@@ -57,7 +58,7 @@ export function OverviewAssetRows({
             </span>
             <span className={[styles.rowValue, valueClassName].filter(Boolean).join(' ')}>{renderValue(item)}</span>
             <span className={styles.rowSparkline}>
-              <Sparkline series={item.series} tone={tone} />
+              <Sparkline series={item.series} tone={tone} placeholder={EMPTY_VALUE} />
             </span>
           </Link>
         </li>

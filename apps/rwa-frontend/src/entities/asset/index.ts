@@ -78,6 +78,7 @@ export { getDefaultSortOrder } from './model/assetsQuery'
 export {
   getDividendModel,
   getDividendNote,
+  getDividendNotes,
   getIssuerLegalDocsUrl,
   isWrappedXStock,
   RWA_ISSUERS,
