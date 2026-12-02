@@ -1,5 +1,7 @@
 import React from 'react'
 
+import { Media } from '@cowprotocol/ui'
+
 import styled from 'styled-components/macro'
 
 import ShimmerBar from '../../../explorer/components/common/ShimmerBar'
@@ -30,7 +32,9 @@ export function DetailRow({
         </div>
       </FirstColumnTh>
       <td>
-        <TdContent $stack={stack}>{isLoading ? <ShimmerBar height={1.6} /> : (children ?? '-')}</TdContent>
+        <TdContent $stack={stack} $isNested={isNested}>
+          {isLoading ? <ShimmerBar height={1.6} /> : (children ?? '-')}
+        </TdContent>
       </td>
     </tr>
   )
@@ -48,9 +52,13 @@ const FirstColumnTh = styled.th<{ $isNested?: boolean }>`
   }
 `
 
-const TdContent = styled.div<{ $stack?: boolean }>`
+const TdContent = styled.div<{ $stack?: boolean; $isNested?: boolean }>`
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   flex-direction: ${({ $stack }) => ($stack ? 'column' : 'row')};
+
+  ${Media.upToSmall()} {
+    padding-left: ${({ $isNested }) => ($isNested ? '1.6rem' : '0')};
+  }
 `
