@@ -12,6 +12,12 @@ import { DetailRow } from '../../../common/DetailRow'
 import { DetailsTableTooltips } from '../detailsTableTooltips'
 import { Wrapper } from '../styled'
 
+export interface SolverSummary {
+  content: ReactNode
+  isMissing: boolean
+  hasMultipleSolvers: boolean
+}
+
 interface HookCounts {
   pre: number
   post: number
@@ -20,17 +26,15 @@ interface HookCounts {
 interface SummaryField {
   label: string
   content: ReactNode
-  hasRow?: boolean
 }
 
 interface TechnicalDetailsItemProps {
   order: Order
-  solver: ReactNode | undefined
-  showSolver: boolean
+  solver: SolverSummary | undefined
   children: ReactNode
 }
 
-export function TechnicalDetailsItem({ order, solver, showSolver, children }: TechnicalDetailsItemProps): ReactNode {
+export function TechnicalDetailsItem({ order, solver, children }: TechnicalDetailsItemProps): ReactNode {
   const [isExpanded, setIsExpanded] = useState(false)
   const fullAppData = order.fullAppData ?? undefined
   const { appDataDoc } = useAppData(order.appData, fullAppData)
@@ -39,18 +43,7 @@ export function TechnicalDetailsItem({ order, solver, showSolver, children }: Te
   const hookCounts = getHookCounts(appDataDoc?.metadata)
 
   const entries: SummaryField[] = [
-    {
-      label: 'Solved by',
-      hasRow: showSolver,
-      content: showSolver ? (
-        <SummaryEntry>
-          <Muted>Solved by</Muted>
-          {solver}
-        </SummaryEntry>
-      ) : (
-        <Muted>Solved by: —</Muted>
-      ),
-    },
+    ...(solver ? [getSolverField(solver)] : []),
     ...(wrappersCount > 0
       ? [{ label: 'Wrappers', content: <Highlighted>Wrappers: {wrappersCount}</Highlighted> }]
       : []),
@@ -75,12 +68,7 @@ export function TechnicalDetailsItem({ order, solver, showSolver, children }: Te
       <DetailRow label="Technical details" tooltipText={DetailsTableTooltips.technicalDetails}>
         <Summary>
           {isExpanded ? (
-            <ExpandedSummary>
-              {entries
-                .filter(({ hasRow }) => hasRow !== false)
-                .map(({ label }) => label)
-                .join(', ')}
-            </ExpandedSummary>
+            <ExpandedSummary>{entries.map(({ label }) => label).join(', ')}</ExpandedSummary>
           ) : (
             entries.map(({ label, content }, index) => (
               <Fragment key={label}>
@@ -111,6 +99,22 @@ function getHookCounts(metadata: unknown): HookCounts | undefined {
   const { hooks } = metadata as cowAppDataLatestScheme.Metadata
 
   return { pre: hooks?.pre?.length ?? 0, post: hooks?.post?.length ?? 0 }
+}
+
+function getSolverField({ content, isMissing, hasMultipleSolvers }: SolverSummary): SummaryField {
+  if (hasMultipleSolvers) return { label: 'Solved by', content: <Muted>Solved by: multiple solvers</Muted> }
+
+  if (isMissing) return { label: 'Solved by', content: <Muted>Solved by: —</Muted> }
+
+  return {
+    label: 'Solved by',
+    content: (
+      <SummaryEntry>
+        <Muted>Solved by</Muted>
+        {content}
+      </SummaryEntry>
+    ),
+  }
 }
 
 function pluralizeHooks(count: number, label: string): string {

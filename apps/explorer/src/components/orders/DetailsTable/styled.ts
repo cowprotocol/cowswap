@@ -129,7 +129,7 @@ export const TextLink = styled(LinkWithPrefixNetwork)`
 `
 
 export const DetailsSimpleTable = styled(SimpleTable)`
-  ${Media.upToSmall()} {
+  ${Media.upToMedium()} {
     tbody tr:last-of-type {
       border-bottom: 1px solid ${Color.explorer_tableRowBorder};
     }

@@ -90,15 +90,22 @@ export function VerboseDetails({
 
       <TechnicalDetailsItem
         order={order}
-        showSolver={showSolverDetails}
         solver={
-          <SolvedByContent
-            uid={uid}
-            isSolvedByLoading={isSolvedByLoading}
-            solvedBy={solvedBy}
-            showFillsButton={showFillsButton}
-            viewFills={viewFills}
-          />
+          showSolverDetails
+            ? {
+                content: (
+                  <SolvedByContent
+                    uid={uid}
+                    isSolvedByLoading={isSolvedByLoading}
+                    solvedBy={solvedBy}
+                    showFillsButton={showFillsButton}
+                    viewFills={viewFills}
+                  />
+                ),
+                isMissing: !isSolvedByLoading && !solvedBy,
+                hasMultipleSolvers: !!showFillsButton,
+              }
+            : undefined
         }
       >
         {showSolverDetails && (

@@ -1,6 +1,7 @@
 import React from 'react'
 
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 
 import { VerboseDetails } from '../../components/orders/DetailsTable/VerboseDetails'
 import { RICH_ORDER } from '../data/operator'
@@ -95,12 +96,29 @@ describe('VerboseDetails', () => {
   it('hides the solved by row when solver details are disabled', () => {
     render(<VerboseDetails {...defaultProps} showSolverDetails={false} />)
 
-    expect(screen.getByText('Solved by: —')).not.toBeNull()
+    expect(screen.queryByText(/Solved by/)).toBeNull()
 
     fireEvent.click(screen.getByText('[+] Show technical details'))
 
     expect(screen.getByText('Hooks, AppData')).not.toBeNull()
     expect(screen.queryByText('Solved by')).toBeNull()
     expect(screen.queryByText('Alpha Solver')).toBeNull()
+  })
+
+  it('shows "Solved by: —" when solver details are enabled but there is no solver', () => {
+    render(<VerboseDetails {...defaultProps} solvedBy={undefined} showSolverDetails />)
+
+    expect(screen.getByText('Solved by: —')).not.toBeNull()
+  })
+
+  it('summarises several solvers without the "View all solvers" link text', () => {
+    render(
+      <MemoryRouter>
+        <VerboseDetails {...defaultProps} showFillsButton showSolverDetails />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Solved by: multiple solvers')).not.toBeNull()
+    expect(screen.queryByText('View all solvers')).toBeNull()
   })
 })
