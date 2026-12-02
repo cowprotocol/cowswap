@@ -127,6 +127,8 @@ function waitAndSaveProtocolFeeQueryOptions(get: Getter): {
   queryKey: readonly [string, string | undefined, string, boolean]
   enabled: boolean
   retry: false
+  refetchOnWindowFocus: false
+  refetchOnReconnect: false
   staleTime: 0
   queryFn: () => Promise<number | null>
 } {
@@ -151,6 +153,8 @@ function waitAndSaveProtocolFeeQueryOptions(get: Getter): {
       now: Date.now(),
     }),
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     staleTime: 0,
     queryFn: () => readProtocolFeeBps(params),
   }
