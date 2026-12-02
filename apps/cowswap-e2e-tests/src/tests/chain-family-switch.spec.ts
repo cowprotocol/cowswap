@@ -109,9 +109,10 @@ test.describe('Chain family switching', () => {
   test.describe('MetaMask covering both families', () => {
     test.use({ mockWalletNamespaces: 'both', mockWalletBrand: 'metamask', mockWalletAutoConnect: false })
 
-    test('[CF-06] still asks before switching, because MetaMask prompts per namespace anyway', async ({
+    test('[CF-06] switches the MetaMask extension without asking or disconnecting', async ({
       wallet,
       swapPage,
+      header,
       chainFamilySwitchModal,
     }) => {
       await wallet.openApp({ chainId: SupportedChainId.SOLANA })
@@ -123,9 +124,11 @@ test.describe('Chain family switching', () => {
       await swapPage.tokens.selectChain('Ethereum')
       await swapPage.tokens.pick(WETH)
 
-      // Registering a connector for both families is not enough for MetaMask: it asks for a
-      // separate connection approval per namespace, so one explicit disconnect is the simpler path.
-      await expect(chainFamilySwitchModal.descriptionFor('Solana', 'Ethereum')).toBeVisible()
+      // The switch has to have landed before the hidden check: `toBeHidden()` passes on its first
+      // poll, so asserting it while the app is still deciding can never catch the modal.
+      await expect(swapPage.page).toHaveURL(new RegExp(`/#/${SupportedChainId.MAINNET}/swap`))
+      await expect(chainFamilySwitchModal.dialog).toBeHidden()
+      await expect(header.walletStatus).toContainText(wallet.address.slice(0, 6))
     })
   })
 

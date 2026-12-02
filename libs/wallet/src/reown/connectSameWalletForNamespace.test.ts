@@ -2,6 +2,15 @@ import { ConnectionController, ConnectorController } from '@reown/appkit-control
 
 import { canSameWalletCoverNamespace, connectSameWalletForNamespace } from './connectSameWalletForNamespace'
 
+let mockIsMobile = false
+
+jest.mock('@cowprotocol/common-utils', () => ({
+  ...jest.requireActual('@cowprotocol/common-utils'),
+  get isMobile() {
+    return mockIsMobile
+  },
+}))
+
 jest.mock('@reown/appkit-controllers', () => ({
   ConnectionController: { connectExternal: jest.fn() },
   ConnectorController: {
@@ -81,6 +90,7 @@ function walletConnectGroup(session?: WalletConnectSession): Record<string, unkn
 describe('canSameWalletCoverNamespace', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockIsMobile = false
 
     getEnabledNamespacesMock.mockReturnValue(['eip155', 'solana'])
     isConnectedMock.mockImplementation((namespace: string) => namespace === 'solana')
@@ -109,15 +119,26 @@ describe('canSameWalletCoverNamespace', () => {
     expect(canSameWalletCoverNamespace('eip155')).toBe(false)
   })
 
-  describe('MetaMask, which is always sent down the disconnect path', () => {
-    it('does not cover the other namespace even though it registers a connector for it', () => {
-      // MetaMask prompts for a separate connection approval per namespace anyway, so there is no
-      // seamless switch to preserve — one predictable disconnect-and-reconnect path instead.
+  describe('MetaMask, which only carries the other namespace as the desktop extension', () => {
+    function connectMetaMaskInBothNamespaces(): void {
       getConnectorIdMock.mockReturnValue(metaMaskOnSolana.id)
       getConnectorMock.mockReturnValue(metaMaskOnSolana)
       getConnectorsMock.mockReturnValue([
         { name: 'MetaMask', type: 'MULTI_CHAIN', connectors: [metaMaskOnSolana, metaMaskOnEvm] },
       ])
+    }
+
+    it('covers the other namespace as the extension, which registers a connector for it', () => {
+      connectMetaMaskInBothNamespaces()
+
+      expect(canSameWalletCoverNamespace('eip155')).toBe(true)
+    })
+
+    it('does not cover the other namespace in the in-app browser', () => {
+      // Same dual-namespace registration as above: only the mobile device tells the in-app
+      // browser, which cannot carry the connection across, apart from the extension that can.
+      mockIsMobile = true
+      connectMetaMaskInBothNamespaces()
 
       expect(canSameWalletCoverNamespace('eip155')).toBe(false)
     })
@@ -140,6 +161,14 @@ describe('canSameWalletCoverNamespace', () => {
 
     it('leaves another multi-chain wallet on the seamless path', () => {
       // The default Phantom setup from `beforeEach` — guards the rule against matching too widely
+      expect(canSameWalletCoverNamespace('eip155')).toBe(true)
+    })
+
+    it('leaves another multi-chain wallet on the seamless path on mobile too', () => {
+      // Phantom's own in-app browser does carry the connection across, so the device alone must
+      // not decide it — guards the mobile half of the rule the same way
+      mockIsMobile = true
+
       expect(canSameWalletCoverNamespace('eip155')).toBe(true)
     })
   })
@@ -188,6 +217,7 @@ describe('canSameWalletCoverNamespace', () => {
 describe('connectSameWalletForNamespace', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockIsMobile = false
 
     getEnabledNamespacesMock.mockReturnValue(['eip155', 'solana'])
     isConnectedMock.mockImplementation((namespace: string) => namespace === 'solana')

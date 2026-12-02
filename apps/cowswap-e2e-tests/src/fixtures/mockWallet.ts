@@ -49,8 +49,8 @@ interface MockWalletOptions {
   mockWalletNamespaces: MockWalletNamespaces
   /**
    * Which wallet the mock presents itself as. `metamask` gives it MetaMask's EIP-6963 `rdns` and
-   * name, which is what `connectSameWalletForNamespace` matches to send MetaMask down the
-   * disconnect path even when it covers both chain families.
+   * name, which is what `connectSameWalletForNamespace` matches to decide whether MetaMask can
+   * carry its connection into the other chain family.
    */
   mockWalletBrand: WalletBrand
 }

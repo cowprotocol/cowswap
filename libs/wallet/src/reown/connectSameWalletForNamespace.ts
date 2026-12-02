@@ -1,3 +1,5 @@
+import { isMobile } from '@cowprotocol/common-utils'
+
 import { ConnectionController, ConnectorController } from '@reown/appkit-controllers'
 
 import { WALLET_CONNECT_CONNECTOR_ID } from './consts'
@@ -131,13 +133,11 @@ function isMetaMask(connector: Connector): boolean {
 }
 
 /**
- * MetaMask always answers `false`, deliberately, however it is connected.
- *
- * It does register a Solana connector, so the seamless path is nominally available — but MetaMask
- * still prompts for a separate connection approval the first time the other namespace is used, so
- * nothing is actually seamless there. One predictable disconnect-and-reconnect path beats two, and
- * it is the only one that works over WalletConnect, where MetaMask's session carries no `solana`
- * namespace at all.
+ * MetaMask carries the other namespace only as the desktop extension. Its in-app browser cannot,
+ * and over WalletConnect its session carries no `solana` namespace at all, so both of those answer
+ * `false` and take the explicit disconnect-and-reconnect path instead. The extension never runs on
+ * a mobile device, which is what tells it apart from the in-app browser; the WalletConnect
+ * connector id is what tells it apart from a scanned session.
  *
  * For every other wallet but WalletConnect's connectors, having a connector for the namespace is
  * the answer: an injected or Wallet Standard wallet only registers one for a family it speaks.
@@ -151,7 +151,9 @@ function isMetaMask(connector: Connector): boolean {
  * that has one — the "it keeps returning to the EVM chain" symptom.
  */
 function isNamespaceSignable({ connected, target }: SameWalletConnectors, namespace: ChainNamespace): boolean {
-  if (isMetaMask(connected) || isMetaMask(target)) return false
+  if (isMetaMask(connected) || isMetaMask(target)) {
+    return !isMobile && target.id !== WALLET_CONNECT_CONNECTOR_ID
+  }
 
   if (target.id !== WALLET_CONNECT_CONNECTOR_ID) return true
 

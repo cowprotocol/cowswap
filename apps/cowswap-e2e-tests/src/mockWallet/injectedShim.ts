@@ -110,9 +110,9 @@ export function injectedShim(cfg: InjectedShimConfig): void {
 }
 
 /**
- * The same shim wearing MetaMask's identity. `connectSameWalletForNamespace` sends MetaMask down
- * the disconnect path however it is connected, and it recognises it by the EIP-6963 `rdns` and by
- * the wallet's name — so a test only needs those two to exercise that rule.
+ * The same shim wearing MetaMask's identity. `connectSameWalletForNamespace` treats MetaMask
+ * separately from every other dual-family wallet, and it recognises it by the EIP-6963 `rdns` and
+ * by the wallet's name — so a test only needs those two to exercise that rule.
  */
 export const E2E_METAMASK_WALLET_INFO: WalletInfo = {
   ...E2E_WALLET_INFO,

@@ -86,9 +86,9 @@ test('my scenario', async ({ wallet, page }) => {
   `test.use({ mockWalletAutoConnect: false })` and drive `wallet.connectViaModal()`
   — the mock wallet appears in the AppKit modal via EIP-6963 as "E2E Wallet".
 - `test.use({ mockWalletBrand: 'metamask' })` gives the wallet MetaMask's EIP-6963
-  `rdns` and name. `connectSameWalletForNamespace` matches those to send MetaMask
-  down the disconnect path even when it covers both chain families, so this is how
-  that rule is exercised without a real wallet.
+  `rdns` and name. `connectSameWalletForNamespace` matches those to decide how
+  MetaMask switches chain families, so this is how that rule is exercised without a
+  real wallet.
 - `test.use({ mockWalletNamespaces: 'eip155' | 'solana' | 'both' })` chooses which
   chain families the wallet covers. The default, `eip155`, is the EIP-6963 wallet
   above; `solana` registers a Wallet Standard wallet instead (no EVM provider at

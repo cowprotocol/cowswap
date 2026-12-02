@@ -552,12 +552,13 @@ never a logic bug in the test — check infrastructure contention first.
   confirmation opens *over* the still-open picker and waits for an answer, so the close wait never
   resolves. Use `tokens.pick()` (no close wait), answer through `ChainFamilySwitchModal`, and
   `tokens.close()` if the flow leaves the picker up — declining does.
-- **MetaMask is a deliberate exception and needs no real wallet to test.** The app sends MetaMask
-  down the disconnect path however it connects, because it prompts for a separate connection
-  approval per namespace anyway, and it recognises it by EIP-6963 `rdns` and by name — so
-  `mockWalletBrand: 'metamask'` plus `mockWalletNamespaces: 'both'` reproduces it ([CF-06]).
-  Keep [CF-05] (the unbranded dual wallet) beside it: it is what catches the rule matching too
-  widely and turning every multi-chain wallet into a disconnect.
+- **MetaMask is a deliberate exception and needs no real wallet to test.** The desktop extension
+  switches seamlessly like any dual-family wallet ([CF-06], via `mockWalletBrand: 'metamask'` plus
+  `mockWalletNamespaces: 'both'`, which gives it the `rdns` and name the app matches on); its in-app
+  browser and its WalletConnect sessions take the disconnect path instead. Only the extension is
+  covered here: the other two turn on `isMobile` and on a WalletConnect session, and a mobile user
+  agent also changes which connectors the app builds (`getConnectors`), so the mock wallet no longer
+  stands for the wallet under test. Those two live in `connectSameWalletForNamespace.test.ts`.
 - **Solana's default sell token renders as `WSOL`, not `SOL`** (wrapped native, same as the EVM
   chains' `WETH`/`WXDAI` defaults).
 
