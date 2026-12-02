@@ -1,5 +1,6 @@
 import { ReactNode } from 'react'
 
+import { isNativeAddress } from '@cowprotocol/common-utils'
 import { ChainInfo, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { BridgeStatus, CrossChainOrder } from '@cowprotocol/sdk-bridging'
 import { Nullish } from '@cowprotocol/types'
@@ -10,7 +11,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import BigNumber from 'bignumber.js'
 import { TAB_QUERY_PARAM_KEY } from 'explorer/const'
 import styled from 'styled-components/macro'
-import { isNativeToken } from 'utils'
 
 import { getBridgeDestinationFromAppData, useBridgeDestinationToken, useBridgeProviderNetworks } from 'modules/bridge'
 
@@ -139,7 +139,7 @@ function DestinationToken({ token, tokenAddress, chainId, bridgeProvider }: Dest
 
   const tokenDisplay = <TokenDisplay erc20={token} network={chainId} bridgeProvider={bridgeProvider} />
 
-  if (isNativeToken(token.address)) return tokenDisplay
+  if (isNativeAddress(token.address, chainId as SupportedChainId)) return tokenDisplay
 
   return <RowWithCopyButton textToCopy={token.address} contentsToDisplay={tokenDisplay} />
 }
@@ -153,13 +153,15 @@ function getBridgeToDetails(order: Order, crossChainOrder: Nullish<CrossChainOrd
 
   if (chainId === undefined || !tokenAddress) return undefined
 
+  const bridgeStatus = crossChainOrder?.statusResult.status
   const outputAmount = bridgingParams?.outputAmount?.toString()
-  const isBridgeExecuted = crossChainOrder?.statusResult.status === BridgeStatus.EXECUTED && !!outputAmount
+  const isBridgeExecuted = bridgeStatus === BridgeStatus.EXECUTED && !!outputAmount
+  const isBridgeFailed = bridgeStatus === BridgeStatus.EXPIRED || bridgeStatus === BridgeStatus.REFUND
 
   return {
     chainId,
     tokenAddress,
-    amount: outputAmount ?? fromAppData?.estimatedAmount,
+    amount: isBridgeFailed ? undefined : (outputAmount ?? fromAppData?.estimatedAmount),
     isEstimated: !isBridgeExecuted,
   }
 }
