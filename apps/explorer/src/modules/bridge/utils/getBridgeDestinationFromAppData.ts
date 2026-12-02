@@ -21,11 +21,13 @@ export function getBridgeDestinationFromAppData(
 
     const chainId = Number(bridging.destinationChainId)
 
-    if (!Number.isInteger(chainId) || !bridging.destinationTokenAddress) return undefined
+    const tokenAddress: unknown = bridging.destinationTokenAddress
+
+    if (!Number.isInteger(chainId) || typeof tokenAddress !== 'string' || !tokenAddress) return undefined
 
     return {
       chainId,
-      tokenAddress: bridging.destinationTokenAddress,
+      tokenAddress,
       estimatedAmount: getEstimatedAmountFromQuoteBody(bridging.quoteBody),
     }
   } catch {

@@ -103,21 +103,24 @@ function BridgeToDestination({
   const { chainId, tokenAddress, amount, isEstimated } = details
   const network = networks?.[chainId]
   const chainName = getNetworkSuffix(chainId) || network?.label
+  const showAmount = !!destinationToken && !!amount
 
   return (
     <BridgeToContent>
-      {destinationToken && amount && (
-        <span>
-          {isEstimated && <EstimatedLabel>≈</EstimatedLabel>}
-          <TokenAmount amount={new BigNumber(amount)} token={destinationToken} noSymbol />
-        </span>
-      )}
-      <DestinationToken
-        token={destinationToken}
-        tokenAddress={tokenAddress}
-        chainId={chainId}
-        bridgeProvider={bridgeProvider}
-      />
+      <AmountAndToken>
+        {destinationToken && amount && (
+          <span>
+            {isEstimated && <EstimatedLabel>≈</EstimatedLabel>}
+            <TokenAmount amount={new BigNumber(amount)} token={destinationToken} noSymbol />
+          </span>
+        )}
+        <DestinationToken
+          token={destinationToken}
+          tokenAddress={tokenAddress}
+          chainId={chainId}
+          bridgeProvider={bridgeProvider}
+        />
+      </AmountAndToken>
       {chainName && (
         <ChainDisplay>
           <span>on</span>
@@ -125,7 +128,7 @@ function BridgeToDestination({
           <span>{chainName}</span>
         </ChainDisplay>
       )}
-      {isEstimated && amount && <EstimatedLabel>(estimated)</EstimatedLabel>}
+      {isEstimated && showAmount && <EstimatedLabel>(estimated)</EstimatedLabel>}
     </BridgeToContent>
   )
 }
@@ -165,6 +168,11 @@ function getBridgeToDetails(order: Order, crossChainOrder: Nullish<CrossChainOrd
     isEstimated: !isBridgeExecuted,
   }
 }
+
+const AmountAndToken = styled.span`
+  display: inline-flex;
+  align-items: center;
+`
 
 const BridgeToContent = styled.div`
   display: flex;

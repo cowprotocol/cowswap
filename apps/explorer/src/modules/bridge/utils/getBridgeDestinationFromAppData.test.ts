@@ -71,6 +71,7 @@ describe('getBridgeDestinationFromAppData', () => {
     ['appData without metadata', JSON.stringify({ version: '1.16.0' })],
     ['non-numeric destination chain', buildAppData({ ...buildBridging(), destinationChainId: 'solana' })],
     ['missing destination token', buildAppData({ ...buildBridging(), destinationTokenAddress: '' })],
+    ['non-string destination token', buildAppData({ ...buildBridging(), destinationTokenAddress: { x: 1 } })],
   ])('returns undefined for %s', (_, fullAppData) => {
     expect(getBridgeDestinationFromAppData(fullAppData)).toBeUndefined()
   })
