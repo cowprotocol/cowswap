@@ -43,11 +43,11 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
           return familySwitchState === CrossChainFamilySwitchState.FINISHED
         }
 
-        await switchNetwork(targetChain)
+        // A wallet that cannot change networks resolves without asking it anything
+        switched = await switchNetwork(targetChain)
 
         setChainIdToUrl(targetChain)
         void connectWalletForChain(targetChain)
-        switched = true
         // TODO: Replace any with proper type definitions
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (_error: any) {

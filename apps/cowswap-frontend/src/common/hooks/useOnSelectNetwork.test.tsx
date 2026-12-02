@@ -36,7 +36,7 @@ describe('useOnSelectNetwork', () => {
   beforeEach(() => {
     jest.clearAllMocks()
 
-    switchNetwork = jest.fn().mockResolvedValue(undefined)
+    switchNetwork = jest.fn().mockResolvedValue(true)
     setChainIdToUrl = jest.fn()
     closeModal = jest.fn()
     connectWalletForChain = jest.fn()
@@ -129,6 +129,12 @@ describe('useOnSelectNetwork', () => {
 
     it('reports a switch the wallet refused', async () => {
       switchNetwork.mockRejectedValue(new Error('Unsupported network'))
+
+      await expect(selectSolana()).resolves.toBe(false)
+    })
+
+    it('reports a wallet that cannot change networks at all as not switched', async () => {
+      switchNetwork.mockResolvedValue(false)
 
       await expect(selectSolana()).resolves.toBe(false)
     })

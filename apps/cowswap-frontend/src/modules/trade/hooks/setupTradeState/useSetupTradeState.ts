@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useWalletClient } from 'wagmi'
 
-import { useAvailableChains, useIsWindowVisible, usePrevious } from '@cowprotocol/common-hooks'
+import { useAvailableChains, useIsWindowVisible, useLatestRef, usePrevious } from '@cowprotocol/common-hooks'
 import { getRawCurrentChainIdFromUrl, isRejectRequestProviderError } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useSwitchNetwork, useWalletInfo } from '@cowprotocol/wallet'
@@ -40,6 +40,9 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   const { walletProvider: solanaWalletProvider } = useAppKitProvider('solana')
   const hasConnectedProvider = Boolean(walletClient || solanaWalletProvider)
   const tradeNavigate = useTradeNavigate()
+  // The wallet can sit on a switch prompt for a long time, so the route and search a navigation
+  // issued afterwards builds on must be the ones the user is on by then, not the ones it started from
+  const tradeNavigateRef = useLatestRef(tradeNavigate)
   const switchNetwork = useSwitchNetwork()
   const onSelectNetwork = useOnSelectNetwork()
   const { state, updateState } = useTradeState()
@@ -77,13 +80,12 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
         if (selectNetwork) {
           switched = await onSelectNetwork(targetChainId)
         } else {
-          await switchNetwork(targetChainId)
-          switched = true
+          switched = await switchNetwork(targetChainId)
         }
       } catch (error) {
         // We are ignoring Gnosis safe context error
         // Because it's a normal situation when we are not in Gnosis safe App
-        if (error.name === 'NoSafeContext') return false
+        if (error?.name === 'NoSafeContext') return false
 
         console.error('Network switching error: ', error)
 
@@ -293,7 +295,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
       const stateToRestore =
         stateBeforeUrlChange?.chainId === walletChainId ? stateBeforeUrlChange : getDefaultTradeRawState(walletChainId)
 
-      tradeNavigate(walletChainId, stateToRestore)
+      tradeNavigateRef.current(walletChainId, stateToRestore)
     })
 
     console.debug('[TRADE STATE]', 'Set chainId to provider', { hasConnectedProvider, urlChainId })

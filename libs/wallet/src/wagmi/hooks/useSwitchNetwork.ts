@@ -16,7 +16,12 @@ import { isNetworkSwitchUnsupportedAtom } from '../state/walletMetadata.atoms'
 
 import type { AppKitNetwork } from '@reown/appkit-common'
 
-export function useSwitchNetwork(): (chainId: SupportedChainId) => Promise<void> {
+/**
+ * Resolves to whether the app's chain actually moved to `chainId`. A wallet that cannot change
+ * networks at all (a Safe) resolves to `false` without asking it anything, so callers can tell
+ * that apart from a switch the wallet accepted.
+ */
+export function useSwitchNetwork(): (chainId: SupportedChainId) => Promise<boolean> {
   // wagmi only tracks the eip155 namespace, so a Solana-only session reads as disconnected here
   const { isConnected: isEvmConnected } = useConnection()
   const solanaAccount = useSolanaAccount()
@@ -26,14 +31,14 @@ export function useSwitchNetwork(): (chainId: SupportedChainId) => Promise<void>
 
   return useCallback(
     async (chainId: SupportedChainId) => {
-      if (networkSwitchUnsupported) return
+      if (networkSwitchUnsupported) return false
 
       if (isConnected) {
         const network = getReownNetwork(chainId)
 
         if (!network) {
           console.error('Unknown network to switch on', chainId)
-          return
+          return false
         }
 
         await withNetworkSwitchInFlight(SUPPORTED_CHAIN_ID_TO_CAIP[chainId], async () => {
@@ -53,6 +58,8 @@ export function useSwitchNetwork(): (chainId: SupportedChainId) => Promise<void>
       } else {
         setWalletInfo((prev) => ({ ...prev, chainId }))
       }
+
+      return true
     },
     [isConnected, networkSwitchUnsupported, setWalletInfo],
   )

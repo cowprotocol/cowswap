@@ -59,6 +59,19 @@ describe('useSwitchNetwork', () => {
     expect(switchNetworkMock).not.toHaveBeenCalled()
   })
 
+  it('reports a switch the wallet accepted', async () => {
+    const { result } = renderHook(() => useSwitchNetwork())
+
+    await expect(result.current(SupportedChainId.GNOSIS_CHAIN)).resolves.toBe(true)
+  })
+
+  it('reports the chain it recorded for a disconnected wallet as switched', async () => {
+    useConnectionMock.mockReturnValue({ isConnected: false })
+    const { result } = renderHook(() => useSwitchNetwork())
+
+    await expect(result.current(SupportedChainId.GNOSIS_CHAIN)).resolves.toBe(true)
+  })
+
   it('switches to Solana when wagmi is connected through a multi-namespace WalletConnect session', async () => {
     const { result } = renderHook(() => useSwitchNetwork())
 
