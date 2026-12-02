@@ -7,9 +7,11 @@ import { isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { useSolanaAccount } from '../../api/hooks/useSolanaAccount'
 import { walletInfoAtom } from '../../api/state'
+import { SUPPORTED_CHAIN_ID_TO_CAIP } from '../../constants'
 import { getReownChainNamespace } from '../../reown/getReownChainNamespace'
 import { getReownNetwork } from '../../reown/networks'
 import { reownAppKit } from '../config'
+import { withNetworkSwitchInFlight } from '../networkSwitchInFlight'
 import { isNetworkSwitchUnsupportedAtom } from '../state/walletMetadata.atoms'
 
 import type { AppKitNetwork } from '@reown/appkit-common'
@@ -33,18 +35,21 @@ export function useSwitchNetwork(): (chainId: SupportedChainId) => Promise<void>
           console.error('Unknown network to switch on', chainId)
           return
         }
-        const isSwitchingNamespace = reownAppKit.getActiveChainNamespace() !== getReownChainNamespace(chainId)
-        const previousNetwork = reownAppKit.getCaipNetwork()
 
-        await reownAppKit.switchNetwork(network, { throwOnFailure: true })
+        await withNetworkSwitchInFlight(SUPPORTED_CHAIN_ID_TO_CAIP[chainId], async () => {
+          const isSwitchingNamespace = reownAppKit.getActiveChainNamespace() !== getReownChainNamespace(chainId)
+          const previousNetwork = reownAppKit.getCaipNetwork()
 
-        // AppKit only activates the target namespace on a cross-namespace switch and does not ask the wallet
-        // to change its chain, so a multi-namespace WalletConnect session would stay on its previous EVM chain.
-        // Only EVM has a wallet-side chain to move: `wallet_switchEthereumChain` has no Solana counterpart,
-        // so repeating the call for Solana can only reach the Solana adapter, never the chain we want.
-        if (isSwitchingNamespace && isEvmChain(chainId)) {
-          await switchWalletChainOrRevert(network, previousNetwork)
-        }
+          await reownAppKit.switchNetwork(network, { throwOnFailure: true })
+
+          // AppKit only activates the target namespace on a cross-namespace switch and does not ask the wallet
+          // to change its chain, so a multi-namespace WalletConnect session would stay on its previous EVM chain.
+          // Only EVM has a wallet-side chain to move: `wallet_switchEthereumChain` has no Solana counterpart,
+          // so repeating the call for Solana can only reach the Solana adapter, never the chain we want.
+          if (isSwitchingNamespace && isEvmChain(chainId)) {
+            await switchWalletChainOrRevert(network, previousNetwork)
+          }
+        })
       } else {
         setWalletInfo((prev) => ({ ...prev, chainId }))
       }
