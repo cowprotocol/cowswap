@@ -111,14 +111,14 @@ describe('VerboseDetails', () => {
     expect(screen.getByText('Solved by: —')).not.toBeNull()
   })
 
-  it('summarises several solvers without the "View all solvers" link text', () => {
+  it('summarises several fills without claiming several solvers', () => {
     render(
       <MemoryRouter>
         <VerboseDetails {...defaultProps} showFillsButton showSolverDetails />
       </MemoryRouter>,
     )
 
-    expect(screen.getByText('Solved by: multiple solvers')).not.toBeNull()
+    expect(screen.getByText('Solved by: multiple fills')).not.toBeNull()
     expect(screen.queryByText('View all solvers')).toBeNull()
   })
 })

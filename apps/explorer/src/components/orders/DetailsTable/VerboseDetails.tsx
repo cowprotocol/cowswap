@@ -103,7 +103,7 @@ export function VerboseDetails({
                   />
                 ),
                 isMissing: !isSolvedByLoading && !solvedBy,
-                hasMultipleSolvers: !!showFillsButton,
+                hasMultipleFills: !!showFillsButton,
               }
             : undefined
         }

@@ -21,11 +21,11 @@ export function getBridgeDestinationFromAppData(
 
     if (!bridging) return undefined
 
-    const chainId = Number(bridging.destinationChainId)
+    const chainId = toChainId(bridging.destinationChainId)
 
     const tokenAddress: unknown = bridging.destinationTokenAddress
 
-    if (!Number.isInteger(chainId) || typeof tokenAddress !== 'string' || !tokenAddress) return undefined
+    if (chainId === undefined || typeof tokenAddress !== 'string' || !tokenAddress) return undefined
 
     const quote = parseQuoteBody(bridging.quoteBody)
 
@@ -86,4 +86,10 @@ function toAddress(value: unknown): string | undefined {
 
 function toAtoms(value: unknown): string | undefined {
   return typeof value === 'string' && ATOMS_REGEX.test(value) ? value : undefined
+}
+
+function toChainId(value: unknown): number | undefined {
+  const chainId = Number(value)
+
+  return Number.isInteger(chainId) && chainId > 0 ? chainId : undefined
 }

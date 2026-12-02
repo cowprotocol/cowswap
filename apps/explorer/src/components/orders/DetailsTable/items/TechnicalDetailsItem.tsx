@@ -15,7 +15,7 @@ import { Wrapper } from '../styled'
 export interface SolverSummary {
   content: ReactNode
   isMissing: boolean
-  hasMultipleSolvers: boolean
+  hasMultipleFills: boolean
 }
 
 interface HookCounts {
@@ -79,7 +79,7 @@ export function TechnicalDetailsItem({ order, solver, children }: TechnicalDetai
           )}
         </Summary>
         <Wrapper>
-          <ToggleButton type="button" onClick={() => setIsExpanded((value) => !value)}>
+          <ToggleButton type="button" aria-expanded={isExpanded} onClick={() => setIsExpanded((value) => !value)}>
             {isExpanded ? '[-] Hide technical details' : '[+] Show technical details'}
           </ToggleButton>
         </Wrapper>
@@ -101,8 +101,8 @@ function getHookCounts(metadata: unknown): HookCounts | undefined {
   return { pre: hooks?.pre?.length ?? 0, post: hooks?.post?.length ?? 0 }
 }
 
-function getSolverField({ content, isMissing, hasMultipleSolvers }: SolverSummary): SummaryField {
-  if (hasMultipleSolvers) return { label: 'Solved by', content: <Muted>Solved by: multiple solvers</Muted> }
+function getSolverField({ content, isMissing, hasMultipleFills }: SolverSummary): SummaryField {
+  if (hasMultipleFills) return { label: 'Solved by', content: <Muted>Solved by: multiple fills</Muted> }
 
   if (isMissing) return { label: 'Solved by', content: <Muted>Solved by: —</Muted> }
 
