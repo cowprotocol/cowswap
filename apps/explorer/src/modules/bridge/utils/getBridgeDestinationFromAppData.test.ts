@@ -2,6 +2,8 @@ import { getBridgeDestinationFromAppData } from './getBridgeDestinationFromAppDa
 
 const SOLANA_CHAIN_ID = 1000000001
 const SOLANA_NATIVE = '11111111111111111111111111111111'
+const SOLANA_RECIPIENT = 'AwardVwXauUJK8KNdsPij6i5qBoiZjtDPpXfTNkUrGVx'
+const EVM_RECIPIENT = '0xa03be496e67ec29bc62f01a428683d7f9c204930'
 
 function buildAppData(bridging: Record<string, unknown> | undefined): string {
   return JSON.stringify({ version: '1.16.0', metadata: bridging ? { bridging } : {} })
@@ -20,19 +22,32 @@ function buildBridging(quoteBody?: unknown): Record<string, unknown> {
 
 describe('getBridgeDestinationFromAppData', () => {
   it('reads the NEAR Intents amountOut estimate', () => {
-    const appData = buildAppData(buildBridging({ amountOut: '23884557304', amountIn: '999784178283118085' }))
+    const appData = buildAppData(
+      buildBridging({
+        amountOut: '23884557304',
+        amountIn: '999784178283118085',
+        recipient: SOLANA_RECIPIENT,
+        recipientType: 'DESTINATION_CHAIN',
+      }),
+    )
 
     expect(getBridgeDestinationFromAppData(appData)).toEqual({
       chainId: SOLANA_CHAIN_ID,
       tokenAddress: SOLANA_NATIVE,
       estimatedAmount: '23884557304',
+      recipient: SOLANA_RECIPIENT,
     })
   })
 
   it('reads the Bungee route output amount estimate', () => {
-    const appData = buildAppData(buildBridging({ route: { output: { amount: '1000500' } } }))
+    const appData = buildAppData(
+      buildBridging({ receiverAddress: EVM_RECIPIENT, route: { output: { amount: '1000500' } } }),
+    )
 
-    expect(getBridgeDestinationFromAppData(appData)?.estimatedAmount).toBe('1000500')
+    expect(getBridgeDestinationFromAppData(appData)).toMatchObject({
+      estimatedAmount: '1000500',
+      recipient: EVM_RECIPIENT,
+    })
   })
 
   it('returns no estimate when the quote has no output amount (Across)', () => {
@@ -42,7 +57,14 @@ describe('getBridgeDestinationFromAppData', () => {
       chainId: SOLANA_CHAIN_ID,
       tokenAddress: SOLANA_NATIVE,
       estimatedAmount: undefined,
+      recipient: undefined,
     })
+  })
+
+  it('ignores a NEAR Intents recipient that is not on the destination chain', () => {
+    const appData = buildAppData(buildBridging({ recipient: EVM_RECIPIENT, recipientType: 'ORIGIN_CHAIN' }))
+
+    expect(getBridgeDestinationFromAppData(appData)?.recipient).toBeUndefined()
   })
 
   it('returns no estimate when there is no quoteBody', () => {

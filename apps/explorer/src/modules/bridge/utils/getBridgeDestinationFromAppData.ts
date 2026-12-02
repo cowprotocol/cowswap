@@ -4,9 +4,11 @@ export interface AppDataBridgeDestination {
   chainId: number
   tokenAddress: string
   estimatedAmount: string | undefined
+  recipient: string | undefined
 }
 
 const ATOMS_REGEX = /^\d+$/
+const NEAR_INTENTS_DESTINATION_RECIPIENT = 'DESTINATION_CHAIN'
 
 export function getBridgeDestinationFromAppData(
   fullAppData: string | null | undefined,
@@ -25,10 +27,13 @@ export function getBridgeDestinationFromAppData(
 
     if (!Number.isInteger(chainId) || typeof tokenAddress !== 'string' || !tokenAddress) return undefined
 
+    const quote = parseQuoteBody(bridging.quoteBody)
+
     return {
       chainId,
       tokenAddress,
-      estimatedAmount: getEstimatedAmountFromQuoteBody(bridging.quoteBody),
+      estimatedAmount: toAtoms(getNearIntentsAmountOut(quote)) ?? toAtoms(getBungeeOutputAmount(quote)),
+      recipient: toAddress(getNearIntentsRecipient(quote)) ?? toAddress(getBungeeRecipient(quote)),
     }
   } catch {
     return undefined
@@ -43,24 +48,40 @@ function getBungeeOutputAmount(quote: unknown): unknown {
   return isRecord(output) ? output['amount'] : undefined
 }
 
-function getEstimatedAmountFromQuoteBody(quoteBody: string | undefined): string | undefined {
-  if (!quoteBody) return undefined
-
-  try {
-    const quote: unknown = JSON.parse(quoteBody)
-
-    return toAtoms(getNearIntentsAmountOut(quote)) ?? toAtoms(getBungeeOutputAmount(quote))
-  } catch {
-    return undefined
-  }
+function getBungeeRecipient(quote: unknown): unknown {
+  return isRecord(quote) ? quote['receiverAddress'] : undefined
 }
 
 function getNearIntentsAmountOut(quote: unknown): unknown {
   return isRecord(quote) ? quote['amountOut'] : undefined
 }
 
+function getNearIntentsRecipient(quote: unknown): unknown {
+  if (!isRecord(quote)) return undefined
+
+  const recipientType = quote['recipientType']
+
+  if (recipientType !== undefined && recipientType !== NEAR_INTENTS_DESTINATION_RECIPIENT) return undefined
+
+  return quote['recipient']
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
+}
+
+function parseQuoteBody(quoteBody: string | undefined): unknown {
+  if (!quoteBody) return undefined
+
+  try {
+    return JSON.parse(quoteBody)
+  } catch {
+    return undefined
+  }
+}
+
+function toAddress(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value : undefined
 }
 
 function toAtoms(value: unknown): string | undefined {
