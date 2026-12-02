@@ -10,7 +10,8 @@ import { FilledItem } from './items/FilledItem'
 import { HooksItem } from './items/HooksItem'
 import { LimitPriceItem } from './items/LimitPriceItem'
 import { OrderSurplusItem } from './items/OrderSurplusItem'
-import { SolvedByItem } from './items/SolvedByItem'
+import { SolvedByContent, SolvedByItem } from './items/SolvedByItem'
+import { TechnicalDetailsItem } from './items/TechnicalDetailsItem'
 
 import { Order } from '../../../api/operator'
 import { DetailRow } from '../../../components/common/DetailRow'
@@ -87,27 +88,41 @@ export function VerboseDetails({
 
       <BridgeDestinationItem order={order} crossChainOrder={crossChainOrder} bridgeProvider={bridgeProvider} />
 
-      {showSolverDetails && (
-        <SolvedByItem
-          uid={uid}
-          isSolvedByLoading={isSolvedByLoading}
-          solvedBy={solvedBy}
-          showFillsButton={showFillsButton}
-          viewFills={viewFills}
-        />
-      )}
-      <OrderWrapperDetails fullAppData={fullAppData ?? undefined} order={order}>
-        {(content) => (
-          <DetailRow label="Wrappers" tooltipText={DetailsTableTooltips.wrappers}>
-            {content}
-          </DetailRow>
+      <TechnicalDetailsItem
+        order={order}
+        showSolver={showSolverDetails}
+        solver={
+          <SolvedByContent
+            uid={uid}
+            isSolvedByLoading={isSolvedByLoading}
+            solvedBy={solvedBy}
+            showFillsButton={showFillsButton}
+            viewFills={viewFills}
+          />
+        }
+      >
+        {showSolverDetails && (
+          <SolvedByItem
+            uid={uid}
+            isSolvedByLoading={isSolvedByLoading}
+            solvedBy={solvedBy}
+            showFillsButton={showFillsButton}
+            viewFills={viewFills}
+            isNested
+          />
         )}
-      </OrderWrapperDetails>
-      <OrderHooksDetails appData={appData} fullAppData={fullAppData ?? undefined}>
-        {(content) => <HooksItem>{content}</HooksItem>}
-      </OrderHooksDetails>
-
-      <AppDataItem appData={appData} />
+        <OrderWrapperDetails fullAppData={fullAppData ?? undefined} order={order}>
+          {(content) => (
+            <DetailRow label="Wrappers" tooltipText={DetailsTableTooltips.wrappers} isNested>
+              {content}
+            </DetailRow>
+          )}
+        </OrderWrapperDetails>
+        <OrderHooksDetails appData={appData} fullAppData={fullAppData ?? undefined}>
+          {(content) => <HooksItem isNested>{content}</HooksItem>}
+        </OrderHooksDetails>
+        <AppDataItem appData={appData} isNested />
+      </TechnicalDetailsItem>
     </>
   )
 }

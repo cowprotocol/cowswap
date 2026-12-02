@@ -28,6 +28,7 @@ export const DetailsTableTooltips = {
   hooks: 'Hooks are interactions before/after order execution.',
   bridgeDestination:
     'The token, amount, recipient and chain the bridge delivers to. The amount is an estimate until the bridge is completed, then it shows the amount actually received.',
+  technicalDetails: 'The solver, wrappers, hooks and AppData of this order. Expand to see the full details.',
   submission:
     'The date and time at which the order was submitted. The timezone is based on the browser locale settings.',
   expiration:

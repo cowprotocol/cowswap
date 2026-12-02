@@ -4,9 +4,9 @@ import { DetailRow } from '../../../common/DetailRow'
 import { RowWithCopyButton } from '../../../common/RowWithCopyButton'
 import { DetailsTableTooltips } from '../detailsTableTooltips'
 
-export function AppDataItem({ appData }: { appData: string }): ReactNode {
+export function AppDataItem({ appData, isNested }: { appData: string; isNested?: boolean }): ReactNode {
   return (
-    <DetailRow label="AppData" tooltipText={DetailsTableTooltips.appData}>
+    <DetailRow label="AppData" tooltipText={DetailsTableTooltips.appData} isNested={isNested}>
       <RowWithCopyButton textToCopy={appData} contentsToDisplay={appData} />
     </DetailRow>
   )

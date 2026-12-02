@@ -11,12 +11,20 @@ export interface DetailRowProps {
   children: React.ReactNode
   isLoading?: boolean
   stack?: boolean
+  isNested?: boolean
 }
 
-export function DetailRow({ label, tooltipText, children, isLoading, stack }: DetailRowProps): React.ReactNode {
+export function DetailRow({
+  label,
+  tooltipText,
+  children,
+  isLoading,
+  stack,
+  isNested,
+}: DetailRowProps): React.ReactNode {
   return (
     <tr>
-      <FirstColumnTh>
+      <FirstColumnTh $isNested={isNested}>
         <div>
           {tooltipText && <HelpTooltip tooltip={tooltipText} />} {label}
         </div>
@@ -28,7 +36,7 @@ export function DetailRow({ label, tooltipText, children, isLoading, stack }: De
   )
 }
 
-const FirstColumnTh = styled.th`
+const FirstColumnTh = styled.th<{ $isNested?: boolean }>`
   width: 0;
   min-width: 120px;
 
@@ -36,6 +44,7 @@ const FirstColumnTh = styled.th`
     display: flex;
     flex-direction: row;
     white-space: nowrap;
+    padding-left: ${({ $isNested }) => ($isNested ? '1.6rem' : '0')};
   }
 `
 
