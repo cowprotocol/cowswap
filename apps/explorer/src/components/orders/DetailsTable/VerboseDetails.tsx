@@ -4,7 +4,7 @@ import type { CrossChainOrder } from '@cowprotocol/sdk-bridging'
 import { Command, Nullish } from '@cowprotocol/types'
 
 import { AppDataItem } from './items/AppDataItem'
-import { BridgeToItem } from './items/BridgeToItem'
+import { BridgeDestinationItem } from './items/BridgeDestinationItem'
 import { ExecutionPriceItem } from './items/ExecutionPriceItem'
 import { FilledItem } from './items/FilledItem'
 import { HooksItem } from './items/HooksItem'
@@ -85,6 +85,8 @@ export function VerboseDetails({
 
       <OrderSurplusItem order={order} />
 
+      <BridgeDestinationItem order={order} crossChainOrder={crossChainOrder} bridgeProvider={bridgeProvider} />
+
       {showSolverDetails && (
         <SolvedByItem
           uid={uid}
@@ -104,8 +106,6 @@ export function VerboseDetails({
       <OrderHooksDetails appData={appData} fullAppData={fullAppData ?? undefined}>
         {(content) => <HooksItem>{content}</HooksItem>}
       </OrderHooksDetails>
-
-      <BridgeToItem order={order} crossChainOrder={crossChainOrder} bridgeProvider={bridgeProvider} />
 
       <AppDataItem appData={appData} />
     </>

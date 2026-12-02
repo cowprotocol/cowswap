@@ -2,10 +2,10 @@ import { ReactNode } from 'react'
 
 import { ZERO_ADDRESS } from '@cowprotocol/common-const'
 import { isNativeAddress } from '@cowprotocol/common-utils'
-import { areAddressesEqual, ChainInfo, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { BridgeStatus, CrossChainOrder } from '@cowprotocol/sdk-bridging'
 import { Nullish } from '@cowprotocol/types'
-import { Color, NetworkLogo, TruncatedText } from '@cowprotocol/ui'
+import { Color, TruncatedText } from '@cowprotocol/ui'
 
 import { faBridge } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -13,43 +13,44 @@ import BigNumber from 'bignumber.js'
 import { TAB_QUERY_PARAM_KEY } from 'explorer/const'
 import styled from 'styled-components/macro'
 
-import { getBridgeDestinationFromAppData, useBridgeDestinationToken, useBridgeProviderNetworks } from 'modules/bridge'
+import { getBridgeDestinationFromAppData, useBridgeDestinationToken } from 'modules/bridge'
 
-import { Order, ORDER_FINAL_FAILED_STATUSES } from 'api/operator'
+import { Order, OrderStatus } from 'api/operator'
 
 import { AddressLink } from '../../../common/AddressLink'
 import { DetailRow } from '../../../common/DetailRow'
 import { RowWithCopyButton } from '../../../common/RowWithCopyButton'
 import { TokenDisplay } from '../../../common/TokenDisplay'
-import { getNetworkSuffix } from '../../../common/TokenDisplay/utils'
 import { TokenAmount } from '../../../token/TokenAmount'
+import { RowContents, RowTitle, Wrapper as RowsWrapper } from '../../AmountsDisplay/styled'
+import { StatusLabel } from '../../StatusLabel'
 import { DetailsTableTooltips } from '../detailsTableTooltips'
 import { LinkButton, Wrapper } from '../styled'
 
 import type { TokenInfo } from '@uniswap/token-lists'
 
-type BridgeProvider = CrossChainOrder['provider']
-
-interface BridgeToDestinationProps {
-  details: BridgeToDetails
-  destinationToken: TokenInfo | undefined
-  bridgeProvider: BridgeProvider | undefined
-  networks: Record<number, ChainInfo> | undefined
-}
-
-interface BridgeToDetails {
+interface BridgeDestinationDetails {
   chainId: number
   tokenAddress: string
   amount: string | undefined
   isEstimated: boolean
+  failedStatus: BridgeStatus | undefined
   recipient: string | undefined
 }
 
-interface BridgeToItemProps {
+interface BridgeDestinationItemProps {
   order: Order
   crossChainOrder: Nullish<CrossChainOrder>
   bridgeProvider: BridgeProvider | undefined
 }
+
+interface BridgeDestinationRowsProps {
+  details: BridgeDestinationDetails
+  destinationToken: TokenInfo | undefined
+  bridgeProvider: BridgeProvider | undefined
+}
+
+type BridgeProvider = CrossChainOrder['provider']
 
 interface DestinationTokenProps {
   token: TokenInfo | undefined
@@ -58,8 +59,14 @@ interface DestinationTokenProps {
   bridgeProvider: BridgeProvider | undefined
 }
 
-export function BridgeToItem({ order, crossChainOrder, bridgeProvider }: BridgeToItemProps): ReactNode {
-  const details = order.bridgeProviderId ? getBridgeToDetails(order, crossChainOrder) : undefined
+const FAILED_BRIDGE_STATUSES = [BridgeStatus.EXPIRED, BridgeStatus.REFUND]
+
+export function BridgeDestinationItem({
+  order,
+  crossChainOrder,
+  bridgeProvider,
+}: BridgeDestinationItemProps): ReactNode {
+  const details = order.bridgeProviderId ? getBridgeDestinationDetails(order, crossChainOrder) : undefined
   const provider = details ? bridgeProvider : undefined
 
   const { destinationToken, isLoading } = useBridgeDestinationToken(
@@ -67,29 +74,28 @@ export function BridgeToItem({ order, crossChainOrder, bridgeProvider }: BridgeT
     details?.chainId ?? 0,
     details?.tokenAddress,
   )
-  const { data: networks } = useBridgeProviderNetworks(provider)
 
   if (!order.bridgeProviderId) return null
 
-  const isBridgeTabAvailable = !ORDER_FINAL_FAILED_STATUSES.includes(order.status)
+  const isSwapComplete = order.status === OrderStatus.Filled || order.partiallyFilled
+  const isBridgeTabReady = isSwapComplete && !!crossChainOrder?.statusResult.status
 
   return (
-    <DetailRow label="Bridge To" tooltipText={DetailsTableTooltips.bridgeTo} isLoading={isLoading && !destinationToken}>
+    <DetailRow
+      label="Bridge destination"
+      tooltipText={DetailsTableTooltips.bridgeDestination}
+      isLoading={isLoading && !destinationToken}
+    >
       {details ? (
-        <BridgeToDestination
-          details={details}
-          destinationToken={destinationToken}
-          bridgeProvider={provider}
-          networks={networks}
-        />
+        <BridgeDestinationRows details={details} destinationToken={destinationToken} bridgeProvider={provider} />
       ) : (
         <span>-</span>
       )}
-      {isBridgeTabAvailable && (
+      {isBridgeTabReady && (
         <Wrapper>
           <LinkButton to={`/orders/${order.uid}/?${TAB_QUERY_PARAM_KEY}=bridge`}>
             <FontAwesomeIcon icon={faBridge} />
-            Bridge
+            View bridge
           </LinkButton>
         </Wrapper>
       )}
@@ -97,24 +103,18 @@ export function BridgeToItem({ order, crossChainOrder, bridgeProvider }: BridgeT
   )
 }
 
-function BridgeToDestination({
-  details,
-  destinationToken,
-  bridgeProvider,
-  networks,
-}: BridgeToDestinationProps): ReactNode {
-  const { chainId, tokenAddress, amount, isEstimated, recipient } = details
-  const network = networks?.[chainId]
-  const chainName = getNetworkSuffix(chainId) || network?.label
-  const showAmount = !!destinationToken && !!amount
+function BridgeDestinationRows({ details, destinationToken, bridgeProvider }: BridgeDestinationRowsProps): ReactNode {
+  const { chainId, tokenAddress, amount, isEstimated, failedStatus, recipient } = details
+  const displayAmount = !failedStatus && destinationToken ? amount : undefined
 
   return (
-    <BridgeToContent>
-      <AmountAndToken>
-        {destinationToken && amount && (
+    <RowsWrapper>
+      <RowTitle>{displayAmount ? 'Amount' : 'Asset'}</RowTitle>
+      <RowContents>
+        {displayAmount && destinationToken && (
           <span>
             {isEstimated && <EstimatedLabel>≈</EstimatedLabel>}
-            <TokenAmount amount={new BigNumber(amount)} token={destinationToken} noSymbol />
+            <TokenAmount amount={new BigNumber(displayAmount)} token={destinationToken} noSymbol />
           </span>
         )}
         <DestinationToken
@@ -123,32 +123,23 @@ function BridgeToDestination({
           chainId={chainId}
           bridgeProvider={bridgeProvider}
         />
-      </AmountAndToken>
-      {recipient && (
-        <ChainDisplay>
-          <span>to</span>
+        {displayAmount && isEstimated && <EstimatedLabel>(estimated)</EstimatedLabel>}
+        {failedStatus && <StatusLabel status={failedStatus} />}
+      </RowContents>
+      <RowTitle>Recipient</RowTitle>
+      <RowContents>
+        {recipient ? (
           <RowWithCopyButton
             textToCopy={recipient}
             contentsToDisplay={
-              <AddressLink
-                address={recipient}
-                chainId={chainId}
-                bridgeProvider={bridgeProvider}
-                showNetworkName={false}
-              />
+              <AddressLink address={recipient} chainId={chainId} bridgeProvider={bridgeProvider} showNetworkName />
             }
           />
-        </ChainDisplay>
-      )}
-      {chainName && (
-        <ChainDisplay>
-          <span>on</span>
-          <NetworkLogo chainId={chainId as SupportedChainId} size={16} logoUrl={network?.logo.dark} />
-          <span>{chainName}</span>
-        </ChainDisplay>
-      )}
-      {isEstimated && showAmount && <EstimatedLabel>(estimated)</EstimatedLabel>}
-    </BridgeToContent>
+        ) : (
+          <AddressLink address="" chainId={chainId} bridgeProvider={bridgeProvider} showNetworkName />
+        )}
+      </RowContents>
+    </RowsWrapper>
   )
 }
 
@@ -159,7 +150,7 @@ function DestinationToken({ token, tokenAddress, chainId, bridgeProvider }: Dest
     )
   }
 
-  const tokenDisplay = <TokenDisplay erc20={token} network={chainId} bridgeProvider={bridgeProvider} />
+  const tokenDisplay = <TokenDisplay erc20={token} network={chainId} bridgeProvider={bridgeProvider} showAbbreviated />
 
   if (isNativeAddress(token.address, chainId as SupportedChainId)) return tokenDisplay
 
@@ -169,19 +160,23 @@ function DestinationToken({ token, tokenAddress, chainId, bridgeProvider }: Dest
 function getBridgeAmount(
   crossChainOrder: Nullish<CrossChainOrder>,
   estimatedAmount: string | undefined,
-): Pick<BridgeToDetails, 'amount' | 'isEstimated'> {
+): Pick<BridgeDestinationDetails, 'amount' | 'isEstimated' | 'failedStatus'> {
   const bridgeStatus = crossChainOrder?.statusResult.status
   const outputAmount = crossChainOrder?.bridgingParams.outputAmount?.toString()
   const isBridgeExecuted = bridgeStatus === BridgeStatus.EXECUTED && !!outputAmount
-  const isBridgeFailed = bridgeStatus === BridgeStatus.EXPIRED || bridgeStatus === BridgeStatus.REFUND
+  const failedStatus = bridgeStatus && FAILED_BRIDGE_STATUSES.includes(bridgeStatus) ? bridgeStatus : undefined
 
   return {
-    amount: isBridgeFailed ? undefined : (outputAmount ?? estimatedAmount),
+    amount: failedStatus ? undefined : (outputAmount ?? estimatedAmount),
     isEstimated: !isBridgeExecuted,
+    failedStatus,
   }
 }
 
-function getBridgeToDetails(order: Order, crossChainOrder: Nullish<CrossChainOrder>): BridgeToDetails | undefined {
+function getBridgeDestinationDetails(
+  order: Order,
+  crossChainOrder: Nullish<CrossChainOrder>,
+): BridgeDestinationDetails | undefined {
   const fromAppData = getBridgeDestinationFromAppData(order.fullAppData)
   const bridgingParams = crossChainOrder?.bridgingParams
 
@@ -203,29 +198,6 @@ function getSettledRecipient(recipient: string | undefined): string | undefined 
 
   return address && !areAddressesEqual(address, ZERO_ADDRESS) ? address : undefined
 }
-
-const AmountAndToken = styled.span`
-  display: inline-flex;
-  align-items: center;
-`
-
-const BridgeToContent = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.8rem;
-`
-
-const ChainDisplay = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-
-  & > span:first-child {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-`
 
 const EstimatedLabel = styled.span`
   color: ${Color.explorer_textSecondary2};
