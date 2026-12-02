@@ -10,6 +10,7 @@ import { classifyOrder, OrderTransitionStatus } from 'legacy/state/orders/utils'
 import { getIsOrderNotFoundError, getOrder } from 'api/cowProtocol'
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 import { getIsComposableCowChildOrder } from 'utils/orderUtils/getIsComposableCowChildOrder'
+import { getOrderFeeAmount } from 'utils/orderUtils/getOrderFeeAmount'
 import { getUiOrderType } from 'utils/orderUtils/getUiOrderType'
 
 import { UltimateOrderData } from '../../hooks/useUltimateOrder'
@@ -118,8 +119,7 @@ export function getUltimateOrderTradeAmounts({
   }
 
   const sellAmount = genericOrder.sellAmount
-  // Fee is undefined in Solana
-  const feeAmount = genericOrder.feeAmount ?? '0'
+  const feeAmount = getOrderFeeAmount({ feeAmount: genericOrder.feeAmount, inputToken })
   const buyAmount = genericOrder.buyAmount
 
   // Any other swap orders

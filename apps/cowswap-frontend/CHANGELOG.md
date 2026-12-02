@@ -1,5 +1,76 @@
 # Changelog
 
+## [3.42.1](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.42.0...cowswap-v3.42.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@3.21.2
+  - @cowprotocol/balances-and-allowances@3.22.1
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/ens@3.13.4
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/multicall@3.13.4
+  - @cowprotocol/permit-utils@3.14.1
+  - @cowprotocol/tokens@3.22.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/ui@3.26.2
+  - @cowprotocol/wallet@3.23.4
+  - @cowprotocol/widget-lib@4.18.1
+  - @cowprotocol/snackbars@2.3.25
+  - @cowprotocol/iframe-transport@2.3.17
+  - @cowprotocol/hook-dapp-lib@2.5.5
+
+## [3.42.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.41.0...cowswap-v3.42.0) (2026-11-30)
+
+### Minor Changes
+
+- feat(solana): return order rent when an order is cancelled (#8692)
+
+- feat(sounds): play a moo with a fart when buying Fartcoin (#8698)
+
+- feat: use milk glass animation/countdown for Wait & Save too (#8667)
+
+- feat: include captcha into all BFF requests (#8673)
+
+- feat(widget): add priority tokens setting to the widget (#8687)
+
+### Patch Changes
+
+- fix(captcha): run the captcha on every page and keep retrying after errors (#8713)
+
+- fix: remove execute() captcha instruction that is a noop and throws a warning
+
+- fix(graffiti): resolve open wall issues (#8702)
+
+- fix: bump react0turnstile to 1.6.3 to fix some warnings
+
+- fix: lowercase locales to make cloudflare turnstile happy
+
+- fix(bridge): derive Min. to deposit USD from the deposit amount (#8506)
+
+- fix(solana): stop double-counting the quote fee in order amounts (#8728)
+
+- Updated dependencies []:
+  - @cowprotocol/balances-and-allowances@3.22.0
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/tokens@3.22.0
+  - @cowprotocol/widget-lib@4.18.0
+  - @cowprotocol/analytics@3.21.1
+  - @cowprotocol/snackbars@2.3.24
+  - @cowprotocol/ui@3.26.1
+  - @cowprotocol/wallet@3.23.3
+  - @cowprotocol/core@3.16.3
+  - @cowprotocol/ens@3.13.3
+  - @cowprotocol/multicall@3.13.3
+
 ## [3.41.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.40.0...cowswap-v3.41.0) (2026-11-25)
 
 ### Minor Changes

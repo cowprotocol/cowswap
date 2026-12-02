@@ -1,6 +1,6 @@
 {
-  "version": "0.1.22",
-  "lastModificationTime": "2026-11-11T11:28:22.905Z",
+  "version": "0.1.23",
+  "lastModificationTime": "2026-11-30T14:40:00.000Z",
   "allowedTradingTimes": {
     "0": {
       "title": "US market open",
@@ -773,6 +773,157 @@
           "decimals": 18,
           "issuer": "Stove Finance",
           "coingeckoId": "spacex-stove-tokenized-stock"
+        }
+      ]
+    },
+    {
+      "ticker": "ANT",
+      "coingeckoId": "anthropic",
+      "title": "Anthropic",
+      "logoUrl": "https://coin-images.coingecko.com/coins/images/102180104/large/ANTx.png?1793861573",
+      "type": "stock",
+      "priority": 0,
+      "allowedTradingTime": 0,
+      "profile": {
+        "description": "Anthropic builds artificial intelligence models and products, including the Claude assistant, for businesses and developers.",
+        "sector": 191,
+        "website": "https://www.anthropic.com"
+      },
+      "tokens": [
+        {
+          "chainId": 42161,
+          "address": "0x909369940f22dC1c143aC78753A33f41597138B1",
+          "symbol": "ANTX",
+          "name": "Anthropic xStock",
+          "decimals": 18,
+          "issuer": "xStocks",
+          "coingeckoId": "anthropic-xstock"
+        },
+        {
+          "chainId": 56,
+          "address": "0x909369940f22dC1c143aC78753A33f41597138B1",
+          "symbol": "ANTX",
+          "name": "Anthropic xStock",
+          "decimals": 18,
+          "issuer": "xStocks",
+          "coingeckoId": "anthropic-xstock"
+        },
+        {
+          "chainId": 1,
+          "address": "0x909369940f22dC1c143aC78753A33f41597138B1",
+          "symbol": "ANTX",
+          "name": "Anthropic xStock",
+          "decimals": 18,
+          "issuer": "xStocks",
+          "coingeckoId": "anthropic-xstock"
+        },
+        {
+          "chainId": 57073,
+          "address": "0x909369940f22dC1c143aC78753A33f41597138B1",
+          "symbol": "ANTX",
+          "name": "Anthropic xStock",
+          "decimals": 18,
+          "issuer": "xStocks",
+          "coingeckoId": "anthropic-xstock"
+        },
+        {
+          "chainId": 56,
+          "address": "0x38Dd26788Cf2d901E3aBf04efE3007d459d0Fc53",
+          "symbol": "ANTB",
+          "name": "Anthropic (bStocks Tokenized Stock)",
+          "decimals": 18,
+          "issuer": "bStocks",
+          "coingeckoId": "anthropic-bstocks-tokenized-stock"
+        },
+        {
+          "chainId": 1,
+          "address": "0x43a0943893474F246aA58e9921d975aD60Adee59",
+          "symbol": "ANTON",
+          "name": "Anthropic (Ondo Tokenized Stock)",
+          "decimals": 18,
+          "issuer": "Ondo",
+          "coingeckoId": "anthropic-ondo-tokenized-stock"
+        },
+        {
+          "chainId": 56,
+          "address": "0x343ccbc9f8409f862008b7abebFFf20ECf935C75",
+          "symbol": "ANTON",
+          "name": "Anthropic (Ondo Tokenized Stock)",
+          "decimals": 18,
+          "issuer": "Ondo",
+          "coingeckoId": "anthropic-ondo-tokenized-stock"
+        },
+        {
+          "chainId": 4663,
+          "address": "0xbbB6c29bCc3a1028A2B54310DF73F4F7A3bcB373",
+          "symbol": "ANT",
+          "name": "Anthropic, PBC • Robinhood Token",
+          "decimals": 18,
+          "issuer": "Robinhood",
+          "coingeckoId": "anthropic-pbc-robinhood-token"
+        },
+        {
+          "chainId": 8453,
+          "address": "0xb20000000000000000000016e38FD364d271Ba28",
+          "symbol": "ANTC",
+          "name": "Anthropic, PBC (Coinbase Tokenized Stock)",
+          "decimals": 8,
+          "issuer": "Coinbase",
+          "coingeckoId": "anthropic-pbc-coinbase-tokenized-stock"
+        },
+        {
+          "chainId": 1,
+          "address": "0x5614DeffC4eD6e40f795fc79CdB415E52A6227e5",
+          "symbol": "AANT",
+          "name": "Anthropic PBC (Anchored Tokenized Stock)",
+          "decimals": 18,
+          "issuer": "Anchored",
+          "coingeckoId": "anthropic-pbc-anchored-tokenized-stock"
+        },
+        {
+          "chainId": 42161,
+          "address": "0x5614DeffC4eD6e40f795fc79CdB415E52A6227e5",
+          "symbol": "AANT",
+          "name": "Anthropic PBC (Anchored Tokenized Stock)",
+          "decimals": 18,
+          "issuer": "Anchored",
+          "coingeckoId": "anthropic-pbc-anchored-tokenized-stock"
+        },
+        {
+          "chainId": 8453,
+          "address": "0x5614DeffC4eD6e40f795fc79CdB415E52A6227e5",
+          "symbol": "AANT",
+          "name": "Anthropic PBC (Anchored Tokenized Stock)",
+          "decimals": 18,
+          "issuer": "Anchored",
+          "coingeckoId": "anthropic-pbc-anchored-tokenized-stock"
+        },
+        {
+          "chainId": 4663,
+          "address": "0x5614DeffC4eD6e40f795fc79CdB415E52A6227e5",
+          "symbol": "AANT",
+          "name": "Anthropic PBC (Anchored Tokenized Stock)",
+          "decimals": 18,
+          "issuer": "Anchored",
+          "coingeckoId": "anthropic-pbc-anchored-tokenized-stock"
+        },
+        {
+          "chainId": 42161,
+          "address": "0xC5A46AD2bF662AbEee0bA8E8F4d8A97af21d1ED5",
+          "symbol": "ANTS",
+          "name": "Anthropic (Stove Tokenized Stock)",
+          "decimals": 18,
+          "issuer": "Stove Finance",
+          "coingeckoId": "anthropic-stove-tokenized-stock"
+        },
+        {
+          "chainId": 56,
+          "address": "0xfC65722D22Ea1B90CD9ae2a67E512821f319a0Cf",
+          "symbol": "ANTS",
+          "name": "Anthropic (Stove Tokenized Stock)",
+          "decimals": 18,
+          "issuer": "Stove Finance",
+          "coingeckoId": "anthropic-stove-tokenized-stock"
         }
       ]
     },

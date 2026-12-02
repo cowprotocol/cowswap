@@ -1,5 +1,5 @@
 import { WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
-import { captureError, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
+import { captureError, getOrderSentryTags, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
 import { SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Percent } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
@@ -81,6 +81,8 @@ export async function safeBundleEthFlow(
   const tradeAmounts = { inputAmount, outputAmount }
 
   tradeConfirmActions.onSign(tradeAmounts)
+
+  let orderUid: string | undefined
   try {
     const txs: MetaTransactionData[] = []
 
@@ -137,6 +139,7 @@ export async function safeBundleEthFlow(
           callbacks.closeModals()
         }),
     )
+    orderUid = orderId
 
     const order = mapUnsignedOrderToOrder({
       unsignedOrder,
@@ -231,7 +234,12 @@ export async function safeBundleEthFlow(
     logTradeFlow(LOG_PREFIX, 'STEP 9: error', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId as SupportedChainId)
 
-    captureError(error, ERROR_TYPES.ON_SWAP, { swapErrorMessage })
+    captureError(
+      error,
+      ERROR_TYPES.ON_SWAP,
+      { swapErrorMessage },
+      getOrderSentryTags({ orderUid, quoteId: orderParams.quoteId }),
+    )
     analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
 
     tradeConfirmActions.onError(swapErrorMessage)
