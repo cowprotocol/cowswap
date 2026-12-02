@@ -23,6 +23,7 @@ import { TRADE_WIDGET_ID, useIsWalletOffTradeNetwork } from '../model/useSelectT
 import { useSwitchWalletToTradeNetwork } from '../model/useSwitchWalletToTradeNetwork'
 import { useTradeSelection } from '../model/useTradeSelection'
 import { useWidgetOrderAnalytics } from '../model/useWidgetOrderAnalytics'
+import { useWidgetOrderEventListeners } from '../model/useWidgetOrderEventListeners'
 import { useWidgetParamsTradeType } from '../model/useWidgetParamsTradeType'
 import { useWidgetTradeTokenSync } from '../model/useWidgetTradeTokenSync'
 import { useWidgetTradeTypeSync } from '../model/useWidgetTradeTypeSync'
@@ -58,9 +59,10 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
   const tradeTokenSyncListeners = useWidgetTradeTokenSync(asset, selection)
   const tradeTypeSyncListeners = useWidgetTradeTypeSync()
   const orderAnalyticsListeners = useWidgetOrderAnalytics(asset)
+  const orderEventListeners = useWidgetOrderEventListeners(asset)
   const listeners = useMemo(
-    () => [...tradeTokenSyncListeners, ...tradeTypeSyncListeners, ...orderAnalyticsListeners],
-    [tradeTokenSyncListeners, tradeTypeSyncListeners, orderAnalyticsListeners],
+    () => [...tradeTokenSyncListeners, ...tradeTypeSyncListeners, ...orderAnalyticsListeners, ...orderEventListeners],
+    [tradeTokenSyncListeners, tradeTypeSyncListeners, orderAnalyticsListeners, orderEventListeners],
   )
   const assetToken = selection?.assetToken
   const { tradingPause, market } = useAtomValue(assetQueryAtomFamily(asset.ticker)).data ?? {}
@@ -90,6 +92,7 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
       ...getTradeTokensFilters(asset, assetToken, side, isConnected),
       // The filters follow the Buy/Sell toggle above the widget, so the widget can't swap the tokens
       disableSwitchingTokens: true,
+      disableToastMessages: true,
       standaloneMode: false,
       theme: isDark ? 'dark' : 'light',
       locale: WIDGET_LOCALE,
