@@ -10,8 +10,14 @@ import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { tradeQuoteParamsAtom, type QuoteParams } from 'modules/tradeQuote'
 
+import { atomCache } from 'common/state/atomCache'
+
 import { derivedTradeStateAtom } from './derivedTradeStateAtom'
-import { protocolFeeBpsCacheAtom } from './protocolFeeBpsCacheAtom'
+import {
+  PROTOCOL_FEE_BPS_CACHE_MAX_SIZE,
+  PROTOCOL_FEE_BPS_CACHE_TTL_MS,
+  protocolFeeBpsCacheAtom,
+} from './protocolFeeBpsCacheAtom'
 import { waitAndSaveEnabledAtom } from './waitAndSaveEnabledAtom'
 
 import { fetchWaitAndSaveProtocolFeeBps } from '../services/fetchWaitAndSaveProtocolFeeBps'
@@ -22,8 +28,15 @@ import {
   type ProtocolFeeBpsCacheTrade,
 } from '../utils/protocolFeeBpsCache'
 
-/** Pairs whose off quote came back without a rate. Kept so the query does not ask again. */
-const attemptedWaitAndSaveProtocolFeeKeysAtom = atom(new Set<string>())
+/** Pairs whose off quote came back without a rate. Expires with the same TTL as remembered rates. */
+const attemptedWaitAndSaveProtocolFeeKeysAtom = atomCache<{ requestedAt: number }>(
+  {},
+  {
+    ttl: PROTOCOL_FEE_BPS_CACHE_TTL_MS,
+    maxSize: PROTOCOL_FEE_BPS_CACHE_MAX_SIZE,
+    updateLastUsedOnRead: false,
+  },
+)
 
 const waitAndSaveProtocolFeeQueryAtom = atomWithQuery<number | null>((get) => waitAndSaveProtocolFeeQueryOptions(get))
 
@@ -98,12 +111,13 @@ async function readProtocolFeeBps(params: QuoteParams | null): Promise<number | 
 }
 
 function rememberAttempt(set: Setter, key: string): void {
-  set(attemptedWaitAndSaveProtocolFeeKeysAtom, (current) => {
-    if (current.has(key)) return current
+  const requestedAt = Date.now()
 
-    const next = new Set(current)
-    next.add(key)
-    return next
+  set(attemptedWaitAndSaveProtocolFeeKeysAtom, (current) => {
+    const existing = current[key]
+    if (existing && requestedAt - existing.requestedAt < PROTOCOL_FEE_BPS_CACHE_TTL_MS) return current
+
+    return { ...current, [key]: { requestedAt } }
   })
 }
 
@@ -130,7 +144,7 @@ function waitAndSaveProtocolFeeQueryOptions(get: Getter): {
       canQuote: get(captchaCanQuoteAtom),
       key,
       cache: get(protocolFeeBpsCacheAtom),
-      attemptedKeys: get(attemptedWaitAndSaveProtocolFeeKeysAtom),
+      attempts: get(attemptedWaitAndSaveProtocolFeeKeysAtom),
       hasQuoteParams: quoteParamsMatchTrade(params, trade),
       now: Date.now(),
     }),

@@ -124,7 +124,7 @@ describe('protocolFeeBpsCache', () => {
         canQuote: true,
         key,
         cache: {},
-        attemptedKeys: new Set(),
+        attempts: {},
         hasQuoteParams: true,
         now,
       }),
@@ -136,7 +136,7 @@ describe('protocolFeeBpsCache', () => {
         canQuote: true,
         key,
         cache: { [key]: { protocolFeeBps: 2, requestedAt: now } },
-        attemptedKeys: new Set(),
+        attempts: {},
         hasQuoteParams: true,
         now,
       }),
@@ -148,7 +148,7 @@ describe('protocolFeeBpsCache', () => {
         canQuote: true,
         key,
         cache: { [key]: { protocolFeeBps: 2, requestedAt: now - PROTOCOL_FEE_BPS_CACHE_TTL_MS } },
-        attemptedKeys: new Set(),
+        attempts: {},
         hasQuoteParams: true,
         now,
       }),
@@ -160,11 +160,39 @@ describe('protocolFeeBpsCache', () => {
         canQuote: true,
         key,
         cache: {},
-        attemptedKeys: new Set([key]),
+        attempts: { [key]: { requestedAt: now } },
         hasQuoteParams: true,
         now,
       }),
     ).toBe(false)
+  })
+
+  it('blocks a fresh no-rate attempt and allows fetch after the attempt expires', () => {
+    const now = 1_000_000
+
+    expect(
+      shouldFetchWaitAndSaveProtocolFeeBps({
+        isEnabled: true,
+        canQuote: true,
+        key,
+        cache: {},
+        attempts: { [key]: { requestedAt: now } },
+        hasQuoteParams: true,
+        now,
+      }),
+    ).toBe(false)
+
+    expect(
+      shouldFetchWaitAndSaveProtocolFeeBps({
+        isEnabled: true,
+        canQuote: true,
+        key,
+        cache: {},
+        attempts: { [key]: { requestedAt: now - PROTOCOL_FEE_BPS_CACHE_TTL_MS } },
+        hasQuoteParams: true,
+        now,
+      }),
+    ).toBe(true)
   })
 
   it('treats a rate as fresh until the ttl', () => {

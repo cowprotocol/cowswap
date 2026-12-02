@@ -88,15 +88,19 @@ export function shouldFetchWaitAndSaveProtocolFeeBps(input: {
   canQuote: boolean
   key: string | undefined
   cache: Record<string, ProtocolFeeBpsCacheEntry>
-  attemptedKeys: ReadonlySet<string>
+  attempts: Record<string, { requestedAt: number }>
   hasQuoteParams: boolean
   now: number
 }): boolean {
   if (!input.isEnabled || !input.canQuote || !input.key || !input.hasQuoteParams) return false
   if (freshProtocolFeeBps(input.cache[input.key], input.now) !== undefined) return false
-  if (input.attemptedKeys.has(input.key)) return false
+  if (freshAttempt(input.attempts[input.key], input.now)) return false
 
   return true
+}
+
+function freshAttempt(entry: { requestedAt: number } | undefined, now: number): boolean {
+  return entry !== undefined && now - entry.requestedAt < PROTOCOL_FEE_BPS_CACHE_TTL_MS
 }
 
 function hasCurrencies(
