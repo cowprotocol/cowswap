@@ -12,9 +12,10 @@ const MIN_NATIVE_CURRENCY_FOR_GAS_MID = BigInt('3000000000000000') // 0.003 nati
 const MIN_NATIVE_CURRENCY_FOR_GAS_LOW = BigInt('1000000000000000') // 0.001 native (Gnosis Chain, Arbitrum One, Base, Avalanche, Ink, Plasma)
 // SOL has 9 decimals, unlike the 18-decimal tiers above, so it needs its own value rather than the
 // LOW fallback. A trade transaction funds the wrapped-SOL account, the buy-token account and the order
-// PDA on top of the fees (~5_000 lamports plus ~0.001 SOL reserved for wallet-injected priority fees),
-// and the wallet itself must stay rent-exempt: ~6_623_480 lamports at the rent rate of 2026-09. Only a
-// fallback for the first render — callers pass the live figure from `useSolanaTradeOverhead` as
+// PDA on top of the fees (~5_000 lamports plus the priority fee of the bundle's own compute budget,
+// which `resolveSolanaComputeBudget` keeps under 5_000 lamports), and the wallet itself must stay
+// rent-exempt: ~6_623_480 lamports at the rent rate of 2026-09. Only a fallback for the first
+// render — callers pass the live figure from `useSolanaTradeOverhead` as
 // `nativeReserve` once it is known (just the wallet's rent-exempt reserve on a sponsored trade).
 const MIN_NATIVE_CURRENCY_FOR_GAS_SOLANA = BigInt('10000000') // 0.01 SOL
 

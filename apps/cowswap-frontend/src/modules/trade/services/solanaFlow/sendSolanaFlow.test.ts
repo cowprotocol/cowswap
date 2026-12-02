@@ -3,6 +3,7 @@
  * @jest-environment node
  */
 import {
+  ComputeBudgetProgram,
   Connection,
   PublicKey,
   TransactionInstruction,
@@ -57,6 +58,13 @@ function orderStep(instructions: TransactionInstruction[], summary: string): Sol
   return { instructions, summary, fundedAccounts: [], createdOrderId: ORDER_ID }
 }
 
+// Every self-paid send prepends a compute budget no step asked for; this file is about the steps.
+function plannedInstructionsOf(transaction: VersionedTransaction): TransactionInstruction[] {
+  return TransactionMessage.decompile(transaction.message).instructions.filter(
+    ({ programId }) => !programId.equals(ComputeBudgetProgram.programId),
+  )
+}
+
 function step(instructions: TransactionInstruction[], summary: string): SolanaFlowStep {
   return { instructions, summary, fundedAccounts: [] }
 }
@@ -74,7 +82,7 @@ describe('sendSolanaFlow', () => {
 
     await sendSolanaFlow(context, [step([ixA, ixB], 'Wrap 1 SOL'), step([ixC], 'Approve WSOL')])
 
-    expect(TransactionMessage.decompile(sentTransactions[0].message).instructions).toEqual([ixA, ixB, ixC])
+    expect(plannedInstructionsOf(sentTransactions[0])).toEqual([ixA, ixB, ixC])
   })
 
   it('records one transaction joining every step summary', async () => {

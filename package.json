@@ -123,7 +123,25 @@
       "use-sync-external-store": "1.5.0",
       "viem": "2.55.19",
       "wagmi": "3.6.9",
-      "zod": "3.25.76"
+      "zod": "3.25.76",
+      "@cowprotocol/cow-sdk": "https://npm.pkg.github.com/download/@cowprotocol/cow-sdk/9.3.7-pr-1119-677fd7c8.0/0797b1d1cde8c2d2b6af76689c3cc2bd7fff8454",
+      "@cowprotocol/sdk-app-data": "https://npm.pkg.github.com/download/@cowprotocol/sdk-app-data/6.1.3-pr-1119-677fd7c8.0/87d601f7ae50d30d3ca1d4aeb496e7907e686467",
+      "@cowprotocol/sdk-bridging": "https://npm.pkg.github.com/download/@cowprotocol/sdk-bridging/4.7.0-pr-1119-677fd7c8.0/99570da1fe278c3ebecce0bf631a86b3256331ab",
+      "@cowprotocol/sdk-common": "https://npm.pkg.github.com/download/@cowprotocol/sdk-common/0.14.10-pr-1119-677fd7c8.0/6b59626d593524dde6b16952bd191968935c51e8",
+      "@cowprotocol/sdk-composable": "https://npm.pkg.github.com/download/@cowprotocol/sdk-composable/1.8.18-pr-1119-677fd7c8.0/cb526a0b2d4b489c497593cf595cef41dbab1fd8",
+      "@cowprotocol/sdk-config": "https://npm.pkg.github.com/download/@cowprotocol/sdk-config/2.11.4-pr-1119-677fd7c8.0/09ae18521ce4c643f553d8248b4f1288d0227f00",
+      "@cowprotocol/sdk-contracts-ts": "https://npm.pkg.github.com/download/@cowprotocol/sdk-contracts-ts/4.1.2-pr-1119-677fd7c8.0/a4f89e8e912256543a5b8a692ae6e6f1cfd7b8b2",
+      "@cowprotocol/sdk-cow-shed": "https://npm.pkg.github.com/download/@cowprotocol/sdk-cow-shed/0.6.11-pr-1119-677fd7c8.0/a62692fff2901749269910f48a1269cf0d7f4ca1",
+      "@cowprotocol/sdk-ethers-v5-adapter": "https://npm.pkg.github.com/download/@cowprotocol/sdk-ethers-v5-adapter/0.4.26-pr-1119-677fd7c8.0/a0fc8fe17ada9871b25947050a3466f4c8f9449d",
+      "@cowprotocol/sdk-ethers-v6-adapter": "https://npm.pkg.github.com/download/@cowprotocol/sdk-ethers-v6-adapter/0.4.26-pr-1119-677fd7c8.0/9c178d7569261bffb57a199b7a09a45c45fda71f",
+      "@cowprotocol/sdk-flash-loans": "https://npm.pkg.github.com/download/@cowprotocol/sdk-flash-loans/4.1.7-pr-1119-677fd7c8.0/a99099d4798ef89aa601e913d772753e239a3c41",
+      "@cowprotocol/sdk-order-book": "https://npm.pkg.github.com/download/@cowprotocol/sdk-order-book/4.7.2-pr-1119-677fd7c8.0/e328180692253f9438bd97e8942d5431f4ceb5b2",
+      "@cowprotocol/sdk-order-signing": "https://npm.pkg.github.com/download/@cowprotocol/sdk-order-signing/1.1.29-pr-1119-677fd7c8.0/2296d8a1de55a59c744cc1c58ae1a2fb9664e9ce",
+      "@cowprotocol/sdk-subgraph": "https://npm.pkg.github.com/download/@cowprotocol/sdk-subgraph/1.3.4-pr-1119-677fd7c8.0/23e9b32cbd46d90184c28ac3f8dbd2d0c208206d",
+      "@cowprotocol/sdk-trading-solana": "https://npm.pkg.github.com/download/@cowprotocol/sdk-trading-solana/3.0.0-pr-1119-677fd7c8.0/af0853904c432f0260adbae2b3cabb39001347ec",
+      "@cowprotocol/sdk-trading": "https://npm.pkg.github.com/download/@cowprotocol/sdk-trading/2.8.5-pr-1119-677fd7c8.0/4ceb3af94178f570775fef20af44c7cacb78ae68",
+      "@cowprotocol/sdk-viem-adapter": "https://npm.pkg.github.com/download/@cowprotocol/sdk-viem-adapter/0.3.41-pr-1119-677fd7c8.0/4c94e1c916dec2b0b677aabd6887cfdd01e92b73",
+      "@cowprotocol/sdk-weiroll": "https://npm.pkg.github.com/download/@cowprotocol/sdk-weiroll/0.2.17-pr-1119-677fd7c8.0/f188c28b7769958888107abcf315b242940f89f7"
     },
     "peerDependencyRules": {
       "allowedVersions": {

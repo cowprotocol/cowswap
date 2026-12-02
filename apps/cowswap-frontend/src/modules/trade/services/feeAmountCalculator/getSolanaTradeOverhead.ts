@@ -1,3 +1,5 @@
+import { DEFAULT_MAX_PRIORITY_FEE_LAMPORTS } from '@cowprotocol/sdk-trading-solana'
+
 import {
   ACCOUNT_SIZE,
   ExtensionType,
@@ -15,18 +17,17 @@ import { SolanaFundedAccount } from '../solanaFlow/types'
 // for both, so the bundle carries a single signature.
 const SIGNATURE_FEE_LAMPORTS = 5000n
 
-// Wallets inject their own ComputeBudget instructions into a transaction that carries none (QA saw a
-// ~200k-CU budget added on a wrap), so the real fee is the base plus a priority fee unknowable at
-// form time. Without headroom, a MAX'd transaction leaves the fee payer below rent exemption by
-// exactly that injected fee. 0.001 SOL covers wallets' auto-fee ceilings. Only `maxReserve` carries
-// it: the shortfall gate must not refuse a payable transaction over an estimate — if an injected fee
-// does push a marginal transaction over, the wallet fails it and `handleSolanaSendError` explains.
-const PRIORITY_FEES_RESERVE_LAMPORTS = 1_000_000n
+// `sendSolanaTransaction` sets the bundle's own compute budget, and `resolveSolanaComputeBudget`
+// holds its priority fee at or under this — so it is a ceiling, not the estimate it replaced. Only
+// `maxReserve` carries it: the shortfall gate must not refuse a payable transaction over an
+// estimate — if a wallet overrides the budget anyway, it fails the transaction itself and
+// `handleSolanaSendError` explains.
+const PRIORITY_FEES_RESERVE_LAMPORTS = BigInt(DEFAULT_MAX_PRIORITY_FEE_LAMPORTS)
 
 export interface SolanaTradeOverhead {
   /** Lamports the transaction is known to need on top of the sell amount — gates the trade button. */
   required: bigint
-  /** `required` plus headroom for wallet-injected priority fees — what the MAX button reserves. */
+  /** `required` plus the bundle's priority-fee ceiling — what the MAX button reserves. */
   maxReserve: bigint
   /**
    * The part of `required` the transaction actually spends: rent for the accounts it creates, plus the
