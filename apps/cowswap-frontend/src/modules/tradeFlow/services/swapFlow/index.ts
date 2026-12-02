@@ -7,6 +7,7 @@ import {
   delay,
   ERROR_TYPES,
   getCurrencyAddress,
+  getOrderSentryTags,
   normalizeError,
   reportPermitWithDefaultSigner,
 } from '@cowprotocol/common-utils'
@@ -90,6 +91,8 @@ export async function swapFlow(
 
   const shouldSignPermit = isSupportedPermitInfo(permitInfo) && !cachedPermit
   const isBridgingOrder = inputAmount.currency.chainId !== outputAmount.currency.chainId
+
+  let orderUid: string | undefined
 
   try {
     logTradeFlow('SWAP FLOW', 'STEP 2: handle permit')
@@ -191,6 +194,7 @@ export async function swapFlow(
           callbacks.closeModals()
         }),
     )
+    orderUid = orderId
 
     let presignTxHash: string | null = null
 
@@ -309,7 +313,10 @@ export async function swapFlow(
         swapErrorMessage,
         validTo: orderParams.validTo,
       },
-      isDuplicatedOrder ? { duplicatedOrder: 'true' } : undefined,
+      getOrderSentryTags(
+        { orderUid, quoteId: orderParams.quoteId },
+        isDuplicatedOrder ? { duplicatedOrder: 'true' } : undefined,
+      ),
       isDuplicatedOrder ? ['duplicated-order'] : undefined,
     )
     analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
