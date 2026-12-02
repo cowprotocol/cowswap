@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.11.1](https://github.com/cowprotocol/cowswap/compare/currency-v1.11.0...currency-v1.11.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
 ## [1.11.0](https://github.com/cowprotocol/cowswap/compare/currency-v1.10.0...currency-v1.11.0) (2026-11-18)
 
 ### Minor Changes

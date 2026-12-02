@@ -1,6 +1,7 @@
 .section {
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
 }
 
 .header {
@@ -30,39 +31,44 @@
   letter-spacing: -0.22px;
 }
 
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+@container (max-width: 540px) {
+  .controls {
+    align-items: flex-start;
+  }
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.issuerFilter {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.infoButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
+.dividendNotesButton {
   padding: 0;
   border: none;
-  border-radius: var(--radius-pill);
   background: none;
   color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
-.infoButton:hover,
-.infoButton[aria-expanded='true'] {
-  background: var(--color-surface);
+.dividendNotesButton:hover,
+.dividendNotesButton[aria-expanded='true'] {
   color: var(--color-text);
 }
 
-.infoButton:focus-visible {
+.dividendNotesButton:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }

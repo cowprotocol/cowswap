@@ -112,7 +112,7 @@ export const RWA_MENU_ITEM: I18nIMenuItem = {
   label: msg`RWA`,
   description: msg`Trade tokenized real-world assets`,
   badge: msg`New`,
-  badgeType: BadgeTypes.ALERT,
+  badgeType: BadgeTypes.ALERT2,
 }
 
 export const YIELD_MENU_ITEM: I18nIMenuItem = {

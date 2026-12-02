@@ -10,6 +10,12 @@ export enum SentryTag {
   UNKNOWN = 'UNKNOWN',
 }
 
+// Both optional: flows can fail before the quote or the order exists.
+interface OrderSentryParams {
+  orderUid?: string
+  quoteId?: number | string | null
+}
+
 export function captureError(
   error: Error,
   errorType?: ERROR_TYPES,
@@ -36,6 +42,18 @@ export function captureError(
     ...(fingerprint ? { fingerprint } : undefined),
   })
 }
+
+export function getOrderSentryTags(
+  { orderUid, quoteId }: OrderSentryParams,
+  extra?: Record<string, string>,
+): Record<string, string> {
+  return {
+    ...extra,
+    ...(orderUid ? { orderUid } : undefined),
+    ...(quoteId != null ? { quoteId: String(quoteId) } : undefined),
+  }
+}
+reportPermitWithDefaultSigner
 
 export function reportPermitWithDefaultSigner(params: object): void {
   // report this to sentry if we ever use the default signer in the permit

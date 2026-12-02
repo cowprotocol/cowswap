@@ -420,7 +420,7 @@ describe('HomePage', () => {
     expect(screen.getAllByRole('link', { name: /NVIDIA/ })[0]?.getAttribute('href')).toBe('/asset/NVDA')
   })
 
-  it('renders rows without sparklines when series is null', async () => {
+  it('renders rows with a dash instead of the sparkline when series is null', async () => {
     mockApi(OVERVIEW)
     renderHomePage()
 
@@ -429,6 +429,7 @@ describe('HomePage', () => {
 
     expect(mostTraded.querySelector('svg')).toBeNull()
     expect(mostTraded.textContent).toContain('NVIDIA')
+    expect(within(mostTraded).getAllByText('—').length).toBeGreaterThan(0)
   })
 
   it('shows the empty text for an empty list', async () => {
@@ -447,7 +448,7 @@ describe('HomePage', () => {
 
     const totals = await screen.findByRole('region', { name: 'Market overview' })
 
-    expect(await screen.findAllByText('—')).toHaveLength(2)
+    expect(await within(totals).findAllByText('—')).toHaveLength(2)
     expect(totals.querySelector('polyline')).toBeNull()
   })
 
