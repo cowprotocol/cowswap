@@ -15,7 +15,11 @@ import { ApplicationModal } from 'legacy/state/application/reducer'
 import { CrossChainFamilySwitchState, useCrossChainFamilySwitch } from './useCrossChainFamilySwitch'
 import { useLegacySetChainIdToUrl } from './useLegacySetChainIdToUrl'
 
-export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: boolean) => Promise<void> {
+/**
+ * Resolves to whether the app ended up on `targetChain`. A caller that moved the URL there before
+ * asking needs that answer to put the URL back when the wallet refuses.
+ */
+export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: boolean) => Promise<boolean> {
   const addSnackbar = useAddSnackbar()
   const closeModal = useCloseModal(ApplicationModal.NETWORK_SELECTOR)
   const setChainIdToUrl = useLegacySetChainIdToUrl()
@@ -25,19 +29,25 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
 
   return useCallback(
     async (targetChain: SupportedChainId, skipClose?: boolean) => {
+      let switched = false
+
       try {
         // A wallet that cannot sign on the target family is disconnected first, so the switch never
         // leaves the app showing an account that belongs to the other namespace.
-        if ((await crossChainFamilySwitch(targetChain)) !== CrossChainFamilySwitchState.NOT_NEEDED) {
+        const familySwitchState = await crossChainFamilySwitch(targetChain)
+
+        if (familySwitchState !== CrossChainFamilySwitchState.NOT_NEEDED) {
           if (!skipClose) closeModal()
 
-          return
+          // Only FINISHED moved the app to the target chain; the other states left it where it was
+          return familySwitchState === CrossChainFamilySwitchState.FINISHED
         }
 
         await switchNetwork(targetChain)
 
         setChainIdToUrl(targetChain)
         void connectWalletForChain(targetChain)
+        switched = true
         // TODO: Replace any with proper type definitions
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (_error: any) {
@@ -46,7 +56,7 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
 
         const causeIsRejection = !error.cause || isRejectRequestProviderError(error.cause)
         if (isRejectRequestProviderError(error) && causeIsRejection) {
-          return
+          return false
         }
 
         const chainInfoLabel = getChainInfo(targetChain)?.label
@@ -66,6 +76,8 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
       if (!skipClose) {
         closeModal()
       }
+
+      return switched
     },
     [switchNetwork, connectWalletForChain, crossChainFamilySwitch, addSnackbar, closeModal, setChainIdToUrl],
   )

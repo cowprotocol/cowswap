@@ -110,6 +110,54 @@ describe('useOnSelectNetwork', () => {
     expect(setChainIdToUrl).not.toHaveBeenCalled()
   })
 
+  describe('tells the caller where the app ended up', () => {
+    // A caller that moved the URL to the target chain before asking needs this to put it back
+    async function selectSolana(): Promise<boolean> {
+      const { result } = renderHook(() => useOnSelectNetwork())
+      let switched = false
+
+      await act(async () => {
+        switched = await result.current(SupportedChainId.SOLANA)
+      })
+
+      return switched
+    }
+
+    it('reports a completed switch', async () => {
+      await expect(selectSolana()).resolves.toBe(true)
+    })
+
+    it('reports a switch the wallet refused', async () => {
+      switchNetwork.mockRejectedValue(new Error('Unsupported network'))
+
+      await expect(selectSolana()).resolves.toBe(false)
+    })
+
+    it('reports a switch the user rejected in the wallet', async () => {
+      switchNetwork.mockRejectedValue(Object.assign(new Error('User rejected the request'), { code: 4001 }))
+
+      await expect(selectSolana()).resolves.toBe(false)
+    })
+
+    it('reports the declined family switch as not switched', async () => {
+      crossChainFamilySwitch.mockResolvedValue(CrossChainFamilySwitchState.NOT_CONFIRMED)
+
+      await expect(selectSolana()).resolves.toBe(false)
+    })
+
+    it('reports a finished family switch as switched, since it moved the app itself', async () => {
+      crossChainFamilySwitch.mockResolvedValue(CrossChainFamilySwitchState.FINISHED)
+
+      await expect(selectSolana()).resolves.toBe(true)
+    })
+
+    it('reports a failed disconnect as not switched', async () => {
+      crossChainFamilySwitch.mockResolvedValue(CrossChainFamilySwitchState.DISCONNECT_FAILED)
+
+      await expect(selectSolana()).resolves.toBe(false)
+    })
+  })
+
   it('closes the network selector unless the caller keeps it open', async () => {
     const { result } = renderHook(() => useOnSelectNetwork())
 
