@@ -24,7 +24,7 @@ export function ZeroApprovalModal({ onDismiss }: ZeroApprovalModalProps): ReactN
         </Trans>
       }
       description={t`Reset ${symbol} allowance to 0 before setting new spending cap`}
-      operationLabel={t`token approval`}
+      operation="approval"
     />
   )
 }

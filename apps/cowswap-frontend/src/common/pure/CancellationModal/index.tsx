@@ -50,7 +50,7 @@ export function CancellationModal(props: CancellationModalProps): ReactElement |
             </Trans>
           }
           description={t`Canceling your order`}
-          operationLabel={t`cancellation`}
+          operation="cancellation"
         />
       )
     } else {

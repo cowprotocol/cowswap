@@ -137,19 +137,15 @@ function WaitAndSaveDescription({
       ) : (
         <styledEl.NextBatch>
           {saveAmount ? (
-            <>
-              <styledEl.NoVolumeFee $active={isEnabled}>
-                <Trans>No volume</Trans>{' '}
-              </styledEl.NoVolumeFee>
-              <Trans>
-                <span className="noBreak">
-                  <styledEl.NoVolumeFee $active={isEnabled}>fee</styledEl.NoVolumeFee>
-                  {' · '}
-                  Joins
-                </span>{' '}
-                batch in <BatchCountdown isLoading={isLoading} joinsBatchInRef={joinsBatchInRef} />
-              </Trans>
-            </>
+            <Trans>
+              <styledEl.NoVolumeFee $active={isEnabled}>No volume </styledEl.NoVolumeFee>
+              <span className="noBreak">
+                <styledEl.NoVolumeFee $active={isEnabled}>fee</styledEl.NoVolumeFee>
+                {' · '}
+                Joins
+              </span>{' '}
+              batch in <BatchCountdown isLoading={isLoading} joinsBatchInRef={joinsBatchInRef} />
+            </Trans>
           ) : (
             <Trans>
               Joins batch in <BatchCountdown isLoading={isLoading} joinsBatchInRef={joinsBatchInRef} />
@@ -179,10 +175,12 @@ function WaitAndSaveTitle({ hasError, saveAmount }: { hasError: boolean; saveAmo
   return (
     <styledEl.TitleRow>
       {visibleAmount ? (
-        <Trans>Wait & save </Trans>
+        <>
+          <Trans>Wait & save</Trans>{' '}
+        </>
       ) : (
         <Trans>
-          Wait & <span className="noBreak">save {visibleAmount ? null : tooltip}</span>
+          Wait & <span className="noBreak">save {tooltip}</span>
         </Trans>
       )}
 

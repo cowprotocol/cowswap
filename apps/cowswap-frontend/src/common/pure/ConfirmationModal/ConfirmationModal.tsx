@@ -109,5 +109,5 @@ export function ConfirmationModal({
 }
 
 function isValidConfirm(value: string, confirmWord: string): boolean {
-  return typeof value === 'string' && value.toLowerCase().trim() === confirmWord
+  return typeof value === 'string' && value.toLocaleLowerCase().trim() === confirmWord.toLocaleLowerCase()
 }
