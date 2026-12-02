@@ -471,6 +471,37 @@ describe('createCowSwapWidget Solana opt-in', () => {
 
     expect(iframe.src).toBe(srcBefore)
   })
+
+  it('carries params that arrive while the reload is still parked on about:blank', () => {
+    const handler = createWidget()
+    const iframe = handler.iframe
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 1,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 100,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+
+    expect(iframe.src).toContain('solanaEnabled=true')
+    expect(iframe.src).toContain('/100/')
+  })
 })
 
 describe('createCowSwapWidget param validation', () => {
