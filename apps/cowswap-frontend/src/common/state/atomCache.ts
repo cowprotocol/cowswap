@@ -26,9 +26,9 @@ type CacheUpdate<Value> = CacheMap<Value> | ((current: CacheMap<Value>) => Cache
 /**
  * Record atom that remembers `lastUsed` per key.
  *
- * One timeout is armed, for the least recently used key. When it fires, that key is removed and the
- * next oldest key is armed. A write refreshes keys whose value changed. `readKey` refreshes a key
- * only when `updateLastUsedOnRead` is set.
+ * One timeout is set for the least recently used key. When it fires, that key is removed and the
+ * next oldest key gets a timeout. A write refreshes keys whose value changed. `readKey` refreshes a
+ * key only when `updateLastUsedOnRead` is set.
  */
 export function atomCache<Value>(initialValue: CacheMap<Value>, options: AtomCacheOptions): AtomCacheAtom<Value> {
   const cacheAtom = atom(initialValue)
@@ -37,7 +37,7 @@ export function atomCache<Value>(initialValue: CacheMap<Value>, options: AtomCac
   let timeoutId = 0
   let removeKey: ((key: string, value: Value, usedAt: number) => void) | undefined
 
-  const arm = (cache: CacheMap<Value>): void => {
+  const setTimeoutForOldestEntryExpiration = (cache: CacheMap<Value>): void => {
     window.clearTimeout(timeoutId)
     timeoutId = 0
 
@@ -74,13 +74,15 @@ export function atomCache<Value>(initialValue: CacheMap<Value>, options: AtomCac
         return next
       })
 
-      // The effect does not re-run inside this set, so arm the next key here.
-      if (nextCache) arm(nextCache)
+      // The effect does not re-run inside this set, so schedule the next key here.
+      if (nextCache) setTimeoutForOldestEntryExpiration(nextCache)
     }
 
     if (expired !== cache) {
       forgetUnusedKeys(expired, lastUsed)
       set(cacheAtom, expired)
+      // The effect does not re-run inside this set, so schedule the next key here.
+      setTimeoutForOldestEntryExpiration(expired)
       return () => {
         window.clearTimeout(timeoutId)
         timeoutId = 0
@@ -88,7 +90,7 @@ export function atomCache<Value>(initialValue: CacheMap<Value>, options: AtomCac
       }
     }
 
-    arm(cache)
+    setTimeoutForOldestEntryExpiration(cache)
 
     return () => {
       window.clearTimeout(timeoutId)
@@ -103,7 +105,7 @@ export function atomCache<Value>(initialValue: CacheMap<Value>, options: AtomCac
     if (value === undefined || !options.updateLastUsedOnRead) return value
 
     lastUsed.set(key, Date.now())
-    arm(cache)
+    setTimeoutForOldestEntryExpiration(cache)
     return value
   }
 
