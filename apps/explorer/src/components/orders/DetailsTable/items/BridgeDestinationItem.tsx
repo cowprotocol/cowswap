@@ -5,7 +5,7 @@ import { isNativeAddress } from '@cowprotocol/common-utils'
 import { areAddressesEqual, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { BridgeStatus, CrossChainOrder } from '@cowprotocol/sdk-bridging'
 import { Nullish } from '@cowprotocol/types'
-import { Color, TruncatedText } from '@cowprotocol/ui'
+import { Color, Media, TruncatedText } from '@cowprotocol/ui'
 
 import { faBridge } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -92,12 +92,12 @@ export function BridgeDestinationItem({
         <span>-</span>
       )}
       {isBridgeTabReady && (
-        <Wrapper>
+        <ButtonWrapper>
           <LinkButton to={`/orders/${order.uid}/?${TAB_QUERY_PARAM_KEY}=bridge`}>
             <FontAwesomeIcon icon={faBridge} />
             View bridge
           </LinkButton>
-        </Wrapper>
+        </ButtonWrapper>
       )}
     </DetailRow>
   )
@@ -108,7 +108,7 @@ function BridgeDestinationRows({ details, destinationToken, bridgeProvider }: Br
   const displayAmount = !failedStatus && destinationToken ? amount : undefined
 
   return (
-    <RowsWrapper>
+    <DestinationRows>
       <RowTitle>{displayAmount ? 'Amount' : 'Asset'}</RowTitle>
       <RowContents>
         {displayAmount && destinationToken && (
@@ -139,7 +139,7 @@ function BridgeDestinationRows({ details, destinationToken, bridgeProvider }: Br
           <AddressLink address="" chainId={chainId} bridgeProvider={bridgeProvider} showNetworkName />
         )}
       </RowContents>
-    </RowsWrapper>
+    </DestinationRows>
   )
 }
 
@@ -203,4 +203,14 @@ const EstimatedLabel = styled.span`
   color: ${Color.explorer_textSecondary2};
   margin-right: 0.4rem;
   white-space: nowrap;
+`
+
+const ButtonWrapper = styled(Wrapper)`
+  align-items: center;
+`
+
+const DestinationRows = styled(RowsWrapper)`
+  ${Media.upToSmall()} {
+    width: 100%;
+  }
 `

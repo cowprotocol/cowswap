@@ -1,7 +1,7 @@
 import { Fragment, ReactNode, useState } from 'react'
 
 import { cowAppDataLatestScheme } from '@cowprotocol/cow-sdk'
-import { Color } from '@cowprotocol/ui'
+import { Color, Media } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
@@ -124,6 +124,12 @@ const Summary = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
+
+  ${Media.upToSmall()} {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 `
 
 const SummaryEntry = styled.span`
@@ -141,7 +147,11 @@ const Highlighted = styled.span`
   white-space: nowrap;
 `
 
-const Separator = styled(Muted)``
+const Separator = styled(Muted)`
+  ${Media.upToSmall()} {
+    display: none;
+  }
+`
 
 const ExpandedSummary = styled(Muted)`
   white-space: normal;

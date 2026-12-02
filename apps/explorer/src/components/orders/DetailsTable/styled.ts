@@ -4,6 +4,7 @@ import { PiRobotFill } from 'react-icons/pi'
 import styled from 'styled-components/macro'
 
 import { LinkWithPrefixNetwork } from '../../common/LinkWithPrefixNetwork'
+import { SimpleTable } from '../../common/SimpleTable'
 
 export const Wrapper = styled.div`
   display: flex;
@@ -124,5 +125,13 @@ export const TextLink = styled(LinkWithPrefixNetwork)`
 
   &:hover {
     text-decoration: underline;
+  }
+`
+
+export const DetailsSimpleTable = styled(SimpleTable)`
+  ${Media.upToSmall()} {
+    tbody tr:last-of-type {
+      border-bottom: 1px solid ${Color.explorer_tableRowBorder};
+    }
   }
 `
