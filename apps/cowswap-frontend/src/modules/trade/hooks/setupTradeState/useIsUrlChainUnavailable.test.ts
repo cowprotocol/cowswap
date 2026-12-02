@@ -56,6 +56,12 @@ describe('useIsUrlChainUnavailable', () => {
     expect(renderWithStatus(SupportedChainId.SOLANA, 'loading')).toBe(false)
   })
 
+  it('treats a chain the app does not support as unavailable even while feature flags are loading', () => {
+    const REMOVED_LINEA_CHAIN_ID = 59144
+
+    expect(renderWithStatus(REMOVED_LINEA_CHAIN_ID, 'loading')).toBe(true)
+  })
+
   it('treats an unavailable chain as unavailable in the widget even while feature flags are loading', () => {
     mockIsInjectedWidget.mockReturnValue(true)
 
