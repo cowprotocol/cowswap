@@ -220,9 +220,15 @@ const ChainDisplay = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+
+  & > span:first-child {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 `
 
 const EstimatedLabel = styled.span`
   color: ${Color.explorer_textSecondary2};
   margin-right: 0.4rem;
+  white-space: nowrap;
 `
