@@ -38,6 +38,10 @@ jest.mock('../../components/orders/OrderHooksDetails', () => ({
   ),
 }))
 
+jest.mock('../../components/orders/DetailsTable/items/BridgeToItem', () => ({
+  BridgeToItem: (): React.ReactNode => null,
+}))
+
 jest.mock('../../components/common/Spinner', () => ({
   __esModule: true,
   default: (): React.ReactNode => <span>Spinner</span>,

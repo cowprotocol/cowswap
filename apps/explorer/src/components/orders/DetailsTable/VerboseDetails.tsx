@@ -1,8 +1,10 @@
 import { ReactNode } from 'react'
 
-import { Command } from '@cowprotocol/types'
+import type { CrossChainOrder } from '@cowprotocol/sdk-bridging'
+import { Command, Nullish } from '@cowprotocol/types'
 
 import { AppDataItem } from './items/AppDataItem'
+import { BridgeToItem } from './items/BridgeToItem'
 import { ExecutionPriceItem } from './items/ExecutionPriceItem'
 import { FilledItem } from './items/FilledItem'
 import { HooksItem } from './items/HooksItem'
@@ -27,6 +29,8 @@ interface VerboseDetailsProps {
   invertPrice: Command
   showFillsButton: boolean | undefined
   viewFills: Command
+  crossChainOrder?: Nullish<CrossChainOrder>
+  bridgeProvider?: CrossChainOrder['provider']
 }
 
 export function VerboseDetails({
@@ -38,6 +42,8 @@ export function VerboseDetails({
   isPriceInverted,
   showFillsButton,
   viewFills,
+  crossChainOrder,
+  bridgeProvider,
 }: VerboseDetailsProps): ReactNode {
   const {
     uid,
@@ -98,6 +104,8 @@ export function VerboseDetails({
       <OrderHooksDetails appData={appData} fullAppData={fullAppData ?? undefined}>
         {(content) => <HooksItem>{content}</HooksItem>}
       </OrderHooksDetails>
+
+      <BridgeToItem order={order} crossChainOrder={crossChainOrder} bridgeProvider={bridgeProvider} />
 
       <AppDataItem appData={appData} />
     </>

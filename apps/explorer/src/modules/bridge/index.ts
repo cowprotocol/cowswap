@@ -1,4 +1,6 @@
 export { useCrossChainOrder } from './hooks/useCrossChainOrder'
 export { useCrossChainTokens } from './hooks/useCrossChainTokens'
+export { useBridgeDestinationToken } from './hooks/useBridgeDestinationToken'
+export { getBridgeDestinationFromAppData } from './utils/getBridgeDestinationFromAppData'
 export { useBridgeProviderBuyTokens } from './hooks/useBridgeProviderBuyTokens'
 export { useBridgeProviderNetworks } from './hooks/useBridgeProviderNetworks'

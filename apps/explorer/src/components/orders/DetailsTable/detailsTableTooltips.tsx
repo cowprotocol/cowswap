@@ -26,6 +26,8 @@ export const DetailsTableTooltips = {
   solvedBy: 'The solver that won and executed the settlement for this order.',
   wrappers: 'Wrappers are smart contracts that execute as part of this order, as specified in the appData.',
   hooks: 'Hooks are interactions before/after order execution.',
+  bridgeTo:
+    'The token, amount and destination chain of the bridge. The amount is an estimate until the bridge is completed, then it shows the amount actually received.',
   submission:
     'The date and time at which the order was submitted. The timezone is based on the browser locale settings.',
   expiration:
