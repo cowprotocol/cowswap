@@ -90,6 +90,8 @@ export const ORDER_BOOK_API_UPDATE_INTERVAL = getUpdaterInterval(ms`30s`) // 30s
 export const MINIMUM_ORDER_VALID_TO_TIME_SECONDS = 120
 // Minimum deadline for EthFlow orders. Like the default deadline, anything smaller will be replaced by this
 export const MINIMUM_ETH_FLOW_DEADLINE_SECONDS = 600 // 10 minutes in SECONDS
+/** Eth-flow + Wait & Save floor for signed `validTo`, even when the batch schedule is shorter. */
+export const MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS = 900 // 15 minutes in SECONDS
 
 export const MINIMUM_ETH_FLOW_SLIPPAGE_BPS = DEFAULT_SLIPPAGE_BPS
 

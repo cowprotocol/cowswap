@@ -50,6 +50,8 @@ jest.mock('modules/trade', () => {
   }
 })
 jest.mock('lib/hooks/useNativeCurrency', () => ({ __esModule: true, default: () => ({ symbol: 'ETH' }) }))
+let mockIsEoaEthFlow = false
+
 jest.mock('./hooks/useCustomDeadline', () => ({
   useCustomDeadline: () => ({
     viewValue: '20',
@@ -57,7 +59,7 @@ jest.mock('./hooks/useCustomDeadline', () => ({
     error: mockDeadlineError,
     isDisabled: false,
     onBlur: jest.fn(),
-    deadlineRangeParams: { minMinutes: 5, maxMinutes: 180 },
+    deadlineRangeParams: { minMinutes: 5, maxMinutes: 180, isEoaEthFlow: mockIsEoaEthFlow },
   }),
 }))
 
@@ -108,6 +110,7 @@ describe('DeadlineTransactionSettings countdowns', () => {
     useCountdownMock.mockClear()
     useIsWaitAndSaveAvailableMock.mockReset()
     mockDeadlineError = false
+    mockIsEoaEthFlow = false
     lastSettingsInputProps = undefined
     jest.restoreAllMocks()
   })
@@ -131,6 +134,21 @@ describe('DeadlineTransactionSettings countdowns', () => {
     expect(settings.unit).toBeUndefined()
     expect(setDeadline).not.toHaveBeenCalled()
     expect(useCountdownMock.mock.calls.at(-1)?.[0].format).toBe(formatApproximateBatchCountdown)
+  })
+
+  it('floors eth-flow Wait & Save expiry at 15 minutes when the batch validTo is sooner', () => {
+    mockIsEoaEthFlow = true
+    const nowSec = NEXT_BATCH_VALID_TO - 420
+    jest.spyOn(Date, 'now').mockReturnValue(nowSec * 1000)
+
+    const settings = renderSettings({
+      isWaitAndSaveAvailable: true,
+      isWaitAndSaveEnabled: true,
+    })
+
+    expect(settings.targetEpochSec).toBe(nowSec + 900)
+    expect(settings.disabled).toBe(true)
+    expect(settings.value).toBe('~15 min')
   })
 
   it('disables swap expiration when the toggle is on even if the batch expiry is still loading', () => {

@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai'
 import { JSX, useCallback, useRef, useState } from 'react'
 
-import { DEFAULT_DEADLINE_FROM_NOW } from '@cowprotocol/common-const'
+import { DEFAULT_DEADLINE_FROM_NOW, MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS } from '@cowprotocol/common-const'
 import { useCountdown, useLocalTimeOffset } from '@cowprotocol/common-hooks'
 import { formatApproximateBatchCountdown, getServerNowSec } from '@cowprotocol/common-utils'
 import { StatefulValue } from '@cowprotocol/types'
@@ -32,7 +32,13 @@ export function DeadlineTransactionSettings({ deadlineState }: DeadlineSettingsP
   const showWaitForCows = isWaitAndSaveAvailable && isWaitAndSaveEnabled
   const timeOffsetSec = useLocalTimeOffset() ?? 0
   const expiryRef = useRef<HTMLElement | null>(null)
-  const expiryEpochSec = showWaitForCows && !error ? nextBatchValidTo : undefined
+  const ethFlowMinDeadlineSeconds = deadlineRangeParams.isEoaEthFlow
+    ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS
+    : 0
+  const expiryEpochSec =
+    showWaitForCows && !error && nextBatchValidTo !== undefined
+      ? Math.max(nextBatchValidTo, getServerNowSec(timeOffsetSec) + ethFlowMinDeadlineSeconds)
+      : undefined
   const [, setExpiryRevision] = useState(0)
   const autoExpiryLabel =
     expiryEpochSec === undefined
@@ -81,7 +87,7 @@ export function DeadlineTransactionSettings({ deadlineState }: DeadlineSettingsP
       label={t`Swap Expiration`}
       tooltip={
         showWaitForCows
-          ? getNonNativeOrderDeadlineTooltip(true)
+          ? getNonNativeOrderDeadlineTooltip(true, deadlineRangeParams.isEoaEthFlow)
           : deadlineRangeParams.isEoaEthFlow
             ? getNativeOrderDeadlineTooltip([nativeCurrency.symbol])
             : getNonNativeOrderDeadlineTooltip()
