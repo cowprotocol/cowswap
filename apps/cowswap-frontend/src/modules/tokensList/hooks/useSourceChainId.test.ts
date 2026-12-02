@@ -109,13 +109,13 @@ describe('useSourceChainId', () => {
       }),
     )
     mockUseChainsToSelect.mockReturnValue({
-      defaultChainId: SupportedChainId.LINEA,
+      defaultChainId: SupportedChainId.PLASMA,
       chains: [],
       isLoading: false,
     })
 
     const { result } = renderHook(() => useSourceChainId())
 
-    expect(result.current).toEqual({ chainId: SupportedChainId.LINEA, source: 'selector' })
+    expect(result.current).toEqual({ chainId: SupportedChainId.PLASMA, source: 'selector' })
   })
 })

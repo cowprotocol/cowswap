@@ -22,7 +22,6 @@ function _getExplorerUrlByEnvironment(): Record<ChainId, string> {
     [ChainId.POLYGON]: `${baseUrl}/pol`,
     [ChainId.AVALANCHE]: `${baseUrl}/avax`,
     [ChainId.BNB]: `${baseUrl}/bnb`,
-    [ChainId.LINEA]: `${baseUrl}/linea`,
     [ChainId.PLASMA]: `${baseUrl}/plasma`,
     [ChainId.INK]: `${baseUrl}/ink`,
     [ChainId.ROBINHOOD]: `${baseUrl}/robinhood`,

@@ -191,18 +191,6 @@
       "source": "https://files.cow.fi/token-lists/CoinGeckoRwa.56.json"
     }
   ],
-  "59144": [
-    {
-      "priority": 1,
-      "enabledByDefault": true,
-      "source": "https://files.cow.fi/tokens/CowSwap.json"
-    },
-    {
-      "priority": 2,
-      "source": "https://files.cow.fi/token-lists/CoinGecko.59144.json",
-      "enabledByDefault": true
-    }
-  ],
   "9745": [
     {
       "priority": 1,
