@@ -61,6 +61,7 @@ const COMPETITION = {
 function renderConfirmation(
   enabled = true,
   volumeFeeAmount?: CurrencyAmount<Currency>,
+  volumeFeeFiatAmount?: CurrencyAmount<Currency>,
 ): RenderHookResult<WaitAndSaveConfirmation, unknown> {
   return renderHook(() =>
     useWaitAndSaveConfirmation({
@@ -69,6 +70,7 @@ function renderConfirmation(
       enabled,
       orderUid: ORDER_UID,
       volumeFeeAmount,
+      volumeFeeFiatAmount,
     }),
   )
 }
@@ -124,6 +126,27 @@ describe('useWaitAndSaveConfirmation', () => {
     expect(result.current.solvers?.[0]?.executedAmounts?.buy).toBe('1500000')
   })
 
+  it('prefers the snapshotted fiat over a live reprice', () => {
+    const snapshottedFiat = CurrencyAmount.fromRawAmount(USDC_MAINNET, 123456n)
+    useWaitAndSaveSolverCompetitionMock.mockReturnValue({ competition: COMPETITION, pending: false })
+    useUsdAmountMock.mockClear()
+    useUsdAmountMock.mockImplementation((amount) => {
+      if (!amount || amount.equalTo(0)) return { isLoading: false, value: null }
+      if (amount.equalTo(VOLUME_FEE)) return { isLoading: false, value: VOLUME_FEE_FIAT }
+
+      return { isLoading: false, value: GAIN_FIAT }
+    })
+
+    const { result } = renderConfirmation(true, VOLUME_FEE, snapshottedFiat)
+
+    expect(result.current.outcome).toMatchObject({
+      variant: 'withWaivedFeeAndCow',
+      volumeFeeSaved: formatGainFiat(snapshottedFiat),
+      totalSaved: formatGainFiat(GAIN_FIAT.add(snapshottedFiat)),
+    })
+    expect(useUsdAmountMock.mock.calls.every(([amount]) => amount !== VOLUME_FEE)).toBe(true)
+  })
+
   it('returns only the auction gain when no volume fee was saved', () => {
     useWaitAndSaveSolverCompetitionMock.mockReturnValue({ competition: COMPETITION, pending: false })
 
@@ -144,6 +167,20 @@ describe('useWaitAndSaveConfirmation', () => {
 
     expect(result.current).toEqual({
       outcome: { variant: 'withWaivedFee', volumeFeeSavedFiat: formatGainFiat(VOLUME_FEE_FIAT) },
+      pending: false,
+      solvers: undefined,
+      strip: { comparisonUnavailable: true, hasAloneBid: false, kind: 'joined' },
+    })
+  })
+
+  it('uses the snapshotted fiat when the lookup times out', () => {
+    const snapshottedFiat = CurrencyAmount.fromRawAmount(USDC_MAINNET, 123456n)
+    useWaitAndSaveSolverCompetitionMock.mockReturnValue({ competition: undefined, pending: false })
+
+    const { result } = renderConfirmation(true, VOLUME_FEE, snapshottedFiat)
+
+    expect(result.current).toEqual({
+      outcome: { variant: 'withWaivedFee', volumeFeeSavedFiat: formatGainFiat(snapshottedFiat) },
       pending: false,
       solvers: undefined,
       strip: { comparisonUnavailable: true, hasAloneBid: false, kind: 'joined' },

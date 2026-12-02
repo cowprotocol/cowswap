@@ -186,6 +186,8 @@ export interface UpdatePresignGnosisSafeTxParams {
 export interface WaitAndSaveVolumeFee {
   numerator: string
   denominator: string
+  /** Form USD amount when pricing was ready. Currency is chain USDC. */
+  fiat?: { numerator: string; denominator: string }
 }
 
 export const addOrUpdateOrders = createAction<AddOrUpdateOrdersParams>('order/addOrUpdateOrders')

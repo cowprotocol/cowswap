@@ -53,7 +53,11 @@ describe('swapFlow - Send analytics payload', () => {
     orderToSign: {},
   })
 
-  const VOLUME_FEE: WaitAndSaveVolumeFee = { numerator: '1', denominator: '2' }
+  const VOLUME_FEE: WaitAndSaveVolumeFee = {
+    numerator: '1',
+    denominator: '2',
+    fiat: { numerator: '3', denominator: '4' },
+  }
 
   function buildTradeContext(
     waitAndSaveNextBatch?: number,

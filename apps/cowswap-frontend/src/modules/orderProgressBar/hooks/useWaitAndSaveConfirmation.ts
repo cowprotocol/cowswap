@@ -26,6 +26,8 @@ import type { WaitAndSaveOutcomeProps } from '../pure/WaitAndSaveOutcome/WaitAnd
 export interface UseWaitAndSaveConfirmationParams extends UseWaitAndSaveSolverCompetitionParams {
   buyToken: Currency | undefined
   volumeFeeAmount?: CurrencyAmount<Currency>
+  /** Form USD amount snapshotted at placement. Preferred over a live reprice. */
+  volumeFeeFiatAmount?: CurrencyAmount<Currency>
 }
 
 export interface WaitAndSaveConfirmation {
@@ -43,13 +45,14 @@ const IDLE_CONFIRMATION: WaitAndSaveConfirmation = {
 }
 
 export function useWaitAndSaveConfirmation(params: UseWaitAndSaveConfirmationParams): WaitAndSaveConfirmation {
-  const { buyToken, chainId, enabled, orderUid, volumeFeeAmount } = params
+  const { buyToken, chainId, enabled, orderUid, volumeFeeAmount, volumeFeeFiatAmount } = params
   const { competition, pending } = useWaitAndSaveSolverCompetition({ chainId, enabled, orderUid })
   const solversInfoByAddress = useSolversInfoByAddress(chainId)
   const derivation = useMemo(() => deriveCompetition(competition, orderUid), [competition, orderUid])
   const gainAmount = useMemo(() => toGainAmount(buyToken, derivation?.positiveGain?.gainAmount), [buyToken, derivation])
   const gainFiat = useUsdAmount(gainAmount).value
-  const volumeFeeFiat = useUsdAmount(volumeFeeAmount).value
+  const liveVolumeFeeFiat = useUsdAmount(volumeFeeFiatAmount ? undefined : volumeFeeAmount).value
+  const volumeFeeFiat = volumeFeeFiatAmount ?? liveVolumeFeeFiat
 
   return useMemo(() => {
     if (!enabled || !orderUid) return IDLE_CONFIRMATION

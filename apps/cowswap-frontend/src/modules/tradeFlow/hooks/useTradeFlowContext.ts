@@ -29,6 +29,7 @@ import {
   waitAndSaveEnabledAtom,
 } from 'modules/trade'
 import { getIsFinalQuote, getOrderValidTo, useTradeQuote } from 'modules/tradeQuote'
+import { useUsdAmount } from 'modules/usdAmount'
 
 import { useGP2SettlementContractData } from 'common/hooks/useContract'
 import { useEnoughAllowance } from 'common/hooks/useEnoughAllowance'
@@ -101,7 +102,10 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
     isWaitAndSaveEnabled,
     isWaitAndSaveEnabled,
   )
-  const waitAndSaveVolumeFee = isWaitAndSaveEnabled ? toWaitAndSaveVolumeFee(displayedProtocolFeeAmount) : undefined
+  const displayedProtocolFeeUsd = useUsdAmount(displayedProtocolFeeAmount).value
+  const waitAndSaveVolumeFee = isWaitAndSaveEnabled
+    ? toWaitAndSaveVolumeFee(displayedProtocolFeeAmount, displayedProtocolFeeUsd)
+    : undefined
 
   const settlementChainId = settlementContract.chainId
 

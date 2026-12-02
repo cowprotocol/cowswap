@@ -31,10 +31,30 @@ describe('withWaitAndSaveNextBatch', () => {
     })
   })
 
+  it('stamps a volume fee that includes the form fiat amount', () => {
+    const fee: WaitAndSaveVolumeFee = {
+      numerator: '1',
+      denominator: '2',
+      fiat: { numerator: '3', denominator: '4' },
+    }
+
+    expect(withWaitAndSaveNextBatch(order, undefined, fee)).toEqual({
+      id: '0xorder',
+      waitAndSaveVolumeFee: fee,
+    })
+  })
+
   it('leaves the order unchanged when Wait & Save did not produce a schedule or a fee', () => {
     expect(withWaitAndSaveNextBatch(order, undefined)).toBe(order)
     expect(withWaitAndSaveNextBatch(order, Number.NaN)).toBe(order)
     expect(withWaitAndSaveNextBatch(order, undefined, { numerator: '1.2', denominator: '2' })).toBe(order)
     expect(withWaitAndSaveNextBatch(order, undefined, { numerator: '1', denominator: '0' })).toBe(order)
+    expect(
+      withWaitAndSaveNextBatch(order, undefined, {
+        numerator: '1',
+        denominator: '2',
+        fiat: { numerator: '3', denominator: '0' },
+      }),
+    ).toBe(order)
   })
 })

@@ -18,7 +18,7 @@ import { useOrderProgressBarProps } from '../hooks/useOrderProgressBarProps'
 import { useWaitAndSaveConfirmation } from '../hooks/useWaitAndSaveConfirmation'
 import { TransactionSubmittedContent } from '../pure/TransactionSubmittedContent'
 import { isSolverCompetitionPending } from '../utils/solverCompetitionPending.utils'
-import { toWaitAndSaveVolumeFeeAmount } from '../utils/toWaitAndSaveVolumeFeeAmount'
+import { toWaitAndSaveVolumeFeeAmount, toWaitAndSaveVolumeFeeFiatAmount } from '../utils/toWaitAndSaveVolumeFeeAmount'
 
 interface OrderSubmittedContentProps {
   onDismiss: Command
@@ -30,6 +30,7 @@ export function OrderSubmittedContent({ onDismiss, successTitle }: OrderSubmitte
   const { transactionHash } = useTradeConfirmState()
   const order = useOrder({ chainId, id: transactionHash || undefined })
   const volumeFeeAmount = useMemo(() => toWaitAndSaveVolumeFeeAmount(order), [order])
+  const volumeFeeFiatAmount = useMemo(() => toWaitAndSaveVolumeFeeFiatAmount(order), [order])
   const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
   const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
   const showWaitAndSaveOutcome = isWaitAndSaveAvailable && isWaitAndSaveEnabled
@@ -49,6 +50,7 @@ export function OrderSubmittedContent({ onDismiss, successTitle }: OrderSubmitte
     enabled: loadSolverCompetition,
     orderUid: order?.id,
     volumeFeeAmount,
+    volumeFeeFiatAmount,
   })
 
   let solverCompetition = orderProgressBarProps.solverCompetition
