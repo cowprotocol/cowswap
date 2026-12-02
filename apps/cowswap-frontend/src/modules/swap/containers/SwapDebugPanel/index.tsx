@@ -4,7 +4,7 @@ import { MouseEvent, ReactNode, useMemo, useState } from 'react'
 import { useChainId, useConnection, useWalletClient } from 'wagmi'
 
 import { MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS } from '@cowprotocol/common-const'
-import { isInjectedWidget, isMobile } from '@cowprotocol/common-utils'
+import { getIsNativeToken, isInjectedWidget, isMobile } from '@cowprotocol/common-utils'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { getParentOrigin } from '@cowprotocol/iframe-transport'
 import {
@@ -24,7 +24,6 @@ import {
   TradeTypeToUiOrderType,
   useDerivedTradeState,
   useGetReceiveAmountInfo,
-  useIsEoaEthFlow,
   useIsHooksTradeType,
   useIsNoImpactWarningAccepted,
   useNonEvmReceiverConfirmed,
@@ -255,10 +254,10 @@ function SwapDebugPanelContent({ contextIsReady, deadline }: SwapDebugPanelProps
   const sellAmountBeforeFee = receiveAmountInfo?.afterNetworkCosts.sellAmount
   const networkFee = receiveAmountInfo?.costs.networkFee.amountInSellCurrency
   const waitAndSaveBatchData = useWaitAndSaveBatchData()
-  const isEoaEthFlow = useIsEoaEthFlow()
+  const isNativeSell = !!derivedTradeState?.inputCurrency && getIsNativeToken(derivedTradeState.inputCurrency)
   const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData, {
     minDeadlineSeconds:
-      isEoaEthFlow && waitAndSaveBatchData ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : undefined,
+      isNativeSell && waitAndSaveBatchData ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : undefined,
   })
   const quotePriceQuality = tradeQuote.fetchParams?.priceQuality
 

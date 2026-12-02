@@ -38,6 +38,8 @@ jest.mock('@cowprotocol/ui', () => ({
   },
   SettingsFeedback: ({ message }: { message: ReactNode }) => <div>{message}</div>,
 }))
+let mockInputCurrency: { symbol: string; isNative: boolean } | undefined
+
 jest.mock('modules/trade', () => {
   const { atom } = jest.requireActual('jotai')
 
@@ -47,10 +49,14 @@ jest.mock('modules/trade', () => {
     >(undefined),
     waitAndSaveEnabledAtom: atom(false),
     useIsWaitAndSaveAvailable: jest.fn(),
+    useDerivedTradeState: () => ({ inputCurrency: mockInputCurrency }),
   }
 })
+jest.mock('@cowprotocol/common-utils', () => ({
+  ...jest.requireActual('@cowprotocol/common-utils'),
+  getIsNativeToken: (currency: { isNative?: boolean }) => currency.isNative === true,
+}))
 jest.mock('lib/hooks/useNativeCurrency', () => ({ __esModule: true, default: () => ({ symbol: 'ETH' }) }))
-let mockIsEoaEthFlow = false
 
 jest.mock('./hooks/useCustomDeadline', () => ({
   useCustomDeadline: () => ({
@@ -59,7 +65,7 @@ jest.mock('./hooks/useCustomDeadline', () => ({
     error: mockDeadlineError,
     isDisabled: false,
     onBlur: jest.fn(),
-    deadlineRangeParams: { minMinutes: 5, maxMinutes: 180, isEoaEthFlow: mockIsEoaEthFlow },
+    deadlineRangeParams: { minMinutes: 5, maxMinutes: 180, isEoaEthFlow: false },
   }),
 }))
 
@@ -110,7 +116,7 @@ describe('DeadlineTransactionSettings countdowns', () => {
     useCountdownMock.mockClear()
     useIsWaitAndSaveAvailableMock.mockReset()
     mockDeadlineError = false
-    mockIsEoaEthFlow = false
+    mockInputCurrency = { symbol: 'USDC', isNative: false }
     lastSettingsInputProps = undefined
     jest.restoreAllMocks()
   })
@@ -136,8 +142,8 @@ describe('DeadlineTransactionSettings countdowns', () => {
     expect(useCountdownMock.mock.calls.at(-1)?.[0].format).toBe(formatApproximateBatchCountdown)
   })
 
-  it('floors eth-flow Wait & Save expiry at 15 minutes when the batch validTo is sooner', () => {
-    mockIsEoaEthFlow = true
+  it('floors native-sell Wait & Save expiry at 15 minutes when the batch validTo is sooner', () => {
+    mockInputCurrency = { symbol: 'ETH', isNative: true }
     const nowSec = NEXT_BATCH_VALID_TO - 420
     jest.spyOn(Date, 'now').mockReturnValue(nowSec * 1000)
 

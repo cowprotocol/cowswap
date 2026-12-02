@@ -3,6 +3,7 @@ import { useAtomValue } from 'jotai'
 import { useConfig, useWalletClient } from 'wagmi'
 
 import { MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS } from '@cowprotocol/common-const'
+import { getIsNativeToken } from '@cowprotocol/common-utils'
 import { OrderClass } from '@cowprotocol/cow-sdk'
 import type { Token } from '@cowprotocol/currency'
 import { isSafeWalletAtom, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
@@ -22,7 +23,6 @@ import {
   TradeTypeToUiOrderType,
   useDerivedTradeState,
   useGetReceiveAmountInfo,
-  useIsEoaEthFlow,
   useIsHooksTradeType,
   useTradeConfirmActions,
   useTradeTypeInfo,
@@ -92,10 +92,10 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
   } = derivedTradeState || {}
 
   const waitAndSaveBatchData = useWaitAndSaveBatchData()
-  const isEoaEthFlow = useIsEoaEthFlow()
+  const isNativeSell = !!sellToken && getIsNativeToken(sellToken)
   const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData, {
     minDeadlineSeconds:
-      isEoaEthFlow && waitAndSaveBatchData ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : undefined,
+      isNativeSell && waitAndSaveBatchData ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : undefined,
   })
   const waitAndSaveNextBatch = waitAndSaveBatchData?.nextBatch
 
