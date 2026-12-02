@@ -393,9 +393,11 @@ describe('HomePage', () => {
     expect(await screen.findByText(`Ref. ${formatRefTime(UPDATED_AT)}`)).toBeTruthy()
 
     const mostTraded = screen.getByRole('region', { name: 'Most traded' })
+    const topMovers = screen.getByRole('region', { name: 'Top movers' })
 
     expect(mostTraded.textContent).toContain('24h total volume · DEX volume chart · All networks')
     expect(within(mostTraded).getByRole('img', { name: 'About total volume' })).toBeTruthy()
+    expect(within(topMovers).getByRole('img', { name: 'About market data' })).toBeTruthy()
   })
 
   it('stores starred assets and requests them in the watchlist mode', async () => {
