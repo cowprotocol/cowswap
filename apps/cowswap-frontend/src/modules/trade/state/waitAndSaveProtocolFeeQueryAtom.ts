@@ -42,7 +42,9 @@ const waitAndSaveProtocolFeeQueryAtom = atomWithQuery<number | null>((get) => wa
 
 const waitAndSaveProtocolFeeEffectAtom = atomEffect((get, set) => {
   const result = get(waitAndSaveProtocolFeeQueryAtom)
-  if (result.status !== 'success') return
+
+  // status stays 'success' during refetch; rewriting would refresh TTL on stale data.
+  if (result.status !== 'success' || result.isFetching) return
 
   const key = protocolFeeCacheKey(get(derivedTradeStateAtom))
   if (!key) return
