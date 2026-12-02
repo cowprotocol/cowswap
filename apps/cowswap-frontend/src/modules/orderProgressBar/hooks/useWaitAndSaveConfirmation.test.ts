@@ -1,6 +1,7 @@
 import { USDC_MAINNET } from '@cowprotocol/common-const'
+import { formatTokenAmount } from '@cowprotocol/common-utils'
 import { SolverCompetitionResponse, SupportedChainId } from '@cowprotocol/cow-sdk'
-import { CurrencyAmount } from '@cowprotocol/currency'
+import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
 import { renderHook, type RenderHookResult } from '@testing-library/react'
 
@@ -10,6 +11,8 @@ import { useSolversInfoByAddress } from 'common/hooks/useSolversInfoByAddress'
 
 import { useWaitAndSaveConfirmation, type WaitAndSaveConfirmation } from './useWaitAndSaveConfirmation'
 import { useWaitAndSaveSolverCompetition } from './useWaitAndSaveSolverCompetition'
+
+import { formatGainFiat } from '../pure/WaitAndSaveOutcome/buildWaitAndSaveOutcome.utils'
 
 jest.mock('./useWaitAndSaveSolverCompetition', () => ({
   useWaitAndSaveSolverCompetition: jest.fn(),
@@ -32,6 +35,9 @@ const useSolversInfoByAddressMock = useSolversInfoByAddress as jest.MockedFuncti
 const ORDER_UID = '0xabc'
 const WINNER = '0x1111111111111111111111111111111111111111'
 const ALONE = '0x2222222222222222222222222222222222222222'
+const VOLUME_FEE = CurrencyAmount.fromRawAmount(USDC_MAINNET, 250000n)
+const VOLUME_FEE_FIAT = CurrencyAmount.fromRawAmount(USDC_MAINNET, 300000n)
+const GAIN_FIAT = CurrencyAmount.fromRawAmount(USDC_MAINNET, 4_500000n)
 
 const COMPETITION = {
   solutions: [
@@ -52,22 +58,28 @@ const COMPETITION = {
   ],
 } as SolverCompetitionResponse
 
-function renderConfirmation(enabled = true): RenderHookResult<WaitAndSaveConfirmation, unknown> {
+function renderConfirmation(
+  enabled = true,
+  volumeFeeAmount?: CurrencyAmount<Currency>,
+): RenderHookResult<WaitAndSaveConfirmation, unknown> {
   return renderHook(() =>
     useWaitAndSaveConfirmation({
       buyToken: USDC_MAINNET,
       chainId: SupportedChainId.MAINNET,
       enabled,
       orderUid: ORDER_UID,
+      volumeFeeAmount,
     }),
   )
 }
 
 describe('useWaitAndSaveConfirmation', () => {
   beforeEach(() => {
-    useUsdAmountMock.mockReturnValue({
-      isLoading: false,
-      value: CurrencyAmount.fromRawAmount(USDC_MAINNET, 4_500000n),
+    useUsdAmountMock.mockImplementation((amount) => {
+      if (!amount || amount.equalTo(0)) return { isLoading: false, value: null }
+      if (amount.equalTo(VOLUME_FEE)) return { isLoading: false, value: VOLUME_FEE_FIAT }
+
+      return { isLoading: false, value: GAIN_FIAT }
     })
     useSolversInfoByAddressMock.mockReturnValue({})
   })
@@ -98,29 +110,53 @@ describe('useWaitAndSaveConfirmation', () => {
   it('returns the CoW strip, combined savings summary, and winner-first solvers', () => {
     useWaitAndSaveSolverCompetitionMock.mockReturnValue({ competition: COMPETITION, pending: false })
 
-    const { result } = renderConfirmation()
+    const { result } = renderConfirmation(true, VOLUME_FEE)
 
     expect(result.current.pending).toBe(false)
     expect(result.current.strip).toEqual({ hasAloneBid: true, kind: 'cow' })
     expect(result.current.outcome).toMatchObject({
       variant: 'withWaivedFeeAndCow',
-      volumeFeeSaved: '$0.30',
+      priceImprovement: formatGainFiat(GAIN_FIAT),
+      totalSaved: formatGainFiat(GAIN_FIAT.add(VOLUME_FEE_FIAT)),
+      volumeFeeSaved: formatGainFiat(VOLUME_FEE_FIAT),
     })
-    if (result.current.outcome?.variant === 'withWaivedFeeAndCow') {
-      expect(result.current.outcome.priceImprovement.startsWith('$')).toBe(true)
-      expect(result.current.outcome.totalSaved.startsWith('$')).toBe(true)
-    }
     expect(result.current.solvers?.[0]?.solver).toBeTruthy()
     expect(result.current.solvers?.[0]?.executedAmounts?.buy).toBe('1500000')
   })
 
-  it('falls back to fee-waiver-only and joined strip when the lookup times out', () => {
+  it('returns only the auction gain when no volume fee was saved', () => {
+    useWaitAndSaveSolverCompetitionMock.mockReturnValue({ competition: COMPETITION, pending: false })
+
+    const { result } = renderConfirmation()
+
+    expect(result.current.outcome).toEqual({
+      variant: 'withCow',
+      gainAmount: formatTokenAmount(CurrencyAmount.fromRawAmount(USDC_MAINNET, 500000n)),
+      tokenSymbol: USDC_MAINNET.symbol,
+    })
+    expect(result.current.strip).toEqual({ hasAloneBid: true, kind: 'cow' })
+  })
+
+  it('falls back to the saved fee when the lookup times out', () => {
+    useWaitAndSaveSolverCompetitionMock.mockReturnValue({ competition: undefined, pending: false })
+
+    const { result } = renderConfirmation(true, VOLUME_FEE)
+
+    expect(result.current).toEqual({
+      outcome: { variant: 'withWaivedFee', volumeFeeSavedFiat: formatGainFiat(VOLUME_FEE_FIAT) },
+      pending: false,
+      solvers: undefined,
+      strip: { comparisonUnavailable: true, hasAloneBid: false, kind: 'joined' },
+    })
+  })
+
+  it('returns no savings card when the lookup times out and no volume fee was saved', () => {
     useWaitAndSaveSolverCompetitionMock.mockReturnValue({ competition: undefined, pending: false })
 
     const { result } = renderConfirmation()
 
     expect(result.current).toEqual({
-      outcome: { variant: 'withWaivedFee', volumeFeeSavedFiat: '$0.30' },
+      outcome: undefined,
       pending: false,
       solvers: undefined,
       strip: { comparisonUnavailable: true, hasAloneBid: false, kind: 'joined' },

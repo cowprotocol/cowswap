@@ -169,6 +169,7 @@ export async function safeBundleEthFlow(
             isHidden: true,
           },
           orderParams.waitAndSaveNextBatch,
+          orderParams.waitAndSaveVolumeFee,
         ),
         isSafeWallet,
       },

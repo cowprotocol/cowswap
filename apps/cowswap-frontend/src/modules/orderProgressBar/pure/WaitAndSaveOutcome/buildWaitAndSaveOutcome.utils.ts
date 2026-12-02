@@ -2,21 +2,33 @@ import { formatFiatAmount, formatTokenAmount } from '@cowprotocol/common-utils'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { getTokenAmountTitle } from '@cowprotocol/ui'
 
-import { WAIT_AND_SAVE_HARDCODED_VOLUME_FEE_SAVED_USD } from './waitAndSaveOutcome.constants'
-
 import type { PositiveAloneGain } from './deriveWaitAndSaveCompetition.utils'
 import type { WaitAndSaveOutcomeProps } from './WaitAndSaveOutcome.pure'
+
+type WaivedFeeAndCowOutcome = Extract<WaitAndSaveOutcomeProps, { variant: 'withWaivedFeeAndCow' }>
+type WaivedFeeAndCowTitles = Partial<
+  Pick<WaivedFeeAndCowOutcome, 'priceImprovementTitle' | 'totalSavedTitle' | 'volumeFeeSavedTitle'>
+>
 
 export function buildWaitAndSaveOutcome(params: {
   buyToken: Currency
   fiatAmount: CurrencyAmount<Currency> | null
   gain: PositiveAloneGain | undefined
-  volumeFeeSavedFiat?: string
+  volumeFeeAmount?: CurrencyAmount<Currency>
+  volumeFeeFiatAmount?: CurrencyAmount<Currency> | null
 }): WaitAndSaveOutcomeProps | undefined {
-  const { buyToken, fiatAmount, gain, volumeFeeSavedFiat } = params
+  const { buyToken, fiatAmount, gain, volumeFeeAmount, volumeFeeFiatAmount } = params
+  const volumeFeeSavedFiat = formatVolumeFeeLabel(volumeFeeAmount, volumeFeeFiatAmount)
 
-  if (gain && volumeFeeSavedFiat) {
-    return buildWaivedFeeAndCowOutcome(buyToken, fiatAmount, gain, volumeFeeSavedFiat)
+  if (gain && volumeFeeSavedFiat && volumeFeeAmount) {
+    return buildWaivedFeeAndCowOutcome(
+      buyToken,
+      fiatAmount,
+      gain,
+      volumeFeeAmount,
+      volumeFeeFiatAmount,
+      volumeFeeSavedFiat,
+    )
   }
 
   if (gain) {
@@ -48,76 +60,53 @@ export function formatGainFiat(amount: CurrencyAmount<Currency> | null): string 
   return formatted ? `$${formatted}` : ''
 }
 
-export function formatTotalSavedFiat(
-  priceImprovement: CurrencyAmount<Currency> | null,
-  volumeFeeSavedUsd: number,
-): string {
-  if (!priceImprovement || !priceImprovement.greaterThan(0)) {
-    return volumeFeeSavedUsd > 0 ? `$${volumeFeeSavedUsd.toFixed(2)}` : ''
-  }
-
-  if (volumeFeeSavedUsd <= 0) {
-    return formatGainFiat(priceImprovement)
-  }
-
-  const feeAmount = usdToCurrencyAmount(priceImprovement.currency, volumeFeeSavedUsd)
-  return formatGainFiat(priceImprovement.add(feeAmount))
-}
-
-function buildFiatAmountTitles(
-  buyToken: Currency,
-  gainAmountRaw: bigint,
-  fiatAmount: CurrencyAmount<Currency> | null,
-  volumeFeeSavedUsd: number,
-):
-  | {
-      priceImprovementTitle: string
-      totalSavedTitle: string
-      volumeFeeSavedTitle: string | undefined
-    }
-  | undefined {
-  if (!fiatAmount || !fiatAmount.greaterThan(0) || gainAmountRaw <= 0n) return undefined
-
-  const gainAmount = CurrencyAmount.fromRawAmount(buyToken, gainAmountRaw.toString())
-  const priceImprovementTitle = getTokenAmountTitle({ amount: gainAmount, tokenSymbol: buyToken })
-  const feeAmount = toBuyTokenAmountFromUsd(gainAmount, fiatAmount, volumeFeeSavedUsd)
-  const totalSavedTitle = getTokenAmountTitle({
-    amount: feeAmount ? gainAmount.add(feeAmount) : gainAmount,
-    tokenSymbol: buyToken,
-  })
-
-  return {
-    priceImprovementTitle,
-    totalSavedTitle,
-    volumeFeeSavedTitle: feeAmount ? getTokenAmountTitle({ amount: feeAmount, tokenSymbol: buyToken }) : undefined,
-  }
-}
-
 function buildWaivedFeeAndCowOutcome(
   buyToken: Currency,
   fiatAmount: CurrencyAmount<Currency> | null,
   gain: PositiveAloneGain,
-  volumeFeeSavedFiat: string,
-): Extract<WaitAndSaveOutcomeProps, { variant: 'withWaivedFeeAndCow' }> {
-  const gainAmount = formatOutcomeAmount(buyToken, gain.gainAmount)
+  volumeFeeAmount: CurrencyAmount<Currency>,
+  volumeFeeFiatAmount: CurrencyAmount<Currency> | null | undefined,
+  volumeFeeSaved: string,
+): WaivedFeeAndCowOutcome {
+  const gainAmount = CurrencyAmount.fromRawAmount(buyToken, gain.gainAmount.toString())
+  const gainTokenAmount = formatTokenAmount(gainAmount)
   const tokenSymbol = buyToken.symbol ?? ''
   const priceImprovementFiat = formatGainFiat(fiatAmount)
-  const priceImprovement = formatSavedAmount(priceImprovementFiat, gainAmount, tokenSymbol)
-  const fiatTitles = priceImprovementFiat
-    ? buildFiatAmountTitles(buyToken, gain.gainAmount, fiatAmount, WAIT_AND_SAVE_HARDCODED_VOLUME_FEE_SAVED_USD)
-    : undefined
+  const priceImprovement = formatSavedAmount(priceImprovementFiat, gainTokenAmount, tokenSymbol)
+  const combinedFiat = formatCombinedFiat(fiatAmount, volumeFeeFiatAmount)
+  const titles = savingsTitles({
+    buyToken,
+    combinedFiat,
+    gainAmount,
+    priceImprovementFiat,
+    volumeFeeAmount,
+    volumeFeeFiatAmount,
+  })
 
   return {
     variant: 'withWaivedFeeAndCow',
     priceImprovement,
-    priceImprovementTitle: fiatTitles?.priceImprovementTitle,
-    totalSaved: priceImprovementFiat
-      ? formatTotalSavedFiat(fiatAmount, WAIT_AND_SAVE_HARDCODED_VOLUME_FEE_SAVED_USD)
-      : priceImprovement,
-    totalSavedTitle: fiatTitles?.totalSavedTitle,
-    volumeFeeSaved: volumeFeeSavedFiat,
-    volumeFeeSavedTitle: fiatTitles?.volumeFeeSavedTitle,
+    totalSaved: combinedFiat || priceImprovement,
+    volumeFeeSaved,
+    ...titles,
   }
+}
+
+function formatCombinedFiat(
+  priceImprovement: CurrencyAmount<Currency> | null,
+  volumeFeeFiat: CurrencyAmount<Currency> | null | undefined,
+): string {
+  if (
+    !priceImprovement ||
+    !volumeFeeFiat ||
+    !priceImprovement.greaterThan(0) ||
+    !volumeFeeFiat.greaterThan(0) ||
+    !priceImprovement.currency.equals(volumeFeeFiat.currency)
+  ) {
+    return ''
+  }
+
+  return formatGainFiat(priceImprovement.add(volumeFeeFiat))
 }
 
 function formatOutcomeAmount(token: Currency, rawAmount: bigint): string {
@@ -130,19 +119,49 @@ function formatSavedAmount(fiatLabel: string, tokenAmount: string, tokenSymbol: 
   return tokenSymbol ? `${tokenAmount} ${tokenSymbol}` : tokenAmount
 }
 
-function toBuyTokenAmountFromUsd(
-  gainAmount: CurrencyAmount<Currency>,
-  fiatAmount: CurrencyAmount<Currency>,
-  usd: number,
-): CurrencyAmount<Currency> | undefined {
-  if (usd <= 0 || !fiatAmount.greaterThan(0)) return undefined
+function formatVolumeFeeLabel(
+  amount: CurrencyAmount<Currency> | undefined,
+  fiatAmount: CurrencyAmount<Currency> | null | undefined,
+): string {
+  if (!amount || !amount.greaterThan(0)) return ''
 
-  return gainAmount.multiply(usdToCurrencyAmount(fiatAmount.currency, usd)).divide(fiatAmount)
+  return formatSavedAmount(formatGainFiat(fiatAmount ?? null), formatTokenAmount(amount), amount.currency.symbol ?? '')
 }
 
-function usdToCurrencyAmount(currency: Currency, usd: number): CurrencyAmount<Currency> {
-  const cents = BigInt(Math.round(usd * 100))
-  const scale = 10n ** BigInt(Math.max(currency.decimals - 2, 0))
+function savingsTitles(params: {
+  buyToken: Currency
+  combinedFiat: string
+  gainAmount: CurrencyAmount<Currency>
+  priceImprovementFiat: string
+  volumeFeeAmount: CurrencyAmount<Currency>
+  volumeFeeFiatAmount: CurrencyAmount<Currency> | null | undefined
+}): WaivedFeeAndCowTitles {
+  const { buyToken, combinedFiat, gainAmount, priceImprovementFiat, volumeFeeAmount, volumeFeeFiatAmount } = params
+  if (!priceImprovementFiat) return {}
 
-  return CurrencyAmount.fromRawAmount(currency, (cents * scale).toString())
+  const feeInBuyToken = volumeFeeAmount.currency.equals(buyToken) ? volumeFeeAmount : undefined
+  const savedTitle = totalSavedTitle(combinedFiat, gainAmount, feeInBuyToken, buyToken)
+  const volumeFeeSavedTitle =
+    volumeFeeFiatAmount && volumeFeeFiatAmount.greaterThan(0)
+      ? getTokenAmountTitle({ amount: volumeFeeAmount, tokenSymbol: volumeFeeAmount.currency })
+      : undefined
+
+  return {
+    priceImprovementTitle: getTokenAmountTitle({ amount: gainAmount, tokenSymbol: buyToken }),
+    ...(savedTitle ? { totalSavedTitle: savedTitle } : {}),
+    ...(volumeFeeSavedTitle ? { volumeFeeSavedTitle } : {}),
+  }
+}
+
+function totalSavedTitle(
+  combinedFiat: string,
+  gainAmount: CurrencyAmount<Currency>,
+  feeInBuyToken: CurrencyAmount<Currency> | undefined,
+  buyToken: Currency,
+): string | undefined {
+  if (combinedFiat && !feeInBuyToken) return undefined
+
+  const amount = combinedFiat && feeInBuyToken ? gainAmount.add(feeInBuyToken) : gainAmount
+
+  return getTokenAmountTitle({ amount, tokenSymbol: buyToken })
 }

@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import { ReactNode } from 'react'
+import { ReactNode, useMemo } from 'react'
 
 import { Command } from '@cowprotocol/types'
 import { useWalletInfo } from '@cowprotocol/wallet'
@@ -18,6 +18,7 @@ import { useOrderProgressBarProps } from '../hooks/useOrderProgressBarProps'
 import { useWaitAndSaveConfirmation } from '../hooks/useWaitAndSaveConfirmation'
 import { TransactionSubmittedContent } from '../pure/TransactionSubmittedContent'
 import { isSolverCompetitionPending } from '../utils/solverCompetitionPending.utils'
+import { toWaitAndSaveVolumeFeeAmount } from '../utils/toWaitAndSaveVolumeFeeAmount'
 
 interface OrderSubmittedContentProps {
   onDismiss: Command
@@ -28,6 +29,7 @@ export function OrderSubmittedContent({ onDismiss, successTitle }: OrderSubmitte
   const { chainId } = useWalletInfo()
   const { transactionHash } = useTradeConfirmState()
   const order = useOrder({ chainId, id: transactionHash || undefined })
+  const volumeFeeAmount = useMemo(() => toWaitAndSaveVolumeFeeAmount(order), [order])
   const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
   const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
   const showWaitAndSaveOutcome = isWaitAndSaveAvailable && isWaitAndSaveEnabled
@@ -46,6 +48,7 @@ export function OrderSubmittedContent({ onDismiss, successTitle }: OrderSubmitte
     chainId,
     enabled: loadSolverCompetition,
     orderUid: order?.id,
+    volumeFeeAmount,
   })
 
   let solverCompetition = orderProgressBarProps.solverCompetition
