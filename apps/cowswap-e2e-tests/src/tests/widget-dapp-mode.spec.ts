@@ -57,11 +57,15 @@ test.describe('Widget in dapp mode, with a wallet covering both chain families',
     // Deliberately not "the Connect Wallet button is gone": that absence also holds while the form
     // reads "Select a token", and a failed quote outranks the wallet check in `validateTradeForm` —
     // so it would pass for reasons that have nothing to do with this fix. The balance is the
-    // positive signal, and not pinned to a field: moving to Ethereum re-seeds the pair with that
-    // chain's defaults, which can leave COW on either side.
+    // positive signal.
     await expect(
       widgetDappMode.widget.locator(`[data-testid="${TEST_IDS.currencyBalanceText}"]`).filter({ hasText: '5 COW' }),
     ).toBeVisible()
+
+    // Pinned to the sell field on purpose. COW is also Ethereum's default *buy* token, so an
+    // assertion that merely finds COW somewhere passes while the host overwrites the user's pick
+    // with the chain defaults — which is exactly how that bug stayed hidden here.
+    await expect(widgetDappMode.widget.locator(`#input-currency-input ${selectedToken('COW')}`)).toBeVisible()
 
     // The host has to end up showing the wallet it now lends, not the one it lent before: AppKit
     // keeps the namespace the last connect left active, and the configurator's whole wallet UI

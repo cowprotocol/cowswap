@@ -155,7 +155,7 @@ export function Configurator(): ReactNode {
 
   const [listeners, setListeners] = useState<CowWidgetEventListeners>(COW_LISTENERS)
   const toastManager = useToastsManager(setListeners)
-  const { onTradeParams, widgetChainId } = useConnectHostWalletForWidgetChain(configuratorState?.widgetMode)
+  const { onTradeParams, widgetTradeState } = useConnectHostWalletForWidgetChain(configuratorState?.widgetMode)
   const widgetListeners = useMemo<CowWidgetEventListeners>(
     () => [...listeners, { event: CowWidgetEvents.ON_CHANGE_TRADE_PARAMS, handler: onTradeParams }],
     [listeners, onTradeParams],
@@ -239,7 +239,7 @@ export function Configurator(): ReactNode {
         isWidgetReady={isWidgetReady}
         isWidgetSyncPending={isPending}
         onForceWidgetReload={handleForceWidgetReload}
-        widgetChainId={widgetChainId}
+        widgetTradeState={widgetTradeState}
       />
 
       <SidebarControls

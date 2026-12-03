@@ -31,7 +31,7 @@ import {
 import { useColorPaletteManager } from '../../hooks/useColorPaletteManager'
 import { useExpandedSectionHash } from '../../hooks/useExpandedSectionHash'
 import { useHostSolanaWallet } from '../../hooks/useHostSolanaWallet'
-import { useSyncWidgetNetwork } from '../../hooks/useSyncWidgetNetwork'
+import { useSyncWidgetNetwork, type WidgetTokens } from '../../hooks/useSyncWidgetNetwork'
 import { UseToastsManagerReturn } from '../../hooks/useToastsManager'
 import { useColorMode } from '../../theme/context/hooks/useColorMode'
 import { CONFIGURATOR_DEFAULT_WIDGET_BASE_URL } from '../../utils/base-url/baseUrl'
@@ -48,6 +48,7 @@ import { TokensSectionForm } from '../forms/tokens/TokensSectionForm'
 import { TradeSetupSectionForm } from '../forms/trade-setup/TradeSetupSectionForm'
 import { AccordionFormSection } from '../ui/Accordion/AccordionFormSection'
 
+import type { WidgetTradeState } from '../../hooks/useConnectHostWalletForWidgetChain'
 import type { Theme } from '@mui/material/styles'
 
 const JSON_FIELD_NAMES = new Set<keyof ConfiguratorFormValues>([
@@ -69,7 +70,7 @@ export interface SidebarProps {
   isWidgetSyncPending: boolean
   onForceWidgetReload: () => void
   /** The chain the widget itself moved to, which the network control has to follow in dapp mode. */
-  widgetChainId?: SupportedChainId
+  widgetTradeState?: WidgetTradeState
 }
 
 const CONFIGURATOR_FORM_PERSIST_DELAY_MS = 500
@@ -87,7 +88,7 @@ export function Sidebar({
   isWidgetReady,
   isWidgetSyncPending,
   onForceWidgetReload,
-  widgetChainId,
+  widgetTradeState,
 }: SidebarProps): ReactNode {
   const { mode } = useColorMode()
   const { expandedSection, handleToggleExpanded } = useExpandedSectionHash('Basics')
@@ -193,10 +194,27 @@ export function Sidebar({
   // Sync widget network with the selected network in the configurator:
 
   const setNetworkControlState = useCallback(
-    (chainId: SupportedChainId): void => {
+    (chainId: SupportedChainId, tokens?: WidgetTokens): void => {
+      // The widget already navigated to these tokens, so the host mirrors them instead of going
+      // through the chain-change branch below, which re-seeds the pair from the chain's defaults.
+      if (tokens) {
+        setConfiguratorFormValues((prevState) => ({
+          ...prevState,
+          chainId,
+          // Exactly what the widget reported, blanks included. Filling a side it left empty is what
+          // the chain-change branch below does, and the host has no business inventing one here:
+          // the previous value belongs to the chain being left, and a default can collide with the
+          // token the user just picked — put COW opposite COW and the widget resets the whole pair.
+          sellToken: tokens.sellToken ?? '',
+          buyToken: tokens.buyToken ?? '',
+        }))
+
+        return
+      }
+
       handleConfiguratorFormChange('chainId', chainId)
     },
-    [handleConfiguratorFormChange],
+    [handleConfiguratorFormChange, setConfiguratorFormValues],
   )
 
   useSyncWidgetNetwork(
@@ -205,7 +223,7 @@ export function Sidebar({
     configuratorFormValues.widgetMode,
     isSolanaSelectable(configuratorFormValues),
     solanaAddress,
-    widgetChainId,
+    widgetTradeState,
   )
 
   return (

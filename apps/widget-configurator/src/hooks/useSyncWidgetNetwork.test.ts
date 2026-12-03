@@ -22,6 +22,11 @@ const mockedUseAvailableChains = jest.mocked(useAvailableChains)
 
 const UNSUPPORTED_WALLET_CHAIN_ID = 999
 
+/** The hook takes what the widget reported; these specs only vary its chain. */
+function asWidgetState(chainId: SupportedChainId | undefined): { chainId: SupportedChainId } | undefined {
+  return chainId === undefined ? undefined : { chainId }
+}
+
 describe('useSyncWidgetNetwork', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -223,7 +228,14 @@ describe('useSyncWidgetNetwork', () => {
 
     const { rerender } = renderHook(
       ({ chainId, widgetChainId }: { chainId: SupportedChainId; widgetChainId?: SupportedChainId }) =>
-        useSyncWidgetNetwork(chainId, setNetworkControlState, 'dapp', true, 'So1anaAddress', widgetChainId),
+        useSyncWidgetNetwork(
+          chainId,
+          setNetworkControlState,
+          'dapp',
+          true,
+          'So1anaAddress',
+          asWidgetState(widgetChainId),
+        ),
       { initialProps: { chainId: SupportedChainId.MAINNET, widgetChainId: undefined } },
     )
 
@@ -252,7 +264,7 @@ describe('useSyncWidgetNetwork', () => {
           'dapp',
           true,
           'So1anaAddress',
-          widgetChainId,
+          asWidgetState(widgetChainId),
         ),
       { initialProps: { widgetChainId: SupportedChainId.SOLANA as SupportedChainId | undefined } },
     )
@@ -261,7 +273,7 @@ describe('useSyncWidgetNetwork', () => {
 
     rerender({ widgetChainId: SupportedChainId.MAINNET })
 
-    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.MAINNET)
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.MAINNET, expect.anything())
   })
 
   it('stays on Solana when the widget moves there and the host has no Solana wallet yet', () => {
@@ -275,7 +287,7 @@ describe('useSyncWidgetNetwork', () => {
 
     const { rerender } = renderHook(
       ({ chainId, widgetChainId }: { chainId: SupportedChainId; widgetChainId?: SupportedChainId }) =>
-        useSyncWidgetNetwork(chainId, setNetworkControlState, 'dapp', true, null, widgetChainId),
+        useSyncWidgetNetwork(chainId, setNetworkControlState, 'dapp', true, null, asWidgetState(widgetChainId)),
       { initialProps: { chainId: SupportedChainId.MAINNET, widgetChainId: SupportedChainId.MAINNET } },
     )
 
@@ -303,7 +315,7 @@ describe('useSyncWidgetNetwork', () => {
           'dapp',
           true,
           'So1anaAddress',
-          widgetChainId,
+          asWidgetState(widgetChainId),
         ),
       { initialProps: { widgetChainId: undefined as SupportedChainId | undefined } },
     )
@@ -315,6 +327,34 @@ describe('useSyncWidgetNetwork', () => {
     mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
     rerender({ widgetChainId: SupportedChainId.SOLANA })
 
-    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.SOLANA)
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.SOLANA, expect.anything())
+  })
+
+  it('hands over the tokens the widget reported, not the new chain defaults', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const widgetState = {
+      chainId: SupportedChainId.MAINNET,
+      sellToken: '0xDEf1CA1fb7FBcDC777520aa7f396b4E015F497aB',
+      buyToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    }
+
+    const { rerender } = renderHook(
+      ({ widget }: { widget?: typeof widgetState }) =>
+        useSyncWidgetNetwork(SupportedChainId.SOLANA, setNetworkControlState, 'dapp', true, 'So1anaAddress', widget),
+      { initialProps: { widget: undefined as typeof widgetState | undefined } },
+    )
+
+    rerender({ widget: widgetState })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(
+      SupportedChainId.MAINNET,
+      expect.objectContaining({ sellToken: widgetState.sellToken, buyToken: widgetState.buyToken }),
+    )
   })
 })

@@ -7,14 +7,23 @@ import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { WidgetMode } from '../configurator.types'
 
+import type { WidgetTradeState } from './useConnectHostWalletForWidgetChain'
+
+/** Token addresses the host adopts from the widget, rather than re-seeding from chain defaults. */
+export interface WidgetTokens {
+  sellToken?: string
+  buyToken?: string
+}
+
 export function useSyncWidgetNetwork(
   chainId: SupportedChainId,
-  setNetworkControlState: (chainId: SupportedChainId) => void,
+  setNetworkControlState: (chainId: SupportedChainId, tokens?: WidgetTokens) => void,
   widgetMode: WidgetMode,
   isSolanaEnabled: boolean,
   solanaAddress?: string | null,
-  widgetChainId?: SupportedChainId,
+  widgetTradeState?: WidgetTradeState,
 ): void {
+  const widgetChainId = widgetTradeState?.chainId
   const { chainId: walletChainId, isConnected } = useConnection()
   const { mutate: switchChain } = useSwitchChain()
   const availableChains = useAvailableChains({ excludeSolana: !isSolanaEnabled })
@@ -113,8 +122,10 @@ export function useSyncWidgetNetwork(
     if (!widgetMoved || widgetChainId === chainId) return
 
     currentChainIdRef.current = widgetChainId
-    setNetworkControlState(widgetChainId)
-  }, [availableChains, chainId, widgetChainId, setNetworkControlState, widgetMode])
+    // With the widget's own tokens, not the new chain's defaults: the user picked one of these to
+    // get here, and the previous pair belongs to the chain being left, so neither survives a reset.
+    setNetworkControlState(widgetChainId, widgetTradeState)
+  }, [availableChains, chainId, widgetChainId, widgetTradeState, setNetworkControlState, widgetMode])
 
   // Send a request to switch network when user changes network in the configurator
   useEffect(() => {

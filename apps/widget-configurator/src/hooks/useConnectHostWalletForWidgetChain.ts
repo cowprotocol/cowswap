@@ -13,6 +13,14 @@ import { ChainController } from '@reown/appkit-controllers'
 import { WidgetMode } from '../configurator.types'
 import { reownAppKit } from '../wagmiConfig'
 
+/** What the widget last reported it is trading, so the host's own controls can mirror it. */
+export interface WidgetTradeState {
+  chainId: SupportedChainId
+  /** Token addresses. The configurator's form fields take an address or a symbol alike. */
+  sellToken?: string
+  buyToken?: string
+}
+
 // Taken from the function rather than from `@reown/appkit-common`, which this app does not depend
 // on directly — the two can never drift apart this way.
 type ChainNamespace = Parameters<typeof connectSameWalletForNamespace>[0]
@@ -34,21 +42,24 @@ type ChainNamespace = Parameters<typeof connectSameWalletForNamespace>[0]
  */
 export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | undefined): {
   onTradeParams: (payload: OnTradeParamsPayload) => void
-  /** The chain the widget last reported, so the host's own network control can follow it. */
-  widgetChainId: SupportedChainId | undefined
+  widgetTradeState: WidgetTradeState | undefined
 } {
   const { isConnected: isEvmConnected } = useConnection()
   const { address: solanaAddress } = useAppKitAccount({ namespace: 'solana' })
   // The widget re-emits its params on every quote refresh, so without this the same namespace would
   // be asked for again every few seconds while a connect prompt is already on screen.
   const attemptedNamespace = useRef<ChainNamespace | null>(null)
-  const [widgetChainId, setWidgetChainId] = useState<SupportedChainId | undefined>()
+  const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
 
   const onTradeParams = useCallback(
-    ({ chainId }: OnTradeParamsPayload) => {
+    ({ chainId, sellToken, buyToken }: OnTradeParamsPayload) => {
       if (widgetMode !== 'dapp' || !chainId) return
 
-      setWidgetChainId(chainId)
+      const next = toWidgetTradeState(chainId, sellToken, buyToken)
+
+      // Kept identical across the widget's repeated reports: this object drives an effect, and a
+      // fresh one on every quote refresh would re-run it a few times a minute.
+      setWidgetTradeState((previous) => (isSameTradeState(previous, next) ? previous : next))
 
       const isEvmTarget = isEvmChain(chainId)
       const namespace: ChainNamespace = isEvmTarget ? 'eip155' : 'solana'
@@ -74,7 +85,7 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
     [widgetMode, isEvmConnected, solanaAddress],
   )
 
-  return { onTradeParams, widgetChainId }
+  return { onTradeParams, widgetTradeState }
 }
 
 async function connectHostWalletForNamespace(namespace: ChainNamespace): Promise<void> {
@@ -105,6 +116,10 @@ async function connectHostWalletForNamespace(namespace: ChainNamespace): Promise
   void reownAppKit.open({ view: 'Connect', namespace })
 }
 
+function isSameTradeState(a: WidgetTradeState | undefined, b: WidgetTradeState): boolean {
+  return a?.chainId === b.chainId && a.sellToken === b.sellToken && a.buyToken === b.buyToken
+}
+
 /**
  * AppKit's account UI reads whichever namespace was connected last, so a host holding a wallet in
  * both families goes on showing the other family's address after the widget moves back. State only:
@@ -114,4 +129,21 @@ function makeNamespaceActive(namespace: ChainNamespace): void {
   if (ChainController.state.activeChain === namespace) return
 
   ChainController.setActiveNamespace(namespace)
+}
+
+/**
+ * Keeps only the tokens that belong to the chain being reported. The widget emits its params while
+ * it is still moving, so one side can still hold the chain it is leaving, and handing that back
+ * would pin a token the new chain cannot resolve.
+ */
+function toWidgetTradeState(
+  chainId: SupportedChainId,
+  sellToken: OnTradeParamsPayload['sellToken'],
+  buyToken: OnTradeParamsPayload['buyToken'],
+): WidgetTradeState {
+  return {
+    chainId,
+    sellToken: sellToken?.chainId === chainId ? sellToken.address : undefined,
+    buyToken: buyToken?.chainId === chainId ? buyToken.address : undefined,
+  }
 }
