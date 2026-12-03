@@ -128,7 +128,6 @@ export const GAS_FEE_ENDPOINTS: Record<SupportedChainId, string> = {
   [SupportedChainId.SEPOLIA]: '',
   [SupportedChainId.AVALANCHE]: '',
   [SupportedChainId.BNB]: '',
-  [SupportedChainId.LINEA]: '',
   [SupportedChainId.PLASMA]: '',
   [SupportedChainId.INK]: '',
   [SupportedChainId.ROBINHOOD]: '',

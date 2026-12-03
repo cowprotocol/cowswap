@@ -17,8 +17,6 @@ native_sell_symbols as (
       ('arbitrum', 'WETH'),
       ('base', 'ETH'),
       ('base', 'WETH'),
-      ('linea', 'ETH'),
-      ('linea', 'WETH'),
       ('sepolia', 'ETH'),
       ('sepolia', 'WETH'),
       ('bnb', 'BNB'),

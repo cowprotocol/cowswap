@@ -48,7 +48,6 @@ const COW_EXPLORER_CHAIN_PATHS: Partial<Record<number, string>> = {
   [SupportedChainId.POLYGON]: '/pol',
   [SupportedChainId.AVALANCHE]: '/avax',
   [SupportedChainId.BNB]: '/bnb',
-  [SupportedChainId.LINEA]: '/linea',
   [SupportedChainId.PLASMA]: '/plasma',
   [SupportedChainId.INK]: '/ink',
   [SupportedChainId.ROBINHOOD]: '/robinhood',

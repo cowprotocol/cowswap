@@ -65,12 +65,12 @@ describe('fetchCanonicalBatchSchedule', () => {
 
     await fetchCanonicalBatchSchedule(SupportedChainId.MAINNET)
     await fetchCanonicalBatchSchedule(SupportedChainId.GNOSIS_CHAIN)
-    await fetchCanonicalBatchSchedule(SupportedChainId.LINEA)
+    await fetchCanonicalBatchSchedule(SupportedChainId.BASE)
 
     expect(jest.mocked(globalThis.fetch).mock.calls.map((call) => String(call[0]))).toEqual([
       `${baseUrls[SupportedChainId.MAINNET]}/api/v1/canonical_batch_schedule`,
       `${baseUrls[SupportedChainId.GNOSIS_CHAIN]}/api/v1/canonical_batch_schedule`,
-      `${baseUrls[SupportedChainId.LINEA]}/api/v1/canonical_batch_schedule`,
+      `${baseUrls[SupportedChainId.BASE]}/api/v1/canonical_batch_schedule`,
     ])
 
     for (const call of jest.mocked(globalThis.fetch).mock.calls) {

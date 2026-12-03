@@ -13,7 +13,6 @@ export const AFFILIATE_SUPPORTED_CHAIN_IDS: readonly SupportedChainId[] = [
   SupportedChainId.POLYGON,
   SupportedChainId.BNB,
   SupportedChainId.INK,
-  SupportedChainId.LINEA,
   // SupportedChainId.SEPOLIA,
   SupportedChainId.PLASMA,
 ] as const
