@@ -22,6 +22,8 @@ import { SearchIcon } from '@/shared/ui/icons'
 const SHORT_LIST_SIZE = 6
 const MARKET_CAP_THRESHOLDS = [null, 1_000_000, 10_000_000, 100_000_000]
 const VOLUME_THRESHOLDS = [null, 100_000, 1_000_000, 10_000_000]
+const PANEL_OVERLAP = 8
+const BELOW: PanelLayout = { placement: 'below' }
 
 interface AssetsFiltersPanelProps {
   id: string
@@ -47,7 +49,10 @@ interface OptionsSectionProps<T> {
   onChange(selected: T[]): void
 }
 
-type PanelPlacement = 'below' | 'above'
+interface PanelLayout {
+  placement: 'below' | 'above'
+  maxHeight?: number
+}
 
 interface ThresholdSectionProps {
   title: string
@@ -58,12 +63,12 @@ interface ThresholdSectionProps {
 
 export function AssetsFiltersPanel({ id, hidden }: AssetsFiltersPanelProps): ReactNode {
   const panelRef = useRef<HTMLDivElement>(null)
-  const [placement, setPlacement] = useState<PanelPlacement>('below')
+  const [layout, setLayout] = useState<PanelLayout>(BELOW)
 
   useLayoutEffect(() => {
     const panel = panelRef.current
 
-    setPlacement(hidden || !panel ? 'below' : getPanelPlacement(panel))
+    setLayout(hidden || !panel ? BELOW : getPanelLayout(panel))
   }, [hidden])
 
   return (
@@ -73,7 +78,8 @@ export function AssetsFiltersPanel({ id, hidden }: AssetsFiltersPanelProps): Rea
       className={styles.panel}
       role="dialog"
       aria-label="Filters"
-      data-placement={placement}
+      data-placement={layout.placement}
+      style={{ maxHeight: layout.maxHeight }}
       hidden={hidden}
     >
       <div className={styles.header}>
@@ -139,16 +145,18 @@ export function ClearAllFiltersButton(): ReactNode {
   )
 }
 
-function getPanelPlacement(panel: HTMLElement): PanelPlacement {
+function getPanelLayout(panel: HTMLElement): PanelLayout {
   const { top, bottom } = panel.getBoundingClientRect()
   const overflowBelow = bottom - getVisibleViewportBottom()
 
-  if (overflowBelow <= 0) return 'below'
+  if (overflowBelow <= 0) return BELOW
 
   const anchorTop = panel.offsetParent?.getBoundingClientRect().top ?? 0
   const overflowAbove = bottom - top - anchorTop
 
-  return overflowAbove < overflowBelow ? 'above' : 'below'
+  if (overflowAbove >= overflowBelow) return BELOW
+
+  return { placement: 'above', maxHeight: anchorTop + window.scrollY + PANEL_OVERLAP }
 }
 
 function OptionsSection<T extends string | number>({

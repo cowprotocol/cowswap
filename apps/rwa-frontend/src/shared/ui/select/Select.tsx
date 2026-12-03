@@ -79,7 +79,7 @@ export function Select<T>({
   // `null` while the listbox is closed
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const [position, setPosition] = useState<ListboxPosition | null>(null)
-  const isOpen = activeIndex !== null
+  const isOpen = !disabled && activeIndex !== null
   const selectedIndex = options.findIndex((option) => Object.is(option.value, value))
   const selected = options[selectedIndex]
 
@@ -114,6 +114,10 @@ export function Select<T>({
     if (activeIndex !== null && position)
       listboxRef.current?.children[activeIndex]?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex, position])
+
+  useEffect(() => {
+    if (disabled) close()
+  }, [disabled, close])
 
   useDismissOnOutsideInteraction(isOpen, [triggerRef, listboxRef], close)
 
