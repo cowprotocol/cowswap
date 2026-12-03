@@ -1,5 +1,27 @@
 # Changelog
 
+## [3.23.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.23.0...common-hooks-v3.23.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/types@4.16.1
+
+## [3.23.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.2...common-hooks-v3.23.0) (2026-11-30)
+
+### Minor Changes
+
+- feat: use milk glass animation/countdown for Wait & Save too (#8667)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+
 ## [3.22.2](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.1...common-hooks-v3.22.2) (2026-11-25)
 
 ### Patch Changes

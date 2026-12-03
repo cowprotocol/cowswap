@@ -1,4 +1,11 @@
-import { Connection, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js'
+import {
+  Connection,
+  PACKET_DATA_SIZE,
+  PublicKey,
+  TransactionInstruction,
+  TransactionMessage,
+  VersionedTransaction,
+} from '@solana/web3.js'
 
 export interface BuildSolanaTransactionParams {
   connection: Connection
@@ -8,7 +15,7 @@ export interface BuildSolanaTransactionParams {
 }
 
 export interface BuiltSolanaTransaction {
-  transaction: Transaction
+  transaction: VersionedTransaction
   /** The block height past which the transaction can no longer be included. */
   lastValidBlockHeight: number
   blockhash: string
@@ -24,8 +31,43 @@ export async function buildSolanaTransaction({
   instructions,
   feePayer,
 }: BuildSolanaTransactionParams): Promise<BuiltSolanaTransaction> {
+  // Legacy `Transaction.add(...instructions)` threw this on an empty batch, while
+  // `compileToV0Message()` compiles one into a valid 136-byte transaction: without the guard a
+  // cancellation whose selection emptied out would put a no-op in front of the wallet, for a fee.
+  if (instructions.length === 0) throw new Error('No instructions')
+
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash()
-  const transaction = new Transaction({ feePayer, blockhash, lastValidBlockHeight }).add(...instructions)
+
+  // v0 rather than legacy: Trust Wallet's in-app browser re-inflates whatever it is handed through
+  // `VersionedTransaction.deserialize`, then calls the legacy-only `serializeMessage()` on the result
+  // when the message reads as legacy (trust-web3-provider `MobileAdapter.legacySign`), which throws.
+  // Compiled without address lookup tables: the order book rejects a creation transaction using them.
+  const message = new TransactionMessage({
+    payerKey: feePayer,
+    recentBlockhash: blockhash,
+    instructions,
+  }).compileToV0Message()
+  const transaction = new VersionedTransaction(message)
+
+  assertFitsInOnePacket(transaction)
 
   return { transaction, lastValidBlockHeight, blockhash }
+}
+
+/**
+ * Legacy `Transaction.serialize()` asserted the packet limit, so an oversized batch — cancelling many
+ * orders at once — failed before the wallet prompt opened. `VersionedTransaction.serialize()` encodes
+ * into a 2KB buffer and asserts nothing, and past the encoder's own buffers throws a RangeError
+ * instead of returning a length; either way the transaction is too big to be sent.
+ */
+function assertFitsInOnePacket(transaction: VersionedTransaction): void {
+  let size: number
+
+  try {
+    size = transaction.serialize().length
+  } catch {
+    throw new Error(`Transaction too large: over ${PACKET_DATA_SIZE} bytes`)
+  }
+
+  if (size > PACKET_DATA_SIZE) throw new Error(`Transaction too large: ${size} > ${PACKET_DATA_SIZE}`)
 }

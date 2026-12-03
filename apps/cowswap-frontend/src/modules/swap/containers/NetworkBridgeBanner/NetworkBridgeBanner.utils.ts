@@ -3,10 +3,8 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 // TODO: remove once network is supported for cross-chain swaps:
 
 const SHOULD_SHOW_ALERT_CHAIN_IDS = [
-  SupportedChainId.LINEA,
   SupportedChainId.PLASMA,
   SupportedChainId.INK,
-  SupportedChainId.ROBINHOOD,
 ] as const satisfies SupportedChainId[]
 
 const SHOULD_SHOW_ALERT = new Set<SupportedChainId | undefined>(SHOULD_SHOW_ALERT_CHAIN_IDS)

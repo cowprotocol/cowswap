@@ -3,18 +3,20 @@ import { ReactNode } from 'react'
 import { useUsdAmount } from 'modules/usdAmount'
 import { useVolumeFeeTooltip } from 'modules/volumeFee'
 
+import { useDisplayedProtocolFee } from '../../hooks/useRememberedProtocolFeeBps'
 import { AccountRentRow } from '../../pure/AccountRentRow'
 import { NetworkCostsRow } from '../../pure/NetworkCostsRow'
 import { TradeFees } from '../../pure/TradeFees'
 import { ReceiveAmountInfo } from '../../types'
 import { getOrderTypeReceiveAmounts } from '../../utils/getOrderTypeReceiveAmounts'
-import { getProtocolFeeDisplayAmount } from '../../utils/getProtocolFeeDisplayAmount'
 
 interface TradeFeesAndCostsProps {
   receiveAmountInfo: ReceiveAmountInfo | null
   networkCostsSuffix?: ReactNode
   networkCostsTooltipSuffix?: ReactNode
   withTimelineDot?: boolean
+  trackProtocolFee?: boolean
+  protocolFeeWaived?: boolean
   /** Overrides the fee row's default `confirmOrderAmount` test hook. */
   feeTestId?: string
   /** Overrides the network-costs row's default `confirmOrderAmount` test hook. */
@@ -27,6 +29,8 @@ export function TradeFeesAndCosts(props: TradeFeesAndCostsProps): ReactNode {
     networkCostsSuffix,
     networkCostsTooltipSuffix,
     withTimelineDot = true,
+    trackProtocolFee = false,
+    protocolFeeWaived = false,
     feeTestId,
     networkCostsTestId,
   } = props
@@ -35,8 +39,11 @@ export function TradeFeesAndCosts(props: TradeFeesAndCostsProps): ReactNode {
   const partnerFee = receiveAmountInfo && receiveAmountInfo.costs.partnerFee
   const partnerFeeAmount = partnerFee?.amount
   const partnerFeeBps = partnerFee?.bps
-  const protocolFeeAmount = getProtocolFeeDisplayAmount(receiveAmountInfo)
-  const protocolFeeBps = receiveAmountInfo?.costs.protocolFee?.bps
+  const { amount: protocolFeeAmount, bps: protocolFeeBps } = useDisplayedProtocolFee(
+    receiveAmountInfo,
+    trackProtocolFee,
+    protocolFeeWaived,
+  )
   const accountRentFee = receiveAmountInfo?.costs.accountRentFee
 
   const partnerFeeUsd = useUsdAmount(partnerFeeAmount).value
@@ -58,6 +65,7 @@ export function TradeFeesAndCosts(props: TradeFeesAndCostsProps): ReactNode {
         protocolFeeAmount={protocolFeeAmount}
         protocolFeeUsd={protocolFeeUsd}
         protocolFeeBps={protocolFeeBps}
+        protocolFeeWaived={protocolFeeWaived}
         volumeFeeTooltip={volumeFeeTooltip}
         withTimelineDot={withTimelineDot}
         isLast={!hasNetworkCosts && !hasAccountRent}

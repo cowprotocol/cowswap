@@ -225,7 +225,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
       applyContainerStyles(container, currentParams, lastDynamicHeight)
       if (shouldReloadIframe) {
-        reloadIframe(iframe, currentParams)
+        reloadIframe(iframe, () => currentParams)
       } else {
         updateParams(iframeWindow, iframeOrigin, currentParams, provider)
       }
@@ -255,7 +255,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
       // way to announce a later one unless the host implemented `on`. Reload so the new account
       // cannot stay stale on screen.
       if (previousSolanaProvider !== newSolanaProvider) {
-        reloadIframe(iframe, currentParams)
+        reloadIframe(iframe, () => currentParams)
       }
     },
     closeAllModals: () => {
@@ -409,19 +409,17 @@ function listenToReady(contentWindow: Window, iframeOrigin: string, onReady: () 
   )
 }
 
-function reloadIframe(iframe: HTMLIFrameElement, params: CowSwapWidgetParams): void {
-  const sandbox = getIframeSandbox(params)
-
-  const nextSrc = buildWidgetUrl(params)
-
+function reloadIframe(iframe: HTMLIFrameElement, getParams: () => CowSwapWidgetParams): void {
   iframe.addEventListener(
     'load',
     () => {
-      iframe.src = nextSrc
+      // Read the params at `load` time: an `updateParams` landing while the iframe is parked on
+      // `about:blank` only reaches the widget through the URL this listener builds.
+      iframe.src = buildWidgetUrl(getParams())
     },
     { once: true },
   )
-  iframe.setAttribute('sandbox', sandbox)
+  iframe.setAttribute('sandbox', getIframeSandbox(getParams()))
   iframe.src = 'about:blank'
 }
 

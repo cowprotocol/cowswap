@@ -17,6 +17,7 @@ interface TradeFeesProps {
   protocolFeeAmount: Nullish<CurrencyAmount<Currency>>
   protocolFeeUsd: Nullish<CurrencyAmount<Currency>>
   protocolFeeBps: number | undefined
+  protocolFeeWaived?: boolean
   volumeFeeTooltip: VolumeFeeTooltip
   withTimelineDot?: boolean
   loading?: boolean
@@ -33,6 +34,7 @@ export function TradeFees({
   protocolFeeAmount,
   protocolFeeUsd,
   protocolFeeBps,
+  protocolFeeWaived = false,
   volumeFeeTooltip,
   withTimelineDot = true,
   loading,
@@ -64,12 +66,22 @@ export function TradeFees({
       protocolFeeUsd={protocolFeeUsd}
       protocolFeeAmount={protocolFeeAmount}
       protocolFeeBps={protocolFeeBps}
+      waived={protocolFeeWaived}
       isLast={isLast && !hasPartnerFee}
       loading={loading}
       detailRowStyle={detailRowStyle}
       testId={testId}
     />
   )
+
+  if (protocolFeeWaived && hasProtocolFee) {
+    return (
+      <>
+        {protocolFeeRow}
+        {hasPartnerFee ? partnerFeeRow : null}
+      </>
+    )
+  }
 
   if (hasBothFees) {
     return (
@@ -79,6 +91,7 @@ export function TradeFees({
           protocolFeeUsd={protocolFeeUsd}
           protocolFeeAmount={protocolFeeAmount}
           protocolFeeBps={protocolFeeBps}
+          waived={protocolFeeWaived}
           loading={loading}
           detailRowStyle={detailRowStyle}
           testId={testId}

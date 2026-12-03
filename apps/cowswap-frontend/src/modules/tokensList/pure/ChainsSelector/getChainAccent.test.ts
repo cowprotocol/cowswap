@@ -121,7 +121,6 @@ describe('getChainAccent', () => {
       SupportedChainId.AVALANCHE,
       SupportedChainId.GNOSIS_CHAIN,
       SupportedChainId.SEPOLIA,
-      SupportedChainId.LINEA,
       SupportedChainId.PLASMA,
     ]
 

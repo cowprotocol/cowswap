@@ -44,7 +44,6 @@ export const SUPPORTED_CHAIN_ID_TO_CAIP: Record<SupportedChainId, CaipNetworkId>
   [SupportedChainId.ARBITRUM_ONE]: 'eip155:42161',
   [SupportedChainId.AVALANCHE]: 'eip155:43114',
   [SupportedChainId.INK]: 'eip155:57073',
-  [SupportedChainId.LINEA]: 'eip155:59144',
   [SupportedChainId.SEPOLIA]: 'eip155:11155111',
   [SupportedChainId.SOLANA]: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
 }
@@ -60,7 +59,6 @@ export const CAIP_TO_SUPPORTED_CHAIN_ID: Record<CaipNetworkId, SupportedChainId>
   'eip155:42161': SupportedChainId.ARBITRUM_ONE,
   'eip155:43114': SupportedChainId.AVALANCHE,
   'eip155:57073': SupportedChainId.INK,
-  'eip155:59144': SupportedChainId.LINEA,
   'eip155:11155111': SupportedChainId.SEPOLIA,
   'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp': SupportedChainId.SOLANA,
   // Devnet, for REACT_APP_SOLANA_CLUSTER=devnet builds

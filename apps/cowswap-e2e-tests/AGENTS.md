@@ -204,7 +204,7 @@ never a logic bug in the test — check infrastructure contention first.
   inside a test body) still wins for the token it cares about — this one only catches what nothing
   more specific claimed.
 - **A multi-row UI read can tear across a re-render — read the whole snapshot atomically, not row
-  by row.** `[CS-127]`/`[CS-128]` each read four tooltip rows (`Before costs`/`Protocol fee`/
+  by row.** `[CS-127]` read four tooltip rows (`Before costs`/`Protocol fee`/
   `Network costs`/`To`) as four separately-awaited `readRowAmount()` calls, then computed a ratio
   from them. The swap form fires its own default-amount probe quote before the typed amount's real
   quote lands (same root cause as the "full wallet balance" case already noted above, just a

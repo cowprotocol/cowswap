@@ -1,6 +1,5 @@
-import { CowSwapTheme, UI } from '@cowprotocol/ui'
+import { CowSwapTheme } from '@cowprotocol/ui'
 
-import { darken, transparentize } from 'color2k'
 import { css, FlattenSimpleInterpolation } from 'styled-components/macro'
 
 import { GRAFFITI_CANVAS_PNG_URL, WALL_CSS_BLEND_MODE } from './graffitiWall.constants'
@@ -30,15 +29,6 @@ const WALL_LAYER = `url(${GRAFFITI_CANVAS_PNG_URL}) no-repeat center / cover`
 /** Rendered plaster, laid over the paint so the graffiti picks up the surface instead of floating on it. */
 const WALL_SURFACE_LAYER =
   'repeating-linear-gradient(135deg, rgba(14, 15, 45, 0.55) 0 3px, rgba(120, 150, 255, 0.06) 3px 9px)'
-
-/**
- * How much of the wall the trade card gives up, as `transparentize` amounts. Its inner panels sit
- * on its outer surface, so their alphas multiply: the pair is tuned together to leave the card a
- * surface with the wall showing through it, not a window onto the wall, and to keep body text
- * above the 4.5:1 contrast of the opaque theme.
- */
-const WALL_VEIL_ALPHA = 0.12
-const WALL_VEIL_DARKER_ALPHA = 0.18
 
 /**
  * Closed, the footer paints nothing of its own: the scene behind it already supplies the dark mass
@@ -76,13 +66,6 @@ interface GraffitiWallBackdropParams {
   fullBleed?: boolean
   /** Builds the page's cow scene as a `background` shorthand for the given colour scheme. */
   getSceneLayer: (darkMode: boolean) => string
-}
-
-interface GraffitiWallCardVeilParams {
-  customTheme?: CowSwapTheme
-  fullBleed?: boolean
-  /** `theme.paper` of the active colour scheme. */
-  paper: string
 }
 
 /**
@@ -127,43 +110,6 @@ export function graffitiWallBackdropCss({
       pointer-events: none;
       opacity: ${WALL_SCENE_OPACITY};
       background: ${getSceneLayer(WALL_SCENE_DARK_SCHEME)};
-    }
-  `
-}
-
-/**
- * The trade card, the one surface that lets a little of the wall through.
- *
- * Only that card: declared on the body wrapper itself the veil reached every panel in the page,
- * and paint running under an order table or a modal's text is unreadable at any alpha. Scoped
- * instead to `#card`, the card's own element and the hook injected widgets already style by, so
- * the redeclared tokens reach the card and its panels and stop there — the trade modals render as
- * siblings of the card, outside it, and keep the opaque theme. A full-bleed page has no wall
- * behind it (see `graffitiWallBackdropCss`), so there is nothing to let through.
- */
-export function graffitiWallCardVeilCss({
-  customTheme,
-  fullBleed,
-  paper,
-}: GraffitiWallCardVeilParams): FlattenSimpleInterpolation | null {
-  if (!isGraffitiTheme(customTheme) || fullBleed) return null
-
-  return css`
-    #card {
-      ${UI.COLOR_PAPER}: ${transparentize(paper, WALL_VEIL_ALPHA)};
-      ${UI.COLOR_PAPER_DARKER}: ${transparentize(darken(paper, 0.07), WALL_VEIL_DARKER_ALPHA)};
-
-      /*
-       * Menus here open inside the card (portal={false}), as does the trading mode picker a
-       * narrow screen lays over the form, so they inherit its veil and show both the wall and
-       * the card's own rows through their text. Anything that opens over the card takes the
-       * opaque theme back.
-       */
-      [data-reach-menu-popover],
-      #trading-mode-select-menu {
-        ${UI.COLOR_PAPER}: ${paper};
-        ${UI.COLOR_PAPER_DARKER}: ${darken(paper, 0.07)};
-      }
     }
   `
 }

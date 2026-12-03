@@ -46,7 +46,6 @@ const DEFAULT_LISTS_STATE = {
   [SupportedChainId.POLYGON]: {},
   [SupportedChainId.AVALANCHE]: {},
   [SupportedChainId.BNB]: {},
-  [SupportedChainId.LINEA]: {},
   [SupportedChainId.PLASMA]: {},
 }
 const MOCK_CHAIN_ID = SupportedChainId.MAINNET

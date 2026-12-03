@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.13.4](https://github.com/cowprotocol/cowswap/compare/multicall-v3.13.3...multicall-v3.13.4) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/wallet@3.23.4
+
+## [3.13.3](https://github.com/cowprotocol/cowswap/compare/multicall-v3.13.2...multicall-v3.13.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/wallet@3.23.3
+
 ## [3.13.2](https://github.com/cowprotocol/cowswap/compare/multicall-v3.13.1...multicall-v3.13.2) (2026-11-25)
 
 ### Patch Changes
