@@ -58,9 +58,14 @@ const waitAndSaveProtocolFeeEffectAtom = atomEffect((get, set) => {
   set(protocolFeeBpsCacheAtom, (current) => rememberProtocolFeeBps(current, key, protocolFeeBps, Date.now()))
 })
 
-/** Reading this fetches a missing protocol-fee rate while Wait & Save is on, and stores it in the shared cache. */
+/**
+ * Reading this fetches a missing protocol-fee rate while Wait & Save is on and stores it in the shared cache.
+ * The value is that query, so callers can follow `isFetching` while the rate is still in flight.
+ */
 export const waitAndSaveProtocolFeeAtom = atom((get) => {
   get(waitAndSaveProtocolFeeEffectAtom)
+
+  return get(waitAndSaveProtocolFeeQueryAtom)
 })
 
 function currenciesMatch(request: NonNullable<QuoteParams['quoteParams']>, trade: ProtocolFeeBpsCacheTrade): boolean {

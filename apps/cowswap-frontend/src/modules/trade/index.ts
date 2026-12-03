@@ -148,6 +148,7 @@ export type { SolanaFlowStep, SolanaFundedAccount } from './services/solanaFlow/
 
 export { waitAndSaveProtocolFeeAtom } from './state/waitAndSaveProtocolFeeQueryAtom'
 export { useDisplayedProtocolFee } from './hooks/useRememberedProtocolFeeBps'
+export { useIsProtocolFeeQuoteRefreshing } from './hooks/useIsProtocolFeeQuoteRefreshing'
 export { PricePercentageShortcuts } from './pure/PricePercentageShortcuts/PricePercentageShortcuts.pure'
 export type { PricePercentageShortcutsProps } from './pure/PricePercentageShortcuts/PricePercentageShortcuts.pure'
 export { getPercentageRate, isValidPricePercentageParam, PRICE_PERCENTAGE_PRESETS } from './utils/percentageRate.utils'
