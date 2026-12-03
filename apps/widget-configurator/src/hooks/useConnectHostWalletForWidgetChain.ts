@@ -1,9 +1,9 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
 import { isRejectRequestProviderError, normalizeError } from '@cowprotocol/common-utils'
-import { isEvmChain } from '@cowprotocol/cow-sdk'
+import { isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { OnTradeParamsPayload } from '@cowprotocol/events'
 import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
 
@@ -31,18 +31,23 @@ type ChainNamespace = Parameters<typeof connectSameWalletForNamespace>[0]
  * `ON_CHANGE_TRADE_PARAMS` — a listener every integrator already has — rather than off anything
  * private to the configurator.
  */
-export function useConnectHostWalletForWidgetChain(
-  widgetMode: WidgetMode | undefined,
-): (payload: OnTradeParamsPayload) => void {
+export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | undefined): {
+  onTradeParams: (payload: OnTradeParamsPayload) => void
+  /** The chain the widget last reported, so the host's own network control can follow it. */
+  widgetChainId: SupportedChainId | undefined
+} {
   const { isConnected: isEvmConnected } = useConnection()
   const { address: solanaAddress } = useAppKitAccount({ namespace: 'solana' })
   // The widget re-emits its params on every quote refresh, so without this the same namespace would
   // be asked for again every few seconds while a connect prompt is already on screen.
   const attemptedNamespace = useRef<ChainNamespace | null>(null)
+  const [widgetChainId, setWidgetChainId] = useState<SupportedChainId | undefined>()
 
-  return useCallback(
+  const onTradeParams = useCallback(
     ({ chainId }: OnTradeParamsPayload) => {
       if (widgetMode !== 'dapp' || !chainId) return
+
+      setWidgetChainId(chainId)
 
       const isEvmTarget = isEvmChain(chainId)
       const hasAccountForChain = isEvmTarget ? isEvmConnected : Boolean(solanaAddress)
@@ -67,6 +72,8 @@ export function useConnectHostWalletForWidgetChain(
     },
     [widgetMode, isEvmConnected, solanaAddress],
   )
+
+  return { onTradeParams, widgetChainId }
 }
 
 async function connectHostWalletForNamespace(namespace: ChainNamespace): Promise<void> {

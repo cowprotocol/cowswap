@@ -68,6 +68,8 @@ export interface SidebarProps {
   isWidgetReady: boolean
   isWidgetSyncPending: boolean
   onForceWidgetReload: () => void
+  /** The chain the widget itself moved to, which the network control has to follow in dapp mode. */
+  widgetChainId?: SupportedChainId
 }
 
 const CONFIGURATOR_FORM_PERSIST_DELAY_MS = 500
@@ -85,6 +87,7 @@ export function Sidebar({
   isWidgetReady,
   isWidgetSyncPending,
   onForceWidgetReload,
+  widgetChainId,
 }: SidebarProps): ReactNode {
   const { mode } = useColorMode()
   const { expandedSection, handleToggleExpanded } = useExpandedSectionHash('Basics')
@@ -202,6 +205,7 @@ export function Sidebar({
     configuratorFormValues.widgetMode,
     isSolanaSelectable(configuratorFormValues),
     solanaAddress,
+    widgetChainId,
   )
 
   return (

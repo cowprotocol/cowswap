@@ -13,6 +13,7 @@ export function useSyncWidgetNetwork(
   widgetMode: WidgetMode,
   isSolanaEnabled: boolean,
   solanaAddress?: string | null,
+  widgetChainId?: SupportedChainId,
 ): void {
   const { chainId: walletChainId, isConnected } = useConnection()
   const { mutate: switchChain } = useSwitchChain()
@@ -79,6 +80,17 @@ export function useSyncWidgetNetwork(
 
     setNetworkControlState(isWalletChainAvailable ? walletSupportedChainId : SupportedChainId.MAINNET)
   }, [availableChains, chainId, isConnected, walletChainId, setNetworkControlState, widgetMode])
+
+  // The widget moves itself when the user picks a sell token on another chain, and the host has to
+  // follow: otherwise the next params update pushes this stale chain back into the iframe, which
+  // navigates the widget back and throws away the token the user just picked.
+  useEffect(() => {
+    if (widgetMode === 'standalone' || !widgetChainId || widgetChainId === chainId) return
+    if (!availableChains.includes(widgetChainId)) return
+
+    currentChainIdRef.current = widgetChainId
+    setNetworkControlState(widgetChainId)
+  }, [availableChains, chainId, widgetChainId, setNetworkControlState, widgetMode])
 
   // Send a request to switch network when user changes network in the configurator
   useEffect(() => {

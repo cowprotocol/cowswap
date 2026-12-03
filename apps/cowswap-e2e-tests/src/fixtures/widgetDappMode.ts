@@ -21,6 +21,8 @@ export interface WidgetDappModeApi {
   readonly widget: FrameLocator
   /** Opens the configurator with the widget already in dapp mode, and waits for the iframe to boot. */
   open(): Promise<void>
+  /** Picks a sell token on `chainLabel` inside the widget, the way a user crosses chain families. */
+  selectSellToken(chainLabel: string, symbol: string): Promise<void>
 }
 
 interface WidgetDappModeFixtures {
@@ -68,6 +70,20 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
       // The sell field is the first thing a user could act on, so it is what "open" has to mean:
       // the iframe exists long before its bundle has booted inside it.
       await widget.locator('#input-currency-input').waitFor({ timeout: 60_000 })
+    },
+    async selectSellToken(chainLabel, symbol) {
+      await widget.locator('#input-currency-input .open-currency-select-button').click()
+      await widget.locator('#token-search-input').waitFor()
+
+      // The widget is narrow enough for the compact chain strip (icons plus "View all"), so the
+      // labelled rows the main app's `TokenSelector.selectChain` clicks only exist behind it.
+      const viewAll = widget.getByRole('button', { name: /view all/i })
+
+      if (await viewAll.count()) await viewAll.first().click()
+
+      await widget.getByText(chainLabel, { exact: true }).first().click()
+      await widget.locator('#token-search-input').fill(symbol)
+      await widget.locator(`#token-search-results [data-token-symbol="${symbol}"]`).first().click()
     },
   }
 }

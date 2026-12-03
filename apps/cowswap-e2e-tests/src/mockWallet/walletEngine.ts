@@ -6,6 +6,14 @@ export interface CreateWalletEngineOpts {
   privateKey: Hex
   chainId: number
   emit: (event: string, payload: unknown) => void
+  /**
+   * Whether the EVM namespace starts out approved. A real wallet answers `eth_accounts` with `[]`
+   * until the user has approved this site for it — which is what makes wagmi treat it as
+   * unauthorized and leave it disconnected on boot. Answering with the address unconditionally made
+   * every dual-namespace wallet silently connected on EVM from the first render, so no spec could
+   * reach the state a Phantom user is in after connecting Solana alone.
+   */
+  isEvmApproved?: boolean
 }
 
 export interface RpcCallRecord {
@@ -42,6 +50,7 @@ export interface WalletEngine {
 
 // eslint-disable-next-line max-lines-per-function
 export function createWalletEngine(opts: CreateWalletEngineOpts): WalletEngine {
+  let isEvmApproved = opts.isEvmApproved ?? true
   const account = privateKeyToAccount(opts.privateKey)
   const stubs = new Map<string, RpcStub>()
   const calls: RpcCallRecord[] = []
@@ -61,7 +70,10 @@ export function createWalletEngine(opts: CreateWalletEngineOpts): WalletEngine {
 
     switch (method) {
       case 'eth_accounts':
+        return isEvmApproved ? [account.address] : []
       case 'eth_requestAccounts':
+        isEvmApproved = true
+
         return [account.address]
       case 'eth_chainId':
         return toHex(chainId)

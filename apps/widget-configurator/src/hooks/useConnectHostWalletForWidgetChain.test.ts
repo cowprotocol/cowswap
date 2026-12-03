@@ -5,7 +5,7 @@ import { OnTradeParamsPayload } from '@cowprotocol/events'
 import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
 
 import { useAppKitAccount } from '@reown/appkit/react'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 
 import { useConnectHostWalletForWidgetChain } from './useConnectHostWalletForWidgetChain'
 
@@ -44,7 +44,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
   it('carries a Solana-connected wallet into the EVM namespace the widget moved to', async () => {
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 
-    result.current(tradeParams(SupportedChainId.MAINNET))
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
     await Promise.resolve()
 
     expect(connectSameWallet).toHaveBeenCalledWith('eip155')
@@ -56,7 +56,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
 
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 
-    result.current(tradeParams(SupportedChainId.MAINNET))
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
     await Promise.resolve()
 
     expect(openModal).toHaveBeenCalledWith({ view: 'Connect', namespace: 'eip155' })
@@ -67,7 +67,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
 
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 
-    result.current(tradeParams(SupportedChainId.MAINNET))
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
     await Promise.resolve()
 
     expect(openModal).not.toHaveBeenCalled()
@@ -76,8 +76,10 @@ describe('useConnectHostWalletForWidgetChain', () => {
   it('asks once per namespace however often the widget re-emits its params', async () => {
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 
-    result.current(tradeParams(SupportedChainId.MAINNET))
-    result.current(tradeParams(SupportedChainId.MAINNET))
+    act(() => {
+      result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET))
+      result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET))
+    })
     await Promise.resolve()
 
     expect(connectSameWallet).toHaveBeenCalledTimes(1)
@@ -88,7 +90,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
 
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 
-    result.current(tradeParams(SupportedChainId.MAINNET))
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
 
     expect(connectSameWallet).not.toHaveBeenCalled()
   })
@@ -98,7 +100,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
 
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 
-    result.current(tradeParams(SupportedChainId.MAINNET))
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
 
     expect(connectSameWallet).not.toHaveBeenCalled()
     expect(openModal).not.toHaveBeenCalled()
@@ -107,7 +109,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
   it('stays out of the way in standalone mode, where the widget owns its own wallet', () => {
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('standalone'))
 
-    result.current(tradeParams(SupportedChainId.MAINNET))
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
 
     expect(connectSameWallet).not.toHaveBeenCalled()
   })
@@ -117,7 +119,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
 
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 
-    result.current(tradeParams(SupportedChainId.SOLANA))
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
     await Promise.resolve()
 
     expect(connectSameWallet).toHaveBeenCalledWith('solana')
