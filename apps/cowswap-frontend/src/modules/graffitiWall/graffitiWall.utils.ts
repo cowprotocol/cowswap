@@ -17,7 +17,8 @@ export interface GraffitiThemeContext {
 
 /**
  * The theme the graffiti wall paints the app in. It exists to put the live wall behind the page,
- * so it lives and dies with the wall; there is no light variant (see `WALL_BASE_COLOR` in graffitiWallTheme.styled).
+ * so it lives and dies with the wall. There is no light variant: a light colour scheme takes the dark
+ * theme while it is on (see `CustomThemeProvider`).
  */
 export const GRAFFITI_THEME: CowSwapTheme = 'darkGraffiti'
 
