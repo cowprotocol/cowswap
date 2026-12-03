@@ -1,0 +1,19 @@
+diff --git a/dist/esm/src/client/appkit-base-client.js b/dist/esm/src/client/appkit-base-client.js
+--- a/dist/esm/src/client/appkit-base-client.js
++++ b/dist/esm/src/client/appkit-base-client.js
+@@ -1176,12 +1176,12 @@
+     }
+     onDisconnectNamespace(options) {
+         const { chainNamespace, closeModal } = options || {};
++        const namespaces = Array.from(ChainController.state.chains.keys());
++        const namespacesToDisconnect = chainNamespace ? [chainNamespace] : namespaces;
++        namespacesToDisconnect.forEach(ns => StorageUtil.addDisconnectedConnectorId(ConnectorController.getConnectorId(ns) || '', ns));
+         ChainController.resetAccount(chainNamespace);
+         ChainController.resetNetwork(chainNamespace);
+         StorageUtil.removeConnectedNamespace(chainNamespace);
+-        const namespaces = Array.from(ChainController.state.chains.keys());
+-        const namespacesToDisconnect = chainNamespace ? [chainNamespace] : namespaces;
+-        namespacesToDisconnect.forEach(ns => StorageUtil.addDisconnectedConnectorId(ConnectorController.getConnectorId(ns) || '', ns));
+         ConnectorController.removeConnectorId(chainNamespace);
+         ProviderController.resetChain(chainNamespace);
+         this.setUser(null, chainNamespace);
