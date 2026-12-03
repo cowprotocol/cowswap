@@ -2,9 +2,7 @@ import { isMobile } from '@cowprotocol/common-utils'
 
 import { ConnectionController, ConnectorController } from '@reown/appkit-controllers'
 
-import { WALLET_CONNECT_CONNECTOR_ID } from './consts'
-
-import { METAMASK_RDNS } from '../constants'
+import { METAMASK_RDNS, WALLET_CONNECT_CONNECTOR_ID } from './consts'
 
 import type { ChainNamespace } from '@reown/appkit-common'
 import type { Connector } from '@reown/appkit-controllers'

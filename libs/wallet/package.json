@@ -35,6 +35,7 @@
     "@cowprotocol/assets": "workspace:*",
     "@cowprotocol/common-const": "workspace:*",
     "@cowprotocol/common-utils": "workspace:*",
+    "@cowprotocol/reown-utils": "workspace:*",
     "@cowprotocol/common-hooks": "workspace:*",
     "@cowprotocol/core": "workspace:*",
     "@cowprotocol/ens": "workspace:*",

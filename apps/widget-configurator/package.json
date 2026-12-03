@@ -31,6 +31,7 @@
     "@cowprotocol/common-utils": "workspace:*",
     "@cowprotocol/cow-sdk": "9.3.5",
     "@cowprotocol/events": "workspace:*",
+    "@cowprotocol/reown-utils": "workspace:*",
     "@cowprotocol/types": "workspace:*",
     "@cowprotocol/ui": "workspace:*",
     "@cowprotocol/widget-lib": "workspace:*",

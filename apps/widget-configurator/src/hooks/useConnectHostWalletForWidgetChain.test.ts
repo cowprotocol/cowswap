@@ -1,0 +1,125 @@
+import { useConnection } from 'wagmi'
+
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OnTradeParamsPayload } from '@cowprotocol/events'
+import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
+
+import { useAppKitAccount } from '@reown/appkit/react'
+import { renderHook } from '@testing-library/react'
+
+import { useConnectHostWalletForWidgetChain } from './useConnectHostWalletForWidgetChain'
+
+import { reownAppKit } from '../wagmiConfig'
+
+jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
+jest.mock('@reown/appkit/react', () => ({ useAppKitAccount: jest.fn() }))
+jest.mock('@cowprotocol/reown-utils', () => ({ connectSameWalletForNamespace: jest.fn() }))
+jest.mock('../wagmiConfig', () => ({ reownAppKit: { open: jest.fn() } }))
+
+const mockedUseConnection = jest.mocked(useConnection)
+const mockedUseAppKitAccount = jest.mocked(useAppKitAccount)
+const connectSameWallet = connectSameWalletForNamespace as jest.Mock
+const openModal = reownAppKit.open as jest.Mock
+
+const SOLANA_ACCOUNT = '2c1E4f6b8a9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e'
+
+function setHostWallet({ evm, solana }: { evm: boolean; solana: boolean }): void {
+  mockedUseConnection.mockReturnValue({ isConnected: evm } as unknown as ReturnType<typeof useConnection>)
+  mockedUseAppKitAccount.mockReturnValue({ address: solana ? SOLANA_ACCOUNT : undefined } as unknown as ReturnType<
+    typeof useAppKitAccount
+  >)
+}
+
+function tradeParams(chainId: SupportedChainId): OnTradeParamsPayload {
+  return { chainId } as OnTradeParamsPayload
+}
+
+describe('useConnectHostWalletForWidgetChain', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    connectSameWallet.mockResolvedValue(true)
+    setHostWallet({ evm: false, solana: true })
+  })
+
+  it('carries a Solana-connected wallet into the EVM namespace the widget moved to', async () => {
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    result.current(tradeParams(SupportedChainId.MAINNET))
+    await Promise.resolve()
+
+    expect(connectSameWallet).toHaveBeenCalledWith('eip155')
+    expect(openModal).not.toHaveBeenCalled()
+  })
+
+  it('opens the host wallet list when the connected wallet cannot cover the namespace', async () => {
+    connectSameWallet.mockResolvedValue(false)
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    result.current(tradeParams(SupportedChainId.MAINNET))
+    await Promise.resolve()
+
+    expect(openModal).toHaveBeenCalledWith({ view: 'Connect', namespace: 'eip155' })
+  })
+
+  it('leaves a rejected prompt alone instead of offering the wallet list', async () => {
+    connectSameWallet.mockRejectedValue({ code: 4001, message: 'User rejected the request' })
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    result.current(tradeParams(SupportedChainId.MAINNET))
+    await Promise.resolve()
+
+    expect(openModal).not.toHaveBeenCalled()
+  })
+
+  it('asks once per namespace however often the widget re-emits its params', async () => {
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    result.current(tradeParams(SupportedChainId.MAINNET))
+    result.current(tradeParams(SupportedChainId.MAINNET))
+    await Promise.resolve()
+
+    expect(connectSameWallet).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays out of the way when the host already has an account for that family', () => {
+    setHostWallet({ evm: true, solana: true })
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    result.current(tradeParams(SupportedChainId.MAINNET))
+
+    expect(connectSameWallet).not.toHaveBeenCalled()
+  })
+
+  it('stays out of the way when the host holds no wallet at all', () => {
+    setHostWallet({ evm: false, solana: false })
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    result.current(tradeParams(SupportedChainId.MAINNET))
+
+    expect(connectSameWallet).not.toHaveBeenCalled()
+    expect(openModal).not.toHaveBeenCalled()
+  })
+
+  it('stays out of the way in standalone mode, where the widget owns its own wallet', () => {
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('standalone'))
+
+    result.current(tradeParams(SupportedChainId.MAINNET))
+
+    expect(connectSameWallet).not.toHaveBeenCalled()
+  })
+
+  it('works the other way round, asking for Solana when only the EVM wallet is connected', async () => {
+    setHostWallet({ evm: true, solana: false })
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    result.current(tradeParams(SupportedChainId.SOLANA))
+    await Promise.resolve()
+
+    expect(connectSameWallet).toHaveBeenCalledWith('solana')
+  })
+})

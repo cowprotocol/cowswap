@@ -1,0 +1,81 @@
+import { useCallback, useRef } from 'react'
+
+import { useConnection } from 'wagmi'
+
+import { isRejectRequestProviderError, normalizeError } from '@cowprotocol/common-utils'
+import { isEvmChain } from '@cowprotocol/cow-sdk'
+import { OnTradeParamsPayload } from '@cowprotocol/events'
+import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
+
+import { useAppKitAccount } from '@reown/appkit/react'
+
+import { WidgetMode } from '../configurator.types'
+import { reownAppKit } from '../wagmiConfig'
+
+// Taken from the function rather than from `@reown/appkit-common`, which this app does not depend
+// on directly — the two can never drift apart this way.
+type ChainNamespace = Parameters<typeof connectSameWalletForNamespace>[0]
+
+/**
+ * Keeps the host's wallet on the chain family the widget is actually showing.
+ *
+ * In dapp mode the widget owns no wallet: it signs through the provider this page lends it, and one
+ * provider covers one family. So a user who picks an Ethereum sell token while this page has only a
+ * Solana wallet connected leaves the widget with nothing to sign with, and dapp mode deliberately
+ * gives it no connect button of its own — the host is the only one that can answer.
+ *
+ * A wallet covering both families (Phantom, the MetaMask extension) is carried into the other
+ * namespace without disconnecting anything; otherwise this opens the host's own wallet list.
+ *
+ * This is the pattern a partner integration needs too, which is why it hangs off
+ * `ON_CHANGE_TRADE_PARAMS` — a listener every integrator already has — rather than off anything
+ * private to the configurator.
+ */
+export function useConnectHostWalletForWidgetChain(
+  widgetMode: WidgetMode | undefined,
+): (payload: OnTradeParamsPayload) => void {
+  const { isConnected: isEvmConnected } = useConnection()
+  const { address: solanaAddress } = useAppKitAccount({ namespace: 'solana' })
+  // The widget re-emits its params on every quote refresh, so without this the same namespace would
+  // be asked for again every few seconds while a connect prompt is already on screen.
+  const attemptedNamespace = useRef<ChainNamespace | null>(null)
+
+  return useCallback(
+    ({ chainId }: OnTradeParamsPayload) => {
+      if (widgetMode !== 'dapp' || !chainId) return
+
+      const isEvmTarget = isEvmChain(chainId)
+      const hasAccountForChain = isEvmTarget ? isEvmConnected : Boolean(solanaAddress)
+      const hasAccountInOtherFamily = isEvmTarget ? Boolean(solanaAddress) : isEvmConnected
+
+      if (hasAccountForChain) {
+        attemptedNamespace.current = null
+        return
+      }
+
+      // Nothing to carry across: the page has no wallet at all, and its own "Connect Wallet" covers
+      // that without a modal opening behind the user's back.
+      if (!hasAccountInOtherFamily) return
+
+      const namespace: ChainNamespace = isEvmTarget ? 'eip155' : 'solana'
+
+      if (attemptedNamespace.current === namespace) return
+
+      attemptedNamespace.current = namespace
+
+      void connectHostWalletForNamespace(namespace)
+    },
+    [widgetMode, isEvmConnected, solanaAddress],
+  )
+}
+
+async function connectHostWalletForNamespace(namespace: ChainNamespace): Promise<void> {
+  try {
+    if (await connectSameWalletForNamespace(namespace)) return
+  } catch (err: unknown) {
+    // Turning the wallet's prompt down is an answer: offering the wallet list instead ignores it.
+    if (isRejectRequestProviderError(normalizeError(err))) return
+  }
+
+  void reownAppKit.open({ view: 'Connect', namespace })
+}

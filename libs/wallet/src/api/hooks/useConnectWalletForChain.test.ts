@@ -4,6 +4,7 @@ import { createElement, ReactNode } from 'react'
 import { useConnection } from 'wagmi'
 
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
 
 import { useAppKit } from '@reown/appkit/react'
 import { renderHook } from '@testing-library/react'
@@ -11,13 +12,12 @@ import { renderHook } from '@testing-library/react'
 import { useConnectWalletForChain } from './useConnectWalletForChain'
 import { useSolanaAccount } from './useSolanaAccount'
 
-import { connectSameWalletForNamespace } from '../../reown/connectSameWalletForNamespace'
 import { appWalletContextAtom } from '../../state/appWalletContext.atom'
 
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
 jest.mock('@reown/appkit/react', () => ({ useAppKit: jest.fn() }))
 jest.mock('./useSolanaAccount', () => ({ useSolanaAccount: jest.fn() }))
-jest.mock('../../reown/connectSameWalletForNamespace', () => ({ connectSameWalletForNamespace: jest.fn() }))
+jest.mock('@cowprotocol/reown-utils', () => ({ connectSameWalletForNamespace: jest.fn() }))
 
 const useConnectionMock = useConnection as jest.Mock
 const useAppKitMock = useAppKit as jest.Mock

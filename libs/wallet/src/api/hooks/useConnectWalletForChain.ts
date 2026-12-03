@@ -5,12 +5,12 @@ import { useConnection } from 'wagmi'
 
 import { isRejectRequestProviderError, logWallet, normalizeError } from '@cowprotocol/common-utils'
 import { isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
 
 import { useAppKit } from '@reown/appkit/react'
 
 import { useSolanaAccount } from './useSolanaAccount'
 
-import { connectSameWalletForNamespace } from '../../reown/connectSameWalletForNamespace'
 import { getReownChainNamespace } from '../../reown/getReownChainNamespace'
 import { appWalletContextAtom } from '../../state/appWalletContext.atom'
 
