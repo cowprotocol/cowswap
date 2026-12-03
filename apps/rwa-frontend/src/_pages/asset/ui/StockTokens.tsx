@@ -10,7 +10,7 @@ import { getPremiumNote } from '../lib/premiumNote'
 import { getTokenPriceSharesPerToken } from '../lib/tokenPriceShares'
 import { formatTokenStat } from '../lib/tokenStat'
 import { tokenStatsQueryAtomFamily } from '../model/tradeQueryAtoms'
-import { useSelectTradeToken } from '../model/useSelectTradeToken'
+import { useIsWalletOffTradeNetwork, useSelectTradeToken } from '../model/useSelectTradeToken'
 import { useTradeSelection } from '../model/useTradeSelection'
 
 import {
@@ -27,6 +27,7 @@ import {
 } from '@/entities/asset'
 import { getChainLabel, getExplorerAddressUrl } from '@/shared/lib/chain'
 import { formatPercent, formatUsd, shortenAddress } from '@/shared/lib/format'
+import { useIsNetworkSwitchUnsupported } from '@/shared/lib/wallet'
 import { InfoIcon } from '@/shared/ui/icons'
 import { useNetworkOptions } from '@/shared/ui/network-logos'
 import { ResetFiltersButton } from '@/shared/ui/reset-filters-button'
@@ -216,6 +217,8 @@ function StockTokenRow({
   const network = getChainLabel(token.chainId)
   const explorerUrl = getExplorerAddressUrl(token.chainId, token.address)
   const legalDocsUrl = getIssuerLegalDocsUrl(token.issuer)
+  const isNetworkSwitchUnsupported = useIsNetworkSwitchUnsupported()
+  const isTradeDisabled = useIsWalletOffTradeNetwork(token.chainId) && isNetworkSwitchUnsupported
   const price = typeof market?.price === 'number' ? market.price / (sharesPerToken ?? 1) : market?.price
 
   return (
@@ -264,6 +267,7 @@ function StockTokenRow({
             type="button"
             className={styles.buy}
             aria-label={`Buy ${token.symbol} on ${network}`}
+            disabled={isTradeDisabled}
             onClick={() => onTrade('buy')}
           >
             Buy
@@ -272,6 +276,7 @@ function StockTokenRow({
             type="button"
             className={styles.sell}
             aria-label={`Sell ${token.symbol} on ${network}`}
+            disabled={isTradeDisabled}
             onClick={() => onTrade('sell')}
           >
             Sell
