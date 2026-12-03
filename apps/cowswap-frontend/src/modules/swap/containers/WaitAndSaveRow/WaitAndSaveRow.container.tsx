@@ -7,14 +7,22 @@ import { formatApproximateBatchCountdown, formatBatchCountdown } from '@cowproto
 import {
   canonicalBatchNextBatchAtom,
   canonicalBatchScheduleQueryAtom,
+  getProtocolFeeDisplayAmount,
   isCanonicalBatchScheduleErrorAtom,
+  useGetReceiveAmountInfo,
   waitAndSaveEnabledAtom,
 } from 'modules/trade'
+import { useUsdAmount } from 'modules/usdAmount'
 
+import { formatWaitAndSaveAmount } from '../../pure/WaitAndSaveRow/formatWaitAndSaveAmount'
 import { WaitAndSaveRow } from '../../pure/WaitAndSaveRow/WaitAndSaveRow.pure'
 
 export function WaitAndSaveRowContainer(): ReactNode {
   const [isEnabled, setEnabled] = useAtom(waitAndSaveEnabledAtom)
+  const receiveAmountInfo = useGetReceiveAmountInfo()
+  const protocolFeeAmount = getProtocolFeeDisplayAmount(receiveAmountInfo)
+  const protocolFeeUsd = useUsdAmount(protocolFeeAmount).value
+  const saveAmount = isEnabled ? undefined : formatWaitAndSaveAmount(protocolFeeUsd)
   const joinsBatchInRef = useRef<HTMLElement | null>(null)
   const remainingSecRef = useRef<number | undefined>(undefined)
   const countdownTargetEpochSec = useAtomValue(canonicalBatchNextBatchAtom)
@@ -66,6 +74,7 @@ export function WaitAndSaveRowContainer(): ReactNode {
       isLoading={isLoading}
       isFetching={isFetching}
       onRetry={onRetry}
+      saveAmount={saveAmount}
     />
   )
 }
