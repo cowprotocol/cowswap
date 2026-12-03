@@ -21,10 +21,11 @@ function buildBridging(quoteBody?: unknown): Record<string, unknown> {
 }
 
 describe('getBridgeDestinationFromAppData', () => {
-  it('reads the NEAR Intents amountOut estimate', () => {
+  it('reads the NEAR Intents minAmountOut, which CoW Swap shows as Min. to receive', () => {
     const appData = buildAppData(
       buildBridging({
         amountOut: '23884557304',
+        minAmountOut: '23765134517',
         amountIn: '999784178283118085',
         recipient: SOLANA_RECIPIENT,
         recipientType: 'DESTINATION_CHAIN',
@@ -34,9 +35,15 @@ describe('getBridgeDestinationFromAppData', () => {
     expect(getBridgeDestinationFromAppData(appData)).toEqual({
       chainId: SOLANA_CHAIN_ID,
       tokenAddress: SOLANA_NATIVE,
-      estimatedAmount: '23884557304',
+      estimatedAmount: '23765134517',
       recipient: SOLANA_RECIPIENT,
     })
+  })
+
+  it('falls back to the NEAR Intents amountOut when there is no minAmountOut', () => {
+    const appData = buildAppData(buildBridging({ amountOut: '23884557304' }))
+
+    expect(getBridgeDestinationFromAppData(appData)?.estimatedAmount).toBe('23884557304')
   })
 
   it('reads the Bungee route output amount estimate', () => {

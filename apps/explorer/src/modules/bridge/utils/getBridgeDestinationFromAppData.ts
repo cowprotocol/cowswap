@@ -32,7 +32,7 @@ export function getBridgeDestinationFromAppData(
     return {
       chainId,
       tokenAddress,
-      estimatedAmount: toAtoms(getNearIntentsAmountOut(quote)) ?? toAtoms(getBungeeOutputAmount(quote)),
+      estimatedAmount: getEstimatedAmount(quote),
       recipient: toAddress(getNearIntentsRecipient(quote)) ?? toAddress(getBungeeRecipient(quote)),
     }
   } catch {
@@ -52,8 +52,20 @@ function getBungeeRecipient(quote: unknown): unknown {
   return isRecord(quote) ? quote['receiverAddress'] : undefined
 }
 
+function getEstimatedAmount(quote: unknown): string | undefined {
+  return (
+    toAtoms(getNearIntentsMinAmountOut(quote)) ??
+    toAtoms(getNearIntentsAmountOut(quote)) ??
+    toAtoms(getBungeeOutputAmount(quote))
+  )
+}
+
 function getNearIntentsAmountOut(quote: unknown): unknown {
   return isRecord(quote) ? quote['amountOut'] : undefined
+}
+
+function getNearIntentsMinAmountOut(quote: unknown): unknown {
+  return isRecord(quote) ? quote['minAmountOut'] : undefined
 }
 
 function getNearIntentsRecipient(quote: unknown): unknown {

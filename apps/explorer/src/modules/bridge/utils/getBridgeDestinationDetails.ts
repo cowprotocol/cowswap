@@ -49,8 +49,10 @@ function getBridgeAmount(
   const isBridgeExecuted = bridgeStatus === BridgeStatus.EXECUTED && !!outputAmount
   const failedStatus = bridgeStatus && FAILED_BRIDGE_STATUSES.includes(bridgeStatus) ? bridgeStatus : undefined
 
+  const amount = isBridgeExecuted ? outputAmount : (estimatedAmount ?? outputAmount)
+
   return {
-    amount: failedStatus ? undefined : (outputAmount ?? estimatedAmount),
+    amount: failedStatus ? undefined : amount,
     isEstimated: !isBridgeExecuted,
     failedStatus,
   }

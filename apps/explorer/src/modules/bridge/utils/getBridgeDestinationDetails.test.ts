@@ -57,16 +57,25 @@ describe('getBridgeDestinationDetails', () => {
   })
 
   it.each([BridgeStatus.IN_PROGRESS, BridgeStatus.UNKNOWN])(
-    'shows the bridge output amount as an estimate while the bridge is %s',
+    'keeps the signed minimum from appData as the estimate while the bridge is %s',
     (status) => {
       expect(getBridgeDestinationDetails(buildOrder(OrderStatus.Filled), buildCrossChainOrder(status))).toMatchObject({
-        amount: OUTPUT_AMOUNT,
+        amount: ESTIMATED_AMOUNT,
         isEstimated: true,
         failedStatus: undefined,
         recipient: SETTLED_RECIPIENT,
       })
     },
   )
+
+  it('falls back to the bridge output amount when appData has no estimate', () => {
+    const order = { ...buildOrder(OrderStatus.Filled), fullAppData: null }
+
+    expect(getBridgeDestinationDetails(order, buildCrossChainOrder(BridgeStatus.IN_PROGRESS))).toMatchObject({
+      amount: OUTPUT_AMOUNT,
+      isEstimated: true,
+    })
+  })
 
   it('shows the received amount once the bridge is executed', () => {
     expect(
