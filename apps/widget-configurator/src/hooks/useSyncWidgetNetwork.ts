@@ -21,7 +21,10 @@ export function useSyncWidgetNetwork(
   const walletChainIdRef = useRef(walletChainId)
   const currentChainIdRef = useRef(chainId)
   const previousSolanaAddressRef = useRef(solanaAddress)
-  const previousWidgetChainIdRef = useRef(widgetChainId)
+  // The last chain this hook moved the control to on the widget's behalf — nothing, until one arrives.
+  const previousWidgetChainIdRef = useRef<SupportedChainId | undefined>(undefined)
+  // A second copy of the address above, not a duplicate: each effect has to see the transition for
+  // itself, and whichever ran first would otherwise consume it for both.
   const lastSolanaAddressRef = useRef(solanaAddress)
   // eslint-disable-next-line react-hooks/refs
   walletChainIdRef.current = walletChainId
@@ -98,11 +101,16 @@ export function useSyncWidgetNetwork(
   // move the host makes on its own — connecting a Solana wallet, above — is not undone by the chain
   // the widget named before it.
   useEffect(() => {
+    if (widgetMode === 'standalone' || !widgetChainId) return
+    // Before the ref below, never after: the available chains arrive with the feature flags, a tick
+    // or two after the widget's first report. Recording a chain this list cannot hold yet would
+    // count it as already handled, and the move would be lost for good once the list caught up.
+    if (!availableChains.includes(widgetChainId)) return
+
     const widgetMoved = previousWidgetChainIdRef.current !== widgetChainId
     previousWidgetChainIdRef.current = widgetChainId
 
-    if (!widgetMoved || widgetMode === 'standalone' || !widgetChainId || widgetChainId === chainId) return
-    if (!availableChains.includes(widgetChainId)) return
+    if (!widgetMoved || widgetChainId === chainId) return
 
     currentChainIdRef.current = widgetChainId
     setNetworkControlState(widgetChainId)

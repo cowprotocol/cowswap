@@ -286,4 +286,35 @@ describe('useSyncWidgetNetwork', () => {
 
     expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.MAINNET)
   })
+
+  it('still follows a chain the widget named before the chain list had it', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ widgetChainId }: { widgetChainId?: SupportedChainId }) =>
+        useSyncWidgetNetwork(
+          SupportedChainId.MAINNET,
+          setNetworkControlState,
+          'dapp',
+          true,
+          'So1anaAddress',
+          widgetChainId,
+        ),
+      { initialProps: { widgetChainId: undefined as SupportedChainId | undefined } },
+    )
+
+    rerender({ widgetChainId: SupportedChainId.SOLANA })
+
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    rerender({ widgetChainId: SupportedChainId.SOLANA })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.SOLANA)
+  })
 })
