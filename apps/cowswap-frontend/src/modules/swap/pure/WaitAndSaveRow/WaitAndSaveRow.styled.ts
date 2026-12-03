@@ -105,7 +105,7 @@ export const TitleRow = styled.div`
 `
 
 export const TitleAmount = styled.span`
-  color: var(${UI.COLOR_SUCCESS_TEXT});
+  color: var(${UI.COLOR_GREEN});
 `
 
 export const TitleTooltip = styled.span`

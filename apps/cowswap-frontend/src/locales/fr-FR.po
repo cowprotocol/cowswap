@@ -8,7 +8,7 @@ msgstr ""
 "Language: fr\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-11-26 08:35\n"
+"PO-Revision-Date: 2026-12-02 16:22\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -919,8 +919,8 @@ msgid "Trades coming from integrator flow are excluded from affiliate rewards."
 msgstr "Les trades provenant du parcours d’un intégrateur sont exclus des récompenses d’affiliation."
 
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
-msgid "<0><1>fee</1> · Joins</0> batch in{joinsBatchGap}<2/>"
-msgstr "<0><1>de volume</1> · Rejoint</0> le lot dans{joinsBatchGap}<2/>"
+#~ msgid "<0><1>fee</1> · Joins</0> batch in{joinsBatchGap}<2/>"
+#~ msgstr "<0><1>fee</1> · Joins</0> batch in{joinsBatchGap}<2/>"
 
 #: apps/cowswap-frontend/src/pages/graffiti/WallScreen.pure.tsx
 msgid "text tool: type your text in the tools panel, then tap the wall"
@@ -1891,6 +1891,10 @@ msgstr "Chargé"
 msgid "Insufficient <0/> balance"
 msgstr "Solde de <0/> insuffisant"
 
+#: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
+#~ msgid "With Wait for CoWs, your swap is automatically set to expire in <0/>."
+#~ msgstr "With Wait for CoWs, your swap is automatically set to expire in <0/>."
+
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 msgid "Not enough price data for one or both assets to calculate the price impact"
 msgstr "Données de prix insuffisantes pour calculer l’impact sur le prix de l’un ou des deux actifs"
@@ -2746,6 +2750,10 @@ msgstr "Masquer les détails techniques"
 #: apps/cowswap-frontend/src/modules/accountProxy/hooks/useRecoverFundsCallback.ts
 msgid "User rejected the request."
 msgstr "L’utilisateur a rejeté la demande."
+
+#: apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx
+msgid "With Wait & save, your swap expires with the next batch. Swap expiration does not apply."
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliatePartner/AffiliatePartnerCodeForm.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderModal/AffiliateTradeCodeForm.tsx
@@ -3963,8 +3971,8 @@ msgid "Order executes at"
 msgstr "L’ordre s’exécute à"
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
-msgid "With Wait for CoWs, expiration starts after the next batch (~<0/>). Total time until expiry ≈ <1/>."
-msgstr "Avec « Wait for CoWs », le délai d’expiration commence après le prochain lot (~<0/>). Durée totale avant expiration ≈ <1/>."
+#~ msgid "With Wait for CoWs, expiration starts after the next batch (~<0/>). Total time until expiry ≈ <1/>."
+#~ msgstr "With Wait for CoWs, expiration starts after the next batch (~<0/>). Total time until expiry ≈ <1/>."
 
 #: apps/cowswap-frontend/src/modules/notifications/containers/NotificationSidebar/NotificationSidebar.container.tsx
 msgid "Trade alert settings"
@@ -4650,6 +4658,10 @@ msgstr "Swap remboursé"
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/HighFeeWarning/highFeeWarningHelpers.ts
 msgid "Bridge costs are at least {formattedBridgeFeePercentage}% of the swap amount"
 msgstr "Les frais de bridge représentent au moins {formattedBridgeFeePercentage}% du montant du swap"
+
+#: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
+msgid "With Wait & save, your swap is automatically set to expire with the next batch."
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/twap/containers/ActionButtons/index.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmModal.container.tsx
@@ -5758,6 +5770,10 @@ msgstr "Quantité maximale de tokens que vous vendrez."
 msgid "There may be a network issue that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
 msgstr "Un problème de réseau retarde peut-être votre ordre. Vous pouvez attendre que le problème se résolve{cancellationModal}"
 
+#: apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx
+#~ msgid "With Wait for CoWs, your swap expires with the next batch. Swap expiration does not apply."
+#~ msgstr "With Wait for CoWs, your swap expires with the next batch. Swap expiration does not apply."
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
 msgid " or <0/>"
@@ -6398,6 +6414,10 @@ msgstr "Car vous vendez du {nativeSymbol} (monnaie native)"
 msgid "Token symbol, address"
 msgstr "Symbole ou adresse du token"
 
+#: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
+#~ msgid "With Wait for CoWs, your swap expires in <0/>. Swap expiration does not apply."
+#~ msgstr "With Wait for CoWs, your swap expires in <0/>. Swap expiration does not apply."
+
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
 msgid "Order Receipt"
 msgstr "Reçu de l’ordre"
@@ -6648,6 +6668,10 @@ msgstr "Voir les offres d’emploi (s’ouvre dans un nouvel onglet)"
 msgid "Alert"
 msgstr "Alerte"
 
+#: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
+#~ msgid "With Wait for CoWs, your swap is automatically set to expire with the next batch."
+#~ msgstr "With Wait for CoWs, your swap is automatically set to expire with the next batch."
+
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmDetails.tsx
 #~ msgid "Start time first"
 #~ msgstr "Start time first"
@@ -6838,8 +6862,8 @@ msgid "Switch network"
 msgstr "Changer de réseau"
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
-msgid "With Wait for CoWs, expiration starts after the next batch. Total time until expiry is the batch wait plus this expiration."
-msgstr "Avec « Wait for CoWs », le délai d’expiration commence après le prochain lot. La durée totale avant expiration correspond au temps d’attente du lot, auquel s’ajoute ce délai d’expiration."
+#~ msgid "With Wait for CoWs, expiration starts after the next batch. Total time until expiry is the batch wait plus this expiration."
+#~ msgstr "With Wait for CoWs, expiration starts after the next batch. Total time until expiry is the batch wait plus this expiration."
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/OrderTypeField.tsx
 msgid "Hooks buy order"
@@ -7287,6 +7311,10 @@ msgstr "Token sélectionné : {0}"
 #~ msgid "Wallet signer unavailable."
 #~ msgstr "Wallet signer unavailable."
 
+#: apps/cowswap-frontend/src/modules/tradeQuote/services/fetchAndProcessQuote.ts
+msgid "Too many price requests from your browser or network. Prices will refresh automatically."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/WaitAndSaveOutcome/components/OutcomeWithCow/OutcomeWithCow.pure.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/WaitAndSaveOutcome/components/OutcomeWithCow/OutcomeWithCow.pure.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/WaitAndSaveOutcome/components/OutcomeWithWaivedFeeAndCow/OutcomeWithWaivedFeeAndCow.pure.tsx
@@ -7516,6 +7544,10 @@ msgstr "Préparation de votre lien de connexion…"
 msgid "Transaction {errorType}"
 msgstr "Transaction {errorType}"
 
+#: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
+msgid "With Wait & save, your swap is automatically set to expire in <0/>."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/trade/containers/NoImpactWarning/index.tsx
 msgid "Price impact <0>unknown</0> - trade carefully"
 msgstr "Impact sur le prix <0>inconnu</0> : tradez avec prudence"
@@ -7679,8 +7711,8 @@ msgid "Chain Id from contracts should match (ethFlow={ethFlowChainId}, settlemen
 msgstr "Les identifiants de chaîne des contrats doivent correspondre (ethFlow={ethFlowChainId}, settlement={settlementChainId})"
 
 #: apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx
-msgid "With Wait for CoWs, your swap stays open for this duration after it joins the next batch. Total time until expiry is the batch wait plus this expiration."
-msgstr "Avec « Wait for CoWs », votre swap reste ouvert pendant cette durée après son intégration au prochain lot. La durée totale avant expiration correspond au temps d’attente du lot, auquel s’ajoute ce délai d’expiration."
+#~ msgid "With Wait for CoWs, your swap stays open for this duration after it joins the next batch. Total time until expiry is the batch wait plus this expiration."
+#~ msgstr "With Wait for CoWs, your swap stays open for this duration after it joins the next batch. Total time until expiry is the batch wait plus this expiration."
 
 #: apps/cowswap-frontend/src/modules/wallet/pure/PendingView/index.tsx
 msgid "Back to wallet selection"
@@ -8814,10 +8846,18 @@ msgstr "Une erreur inattendue est survenue"
 #~ msgid "Use a referral code to earn <0>{traderRewardAmount}</0> for<1/>every <2>{triggerVolumeLabel}</2> in eligible volume within {affiliateTimeCapDays} days.<3/>New wallets only."
 #~ msgstr "Use a referral code to earn <0>{traderRewardAmount}</0> for<1/>every <2>{triggerVolumeLabel}</2> in eligible volume within {affiliateTimeCapDays} days.<3/>New wallets only."
 
+#: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
+#~ msgid "With Wait for CoWs, your swap expires in ~<0/>. Swap expiration does not apply."
+#~ msgstr "With Wait for CoWs, your swap expires in ~<0/>. Swap expiration does not apply."
+
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/BuildHookApp/index.tsx
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDetailHeader/index.tsx
 msgid "Add"
 msgstr "Ajouter le"
+
+#: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
+msgid "Couldn’t load the next batch <0>time · <1>Fetching batch time<2/></1></0>"
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/trade/hooks/useGetConfirmButtonLabel.ts
 msgid "Confirm Swap and Bridge"
@@ -9059,6 +9099,10 @@ msgstr "{percentage}% en dessous du prix du marché"
 msgid "Valid"
 msgstr "Valide"
 
+#: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
+msgid "<0><1>fee</1> · Joins</0> batch in <2/>"
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 #~ msgid "Resetting approval..."
 #~ msgstr "Resetting approval..."
@@ -9256,6 +9300,10 @@ msgstr "Pool"
 #: apps/cowswap-frontend/src/modules/twap/containers/EoaTwapSigningPendingContent/EoaTwapSuccessContent.pure.tsx
 #~ msgid "New trade"
 #~ msgstr "New trade"
+
+#: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/QuoteErrorsButton/quoteErrors.utils.ts
+msgid "Prices temporarily unavailable"
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/Settings/index.tsx
 #~ msgid "Allow you to chose whether your limit orders will be <0>Partially fillable</0> or <1>Fill or kill</1>.<2/><3/><4>Fill or kill</4> orders will either be filled fully or not at all.<5/><6>Partially fillable</6> orders may be filled partially if there isn't enough liquidity to fill the full amount."
@@ -10436,8 +10484,8 @@ msgid "Invalid parameters"
 msgstr "Paramètres invalides"
 
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
-msgid "Joins batch in{joinsBatchGap}<0/>"
-msgstr "Rejoint le lot dans{joinsBatchGap}<0/>"
+#~ msgid "Joins batch in{joinsBatchGap}<0/>"
+#~ msgstr "Joins batch in{joinsBatchGap}<0/>"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 msgid "You received"
@@ -10564,6 +10612,10 @@ msgstr "Déléguer maintenant"
 #: apps/cowswap-frontend/src/modules/trade/pure/LimitOrdersPromoBanner/index.tsx
 #~ msgid "Try new limit orders now"
 #~ msgstr "Try new limit orders now"
+
+#: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
+msgid "Joins batch in <0/>"
+msgstr ""
 
 #: apps/cowswap-frontend/src/pages/Account/Affiliate.tsx
 #~ msgid "Affiliate code created."
@@ -11039,12 +11091,14 @@ msgid "Refund started"
 msgstr "Remboursement lancé"
 
 #: apps/cowswap-frontend/src/common/containers/CookieConsentBanner/CookieConsentBanner.container.tsx
+#: apps/cowswap-frontend/src/common/pure/OrderSubmittedContent/index.tsx
 #: apps/cowswap-frontend/src/common/pure/OrderSubmittedContent/TrackOrderBanner.pure.tsx
 #: apps/cowswap-frontend/src/common/pure/ToggleArrow/ToggleArrow.tsx
 #: apps/cowswap-frontend/src/modules/application/containers/NetworkSelector/NetworkSelector.container.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/index.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/index.tsx
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartTooltip.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/EoaTwapSigningPendingContent/EoaTwapSuccessContent.pure.tsx
 #: libs/ui/src/pure/IconButton/close/CloseIconButton.pure.tsx
 msgid "Close"
 msgstr "Fermer"

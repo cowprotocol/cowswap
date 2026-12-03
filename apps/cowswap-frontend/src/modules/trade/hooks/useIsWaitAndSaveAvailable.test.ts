@@ -14,7 +14,7 @@ import { useIsWaitAndSaveAvailable } from './useIsWaitAndSaveAvailable'
 
 jest.mock('@cowprotocol/common-hooks', () => ({ useFeatureFlags: () => ({ isWaitForCowsEnabled: true }) }))
 jest.mock('@cowprotocol/wallet', () => ({
-  useWalletInfo: jest.fn(() => ({ chainId: 59144 })),
+  useWalletInfo: jest.fn(() => ({ chainId: 1 })),
   useWalletDetails: jest.fn(() => ({ allowsOffchainSigning: false })),
   useIsTxBundlingSupported: jest.fn(() => false),
 }))
@@ -52,7 +52,7 @@ const mockUseAmountsToSignFromQuote = useAmountsToSignFromQuote as jest.MockedFu
 
 describe('useIsWaitAndSaveAvailable', () => {
   beforeEach(() => {
-    mockUseWalletInfo.mockReturnValue({ chainId: 59144 })
+    mockUseWalletInfo.mockReturnValue({ chainId: 1 })
     mockUseWalletDetails.mockReturnValue({ allowsOffchainSigning: false } as ReturnType<typeof useWalletDetails>)
     mockUseIsTxBundlingSupported.mockReturnValue(false)
     mockUseIsCurrentTradeBridging.mockReturnValue(false)
@@ -83,28 +83,28 @@ describe('useIsWaitAndSaveAvailable', () => {
   })
 
   it('stays available before a wallet connects, even though off-chain signing defaults to false', () => {
-    mockUseWalletInfo.mockReturnValue({ chainId: 59144 })
+    mockUseWalletInfo.mockReturnValue({ chainId: 1 })
     mockUseWalletDetails.mockReturnValue({ allowsOffchainSigning: false } as ReturnType<typeof useWalletDetails>)
 
     expect(renderHook(() => useIsWaitAndSaveAvailable()).result.current).toBe(true)
   })
 
   it('is available for a connected wallet that can sign off-chain', () => {
-    mockUseWalletInfo.mockReturnValue({ chainId: 59144, account: '0xabc' })
+    mockUseWalletInfo.mockReturnValue({ chainId: 1, account: '0xabc' })
     mockUseWalletDetails.mockReturnValue({ allowsOffchainSigning: true } as ReturnType<typeof useWalletDetails>)
 
     expect(renderHook(() => useIsWaitAndSaveAvailable()).result.current).toBe(true)
   })
 
   it('is not available for a connected wallet that will presign', () => {
-    mockUseWalletInfo.mockReturnValue({ chainId: 59144, account: '0xabc' })
+    mockUseWalletInfo.mockReturnValue({ chainId: 1, account: '0xabc' })
     mockUseWalletDetails.mockReturnValue({ allowsOffchainSigning: false } as ReturnType<typeof useWalletDetails>)
 
     expect(renderHook(() => useIsWaitAndSaveAvailable()).result.current).toBe(false)
   })
 
   it('stays available for EOA ETH-flow, which signs EIP-1271', () => {
-    mockUseWalletInfo.mockReturnValue({ chainId: 59144, account: '0xabc' })
+    mockUseWalletInfo.mockReturnValue({ chainId: 1, account: '0xabc' })
     mockUseWalletDetails.mockReturnValue({ allowsOffchainSigning: true } as ReturnType<typeof useWalletDetails>)
     mockUseIsEoaEthFlow.mockReturnValue(true)
     mockUseIsSafeApprovalBundle.mockReturnValue(true)
@@ -113,7 +113,7 @@ describe('useIsWaitAndSaveAvailable', () => {
   })
 
   it('is not available for a Safe approval bundle that is not a permit', () => {
-    mockUseWalletInfo.mockReturnValue({ chainId: 59144, account: '0xabc' })
+    mockUseWalletInfo.mockReturnValue({ chainId: 1, account: '0xabc' })
     mockUseWalletDetails.mockReturnValue({ allowsOffchainSigning: true } as ReturnType<typeof useWalletDetails>)
     mockUseIsSafeApprovalBundle.mockReturnValue(true)
     mockUseIsApprovalOrPermitRequired.mockReturnValue({
@@ -125,7 +125,7 @@ describe('useIsWaitAndSaveAvailable', () => {
   })
 
   it('stays available when the Safe bundle will use a permit instead of presign', () => {
-    mockUseWalletInfo.mockReturnValue({ chainId: 59144, account: '0xabc' })
+    mockUseWalletInfo.mockReturnValue({ chainId: 1, account: '0xabc' })
     mockUseWalletDetails.mockReturnValue({ allowsOffchainSigning: true } as ReturnType<typeof useWalletDetails>)
     mockUseIsSafeApprovalBundle.mockReturnValue(true)
     mockUseIsApprovalOrPermitRequired.mockReturnValue({
@@ -137,7 +137,7 @@ describe('useIsWaitAndSaveAvailable', () => {
   })
 
   it('is not available when a connected wallet cannot sign off-chain, even with a dai-like permit', () => {
-    mockUseWalletInfo.mockReturnValue({ chainId: 59144, account: '0xabc' })
+    mockUseWalletInfo.mockReturnValue({ chainId: 1, account: '0xabc' })
     mockUseWalletDetails.mockReturnValue({ allowsOffchainSigning: false } as ReturnType<typeof useWalletDetails>)
     mockUseIsSafeApprovalBundle.mockReturnValue(true)
     mockUseIsApprovalOrPermitRequired.mockReturnValue({

@@ -3,9 +3,9 @@ import { useMemo, useRef } from 'react'
 
 import { type CowWidgetEventListeners, CowWidgetEvents } from '@cowprotocol/events'
 
-import { tradeTokenKeyAtom } from './tradeSelectionAtoms'
+import { tradeBuyTokenKeyAtom, tradeSellTokenKeyAtom, tradeTokenKeyAtom } from './tradeSelectionAtoms'
 
-import { findWidgetTradeToken } from '../lib/widgetTradeToken'
+import { findWidgetTradeToken, getWidgetQuoteTokenKey } from '../lib/widgetTradeToken'
 
 import type { TradeSelection } from './useTradeSelection'
 
@@ -14,6 +14,8 @@ import { getTokenKey, type RwaAsset } from '@/entities/asset'
 /** Widget listeners that select the asset token picked in the widget in the token selector */
 export function useWidgetTradeTokenSync(asset: RwaAsset, selection: TradeSelection | null): CowWidgetEventListeners {
   const setTokenKey = useSetAtom(tradeTokenKeyAtom)
+  const setSellTokenKey = useSetAtom(tradeSellTokenKeyAtom)
+  const setBuyTokenKey = useSetAtom(tradeBuyTokenKeyAtom)
   const lastWidgetTokenKeyRef = useRef<string | null>(null)
   const chainId = selection?.chainId
   const side = selection?.side
@@ -39,8 +41,15 @@ export function useWidgetTradeTokenSync(asset: RwaAsset, selection: TradeSelecti
           lastWidgetTokenKeyRef.current = widgetTokenKey
 
           if (widgetToken && isWidgetChange && widgetToken !== assetToken) setTokenKey(getTokenKey(widgetToken))
+
+          const quoteTokenKey = getWidgetQuoteTokenKey(payload, side, asset.tokens)
+
+          if (!quoteTokenKey) return
+
+          if (side === 'buy') setSellTokenKey(quoteTokenKey)
+          else setBuyTokenKey(quoteTokenKey)
         },
       },
     ]
-  }, [asset.tokens, chainId, side, assetToken, setTokenKey])
+  }, [asset.tokens, chainId, side, assetToken, setTokenKey, setSellTokenKey, setBuyTokenKey])
 }
