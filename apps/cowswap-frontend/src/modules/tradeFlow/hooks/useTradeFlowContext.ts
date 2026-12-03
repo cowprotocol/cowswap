@@ -24,6 +24,7 @@ import {
   useDisplayedProtocolFee,
   useGetReceiveAmountInfo,
   useIsHooksTradeType,
+  useIsWaitAndSaveAvailable,
   useTradeConfirmActions,
   useTradeTypeInfo,
   waitAndSaveEnabledAtom,
@@ -96,6 +97,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
   const waitAndSaveBatchData = useWaitAndSaveBatchData()
   const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData)
   const waitAndSaveNextBatch = waitAndSaveBatchData?.nextBatch
+  const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
   const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
   const { amount: displayedProtocolFeeAmount } = useDisplayedProtocolFee(
     receiveAmountInfo,
@@ -103,9 +105,10 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
     isWaitAndSaveEnabled,
   )
   const displayedProtocolFeeUsd = useUsdAmount(displayedProtocolFeeAmount).value
-  const waitAndSaveVolumeFee = isWaitAndSaveEnabled
-    ? toWaitAndSaveVolumeFee(displayedProtocolFeeAmount, displayedProtocolFeeUsd)
-    : undefined
+  const waitAndSaveVolumeFee =
+    isWaitAndSaveAvailable && isWaitAndSaveEnabled
+      ? toWaitAndSaveVolumeFee(displayedProtocolFeeAmount, displayedProtocolFeeUsd)
+      : undefined
 
   const settlementChainId = settlementContract.chainId
 
