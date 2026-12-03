@@ -8,6 +8,7 @@ import { OnTradeParamsPayload } from '@cowprotocol/events'
 import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
 
 import { useAppKitAccount } from '@reown/appkit/react'
+import { ChainController } from '@reown/appkit-controllers'
 
 import { WidgetMode } from '../configurator.types'
 import { reownAppKit } from '../wagmiConfig'
@@ -50,19 +51,19 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
       setWidgetChainId(chainId)
 
       const isEvmTarget = isEvmChain(chainId)
+      const namespace: ChainNamespace = isEvmTarget ? 'eip155' : 'solana'
       const hasAccountForChain = isEvmTarget ? isEvmConnected : Boolean(solanaAddress)
       const hasAccountInOtherFamily = isEvmTarget ? Boolean(solanaAddress) : isEvmConnected
 
       if (hasAccountForChain) {
         attemptedNamespace.current = null
+        makeNamespaceActive(namespace)
         return
       }
 
       // Nothing to carry across: the page has no wallet at all, and its own "Connect Wallet" covers
       // that without a modal opening behind the user's back.
       if (!hasAccountInOtherFamily) return
-
-      const namespace: ChainNamespace = isEvmTarget ? 'eip155' : 'solana'
 
       if (attemptedNamespace.current === namespace) return
 
@@ -85,4 +86,15 @@ async function connectHostWalletForNamespace(namespace: ChainNamespace): Promise
   }
 
   void reownAppKit.open({ view: 'Connect', namespace })
+}
+
+/**
+ * AppKit's account UI reads whichever namespace was connected last, so a host holding a wallet in
+ * both families goes on showing the other family's address after the widget moves back. State only:
+ * this asks the wallet for nothing.
+ */
+function makeNamespaceActive(namespace: ChainNamespace): void {
+  if (ChainController.state.activeChain === namespace) return
+
+  ChainController.setActiveNamespace(namespace)
 }

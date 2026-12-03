@@ -5,6 +5,7 @@ import { OnTradeParamsPayload } from '@cowprotocol/events'
 import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
 
 import { useAppKitAccount } from '@reown/appkit/react'
+import { ChainController } from '@reown/appkit-controllers'
 import { act, renderHook } from '@testing-library/react'
 
 import { useConnectHostWalletForWidgetChain } from './useConnectHostWalletForWidgetChain'
@@ -15,11 +16,15 @@ jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
 jest.mock('@reown/appkit/react', () => ({ useAppKitAccount: jest.fn() }))
 jest.mock('@cowprotocol/reown-utils', () => ({ connectSameWalletForNamespace: jest.fn() }))
 jest.mock('../wagmiConfig', () => ({ reownAppKit: { open: jest.fn() } }))
+jest.mock('@reown/appkit-controllers', () => ({
+  ChainController: { state: { activeChain: 'eip155' }, setActiveNamespace: jest.fn() },
+}))
 
 const mockedUseConnection = jest.mocked(useConnection)
 const mockedUseAppKitAccount = jest.mocked(useAppKitAccount)
 const connectSameWallet = connectSameWalletForNamespace as jest.Mock
 const openModal = reownAppKit.open as jest.Mock
+const setActiveNamespace = ChainController.setActiveNamespace as jest.Mock
 
 const SOLANA_ACCOUNT = '2c1E4f6b8a9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e'
 
@@ -123,5 +128,28 @@ describe('useConnectHostWalletForWidgetChain', () => {
     await Promise.resolve()
 
     expect(connectSameWallet).toHaveBeenCalledWith('solana')
+  })
+
+  it('makes the widget chain family the active namespace when both are connected', () => {
+    setHostWallet({ evm: true, solana: true })
+    ChainController.state.activeChain = 'eip155'
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+
+    expect(setActiveNamespace).toHaveBeenCalledWith('solana')
+    expect(connectSameWallet).not.toHaveBeenCalled()
+  })
+
+  it('leaves the active namespace alone when it already matches the widget', () => {
+    setHostWallet({ evm: true, solana: true })
+    ChainController.state.activeChain = 'eip155'
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+
+    expect(setActiveNamespace).not.toHaveBeenCalled()
   })
 })

@@ -212,4 +212,55 @@ describe('useSyncWidgetNetwork', () => {
 
     expect(setNetworkControlState).not.toHaveBeenCalled()
   })
+
+  it('does not re-assert the widget chain when the host moves the network itself', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ chainId, widgetChainId }: { chainId: SupportedChainId; widgetChainId?: SupportedChainId }) =>
+        useSyncWidgetNetwork(chainId, setNetworkControlState, 'dapp', true, 'So1anaAddress', widgetChainId),
+      { initialProps: { chainId: SupportedChainId.MAINNET, widgetChainId: undefined } },
+    )
+
+    rerender({ chainId: SupportedChainId.MAINNET, widgetChainId: SupportedChainId.MAINNET })
+
+    setNetworkControlState.mockClear()
+
+    rerender({ chainId: SupportedChainId.SOLANA, widgetChainId: SupportedChainId.MAINNET })
+
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+  })
+
+  it('follows the widget when it moves itself to another chain', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ widgetChainId }: { widgetChainId?: SupportedChainId }) =>
+        useSyncWidgetNetwork(
+          SupportedChainId.SOLANA,
+          setNetworkControlState,
+          'dapp',
+          true,
+          'So1anaAddress',
+          widgetChainId,
+        ),
+      { initialProps: { widgetChainId: SupportedChainId.SOLANA as SupportedChainId | undefined } },
+    )
+
+    setNetworkControlState.mockClear()
+
+    rerender({ widgetChainId: SupportedChainId.MAINNET })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.MAINNET)
+  })
 })

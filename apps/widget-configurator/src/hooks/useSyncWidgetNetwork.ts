@@ -21,6 +21,7 @@ export function useSyncWidgetNetwork(
   const walletChainIdRef = useRef(walletChainId)
   const currentChainIdRef = useRef(chainId)
   const previousSolanaAddressRef = useRef(solanaAddress)
+  const previousWidgetChainIdRef = useRef(widgetChainId)
   // eslint-disable-next-line react-hooks/refs
   walletChainIdRef.current = walletChainId
   // eslint-disable-next-line react-hooks/refs
@@ -84,8 +85,14 @@ export function useSyncWidgetNetwork(
   // The widget moves itself when the user picks a sell token on another chain, and the host has to
   // follow: otherwise the next params update pushes this stale chain back into the iframe, which
   // navigates the widget back and throws away the token the user just picked.
+  // Keyed on the widget reporting a new chain rather than on the two merely differing, so that a
+  // move the host makes on its own — connecting a Solana wallet, above — is not undone by the chain
+  // the widget named before it.
   useEffect(() => {
-    if (widgetMode === 'standalone' || !widgetChainId || widgetChainId === chainId) return
+    const widgetMoved = previousWidgetChainIdRef.current !== widgetChainId
+    previousWidgetChainIdRef.current = widgetChainId
+
+    if (!widgetMoved || widgetMode === 'standalone' || !widgetChainId || widgetChainId === chainId) return
     if (!availableChains.includes(widgetChainId)) return
 
     currentChainIdRef.current = widgetChainId
