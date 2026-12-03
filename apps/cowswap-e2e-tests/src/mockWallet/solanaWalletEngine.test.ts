@@ -43,10 +43,7 @@ test('derives the address from the secret key', () => {
 test('exposes the public key as the raw bytes the page needs', () => {
   const engine = createSolanaWalletEngine({ secretKey: TEST_SECRET_KEY_JSON })
 
-  assert.deepEqual(
-    Array.from(Buffer.from(engine.publicKeyBase64, 'base64')),
-    Array.from(TEST_KEYPAIR.publicKey.toBytes()),
-  )
+  assert.deepEqual(engine.publicKey, Array.from(TEST_KEYPAIR.publicKey.toBytes()))
 })
 
 test('signs a legacy transaction with a signature the chain would accept', () => {

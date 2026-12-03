@@ -33,11 +33,22 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: process.env.CI ? 'pnpm preview' : 'pnpm start:cowswap',
-    cwd: path.resolve(__dirname, '../../'),
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: process.env.CI ? 'pnpm preview' : 'pnpm start:cowswap',
+      cwd: path.resolve(__dirname, '../../'),
+      url: 'http://localhost:3000',
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    // The widget's dapp mode only exists with a host page around the iframe, so the widget specs
+    // drive the configurator and point its `baseUrl` at the app served above.
+    {
+      command: 'pnpm start:widget',
+      cwd: path.resolve(__dirname, '../../'),
+      url: 'http://localhost:4200',
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+  ],
 })

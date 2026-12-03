@@ -30,6 +30,7 @@ const originalGlobals = {
 
 let signRequests: string[][]
 let signResponses: string[]
+let fakeWindow: Record<string, unknown>
 let listeners: Map<string, Array<(event: unknown) => void>>
 let dispatched: Array<{ type: string; detail: unknown }>
 
@@ -37,7 +38,7 @@ function installFakeWindow(): void {
   listeners = new Map()
   dispatched = []
 
-  const fakeWindow = {
+  fakeWindow = {
     addEventListener(type: string, listener: (event: unknown) => void) {
       const existing = listeners.get(type) ?? []
       existing.push(listener)
@@ -75,7 +76,7 @@ function registerShim(overrides: Partial<SolanaStandardShimConfig> = {}): Regist
   solanaStandardShim({
     ...E2E_SOLANA_WALLET_INFO,
     address: ADDRESS,
-    publicKeyBase64: PUBLIC_KEY.toString('base64'),
+    publicKey: Array.from(PUBLIC_KEY),
     ...overrides,
   })
 
@@ -180,6 +181,27 @@ test('routes signing through the Node binding and round-trips base64', async () 
 
   assert.deepEqual(signRequests, [[Buffer.from(unsigned).toString('base64')]])
   assert.deepEqual(Array.from(results[0]?.signedTransaction ?? []), Array.from(signed))
+})
+
+test('refuses to sign when no secret key was wired up behind the binding', async () => {
+  const wallet = registerShim()
+
+  delete fakeWindow['__e2eSolanaWalletSign']
+
+  const signTransaction = wallet.features['solana:signTransaction']?.['signTransaction'] as (
+    ...inputs: readonly { transaction: Uint8Array }[]
+  ) => Promise<unknown>
+
+  await assert.rejects(() => signTransaction({ transaction: Uint8Array.from([1]) }), /no secret key/)
+})
+
+test('stays out of a nested frame when the host page is the one lending the wallet', () => {
+  fakeWindow['top'] = { name: 'host' }
+  fakeWindow['self'] = fakeWindow
+
+  solanaStandardShim({ ...E2E_SOLANA_WALLET_INFO, topWindowOnly: true })
+
+  assert.equal(dispatched.length, 0, 'nothing registers inside the iframe')
 })
 
 test('signs a batch in one variadic call, the way signAllTransactions arrives', async () => {

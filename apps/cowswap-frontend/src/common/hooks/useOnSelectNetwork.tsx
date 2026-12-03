@@ -5,7 +5,7 @@ import { getChainInfo } from '@cowprotocol/common-const'
 import { isRejectRequestProviderError } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useAddSnackbar } from '@cowprotocol/snackbars'
-import { hasWalletConnectAccountForChain, useSwitchNetwork } from '@cowprotocol/wallet'
+import { useConnectWalletForChain, useSwitchNetwork } from '@cowprotocol/wallet'
 
 import { Trans } from '@lingui/react/macro'
 
@@ -15,37 +15,39 @@ import { ApplicationModal } from 'legacy/state/application/reducer'
 import { CrossChainFamilySwitchState, useCrossChainFamilySwitch } from './useCrossChainFamilySwitch'
 import { useLegacySetChainIdToUrl } from './useLegacySetChainIdToUrl'
 
-const STATES_LEFT_TO_THE_REGULAR_SWITCH = [
-  CrossChainFamilySwitchState.NOT_CROSSING_CHAIN,
-  CrossChainFamilySwitchState.WALLET_NOT_CONNECTED,
-  CrossChainFamilySwitchState.HOST_OWNS_WALLET,
-]
-
-export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: boolean) => Promise<void> {
+/**
+ * Resolves to whether the app ended up on `targetChain`. A caller that moved the URL there before
+ * asking needs that answer to put the URL back when the wallet refuses.
+ */
+export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: boolean) => Promise<boolean> {
   const addSnackbar = useAddSnackbar()
   const closeModal = useCloseModal(ApplicationModal.NETWORK_SELECTOR)
   const setChainIdToUrl = useLegacySetChainIdToUrl()
   const switchNetwork = useSwitchNetwork()
-  const handleCrossChainFamilySwitch = useCrossChainFamilySwitch()
+  const connectWalletForChain = useConnectWalletForChain()
+  const crossChainFamilySwitch = useCrossChainFamilySwitch()
 
   return useCallback(
     async (targetChain: SupportedChainId, skipClose?: boolean) => {
-      // Switching between EVM and non-EVM networks requires a different wallet and is handled
-      // separately (confirm + disconnect + reconnect) instead of a regular network switch, unless
-      // the WalletConnect session already approved the target chain's namespace or the host owns
-      // the wallet.
-      if (!hasWalletConnectAccountForChain(targetChain)) {
-        const switchChainState = await handleCrossChainFamilySwitch(targetChain, skipClose)
-
-        if (!STATES_LEFT_TO_THE_REGULAR_SWITCH.includes(switchChainState)) {
-          return
-        }
-      }
+      let switched = false
 
       try {
-        await switchNetwork(targetChain)
+        // A wallet that cannot sign on the target family is disconnected first, so the switch never
+        // leaves the app showing an account that belongs to the other namespace.
+        const familySwitchState = await crossChainFamilySwitch(targetChain)
+
+        if (familySwitchState !== CrossChainFamilySwitchState.NOT_NEEDED) {
+          if (!skipClose) closeModal()
+
+          // Only FINISHED moved the app to the target chain; the other states left it where it was
+          return familySwitchState === CrossChainFamilySwitchState.FINISHED
+        }
+
+        // A wallet that cannot change networks resolves without asking it anything
+        switched = await switchNetwork(targetChain)
 
         setChainIdToUrl(targetChain)
+        void connectWalletForChain(targetChain)
         // TODO: Replace any with proper type definitions
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (_error: any) {
@@ -54,7 +56,7 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
 
         const causeIsRejection = !error.cause || isRejectRequestProviderError(error.cause)
         if (isRejectRequestProviderError(error) && causeIsRejection) {
-          return
+          return false
         }
 
         const chainInfoLabel = getChainInfo(targetChain)?.label
@@ -74,7 +76,9 @@ export function useOnSelectNetwork(): (chainId: SupportedChainId, skipClose?: bo
       if (!skipClose) {
         closeModal()
       }
+
+      return switched
     },
-    [handleCrossChainFamilySwitch, switchNetwork, addSnackbar, closeModal, setChainIdToUrl],
+    [switchNetwork, connectWalletForChain, crossChainFamilySwitch, addSnackbar, closeModal, setChainIdToUrl],
   )
 }
