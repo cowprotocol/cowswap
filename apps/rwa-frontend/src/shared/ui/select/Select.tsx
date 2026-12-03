@@ -18,6 +18,7 @@ import { getActiveIndexForKey } from './listboxKeyboard'
 import { getListboxPosition, type ListboxPosition } from './listboxPosition'
 import styles from './Select.module.css'
 
+import { getVisibleViewportBottom } from '@/shared/config'
 import { useDismissOnOutsideInteraction } from '@/shared/lib/dismiss'
 import { CheckIcon, ChevronDownIcon } from '@/shared/ui/icons'
 
@@ -60,6 +61,7 @@ interface SelectProps<T> {
   /** `regular` is 40px high with a border, `small` is 32px, `filled` is 40px on the surface color without a border */
   variant?: 'regular' | 'small' | 'filled'
   className?: string
+  disabled?: boolean
 }
 
 export function Select<T>({
@@ -69,6 +71,7 @@ export function Select<T>({
   onChange,
   variant = 'regular',
   className,
+  disabled = false,
 }: SelectProps<T>): ReactNode {
   const listboxId = useId()
   const triggerRef = useRef<HTMLDivElement>(null)
@@ -102,7 +105,7 @@ export function Select<T>({
     setPosition(
       getListboxPosition(trigger.getBoundingClientRect(), listbox.getBoundingClientRect(), {
         width: document.documentElement.clientWidth,
-        height: window.innerHeight,
+        height: getVisibleViewportBottom(),
       }),
     )
   }, [isOpen])
@@ -120,23 +123,27 @@ export function Select<T>({
         ref={triggerRef}
         className={[styles.trigger, styles[variant], className].filter(Boolean).join(' ')}
         role="combobox"
-        tabIndex={0}
+        tabIndex={disabled ? -1 : 0}
         aria-label={label}
+        aria-disabled={disabled || undefined}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={isOpen ? listboxId : undefined}
         aria-activedescendant={isOpen ? `${listboxId}-${activeIndex}` : undefined}
-        onClick={() => (isOpen ? close() : open())}
-        onKeyDown={(event) =>
-          onComboboxKeyDown(event, {
-            activeIndex,
-            selectedIndex,
-            labels: options.map((option) => option.label),
-            open,
-            close,
-            select,
-            activate: setActiveIndex,
-          })
+        onClick={disabled ? undefined : () => (isOpen ? close() : open())}
+        onKeyDown={
+          disabled
+            ? undefined
+            : (event) =>
+                onComboboxKeyDown(event, {
+                  activeIndex,
+                  selectedIndex,
+                  labels: options.map((option) => option.label),
+                  open,
+                  close,
+                  select,
+                  activate: setActiveIndex,
+                })
         }
         onBlur={close}
       >

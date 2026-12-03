@@ -30,6 +30,7 @@ import { assetQueryAtomFamily, getTokenKey, type RwaAsset, type RwaMarketData } 
 import { ConnectButton } from '@/features/connect-wallet'
 import { trackEvent } from '@/shared/lib/analytics'
 import { getChainLabel } from '@/shared/lib/chain'
+import { useIsNetworkSwitchUnsupported } from '@/shared/lib/wallet'
 import { ChevronDownIcon, InfoIcon } from '@/shared/ui/icons'
 import { useNetworkOptions } from '@/shared/ui/network-logos'
 import { Select } from '@/shared/ui/select'
@@ -178,6 +179,7 @@ function AllTokensToggle({ count, isExpanded, controls, onToggle }: AllTokensTog
 
 function NetworkSelect({ asset, chainId }: { asset: RwaAsset; chainId: number }): ReactNode {
   const selectNetwork = useSelectTradeNetwork()
+  const isNetworkSwitchUnsupported = useIsNetworkSwitchUnsupported()
   const options = useNetworkOptions([...new Set(asset.tokens.map((token) => token.chainId))], 20)
 
   const onChange = (selectedChainId: number): void => {
@@ -185,7 +187,16 @@ function NetworkSelect({ asset, chainId }: { asset: RwaAsset; chainId: number })
     trackEvent('trade_network_select', { ticker: asset.ticker, chainId: selectedChainId })
   }
 
-  return <Select variant="filled" aria-label="Network" value={chainId} options={options} onChange={onChange} />
+  return (
+    <Select
+      variant="filled"
+      aria-label="Network"
+      value={chainId}
+      options={options}
+      disabled={isNetworkSwitchUnsupported}
+      onChange={onChange}
+    />
+  )
 }
 
 function SwitchNetworkPrompt({ chainId }: { chainId: number }): ReactNode {

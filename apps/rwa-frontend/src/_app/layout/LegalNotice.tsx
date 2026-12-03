@@ -14,7 +14,7 @@ export function LegalNotice(): ReactNode {
         {LEGAL_LINKS.map(({ title, url }) => (
           <li key={url}>
             <a href={url} target="_blank" rel="noopener noreferrer">
-              {title} <span aria-hidden="true">↗</span>
+              {title}&nbsp;<span aria-hidden="true">↗</span>
             </a>
           </li>
         ))}

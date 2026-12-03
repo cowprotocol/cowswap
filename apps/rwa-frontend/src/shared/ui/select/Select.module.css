@@ -17,7 +17,7 @@
   user-select: none;
 }
 
-.trigger:hover {
+.trigger:hover:not([aria-disabled='true']) {
   background: var(--color-surface);
 }
 
@@ -38,7 +38,7 @@
   font-weight: 600;
 }
 
-.filled:hover {
+.filled:hover:not([aria-disabled='true']) {
   background: var(--color-selected);
 }
 
@@ -53,6 +53,15 @@
   color: var(--color-text-muted);
   transition: transform 0.15s;
   pointer-events: none;
+}
+
+.trigger[aria-disabled='true'] {
+  padding-right: 14px;
+  cursor: default;
+}
+
+.trigger[aria-disabled='true'] .chevron {
+  display: none;
 }
 
 .trigger[aria-expanded='true'] .chevron {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useAtomValue, useSetAtom } from 'jotai'
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import styles from './AssetsFiltersPanel.module.css'
 
@@ -13,6 +13,7 @@ import {
 } from '../model/assetsFiltersAtoms'
 import { assetsPageQueryAtom } from '../model/assetsQueryAtoms'
 
+import { getVisibleViewportBottom } from '@/shared/config'
 import { getChainLabel } from '@/shared/lib/chain'
 import { formatCompactUsd } from '@/shared/lib/format'
 import { SearchIcon } from '@/shared/ui/icons'
@@ -46,6 +47,8 @@ interface OptionsSectionProps<T> {
   onChange(selected: T[]): void
 }
 
+type PanelPlacement = 'below' | 'above'
+
 interface ThresholdSectionProps {
   title: string
   thresholds: (number | null)[]
@@ -54,8 +57,25 @@ interface ThresholdSectionProps {
 }
 
 export function AssetsFiltersPanel({ id, hidden }: AssetsFiltersPanelProps): ReactNode {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const [placement, setPlacement] = useState<PanelPlacement>('below')
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+
+    setPlacement(hidden || !panel ? 'below' : getPanelPlacement(panel))
+  }, [hidden])
+
   return (
-    <div id={id} className={styles.panel} role="dialog" aria-label="Filters" hidden={hidden}>
+    <div
+      ref={panelRef}
+      id={id}
+      className={styles.panel}
+      role="dialog"
+      aria-label="Filters"
+      data-placement={placement}
+      hidden={hidden}
+    >
       <div className={styles.header}>
         <h2 className={styles.title}>Filters</h2>
         <ClearAllFiltersButton />
@@ -117,6 +137,18 @@ export function ClearAllFiltersButton(): ReactNode {
       Clear all
     </button>
   )
+}
+
+function getPanelPlacement(panel: HTMLElement): PanelPlacement {
+  const { top, bottom } = panel.getBoundingClientRect()
+  const overflowBelow = bottom - getVisibleViewportBottom()
+
+  if (overflowBelow <= 0) return 'below'
+
+  const anchorTop = panel.offsetParent?.getBoundingClientRect().top ?? 0
+  const overflowAbove = bottom - top - anchorTop
+
+  return overflowAbove < overflowBelow ? 'above' : 'below'
 }
 
 function OptionsSection<T extends string | number>({
