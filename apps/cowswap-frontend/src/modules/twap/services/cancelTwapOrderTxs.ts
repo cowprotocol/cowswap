@@ -50,7 +50,6 @@ export function cancelTwapOrderTxs(context: CancelTwapOrderContext): MetaTransac
   return partOnly ? [cancelTwapPartOrderTx] : [cancelTwapOrderTx, cancelTwapPartOrderTx]
 }
 
-// TODO: we might need a custom method for estimating gas on Linea
 export async function estimateCancelTwapOrderTxs(context: CancelTwapOrderContext): Promise<bigint> {
   if (isZkSyncChain(context.chainId)) {
     throw new Error('estimateCancelTwapOrderTxs: Please, re-enable zkSync chain estimation.')

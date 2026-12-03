@@ -6,6 +6,7 @@ import { useFeatureFlags, useTheme } from '@cowprotocol/common-hooks'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { setBearerToken } from 'cowSdk'
+import { bffRateLimitedAtom } from 'entities/captcha/state/bffRateLimitedAtom'
 import { captchaErrorAtom } from 'entities/captcha/state/captchaErrorAtom'
 import { captchaInteractionRequiredAtom } from 'entities/captcha/state/captchaInteractionRequiredAtom'
 import { captchaJwtAtom } from 'entities/captcha/state/captchaJwtAtom'
@@ -15,6 +16,7 @@ import { useActiveLocale } from 'legacy/hooks/useActiveLocale'
 import { CaptchaWidget } from './CaptchaWidget.container'
 
 import { exchangeTurnstileToken } from '../api/captchaApi'
+import { CaptchaModalProps } from '../pure/CaptchaModal.pure'
 import { captchaSlotAtom } from '../state/captchaSlot.atoms'
 
 jest.mock('@cowprotocol/common-hooks', () => {
@@ -44,6 +46,7 @@ interface TurnstileMockProps {
   onAfterInteractive(): void
   onSuccess(token: string): void
   onError(errorCode: string): void
+  onUnsupported(): void
   scriptOptions: { onError(): void }
   options: { language?: string }
 }
@@ -69,11 +72,21 @@ jest.mock('@marsidev/react-turnstile', () => {
           <button data-testid="success" onClick={() => props.onSuccess('turnstile-token')} />
           <button data-testid="error" onClick={() => props.onError('300030')} />
           <button data-testid="script-error" onClick={() => props.scriptOptions.onError()} />
+          <button data-testid="unsupported" onClick={props.onUnsupported} />
         </div>
       )
     },
   }
 })
+
+jest.mock('../pure/CaptchaModal.pure', () => ({
+  CaptchaModal: ({ isOpen, turnstileTargetRef }: CaptchaModalProps) =>
+    isOpen ? (
+      <div data-testid="captcha-modal">
+        <div ref={turnstileTargetRef} />
+      </div>
+    ) : null,
+}))
 
 jest.mock('legacy/hooks/useActiveLocale', () => ({
   useActiveLocale: jest.fn(),
@@ -320,6 +333,54 @@ describe('CaptchaWidget', () => {
     await waitFor(() => {
       expect(store.get(captchaJwtAtom)).toBeNull()
       expect(setBearerTokenMock).toHaveBeenLastCalledWith(null)
+    })
+  })
+
+  describe('after a BFF 429', () => {
+    const modal = (): HTMLElement | null => screen.queryByTestId('captcha-modal')
+
+    function renderRateLimited(slot?: HTMLElement): void {
+      const store = createStore()
+      store.set(bffRateLimitedAtom, true)
+      if (slot) store.set(captchaSlotAtom, slot)
+      useFeatureFlagsMock.mockReturnValue({ isCaptchaEnabled: true })
+
+      renderWithStore(store)
+    }
+
+    it('moves Turnstile into the modal when the challenge needs interaction off trade pages', () => {
+      renderRateLimited()
+      fireEvent.click(screen.getByTestId('before-interactive'))
+
+      expect(modal()?.contains(screen.getByTestId('turnstile'))).toBe(true)
+    })
+
+    it('keeps Turnstile in the trade form slot while the modal shows an error', () => {
+      const slot = document.createElement('div')
+      document.body.appendChild(slot)
+
+      renderRateLimited(slot)
+      fireEvent.click(screen.getByTestId('error'))
+
+      expect(modal()).not.toBeNull()
+      expect(slot.contains(screen.getByTestId('turnstile'))).toBe(true)
+      slot.remove()
+    })
+
+    it('shows the modal without Turnstile while a failed script waits for its retry', () => {
+      jest.useFakeTimers()
+      renderRateLimited()
+      fireEvent.click(screen.getByTestId('script-error'))
+
+      expect(modal()).not.toBeNull()
+      expect(screen.queryByTestId('turnstile')).toBeNull()
+    })
+
+    it('keeps the modal closed in a browser Turnstile does not support', () => {
+      renderRateLimited()
+      fireEvent.click(screen.getByTestId('unsupported'))
+
+      expect(modal()).toBeNull()
     })
   })
 })

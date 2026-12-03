@@ -482,18 +482,6 @@ export const BTCB_BNB = new TokenWithLogo(
   'Binance-Peg BTCB Token',
 )
 
-// Linea
-
-export const USDC_LINEA = new TokenWithLogo(
-  USDC_MAINNET.logoURI,
-  SupportedChainId.LINEA,
-  // https://lineascan.build/address/0x176211869cA2b568f2A7D4EE941E073a821EE1ff
-  '0x176211869cA2b568f2A7D4EE941E073a821EE1ff',
-  6,
-  'USDC',
-  'USD Coin',
-)
-
 export const USDC_SOLANA = new TokenWithLogo(
   USDC_MAINNET.logoURI,
   SupportedChainId.SOLANA,
@@ -501,16 +489,6 @@ export const USDC_SOLANA = new TokenWithLogo(
   6,
   'USDC',
   'USDC (USDC)',
-)
-
-export const USDT_LINEA = new TokenWithLogo(
-  USDT.logoURI,
-  SupportedChainId.LINEA,
-  // https://lineascan.build/address/0xA219439258ca9da29E9Cc4cE5596924745e12B93
-  '0xa219439258ca9da29e9cc4ce5596924745e12b93',
-  6,
-  'USDT',
-  'Tether USD',
 )
 
 // Plasma
@@ -596,7 +574,6 @@ export const USDC: Record<TargetChainId, TokenWithLogo> = {
   [SupportedChainId.AVALANCHE]: USDC_AVALANCHE,
   [AdditionalTargetChainId.OPTIMISM]: USDC_OPTIMISM,
   [SupportedChainId.BNB]: USDC_BNB,
-  [SupportedChainId.LINEA]: USDC_LINEA,
   /**
    * Important! There doesn't seem to be a USDC on Plasma yet, so we map USDT here for now
    * This might break assumptions elsewhere in the code
@@ -680,7 +657,6 @@ export const COW_TOKEN_SEPOLIA = getCowTokenForChain(SupportedChainId.SEPOLIA, C
 export const COW_TOKEN_POLYGON = getCowTokenForChain(SupportedChainId.POLYGON, COW_TOKEN_MAINNET?.logoURI)
 export const COW_TOKEN_AVALANCHE = getCowTokenForChain(SupportedChainId.AVALANCHE, COW_TOKEN_MAINNET?.logoURI)
 export const COW_TOKEN_BNB = getCowTokenForChain(SupportedChainId.BNB, COW_TOKEN_MAINNET?.logoURI)
-export const COW_TOKEN_LINEA = getCowTokenForChain(SupportedChainId.LINEA, COW_TOKEN_MAINNET?.logoURI)
 export const COW_TOKEN_PLASMA = getCowTokenForChain(SupportedChainId.PLASMA, COW_TOKEN_MAINNET?.logoURI)
 export const COW_TOKEN_INK = getCowTokenForChain(SupportedChainId.INK, COW_TOKEN_MAINNET?.logoURI)
 
@@ -693,7 +669,6 @@ export const COW_TOKEN_TO_CHAIN: Record<SupportedChainId, TokenWithLogo | null> 
   [SupportedChainId.POLYGON]: COW_TOKEN_POLYGON,
   [SupportedChainId.AVALANCHE]: COW_TOKEN_AVALANCHE,
   [SupportedChainId.BNB]: COW_TOKEN_BNB,
-  [SupportedChainId.LINEA]: COW_TOKEN_LINEA,
   [SupportedChainId.PLASMA]: COW_TOKEN_PLASMA,
   [SupportedChainId.INK]: COW_TOKEN_INK,
   [SupportedChainId.ROBINHOOD]: null,
@@ -769,8 +744,6 @@ const BNB_STABLECOINS = [USDC_BNB.address, USDT_BNB.address, DAI_BNB.address, BU
   t.toLowerCase(),
 )
 
-const LINEA_STABLECOINS = [USDC_LINEA.address].map((t) => t.toLowerCase())
-
 const PLASMA_STABLECOINS = [USDT_PLASMA.address].map((t) => t.toLowerCase())
 
 const INK_STABLECOINS = [USDC_INK.address, USDCE_INK.address, USDT_INK.address].map((t) => t.toLowerCase())
@@ -788,7 +761,6 @@ export const STABLECOINS: Record<SupportedChainId, Set<string>> = {
   [SupportedChainId.POLYGON]: new Set(POLYGON_STABLECOINS),
   [SupportedChainId.AVALANCHE]: new Set(AVALANCHE_STABLECOINS),
   [SupportedChainId.BNB]: new Set(BNB_STABLECOINS),
-  [SupportedChainId.LINEA]: new Set(LINEA_STABLECOINS),
   [SupportedChainId.PLASMA]: new Set(PLASMA_STABLECOINS),
   [SupportedChainId.INK]: new Set(INK_STABLECOINS),
   [SupportedChainId.ROBINHOOD]: new Set(ROBINHOOD_STABLECOINS),

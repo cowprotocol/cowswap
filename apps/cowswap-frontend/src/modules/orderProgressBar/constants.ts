@@ -122,7 +122,6 @@ export const CHAIN_SPECIFIC_BENEFITS: Record<SupportedChainId, MessageDescriptor
   [SupportedChainId.POLYGON]: COW_SWAP_BENEFITS,
   [SupportedChainId.AVALANCHE]: COW_SWAP_BENEFITS,
   [SupportedChainId.BNB]: COW_SWAP_BENEFITS,
-  [SupportedChainId.LINEA]: COW_SWAP_BENEFITS,
   [SupportedChainId.PLASMA]: COW_SWAP_BENEFITS,
   [SupportedChainId.INK]: COW_SWAP_BENEFITS,
   [SupportedChainId.ROBINHOOD]: COW_SWAP_BENEFITS,

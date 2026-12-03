@@ -15,7 +15,6 @@ const chainNameToIdMap: { [key: string]: SupportedChainId } = {
   polygon: SupportedChainId.POLYGON,
   avalanche: SupportedChainId.AVALANCHE,
   gnosis_chain: SupportedChainId.GNOSIS_CHAIN,
-  linea: SupportedChainId.LINEA,
   plasma: SupportedChainId.PLASMA,
   ink: SupportedChainId.INK,
   robinhood: SupportedChainId.ROBINHOOD,
