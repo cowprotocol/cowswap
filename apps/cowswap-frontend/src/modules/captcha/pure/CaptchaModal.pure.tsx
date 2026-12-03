@@ -24,7 +24,7 @@ export interface CaptchaModalProps {
 export function CaptchaModal({ isOpen, isError, onDismiss, turnstileTargetRef }: CaptchaModalProps): ReactNode {
   return (
     <CowModal isOpen={isOpen} onDismiss={onDismiss} maxWidth={420}>
-      <NewModal title={t`Verify your browser`} modalMode onDismiss={onDismiss}>
+      <NewModal title={t`Verify your browser`} modalMode onDismiss={onDismiss} justifyContent="flex-start">
         <Body>
           <p>
             {isError ? (
