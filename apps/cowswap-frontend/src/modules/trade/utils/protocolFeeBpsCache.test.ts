@@ -28,6 +28,7 @@ function quoteState(params: {
   kind?: OrderKind
   sellToken?: string
   buyToken?: string
+  quoteChainId?: number
   orderClass?: string
   isLoading?: boolean
 }): TradeQuoteState {
@@ -49,6 +50,7 @@ function quoteState(params: {
           },
         },
         tradeParameters: { kind: params.kind ?? OrderKind.SELL },
+        orderTypedData: { domain: { chainId: params.quoteChainId ?? WETH_MAINNET.chainId } },
       },
     } as TradeQuoteState['quote'],
     bridgeQuote: null,
@@ -99,6 +101,25 @@ describe('protocolFeeBpsCache', () => {
     })
 
     expect(mainnetKey).not.toBe(gnosisKey)
+  })
+
+  it('rejects a settled quote whose EIP-712 domain chain does not match the trade', () => {
+    const gnosisWeth = new Token(100, WETH_MAINNET.address, WETH_MAINNET.decimals, 'WETH')
+    const gnosisUsdc = new Token(100, USDC_MAINNET.address, USDC_MAINNET.decimals, 'USDC')
+    const gnosisTrade: ProtocolFeeBpsCacheTrade = {
+      orderKind: OrderKind.SELL,
+      inputCurrency: gnosisWeth,
+      outputCurrency: gnosisUsdc,
+    }
+
+    const mismatchedQuote = quoteState({
+      protocolFeeBps: '2',
+      sellToken: getCurrencyAddress(gnosisWeth),
+      buyToken: getCurrencyAddress(gnosisUsdc),
+      quoteChainId: WETH_MAINNET.chainId,
+    })
+
+    expect(nextProtocolFeeBpsCache({}, mismatchedQuote, gnosisTrade, 50)).toEqual({})
   })
 
   it('does not store an on quote or a quote with no rate', () => {
