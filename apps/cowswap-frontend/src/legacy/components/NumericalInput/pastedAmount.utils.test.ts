@@ -44,6 +44,9 @@ describe('normalizePastedAmount', () => {
     expect(normalizePastedAmount('12.50,')).toBe('12.50')
     expect(normalizePastedAmount('0,25.')).toBe('0.25')
     expect(normalizePastedAmount('1,5 ETH.')).toBe('1.5')
+    expect(normalizePastedAmount('0.125,')).toBe('0.125')
+    expect(normalizePastedAmount('0,125.')).toBe('0.125')
+    expect(normalizePastedAmount('0.001,')).toBe('0.001')
   })
 
   it('returns an empty string when nothing numeric is pasted', () => {

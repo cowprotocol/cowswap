@@ -1,5 +1,5 @@
 const SEPARATORS = /[.,]/g
-const GROUPED = /^\d{1,3}([.,]\d{3})+$/
+const GROUPED = /^[1-9]\d{0,2}([.,]\d{3})+$/
 
 export function normalizePastedAmount(pastedText: string): string {
   const text = pastedText.replace(/[^\d.,]/g, '')
