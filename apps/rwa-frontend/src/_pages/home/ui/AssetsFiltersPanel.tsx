@@ -71,6 +71,10 @@ export function AssetsFiltersPanel({ id, hidden }: AssetsFiltersPanelProps): Rea
     setLayout(hidden || !panel ? BELOW : getPanelLayout(panel))
   }, [hidden])
 
+  useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0
+  }, [layout])
+
   return (
     <div
       ref={panelRef}
@@ -156,7 +160,7 @@ function getPanelLayout(panel: HTMLElement): PanelLayout {
 
   if (overflowAbove >= overflowBelow) return BELOW
 
-  return { placement: 'above', maxHeight: anchorTop + window.scrollY + PANEL_OVERLAP }
+  return { placement: 'above', maxHeight: anchorTop + PANEL_OVERLAP }
 }
 
 function OptionsSection<T extends string | number>({
