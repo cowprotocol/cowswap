@@ -9,6 +9,8 @@ import { walletInfoAtom } from '@cowprotocol/wallet'
 import { observe } from 'jotai-effect'
 import { atomWithQuery } from 'jotai-tanstack-query'
 
+import { featureFlagsAtom } from 'common/state/featureFlagsState'
+
 import {
   CanonicalBatchSchedule,
   fetchCanonicalBatchSchedule,
@@ -21,17 +23,19 @@ const SCHEDULE_ERROR_REFETCH_INTERVAL_MS = 30_000
 /**
  * Orderbook canonical batch schedule for Wait & Save.
  * Refetches when `nextBatch` is due, backs off while that refetch is failing, and refetches when chainId changes.
+ * `enabled` also requires `isWaitForCowsEnabled`: subscribers such as AppDataUpdater must not fetch while the flag is off.
  */
 export const canonicalBatchScheduleQueryAtom = atomWithQuery<CanonicalBatchSchedule | null>((get) => {
   const { chainId } = get(walletInfoAtom)
   const timeOffsetSec = get(localTimeOffsetAtom)
-  const enabled = isSupportedScheduleChain(chainId)
+  const isWaitForCowsEnabled = get(featureFlagsAtom).isWaitForCowsEnabled === true
+  const enabled = isWaitForCowsEnabled && isSupportedScheduleChain(chainId)
 
   return {
     queryKey: ['canonicalBatchSchedule', chainId] as const,
     enabled,
     queryFn: async ({ signal }): Promise<CanonicalBatchSchedule | null> => {
-      if (!isSupportedScheduleChain(chainId)) {
+      if (!isWaitForCowsEnabled || !isSupportedScheduleChain(chainId)) {
         return null
       }
 
