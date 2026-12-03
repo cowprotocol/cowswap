@@ -3,6 +3,7 @@ import { OrderKind } from '@cowprotocol/cow-sdk'
 import { OrderStatus } from 'legacy/state/orders/actions'
 
 import { GenericOrder } from 'common/types'
+import { getOrderFeeAmount } from 'utils/orderUtils/getOrderFeeAmount'
 import { getOrderFilledAmount } from 'utils/orderUtils/getOrderFilledAmount'
 import { isParsedOrder } from 'utils/orderUtils/parseOrder'
 
@@ -18,7 +19,7 @@ export function getRecreatedOrderAmounts(order: GenericOrder): {
 } {
   const sellAmount = BigInt(order.sellAmount)
   const buyAmount = BigInt(order.buyAmount)
-  const totalSellAmount = sellAmount + BigInt(order.feeAmount ?? '0')
+  const totalSellAmount = sellAmount + BigInt(getOrderFeeAmount(order))
   const originalAmounts = {
     inputCurrencyAmount: totalSellAmount.toString(),
     outputCurrencyAmount: buyAmount.toString(),

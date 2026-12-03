@@ -39,7 +39,7 @@ describe('atomCache', () => {
     expect(store.get(cacheAtom)).toEqual({ fresh: 'fresh' })
   })
 
-  it('arms one timeout for the oldest key and the next only after that key expires', () => {
+  it('sets one timeout for the oldest key and the next only after that key expires', () => {
     jest.useFakeTimers()
     jest.setSystemTime(1_000)
     const setTimeoutSpy = jest.spyOn(window, 'setTimeout')
@@ -73,6 +73,39 @@ describe('atomCache', () => {
     jest.advanceTimersByTime(400)
     expect(store.get(cacheAtom)).toEqual({ newest: 'newest' })
     expect(jest.getTimerCount()).toBe(1)
+
+    jest.advanceTimersByTime(300)
+    expect(store.get(cacheAtom)).toEqual({})
+    expect(jest.getTimerCount()).toBe(0)
+
+    unsubscribe()
+    setTimeoutSpy.mockRestore()
+  })
+
+  it('schedules remaining keys after remount when earlier keys already expired', () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(1_000)
+    const setTimeoutSpy = jest.spyOn(window, 'setTimeout')
+
+    const cacheAtom = atomCache<string>({}, { ttl: 1_000, updateLastUsedOnRead: false })
+    const store = createStore()
+    let unsubscribe = store.sub(cacheAtom, () => undefined)
+
+    store.set(cacheAtom, { first: 'first' })
+    jest.setSystemTime(1_400)
+    store.set(cacheAtom, (current) => ({ ...current, second: 'second' }))
+
+    unsubscribe()
+    expect(jest.getTimerCount()).toBe(0)
+
+    jest.setSystemTime(2_100)
+    setTimeoutSpy.mockClear()
+    unsubscribe = store.sub(cacheAtom, () => undefined)
+
+    expect(store.get(cacheAtom)).toEqual({ second: 'second' })
+    expect(jest.getTimerCount()).toBe(1)
+    expect(setTimeoutSpy).toHaveBeenCalledTimes(1)
+    expect(setTimeoutSpy.mock.calls[0]?.[1]).toBe(300)
 
     jest.advanceTimersByTime(300)
     expect(store.get(cacheAtom)).toEqual({})

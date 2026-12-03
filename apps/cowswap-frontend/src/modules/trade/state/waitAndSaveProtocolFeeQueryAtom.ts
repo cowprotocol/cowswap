@@ -10,8 +10,14 @@ import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { tradeQuoteParamsAtom, type QuoteParams } from 'modules/tradeQuote'
 
+import { atomCache } from 'common/state/atomCache'
+
 import { derivedTradeStateAtom } from './derivedTradeStateAtom'
-import { protocolFeeBpsCacheAtom } from './protocolFeeBpsCacheAtom'
+import {
+  PROTOCOL_FEE_BPS_CACHE_MAX_SIZE,
+  PROTOCOL_FEE_BPS_CACHE_TTL_MS,
+  protocolFeeBpsCacheAtom,
+} from './protocolFeeBpsCacheAtom'
 import { waitAndSaveEnabledAtom } from './waitAndSaveEnabledAtom'
 
 import { fetchWaitAndSaveProtocolFeeBps } from '../services/fetchWaitAndSaveProtocolFeeBps'
@@ -22,14 +28,23 @@ import {
   type ProtocolFeeBpsCacheTrade,
 } from '../utils/protocolFeeBpsCache'
 
-/** Pairs whose off quote came back without a rate. Kept so the query does not ask again. */
-const attemptedWaitAndSaveProtocolFeeKeysAtom = atom(new Set<string>())
+/** Pairs whose off quote came back without a rate. Expires with the same TTL as remembered rates. */
+const attemptedWaitAndSaveProtocolFeeKeysAtom = atomCache<{ requestedAt: number }>(
+  {},
+  {
+    ttl: PROTOCOL_FEE_BPS_CACHE_TTL_MS,
+    maxSize: PROTOCOL_FEE_BPS_CACHE_MAX_SIZE,
+    updateLastUsedOnRead: false,
+  },
+)
 
 const waitAndSaveProtocolFeeQueryAtom = atomWithQuery<number | null>((get) => waitAndSaveProtocolFeeQueryOptions(get))
 
 const waitAndSaveProtocolFeeEffectAtom = atomEffect((get, set) => {
   const result = get(waitAndSaveProtocolFeeQueryAtom)
-  if (result.status !== 'success') return
+
+  // status stays 'success' during refetch; rewriting would refresh TTL on stale data.
+  if (result.status !== 'success' || result.isFetching) return
 
   const key = protocolFeeCacheKey(get(derivedTradeStateAtom))
   if (!key) return
@@ -43,9 +58,14 @@ const waitAndSaveProtocolFeeEffectAtom = atomEffect((get, set) => {
   set(protocolFeeBpsCacheAtom, (current) => rememberProtocolFeeBps(current, key, protocolFeeBps, Date.now()))
 })
 
-/** Reading this fetches a missing protocol-fee rate while Wait & Save is on, and stores it in the shared cache. */
+/**
+ * Reading this fetches a missing protocol-fee rate while Wait & Save is on and stores it in the shared cache.
+ * The value is that query, so callers can follow `isFetching` while the rate is still in flight.
+ */
 export const waitAndSaveProtocolFeeAtom = atom((get) => {
   get(waitAndSaveProtocolFeeEffectAtom)
+
+  return get(waitAndSaveProtocolFeeQueryAtom)
 })
 
 function currenciesMatch(request: NonNullable<QuoteParams['quoteParams']>, trade: ProtocolFeeBpsCacheTrade): boolean {
@@ -98,12 +118,13 @@ async function readProtocolFeeBps(params: QuoteParams | null): Promise<number | 
 }
 
 function rememberAttempt(set: Setter, key: string): void {
-  set(attemptedWaitAndSaveProtocolFeeKeysAtom, (current) => {
-    if (current.has(key)) return current
+  const requestedAt = Date.now()
 
-    const next = new Set(current)
-    next.add(key)
-    return next
+  set(attemptedWaitAndSaveProtocolFeeKeysAtom, (current) => {
+    const existing = current[key]
+    if (existing && requestedAt - existing.requestedAt < PROTOCOL_FEE_BPS_CACHE_TTL_MS) return current
+
+    return { ...current, [key]: { requestedAt } }
   })
 }
 
@@ -111,6 +132,8 @@ function waitAndSaveProtocolFeeQueryOptions(get: Getter): {
   queryKey: readonly [string, string | undefined, string, boolean]
   enabled: boolean
   retry: false
+  refetchOnWindowFocus: false
+  refetchOnReconnect: false
   staleTime: 0
   queryFn: () => Promise<number | null>
 } {
@@ -130,11 +153,13 @@ function waitAndSaveProtocolFeeQueryOptions(get: Getter): {
       canQuote: get(captchaCanQuoteAtom),
       key,
       cache: get(protocolFeeBpsCacheAtom),
-      attemptedKeys: get(attemptedWaitAndSaveProtocolFeeKeysAtom),
+      attempts: get(attemptedWaitAndSaveProtocolFeeKeysAtom),
       hasQuoteParams: quoteParamsMatchTrade(params, trade),
       now: Date.now(),
     }),
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     staleTime: 0,
     queryFn: () => readProtocolFeeBps(params),
   }

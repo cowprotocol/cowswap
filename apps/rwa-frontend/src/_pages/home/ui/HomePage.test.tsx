@@ -391,7 +391,13 @@ describe('HomePage', () => {
     expect(totals.textContent).toContain('Tokenized market cap')
     expect(totals.textContent).toContain('24h total volume')
     expect(await screen.findByText(`Ref. ${formatRefTime(UPDATED_AT)}`)).toBeTruthy()
-    expect(screen.getByText('24h total volume · DEX volume chart · All networks')).toBeTruthy()
+
+    const mostTraded = screen.getByRole('region', { name: 'Most traded' })
+    const topMovers = screen.getByRole('region', { name: 'Top movers' })
+
+    expect(mostTraded.textContent).toContain('24h total volume · DEX volume chart · All networks')
+    expect(within(mostTraded).getByRole('img', { name: 'About total volume' })).toBeTruthy()
+    expect(within(topMovers).getByRole('img', { name: 'About market data' })).toBeTruthy()
   })
 
   it('stores starred assets and requests them in the watchlist mode', async () => {
@@ -420,15 +426,16 @@ describe('HomePage', () => {
     expect(screen.getAllByRole('link', { name: /NVIDIA/ })[0]?.getAttribute('href')).toBe('/asset/NVDA')
   })
 
-  it('renders rows without sparklines when series is null', async () => {
+  it('renders rows with a dash instead of the sparkline when series is null', async () => {
     mockApi(OVERVIEW)
     renderHomePage()
 
     await screen.findByText('$12.4M')
     const mostTraded = screen.getByRole('region', { name: 'Most traded' })
 
-    expect(mostTraded.querySelector('svg')).toBeNull()
+    expect(mostTraded.querySelector('polyline')).toBeNull()
     expect(mostTraded.textContent).toContain('NVIDIA')
+    expect(within(mostTraded).getAllByText('—').length).toBeGreaterThan(0)
   })
 
   it('shows the empty text for an empty list', async () => {
@@ -447,7 +454,7 @@ describe('HomePage', () => {
 
     const totals = await screen.findByRole('region', { name: 'Market overview' })
 
-    expect(await screen.findAllByText('—')).toHaveLength(2)
+    expect(await within(totals).findAllByText('—')).toHaveLength(2)
     expect(totals.querySelector('polyline')).toBeNull()
   })
 

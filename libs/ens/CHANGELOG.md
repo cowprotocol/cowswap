@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.13.4](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.3...ens-v3.13.4) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-utils@3.24.1
+
+## [3.13.3](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.2...ens-v3.13.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+
 ## [3.13.2](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.1...ens-v3.13.2) (2026-11-25)
 
 ### Patch Changes

@@ -88,15 +88,19 @@ export function shouldFetchWaitAndSaveProtocolFeeBps(input: {
   canQuote: boolean
   key: string | undefined
   cache: Record<string, ProtocolFeeBpsCacheEntry>
-  attemptedKeys: ReadonlySet<string>
+  attempts: Record<string, { requestedAt: number }>
   hasQuoteParams: boolean
   now: number
 }): boolean {
   if (!input.isEnabled || !input.canQuote || !input.key || !input.hasQuoteParams) return false
   if (freshProtocolFeeBps(input.cache[input.key], input.now) !== undefined) return false
-  if (input.attemptedKeys.has(input.key)) return false
+  if (freshAttempt(input.attempts[input.key], input.now)) return false
 
   return true
+}
+
+function freshAttempt(entry: { requestedAt: number } | undefined, now: number): boolean {
+  return entry !== undefined && now - entry.requestedAt < PROTOCOL_FEE_BPS_CACHE_TTL_MS
 }
 
 function hasCurrencies(
@@ -127,6 +131,25 @@ function quoteEnablesWaitForCow(quote: NonNullable<TradeQuoteState['quote']>): b
   return (metadata as { enableWaitForCow?: unknown }).enableWaitForCow === true
 }
 
+function quoteMatchesTradeChains(
+  quoteState: TradeQuoteState,
+  trade: ProtocolFeeBpsCacheTrade & { inputCurrency: Currency; outputCurrency: Currency },
+): boolean {
+  const bridgeParams = quoteState.bridgeQuote?.tradeParameters
+  if (bridgeParams) {
+    return (
+      bridgeParams.sellTokenChainId === trade.inputCurrency.chainId &&
+      bridgeParams.buyTokenChainId === trade.outputCurrency.chainId
+    )
+  }
+
+  // Same-chain EVM quotes carry the settlement chain on EIP-712 domain. Solana stubs orderTypedData as {}.
+  const quoteChainId = quoteState.quote?.quoteResults.orderTypedData.domain?.chainId
+  if (typeof quoteChainId !== 'number') return true
+
+  return quoteChainId === trade.inputCurrency.chainId && quoteChainId === trade.outputCurrency.chainId
+}
+
 function readQuotedProtocolFeeBps(quote: NonNullable<TradeQuoteState['quote']>): number | undefined {
   return parseProtocolFeeBps(protocolFeeBpsField(quote.quoteResults.quoteResponse))
 }
@@ -140,6 +163,7 @@ function settledMarketQuote(
   const quote = quoteState.quote
   if (!quote || quote.quoteResults.tradeParameters.kind !== trade.orderKind || !isMarketQuote(quote)) return undefined
   if (!isQuoteForCurrencies(quoteState, trade.inputCurrency, trade.outputCurrency)) return undefined
+  if (!quoteMatchesTradeChains(quoteState, trade)) return undefined
 
   return quote
 }

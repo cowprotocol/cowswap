@@ -125,6 +125,7 @@ export { sendSolanaTransaction } from './services/solanaSend/sendSolanaTransacti
 export { buildSolanaTransaction } from './services/solanaSend/buildSolanaTransaction'
 export type { BuildSolanaTransactionParams, BuiltSolanaTransaction } from './services/solanaSend/buildSolanaTransaction'
 export { signSolanaTransaction } from './services/solanaSend/signSolanaTransaction'
+export { isTrustWalletSwallowedRejection } from './services/solanaSend/mapTrustWalletSigningError'
 export { estimateSolanaSigningDeadline } from './services/solanaSend/estimateSolanaSigningDeadline'
 export type { SolanaSigningDeadline } from './services/solanaSend/estimateSolanaSigningDeadline'
 export { SOLANA_MAX_APPROVE_AMOUNT } from './services/solanaApprove/const'
@@ -147,6 +148,7 @@ export type { SolanaFlowStep, SolanaFundedAccount } from './services/solanaFlow/
 
 export { waitAndSaveProtocolFeeAtom } from './state/waitAndSaveProtocolFeeQueryAtom'
 export { useDisplayedProtocolFee } from './hooks/useRememberedProtocolFeeBps'
+export { useIsProtocolFeeQuoteRefreshing } from './hooks/useIsProtocolFeeQuoteRefreshing'
 export { PricePercentageShortcuts } from './pure/PricePercentageShortcuts/PricePercentageShortcuts.pure'
 export type { PricePercentageShortcutsProps } from './pure/PricePercentageShortcuts/PricePercentageShortcuts.pure'
 export { getPercentageRate, isValidPricePercentageParam, PRICE_PERCENTAGE_PRESETS } from './utils/percentageRate.utils'
