@@ -12,7 +12,10 @@ function createStandardWallet(overrides: Partial<Record<string, unknown>> = {}):
   emitChange: ChangeListener
   signTransaction: jest.Mock
 } {
-  let changeListener: ChangeListener | null = null
+  // A set, not a single slot: the production adapter registers one `change` subscription per event
+  // it exposes, and a fixture that kept only the last one would silently drop the others — making
+  // "this handler was not called" true because nothing ever called it.
+  const changeListeners = new Set<ChangeListener>()
   const accounts = [ACCOUNT]
 
   const signTransaction = jest.fn(
@@ -29,10 +32,10 @@ function createStandardWallet(overrides: Partial<Record<string, unknown>> = {}):
       'standard:disconnect': { disconnect: jest.fn(async () => void 0) },
       'standard:events': {
         on: (_event: 'change', listener: ChangeListener) => {
-          changeListener = listener
+          changeListeners.add(listener)
 
           return () => {
-            changeListener = null
+            changeListeners.delete(listener)
           }
         },
       },
@@ -43,7 +46,7 @@ function createStandardWallet(overrides: Partial<Record<string, unknown>> = {}):
 
   return {
     wallet,
-    emitChange: (properties) => changeListener?.(properties),
+    emitChange: (properties) => changeListeners.forEach((listener) => listener(properties)),
     signTransaction,
   }
 }

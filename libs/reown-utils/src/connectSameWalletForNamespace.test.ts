@@ -197,7 +197,9 @@ describe('canSameWalletCoverNamespace', () => {
     })
 
     it('does not cover an approved namespace that carries no account', () => {
-      const pending = { eip155: { accounts: [] } }
+      // Wrapped in `namespaces`, or this passes because the namespace is absent rather than
+      // because its account list is empty — which is the thing under test.
+      const pending = { namespaces: { eip155: { accounts: [] } } }
 
       getConnectorMock.mockReturnValue(walletConnectOn('solana', pending))
       getConnectorsMock.mockReturnValue([walletConnectGroup(pending)])
