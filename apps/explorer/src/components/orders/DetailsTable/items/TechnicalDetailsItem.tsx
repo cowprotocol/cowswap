@@ -102,7 +102,17 @@ function getHookCounts(metadata: unknown): HookCounts | undefined {
 }
 
 function getSolverField({ content, isMissing, hasMultipleFills }: SolverSummary): SummaryField {
-  if (hasMultipleFills) return { label: 'Solved by', content: <Muted>Solved by: multiple fills</Muted> }
+  if (hasMultipleFills) {
+    return {
+      label: 'Solved by',
+      content: (
+        <SummaryEntry>
+          <Muted>Solved by:</Muted>
+          <Highlighted>multiple solvers</Highlighted>
+        </SummaryEntry>
+      ),
+    }
+  }
 
   if (isMissing) return { label: 'Solved by', content: <Muted>Solved by: —</Muted> }
 
