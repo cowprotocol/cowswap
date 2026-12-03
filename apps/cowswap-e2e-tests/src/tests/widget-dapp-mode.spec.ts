@@ -62,5 +62,81 @@ test.describe('Widget in dapp mode, with a wallet covering both chain families',
     await expect(
       widgetDappMode.widget.locator(`[data-testid="${TEST_IDS.currencyBalanceText}"]`).filter({ hasText: '5 COW' }),
     ).toBeVisible()
+
+    // The host has to end up showing the wallet it now lends, not the one it lent before: AppKit
+    // keeps the namespace the last connect left active, and the configurator's whole wallet UI
+    // reads that.
+    await expect(widgetDappMode.hostAccount).toHaveAttribute('address', addressPattern(wallet.address))
+    // Carried across, never disconnected — switching back must not cost another approval.
+    await expect.poll(() => widgetDappMode.disconnectedWallets('solana')).toEqual([])
   })
 })
+
+test.describe('Widget in dapp mode, with a wallet covering both chain families on EVM', () => {
+  test.use({
+    mockWalletNamespaces: 'both',
+    mockWalletAutoConnectNamespace: 'eip155',
+  })
+
+  test('[WDG-03] has the host connect its Solana namespace when the widget moves to Solana', async ({
+    wallet,
+    widgetDappMode,
+  }) => {
+    await widgetDappMode.open()
+
+    await widgetDappMode.selectSellToken('Solana', 'WSOL')
+
+    await expect(widgetDappMode.hostAccount).toHaveAttribute('address', wallet.solanaAddress)
+    await expect.poll(() => widgetDappMode.disconnectedWallets('eip155')).toEqual([])
+  })
+})
+
+/**
+ * A wallet covering one family cannot be carried into the other, and the host lends the widget one
+ * provider per family — so an address that can no longer sign for what the widget shows has to go.
+ * The app asks the user to confirm first; the configurator has no modal of its own and just sends
+ * the disconnect, which is what these two pin down.
+ */
+test.describe('Widget in dapp mode, with an EVM-only wallet', () => {
+  test.use({ mockWalletNamespaces: 'eip155' })
+
+  test('[WDG-04] disconnects the host wallet when the widget moves to Solana', async ({ widgetDappMode }) => {
+    await widgetDappMode.open()
+
+    await widgetDappMode.selectSellToken('Solana', 'WSOL')
+
+    // Deliberately not "the account button is gone" on its own: that also holds while the EVM
+    // wallet is still connected and AppKit has merely made Solana the active namespace, which is
+    // the state this whole case exists to rule out.
+    await expect.poll(() => widgetDappMode.disconnectedWallets('eip155')).not.toEqual([])
+    await expect(widgetDappMode.hostAccount).toHaveCount(0)
+    // The host owns the selection, so a disconnect must not drag the widget back off the chain the
+    // user just picked — the wallet list that opens is for Solana. Not pinned to a field: crossing
+    // families re-seeds the pair with the new chain's defaults, which can leave the picked token on
+    // either side.
+    await expect(widgetDappMode.widget.locator(selectedToken('WSOL'))).toBeVisible()
+  })
+})
+
+test.describe('Widget in dapp mode, with a Solana-only wallet', () => {
+  test.use({ mockWalletNamespaces: 'solana' })
+
+  test('[WDG-05] disconnects the host wallet when the widget moves to an EVM chain', async ({ widgetDappMode }) => {
+    await widgetDappMode.open()
+
+    await widgetDappMode.selectSellToken('Ethereum', 'COW')
+
+    await expect.poll(() => widgetDappMode.disconnectedWallets('solana')).not.toEqual([])
+    await expect(widgetDappMode.hostAccount).toHaveCount(0)
+    await expect(widgetDappMode.widget.locator(selectedToken('COW'))).toBeVisible()
+  })
+})
+
+/** AppKit stores the address as the wallet checksummed it; the mock hands it back in its own case. */
+function addressPattern(address: string): RegExp {
+  return new RegExp(`^${address}$`, 'i')
+}
+
+function selectedToken(symbol: string): string {
+  return `[aria-label="Selected token: ${symbol}"]`
+}

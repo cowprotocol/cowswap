@@ -22,6 +22,7 @@ export function useSyncWidgetNetwork(
   const currentChainIdRef = useRef(chainId)
   const previousSolanaAddressRef = useRef(solanaAddress)
   const previousWidgetChainIdRef = useRef(widgetChainId)
+  const lastSolanaAddressRef = useRef(solanaAddress)
   // eslint-disable-next-line react-hooks/refs
   walletChainIdRef.current = walletChainId
   // eslint-disable-next-line react-hooks/refs
@@ -59,7 +60,15 @@ export function useSyncWidgetNetwork(
   // no longer makes the chain unavailable inside the iframe — nothing there would move the widget off
   // a chain it can no longer sign for. The host has to do it.
   useEffect(() => {
+    const hadSolanaWallet = Boolean(lastSolanaAddressRef.current)
+    lastSolanaAddressRef.current = solanaAddress
+
     if (widgetMode === 'standalone' || !isSolanaChain(chainId) || solanaAddress) return
+    // Nothing was lost and the widget is the one that asked for Solana: the host answers that by
+    // getting a wallet for it, so moving the selection away would undo the move before the user
+    // has even seen the prompt. A chain left over from a previous session has no such claim, which
+    // is what `widgetChainId` still being unset means.
+    if (!hadSolanaWallet && widgetChainId === chainId) return
 
     const walletSupportedChainId = walletChainId as SupportedChainId
     const fallbackChainId =
@@ -69,18 +78,18 @@ export function useSyncWidgetNetwork(
 
     currentChainIdRef.current = fallbackChainId
     setNetworkControlState(fallbackChainId)
-  }, [availableChains, chainId, isConnected, setNetworkControlState, solanaAddress, walletChainId, widgetMode])
+  }, [
+    availableChains,
+    chainId,
+    isConnected,
+    setNetworkControlState,
+    solanaAddress,
+    walletChainId,
+    widgetChainId,
+    widgetMode,
+  ])
 
-  // Persisted configurator state may still hold a chain that is no longer available (e.g. Solana)
-  useEffect(() => {
-    if (availableChains.includes(chainId)) return
-
-    const walletSupportedChainId = walletChainId as SupportedChainId
-    const isWalletChainAvailable =
-      widgetMode === 'dapp' && isConnected && availableChains.includes(walletSupportedChainId)
-
-    setNetworkControlState(isWalletChainAvailable ? walletSupportedChainId : SupportedChainId.MAINNET)
-  }, [availableChains, chainId, isConnected, walletChainId, setNetworkControlState, widgetMode])
+  useFallbackFromUnavailableChain(chainId, availableChains, widgetMode, setNetworkControlState)
 
   // The widget moves itself when the user picks a sell token on another chain, and the host has to
   // follow: otherwise the next params update pushes this stale chain back into the iframe, which
@@ -114,4 +123,24 @@ export function useSyncWidgetNetwork(
 
     switchChain({ chainId })
   }, [availableChains, chainId, isConnected, switchChain, setNetworkControlState, widgetMode])
+}
+
+/** Persisted configurator state may still hold a chain that is no longer available (e.g. Solana). */
+function useFallbackFromUnavailableChain(
+  chainId: SupportedChainId,
+  availableChains: SupportedChainId[],
+  widgetMode: WidgetMode,
+  setNetworkControlState: (chainId: SupportedChainId) => void,
+): void {
+  const { chainId: walletChainId, isConnected } = useConnection()
+
+  useEffect(() => {
+    if (availableChains.includes(chainId)) return
+
+    const walletSupportedChainId = walletChainId as SupportedChainId
+    const isWalletChainAvailable =
+      widgetMode === 'dapp' && isConnected && availableChains.includes(walletSupportedChainId)
+
+    setNetworkControlState(isWalletChainAvailable ? walletSupportedChainId : SupportedChainId.MAINNET)
+  }, [availableChains, chainId, isConnected, walletChainId, setNetworkControlState, widgetMode])
 }

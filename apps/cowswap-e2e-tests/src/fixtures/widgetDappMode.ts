@@ -1,4 +1,4 @@
-import { expect, type FrameLocator, type Page } from '@playwright/test'
+import { expect, type FrameLocator, type Locator, type Page } from '@playwright/test'
 
 import { test as mockWalletTest } from './mockWallet'
 
@@ -13,16 +13,36 @@ const WIDGET_IFRAME_ID = 'cowswap-widget-iframe'
 // merges whatever it finds onto the defaults — so a handful of fields is a complete seed.
 const CONFIGURATOR_FORM_VALUES_STORAGE_KEY = 'widget-cfg-form-values'
 
+/**
+ * `SafeLocalStorageKeys.DISCONNECTED_CONNECTOR_IDS` in @reown/appkit-common: the wallets AppKit has
+ * been told to drop, per namespace, which is what stops it reconnecting them on the next load.
+ *
+ * Deliberately not `@appkit/connected_namespaces`, the obvious-looking key: AppKit puts the
+ * namespace straight back there after a disconnect — within the same tick — even while recording
+ * the connector here and setting wagmi's own `disconnected` flag. Nor the host's account button,
+ * which also disappears when AppKit merely makes another namespace the active one, and so says
+ * nothing about whether the wallet is still connected underneath.
+ */
+const APPKIT_DISCONNECTED_CONNECTORS_KEY = '@appkit/disconnected_connector_ids'
+
 export interface WidgetDappModeApi {
   /**
    * The widget's iframe. Every assertion about what the user sees in the widget goes through this,
    * never through `page`, which is the host.
    */
   readonly widget: FrameLocator
+  /**
+   * AppKit's account button on the host page, which is the configurator's whole wallet UI. Its
+   * `address` attribute carries the account of whichever namespace AppKit holds active, so it is
+   * also what says which wallet the host believes it is lending. Absent while nothing is connected.
+   */
+  readonly hostAccount: Locator
   /** Opens the configurator with the widget already in dapp mode, and waits for the iframe to boot. */
   open(): Promise<void>
   /** Picks a sell token on `chainLabel` inside the widget, the way a user crosses chain families. */
   selectSellToken(chainLabel: string, symbol: string): Promise<void>
+  /** The wallet ids AppKit has recorded a disconnect for in `namespace`. */
+  disconnectedWallets(namespace: string): Promise<string[]>
 }
 
 interface WidgetDappModeFixtures {
@@ -65,6 +85,7 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
 
   return {
     widget,
+    hostAccount: page.getByTestId('account-button'),
     async open() {
       await page.goto(CONFIGURATOR_URL, { waitUntil: 'domcontentloaded' })
       // The sell field is the first thing a user could act on, so it is what "open" has to mean:
@@ -84,6 +105,14 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
       await widget.getByText(chainLabel, { exact: true }).first().click()
       await widget.locator('#token-search-input').fill(symbol)
       await widget.locator(`#token-search-results [data-token-symbol="${symbol}"]`).first().click()
+    },
+    async disconnectedWallets(namespace) {
+      const raw = await page.evaluate((key) => window.localStorage.getItem(key), APPKIT_DISCONNECTED_CONNECTORS_KEY)
+      const byNamespace: unknown = raw ? JSON.parse(raw) : {}
+      const ids = (byNamespace as Record<string, string[] | undefined>)[namespace] ?? []
+
+      // AppKit seeds each namespace with an empty id before any wallet has been dropped from it.
+      return ids.filter(Boolean).sort()
     },
   }
 }

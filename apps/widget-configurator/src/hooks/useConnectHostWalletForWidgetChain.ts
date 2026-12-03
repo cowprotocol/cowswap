@@ -85,6 +85,23 @@ async function connectHostWalletForNamespace(namespace: ChainNamespace): Promise
     if (isRejectRequestProviderError(normalizeError(err))) return
   }
 
+  // The wallet covers one family only. The host lends the widget one provider per family, so
+  // leaving this one connected keeps an address on screen that cannot sign anything the widget now
+  // shows. The app confirms this with the user first; the configurator has no modal of its own, so
+  // the disconnect goes out unasked and the wallet list below is what replaces it.
+  //
+  // Deliberately the whole-instance disconnect rather than `ConnectionController.disconnect({
+  // namespace })`: that one files the wallet under the *other* namespace in AppKit's
+  // `disconnected_connector_ids`, so nothing stops its reconnect sync from picking the wallet
+  // straight back up — the site is still authorized, and the namespace comes back within the
+  // second. Reaching here means the target family has no account, so the one family that is
+  // connected is all there is to drop.
+  try {
+    await reownAppKit.disconnect()
+  } catch (err: unknown) {
+    console.error('Could not disconnect the host wallet', normalizeError(err))
+  }
+
   void reownAppKit.open({ view: 'Connect', namespace })
 }
 
