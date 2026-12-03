@@ -8,7 +8,7 @@ msgstr ""
 "Language: pt\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-03 18:03\n"
+"PO-Revision-Date: 2026-12-03 22:09\n"
 "Last-Translator: \n"
 "Language-Team: Portuguese, Brazilian\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -7303,8 +7303,8 @@ msgid "This wallet is not yet supported"
 msgstr "Esta carteira ainda não é suportada"
 
 #: apps/cowswap-frontend/src/common/hooks/useCrossChainFamilySwitch.tsx
-msgid "This requires connecting a different wallet, so your current wallet will be disconnected."
-msgstr "Isso exige conectar uma carteira diferente, então sua carteira atual será desconectada."
+#~ msgid "This requires connecting a different wallet, so your current wallet will be disconnected."
+#~ msgstr "This requires connecting a different wallet, so your current wallet will be disconnected."
 
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 msgid "The token pair is constrained"
@@ -10930,6 +10930,10 @@ msgstr "Cotação será atualizada em {time}"
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/RowQuoteId/RowQuoteId.container.tsx
 msgid "Quote ID"
 msgstr "ID da Cotação"
+
+#: apps/cowswap-frontend/src/common/hooks/useCrossChainFamilySwitch.tsx
+msgid "Your current wallet can't sign on {targetChainLabel}, so it will be disconnected and you can connect one that can."
+msgstr ""
 
 #: apps/cowswap-frontend/src/common/pure/BridgeReceiveAmountInfo/index.tsx
 #: apps/cowswap-frontend/src/common/pure/ReceiveAmountInfo/index.tsx
