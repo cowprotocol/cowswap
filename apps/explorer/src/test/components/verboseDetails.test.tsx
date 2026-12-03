@@ -119,7 +119,7 @@ describe('VerboseDetails', () => {
     )
 
     expect(screen.getByText('Solved by:')).not.toBeNull()
-    expect(screen.getByText('multiple solvers')).not.toBeNull()
+    expect(screen.getByText('Multiple solvers')).not.toBeNull()
     expect(screen.queryByText('View all solvers')).toBeNull()
   })
 })

@@ -108,7 +108,7 @@ function getSolverField({ content, isMissing, hasMultipleFills }: SolverSummary)
       content: (
         <SummaryEntry>
           <Muted>Solved by:</Muted>
-          <Highlighted>multiple solvers</Highlighted>
+          <Highlighted>Multiple solvers</Highlighted>
         </SummaryEntry>
       ),
     }
