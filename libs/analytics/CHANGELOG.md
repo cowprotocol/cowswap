@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.21.2](https://github.com/cowprotocol/cowswap/compare/analytics-v3.21.1...analytics-v3.21.2) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/types@4.16.1
+
 ## [3.21.1](https://github.com/cowprotocol/cowswap/compare/analytics-v3.21.0...analytics-v3.21.1) (2026-11-30)
 
 ### Patch Changes

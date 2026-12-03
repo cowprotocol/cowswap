@@ -23,7 +23,6 @@ export const DEFILLAMA_PLATFORMS: Record<SupportedChainId, string | null> = {
   [SupportedChainId.POLYGON]: 'polygon',
   [SupportedChainId.AVALANCHE]: 'avalanche',
   [SupportedChainId.BNB]: 'bsc', // BNB Chain is called BSC in Defillama
-  [SupportedChainId.LINEA]: 'linea',
   [SupportedChainId.PLASMA]: 'plasma',
   [SupportedChainId.INK]: 'ink',
   [SupportedChainId.ROBINHOOD]: 'robinhood',

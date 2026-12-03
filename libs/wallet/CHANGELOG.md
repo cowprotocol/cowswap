@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.23.4](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.3...wallet-v3.23.4) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/ens@3.13.4
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/ui@3.26.2
+  - @cowprotocol/iframe-transport@2.3.17
+
 ## [3.23.3](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.2...wallet-v3.23.3) (2026-11-30)
 
 ### Patch Changes

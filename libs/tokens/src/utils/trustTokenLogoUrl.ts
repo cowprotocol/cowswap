@@ -9,7 +9,6 @@ const chainIdToName: Record<TargetChainId, string | null> = {
   [SupportedChainId.POLYGON]: 'polygon',
   [SupportedChainId.AVALANCHE]: 'avalanche',
   [SupportedChainId.BNB]: 'smartchain',
-  [SupportedChainId.LINEA]: 'linea',
   [SupportedChainId.PLASMA]: 'plasma',
   [SupportedChainId.INK]: null, // As of now (2026/01/23), Ink is not on Trust Wallet assets repo
   [SupportedChainId.ROBINHOOD]: 'robinhoodchain',
