@@ -78,6 +78,7 @@ describe('buildWaitAndSaveOutcome', () => {
 
   it('uses token amounts when fiat conversion is unavailable', () => {
     const feeAmount = CurrencyAmount.fromRawAmount(WETH_MAINNET, 10n ** 15n)
+    const gainAmount = CurrencyAmount.fromRawAmount(WETH_MAINNET, GAIN.gainAmount.toString())
     const outcome = buildWaitAndSaveOutcome({
       buyToken: WETH_MAINNET,
       fiatAmount: null,
@@ -85,12 +86,11 @@ describe('buildWaitAndSaveOutcome', () => {
       volumeFeeAmount: feeAmount,
       volumeFeeFiatAmount: null,
     })
-    const gainAmount = formatTokenAmount(CurrencyAmount.fromRawAmount(WETH_MAINNET, GAIN.gainAmount))
 
     expect(outcome).toEqual({
       variant: 'withWaivedFeeAndCow',
-      priceImprovement: `${gainAmount} WETH`,
-      totalSaved: `${gainAmount} WETH`,
+      priceImprovement: `${formatTokenAmount(gainAmount)} WETH`,
+      totalSaved: `${formatTokenAmount(gainAmount.add(feeAmount))} WETH`,
       volumeFeeSaved: `${formatTokenAmount(feeAmount)} WETH`,
     })
   })

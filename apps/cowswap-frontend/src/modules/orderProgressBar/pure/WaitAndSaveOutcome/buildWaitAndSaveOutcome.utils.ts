@@ -82,11 +82,14 @@ function buildWaivedFeeAndCowOutcome(
     volumeFeeAmount,
     volumeFeeFiatAmount,
   })
+  const totalSavedTokenAmount = volumeFeeAmount.currency.equals(buyToken)
+    ? formatTokenAmount(gainAmount.add(volumeFeeAmount))
+    : gainTokenAmount
 
   return {
     variant: 'withWaivedFeeAndCow',
     priceImprovement,
-    totalSaved: combinedFiat || priceImprovement,
+    totalSaved: combinedFiat || formatSavedAmount('', totalSavedTokenAmount, tokenSymbol),
     volumeFeeSaved,
     ...titles,
   }
