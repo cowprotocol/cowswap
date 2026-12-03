@@ -33,7 +33,6 @@ const BASE_START_DATE = new Date(2024, 11)
 const POLYGON_START_DATE = new Date(2025, 5)
 const AVALANCHE_START_DATE = new Date(2025, 5)
 const BNB_START_DATE = new Date(2025, 8)
-const LINEA_START_DATE = new Date(2025, 10)
 const PLASMA_START_DATE = new Date(2026, 0)
 const INK_START_DATE = new Date(2026, 1)
 const ROBINHOOD_START_DATE = new Date(2026, 11)
@@ -47,7 +46,6 @@ const START_DATE: Record<SupportedChainId, Date> = {
   [SupportedChainId.POLYGON]: POLYGON_START_DATE,
   [SupportedChainId.AVALANCHE]: AVALANCHE_START_DATE,
   [SupportedChainId.BNB]: BNB_START_DATE,
-  [SupportedChainId.LINEA]: LINEA_START_DATE,
   [SupportedChainId.PLASMA]: PLASMA_START_DATE,
   [SupportedChainId.INK]: INK_START_DATE,
   [SupportedChainId.ROBINHOOD]: ROBINHOOD_START_DATE,

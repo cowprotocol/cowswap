@@ -8,7 +8,7 @@ import { getIsNativeToken } from './getIsNativeToken'
 // Avoid BigInt literals / ** — Webpack/Babel can rewrite them to Math.pow/Number and crash.
 const MIN_NATIVE_CURRENCY_FOR_GAS_MAINNET = BigInt('10000000000000000') // 0.01 native (Mainnet, Sepolia)
 const MIN_NATIVE_CURRENCY_FOR_GAS_POLYGON = BigInt('100000000000000000') // 0.1 POL (Polygon: high gas price relative to POL's USD value)
-const MIN_NATIVE_CURRENCY_FOR_GAS_MID = BigInt('3000000000000000') // 0.003 native (BNB Chain, Linea)
+const MIN_NATIVE_CURRENCY_FOR_GAS_MID = BigInt('3000000000000000') // 0.003 native (BNB Chain)
 const MIN_NATIVE_CURRENCY_FOR_GAS_LOW = BigInt('1000000000000000') // 0.001 native (Gnosis Chain, Arbitrum One, Base, Avalanche, Ink, Plasma)
 // SOL has 9 decimals, unlike the 18-decimal tiers above, so it needs its own value rather than the
 // LOW fallback. A trade transaction funds the wrapped-SOL account, the buy-token account and the order
@@ -24,7 +24,6 @@ const MIN_NATIVE_CURRENCY_FOR_GAS: Partial<Record<SupportedChainId, bigint>> = {
   [SupportedChainId.SEPOLIA]: MIN_NATIVE_CURRENCY_FOR_GAS_MAINNET,
   [SupportedChainId.POLYGON]: MIN_NATIVE_CURRENCY_FOR_GAS_POLYGON,
   [SupportedChainId.BNB]: MIN_NATIVE_CURRENCY_FOR_GAS_MID,
-  [SupportedChainId.LINEA]: MIN_NATIVE_CURRENCY_FOR_GAS_MID,
   [SupportedChainId.GNOSIS_CHAIN]: MIN_NATIVE_CURRENCY_FOR_GAS_LOW,
   [SupportedChainId.ARBITRUM_ONE]: MIN_NATIVE_CURRENCY_FOR_GAS_LOW,
   [SupportedChainId.BASE]: MIN_NATIVE_CURRENCY_FOR_GAS_LOW,

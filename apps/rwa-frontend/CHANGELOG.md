@@ -1,5 +1,19 @@
 # @cowprotocol/rwa-frontend
 
+## [0.2.2](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v0.2.1...rwa-frontend-v0.2.2) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@3.21.2
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/widget-lib@4.18.1
+  - @cowprotocol/widget-react@3.3.9
+
 ## [0.2.1](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v0.2.0...rwa-frontend-v0.2.1) (2026-11-30)
 
 ### Patch Changes

@@ -16,6 +16,7 @@ import { useTradeSelection } from '../model/useTradeSelection'
 import {
   assetQueryAtomFamily,
   DividendNotes,
+  getDividendNotes,
   getIssuerLegalDocsUrl,
   getTokenKey,
   type RwaAsset,
@@ -69,6 +70,7 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
   const [network, setNetwork] = useState<number | null>(null)
   const [areDividendNotesShown, setAreDividendNotesShown] = useState(false)
   const dividendNotesId = useId()
+  const hasDividendNotes = useMemo(() => getDividendNotes(asset.tokens).length > 0, [asset.tokens])
 
   const issuers = useMemo(() => [...new Set(asset.tokens.map((token) => token.issuer))], [asset.tokens])
   const chainIds = useMemo(() => [...new Set(asset.tokens.map((token) => token.chainId))], [asset.tokens])
@@ -93,8 +95,8 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
             {asset.tokens.length} {asset.tokens.length === 1 ? 'listing' : 'listings'}
           </span>
         </div>
-        <div className={styles.filters}>
-          <div className={styles.issuerFilter}>
+        <div className={styles.controls}>
+          <div className={styles.filters}>
             <Select
               variant="small"
               aria-label="Issuer"
@@ -105,26 +107,28 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
               ]}
               onChange={setIssuer}
             />
+            <Select
+              variant="small"
+              aria-label="Network"
+              value={network}
+              options={[{ value: null, label: 'All networks' }, ...networkOptions]}
+              onChange={setNetwork}
+            />
+            {(issuer !== null || network !== null) && (
+              <ResetFiltersButton
+                variant="small"
+                onClick={() => {
+                  setIssuer(null)
+                  setNetwork(null)
+                }}
+              />
+            )}
+          </div>
+          {hasDividendNotes && (
             <DividendNotesToggle
               isExpanded={areDividendNotesShown}
               controls={dividendNotesId}
               onToggle={() => setAreDividendNotesShown((shown) => !shown)}
-            />
-          </div>
-          <Select
-            variant="small"
-            aria-label="Network"
-            value={network}
-            options={[{ value: null, label: 'All networks' }, ...networkOptions]}
-            onChange={setNetwork}
-          />
-          {(issuer !== null || network !== null) && (
-            <ResetFiltersButton
-              variant="small"
-              onClick={() => {
-                setIssuer(null)
-                setNetwork(null)
-              }}
             />
           )}
         </div>
@@ -169,13 +173,12 @@ function DividendNotesToggle({ isExpanded, controls, onToggle }: DividendNotesTo
   return (
     <button
       type="button"
-      className={styles.infoButton}
-      aria-label="How issuers pass on dividends"
+      className={styles.dividendNotesButton}
       aria-expanded={isExpanded}
       aria-controls={controls}
       onClick={onToggle}
     >
-      <InfoIcon />
+      How dividends reach holders
     </button>
   )
 }
@@ -219,7 +222,7 @@ function StockTokenRow({
     <tr className={isSelected ? styles.selected : undefined} aria-current={isSelected || undefined}>
       <td>
         <div className={styles.token}>
-          <TokenLogo symbol={token.symbol} logoUrl={market?.logoUrl} chainId={token.chainId} />
+          <TokenLogo symbol={token.symbol} logoUrl={market?.logoUrl} chainId={token.chainId} token={token} />
           <div className={styles.tokenText}>
             <span className={styles.tokenTitle}>
               <span className={styles.symbol}>{token.symbol}</span>

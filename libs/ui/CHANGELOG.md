@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.26.2](https://github.com/cowprotocol/cowswap/compare/ui-v3.26.1...ui-v3.26.2) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@3.21.2
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/types@4.16.1
+
 ## [3.26.1](https://github.com/cowprotocol/cowswap/compare/ui-v3.26.0...ui-v3.26.1) (2026-11-30)
 
 ### Patch Changes

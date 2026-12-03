@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.16.1](https://github.com/cowprotocol/cowswap/compare/types-v4.16.0...types-v4.16.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@1.11.1
+
 ## [4.16.0](https://github.com/cowprotocol/cowswap/compare/types-v4.15.1...types-v4.16.0) (2026-11-18)
 
 ### Minor Changes

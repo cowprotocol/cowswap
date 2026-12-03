@@ -1,7 +1,7 @@
 import { atom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 
-import { atomWithPartialUpdate } from '@cowprotocol/common-utils'
+import { atomWithPartialUpdate, isInjectedWidget } from '@cowprotocol/common-utils'
 import { getJotaiIsolatedStorage } from '@cowprotocol/core'
 import { OrderKind, SupportedChainId } from '@cowprotocol/cow-sdk'
 
@@ -14,7 +14,7 @@ export interface SwapDerivedState extends TradeDerivedState {
 
 export const DEFAULT_SWAP_DERIVED_STATE: SwapDerivedState = {
   ...DEFAULT_TRADE_DERIVED_STATE,
-  isUnlocked: false,
+  isUnlocked: isInjectedWidget(),
 }
 
 export interface SwapRawState extends ExtendedTradeRawState {

@@ -51,13 +51,13 @@ describe('useChainAnalyticsContext', () => {
       }),
     )
     mockUseChainsToSelect.mockReturnValue({
-      defaultChainId: SupportedChainId.LINEA,
+      defaultChainId: SupportedChainId.PLASMA,
       chains: [],
       isLoading: false,
     })
 
     const { result } = renderHook(() => useChainAnalyticsContext())
 
-    expect(result.current.counterChainId).toBe(SupportedChainId.LINEA)
+    expect(result.current.counterChainId).toBe(SupportedChainId.PLASMA)
   })
 })

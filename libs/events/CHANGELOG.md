@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.19.1](https://github.com/cowprotocol/cowswap/compare/events-v4.19.0...events-v4.19.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/types@4.16.1
+
 ## [4.19.0](https://github.com/cowprotocol/cowswap/compare/events-v4.18.1...events-v4.19.0) (2026-11-18)
 
 ### Minor Changes
