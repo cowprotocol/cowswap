@@ -1,13 +1,17 @@
 diff --git a/dist/esm/src/client/appkit-base-client.js b/dist/esm/src/client/appkit-base-client.js
 --- a/dist/esm/src/client/appkit-base-client.js
 +++ b/dist/esm/src/client/appkit-base-client.js
-@@ -1176,12 +1176,12 @@
+@@ -1175,13 +1175,15 @@
+         }
      }
      onDisconnectNamespace(options) {
-         const { chainNamespace, closeModal } = options || {};
-+        const namespaces = Array.from(ChainController.state.chains.keys());
-+        const namespacesToDisconnect = chainNamespace ? [chainNamespace] : namespaces;
-+        namespacesToDisconnect.forEach(ns => StorageUtil.addDisconnectedConnectorId(ConnectorController.getConnectorId(ns) || '', ns));
+-        const { chainNamespace, closeModal } = options || {};
++        const { chainNamespace, closeModal, recordDisconnect = true } = options || {};
++        if (recordDisconnect) {
++            const namespaces = Array.from(ChainController.state.chains.keys());
++            const namespacesToDisconnect = chainNamespace ? [chainNamespace] : namespaces;
++            namespacesToDisconnect.forEach(ns => StorageUtil.addDisconnectedConnectorId(ConnectorController.getConnectorId(ns) || '', ns));
++        }
          ChainController.resetAccount(chainNamespace);
          ChainController.resetNetwork(chainNamespace);
          StorageUtil.removeConnectedNamespace(chainNamespace);
@@ -17,3 +21,12 @@ diff --git a/dist/esm/src/client/appkit-base-client.js b/dist/esm/src/client/app
          ConnectorController.removeConnectorId(chainNamespace);
          ProviderController.resetChain(chainNamespace);
          this.setUser(null, chainNamespace);
+@@ -1243,7 +1245,7 @@
+             }
+         }
+         catch (e) {
+-            this.onDisconnectNamespace({ chainNamespace: namespace, closeModal: false });
++            this.onDisconnectNamespace({ chainNamespace: namespace, closeModal: false, recordDisconnect: false });
+         }
+     }
+     async syncWalletConnectAccount() {
