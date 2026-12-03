@@ -75,6 +75,7 @@ export function OrderPartialApprove({
         <>
           <TradeApproveToggle
             amountToApprove={finalAmountToApprove}
+            isCollapsible={false}
             updateModalState={() => updatePartialApproveAmountModalState({ isModalOpen: true })}
           />
           <ActiveOrdersWithAffectedPermit orderId={orderId} currency={currency} />
