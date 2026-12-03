@@ -1,6 +1,11 @@
 import { JSX, useState } from 'react'
 
-import type { CowSwapWidgetHandler, CowSwapWidgetParams, EthereumProvider } from '@cowprotocol/widget-lib'
+import type {
+  CowSwapWidgetHandler,
+  CowSwapWidgetParams,
+  EthereumProvider,
+  SolanaProvider,
+} from '@cowprotocol/widget-lib'
 import { createCowSwapWidget } from '@cowprotocol/widget-lib'
 
 import { render } from '@testing-library/react'
@@ -142,6 +147,40 @@ describe('CowSwapWidget', () => {
   })
 })
 
+describe('CowSwapWidget Solana provider', () => {
+  beforeEach(() => {
+    createCowSwapWidgetMock.mockReset()
+    createCowSwapWidgetMock.mockImplementation(createWidgetHandler)
+  })
+
+  it('recreates with the Solana wallet the host swapped in while the error screen was up', () => {
+    const handler = createWidgetHandler()
+    const recoveredHandler = createWidgetHandler()
+    jest.mocked(handler.updateParams).mockImplementation(() => {
+      throw new Error('update failed')
+    })
+    createCowSwapWidgetMock.mockReturnValueOnce(handler).mockReturnValueOnce(recoveredHandler)
+
+    const lentFirst = createSolanaProvider()
+    const lentNext = createSolanaProvider()
+
+    const { rerender, getByText } = render(<CowSwapWidget params={{ appCode: 'a' }} solanaProvider={lentFirst} />)
+
+    rerender(<CowSwapWidget params={{ appCode: 'b' }} solanaProvider={lentFirst} />)
+
+    expect(getByText('Error updating the widget')).toBeTruthy()
+
+    // The host swaps its Solana wallet while there is no widget to tell about it.
+    rerender(<CowSwapWidget params={{ appCode: 'b' }} solanaProvider={lentNext} />)
+
+    // Params that work again rebuild the widget, which has to pick up the wallet the host holds
+    // now — nothing will tell it later, since `solanaProvider` does not change again.
+    rerender(<CowSwapWidget params={{ appCode: 'c' }} solanaProvider={lentNext} />)
+
+    expect(createCowSwapWidgetMock.mock.calls[1]?.[1].solanaProvider).toBe(lentNext)
+  })
+})
+
 describe('CowSwapWidget recovery after a failed creation', () => {
   beforeEach(() => {
     createCowSwapWidgetMock.mockReset()
@@ -184,6 +223,10 @@ describe('CowSwapWidget recovery after a failed creation', () => {
 
 function createProvider(): EthereumProvider {
   return { on: jest.fn(), request: jest.fn() }
+}
+
+function createSolanaProvider(): SolanaProvider {
+  return { connect: jest.fn(), disconnect: jest.fn(), signTransactions: jest.fn() }
 }
 
 function createWidgetHandler(): CowSwapWidgetHandler {

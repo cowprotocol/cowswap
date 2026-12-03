@@ -226,11 +226,18 @@ export function CowSwapWidget({
   }, [onReady, provider, tryOrHandleError])
 
   useEffect(() => {
-    if (!widgetHandlerRef.current || solanaProviderRef.current === solanaProvider) return
+    if (solanaProviderRef.current === solanaProvider) return
 
+    // Recorded before the handler check, never after: this ref is what the host has lent, not what
+    // the widget was last told. A failed update leaves no handler and an error screen, and the
+    // widget rebuilt from the next working params reads the wallet from here — so skipping the
+    // write would hand it one the host has already replaced, with nothing left to correct it.
     solanaProviderRef.current = solanaProvider
 
     const handler = widgetHandlerRef.current
+
+    if (!handler) return
+
     tryOrHandleError('Updating the Solana provider', latestSettingsRef.current, () =>
       handler.updateSolanaProvider(solanaProvider),
     )
