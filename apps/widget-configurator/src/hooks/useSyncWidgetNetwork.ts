@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { type MutableRefObject, useEffect, useRef } from 'react'
 
 import { useConnection, useSwitchChain } from 'wagmi'
 
@@ -30,8 +30,6 @@ export function useSyncWidgetNetwork(
   const walletChainIdRef = useRef(walletChainId)
   const currentChainIdRef = useRef(chainId)
   const previousSolanaAddressRef = useRef(solanaAddress)
-  // The last chain this hook moved the control to on the widget's behalf — nothing, until one arrives.
-  const previousWidgetChainIdRef = useRef<SupportedChainId | undefined>(undefined)
   // A second copy of the address above, not a duplicate: each effect has to see the transition for
   // itself, and whichever ran first would otherwise consume it for both.
   const lastSolanaAddressRef = useRef(solanaAddress)
@@ -103,29 +101,14 @@ export function useSyncWidgetNetwork(
 
   useFallbackFromUnavailableChain(chainId, availableChains, widgetMode, setNetworkControlState)
 
-  // The widget moves itself when the user picks a sell token on another chain, and the host has to
-  // follow: otherwise the next params update pushes this stale chain back into the iframe, which
-  // navigates the widget back and throws away the token the user just picked.
-  // Keyed on the widget reporting a new chain rather than on the two merely differing, so that a
-  // move the host makes on its own — connecting a Solana wallet, above — is not undone by the chain
-  // the widget named before it.
-  useEffect(() => {
-    if (widgetMode === 'standalone' || !widgetChainId) return
-    // Before the ref below, never after: the available chains arrive with the feature flags, a tick
-    // or two after the widget's first report. Recording a chain this list cannot hold yet would
-    // count it as already handled, and the move would be lost for good once the list caught up.
-    if (!availableChains.includes(widgetChainId)) return
-
-    const widgetMoved = previousWidgetChainIdRef.current !== widgetChainId
-    previousWidgetChainIdRef.current = widgetChainId
-
-    if (!widgetMoved || widgetChainId === chainId) return
-
-    currentChainIdRef.current = widgetChainId
-    // With the widget's own tokens, not the new chain's defaults: the user picked one of these to
-    // get here, and the previous pair belongs to the chain being left, so neither survives a reset.
-    setNetworkControlState(widgetChainId, widgetTradeState)
-  }, [availableChains, chainId, widgetChainId, widgetTradeState, setNetworkControlState, widgetMode])
+  useFollowWidgetTrade(
+    chainId,
+    availableChains,
+    widgetMode,
+    setNetworkControlState,
+    currentChainIdRef,
+    widgetTradeState,
+  )
 
   // Send a request to switch network when user changes network in the configurator
   useEffect(() => {
@@ -162,4 +145,55 @@ function useFallbackFromUnavailableChain(
 
     setNetworkControlState(isWalletChainAvailable ? walletSupportedChainId : SupportedChainId.MAINNET)
   }, [availableChains, chainId, isConnected, walletChainId, setNetworkControlState, widgetMode])
+}
+
+/**
+ * Keeps the host's controls on whatever the widget is actually trading.
+ *
+ * The widget moves itself when the user picks a sell token on another chain, and the host has to
+ * follow: otherwise the next params update pushes the stale chain back into the iframe, which
+ * navigates the widget back and throws away the token the user just picked. The same goes for a
+ * token picked without leaving the chain — a stale pair is pushed back just as readily.
+ */
+function useFollowWidgetTrade(
+  chainId: SupportedChainId,
+  availableChains: SupportedChainId[],
+  widgetMode: WidgetMode,
+  setNetworkControlState: (chainId: SupportedChainId, tokens?: WidgetTokens) => void,
+  currentChainIdRef: MutableRefObject<SupportedChainId>,
+  widgetTradeState?: WidgetTradeState,
+): void {
+  // The last chain this hook saw the widget on — nothing, until one arrives.
+  const previousWidgetChainIdRef = useRef<SupportedChainId | undefined>(undefined)
+  const widgetChainId = widgetTradeState?.chainId
+
+  useEffect(() => {
+    if (widgetMode === 'standalone' || !widgetChainId) return
+    // Before the ref below, never after: the available chains arrive with the feature flags, a tick
+    // or two after the widget's first report. Recording a chain this list cannot hold yet would
+    // count it as already handled, and the move would be lost for good once the list caught up.
+    if (!availableChains.includes(widgetChainId)) return
+
+    const widgetMoved = previousWidgetChainIdRef.current !== widgetChainId
+    previousWidgetChainIdRef.current = widgetChainId
+
+    if (widgetChainId === chainId) {
+      // Mirrored only once the widget has reported this chain before: its opening report is a move
+      // from nothing, and adopting that would let the widget's defaults overwrite the pair the
+      // configurator was set up with before the iframe ever loaded.
+      if (!widgetMoved) setNetworkControlState(widgetChainId, widgetTradeState)
+
+      return
+    }
+
+    // Keyed on the widget reporting a new chain rather than on the two merely differing, so that a
+    // move the host makes on its own — connecting a Solana wallet — is not undone by the chain the
+    // widget named before it.
+    if (!widgetMoved) return
+
+    currentChainIdRef.current = widgetChainId
+    // With the widget's own tokens, not the new chain's defaults: the user picked one of these to
+    // get here, and the previous pair belongs to the chain being left, so neither survives a reset.
+    setNetworkControlState(widgetChainId, widgetTradeState)
+  }, [availableChains, chainId, widgetChainId, widgetTradeState, setNetworkControlState, widgetMode, currentChainIdRef])
 }

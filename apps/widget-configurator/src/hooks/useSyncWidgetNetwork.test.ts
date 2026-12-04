@@ -276,6 +276,34 @@ describe('useSyncWidgetNetwork', () => {
     expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.MAINNET, expect.anything())
   })
 
+  it('mirrors a token the widget picked without leaving the chain, but not its opening report', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const opened = { chainId: SupportedChainId.MAINNET, sellToken: '0xWETH', buyToken: '0xUSDC' }
+    const picked = { chainId: SupportedChainId.MAINNET, sellToken: '0xCOW', buyToken: '0xUSDC' }
+
+    const { rerender } = renderHook(
+      ({ widgetTradeState }: { widgetTradeState: typeof opened }) =>
+        useSyncWidgetNetwork(SupportedChainId.MAINNET, setNetworkControlState, 'dapp', true, undefined, {
+          ...widgetTradeState,
+        }),
+      { initialProps: { widgetTradeState: opened } },
+    )
+
+    // The widget's first report is not a pick: adopting it would let its defaults overwrite the
+    // pair the configurator was already set up with.
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+
+    rerender({ widgetTradeState: picked })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.MAINNET, picked)
+  })
+
   it('stays on Solana when the widget moves there and the host has no Solana wallet yet', () => {
     const setNetworkControlState = jest.fn()
 
