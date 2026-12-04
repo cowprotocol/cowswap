@@ -19,7 +19,7 @@ import {
 import { useTradeQuote } from 'modules/tradeQuote'
 import { useUsdAmount } from 'modules/usdAmount'
 
-import { isWaitAndSaveFeeLoading } from './WaitAndSaveRow.utils'
+import { useWaitAndSaveFeeDisplay } from './useWaitAndSaveFeeDisplay'
 
 import { formatWaitAndSaveAmount } from '../../pure/WaitAndSaveRow/formatWaitAndSaveAmount'
 import { WaitAndSaveRow } from '../../pure/WaitAndSaveRow/WaitAndSaveRow.pure'
@@ -40,24 +40,22 @@ export function WaitAndSaveRowContainer(): ReactNode {
   const remainingSecRef = useRef<number | undefined>(undefined)
   const { isFetching: isProtocolFeeFetching } = useAtomValue(waitAndSaveProtocolFeeAtom)
   const isQuoteRefreshing = useIsProtocolFeeQuoteRefreshing(isWaitAndSaveAvailable, protocolFeeWaived)
-  const { error: quoteError } = useTradeQuote()
+  const { error: quoteError, isLoading: isQuoteLoading, pendingQuotes } = useTradeQuote()
   const countdownTargetEpochSec = useAtomValue(canonicalBatchNextBatchAtom)
   const hasError = useAtomValue(isCanonicalBatchScheduleErrorAtom)
   const { refetch, isFetching } = useAtomValue(canonicalBatchScheduleQueryAtom)
   const isLoading = !hasError && countdownTargetEpochSec === undefined
   const trade = useDerivedTradeState()
   const usdLoadingGate = Boolean(protocolFeeAmount) && isUsdLoading
-  const isFeeLoading = isWaitAndSaveFeeLoading({
-    inputCurrencyAmount: trade?.inputCurrencyAmount,
-    outputCurrencyAmount: trade?.outputCurrencyAmount,
-    inputCurrency: trade?.inputCurrency,
-    outputCurrency: trade?.outputCurrency,
-    quoteSellCurrency: receiveAmountInfo?.beforeAllFees.sellAmount.currency,
-    quoteBuyCurrency: receiveAmountInfo?.beforeAllFees.buyAmount.currency,
+  const hasSettledQuoteError = Boolean(quoteError) && !isQuoteLoading && pendingQuotes === null
+  const { isFeeLoading, saveAmount: displayedSaveAmount } = useWaitAndSaveFeeDisplay({
+    trade,
+    receiveAmountInfo,
     quoteInFlight: isQuoteRefreshing || isProtocolFeeFetching || usdLoadingGate,
     hasQuoteError: Boolean(quoteError),
+    saveAmount,
+    hasSettledQuoteError,
   })
-  const displayedSaveAmount = isFeeLoading ? undefined : saveAmount
   const format = isEnabled ? formatBatchCountdown : formatApproximateBatchCountdown
 
   useEffect(() => {

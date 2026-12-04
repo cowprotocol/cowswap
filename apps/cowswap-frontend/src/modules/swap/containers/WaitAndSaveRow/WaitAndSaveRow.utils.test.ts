@@ -1,7 +1,17 @@
 import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { CurrencyAmount } from '@cowprotocol/currency'
 
-import { isWaitAndSaveFeeLoading, WaitAndSaveFeeLoadingParams } from './WaitAndSaveRow.utils'
+import { TradeFormValidation } from 'modules/tradeFormValidation'
+
+import {
+  isWaitAndSaveFeeLoading,
+  isWaitAndSaveFeePlaceholderBlocked,
+  WaitAndSaveFeeLoadingParams,
+} from './WaitAndSaveRow.utils'
+
+jest.mock('modules/tradeFormValidation', () => ({
+  TradeFormValidation: jest.requireActual('modules/tradeFormValidation/types').TradeFormValidation,
+}))
 
 const sellAmount = CurrencyAmount.fromRawAmount(WETH_MAINNET, 10n ** 18n)
 const buyAmount = CurrencyAmount.fromRawAmount(USDC_MAINNET, 1_000000n)
@@ -129,5 +139,21 @@ describe('isWaitAndSaveFeeLoading', () => {
         quoteBuyCurrency: undefined,
       }),
     ).toBe(true)
+  })
+})
+
+describe('isWaitAndSaveFeePlaceholderBlocked', () => {
+  it('blocks the placeholder for quote and token issues', () => {
+    expect(isWaitAndSaveFeePlaceholderBlocked([TradeFormValidation.QuoteErrors])).toBe(true)
+    expect(isWaitAndSaveFeePlaceholderBlocked([TradeFormValidation.RestrictedForCountry])).toBe(true)
+    expect(isWaitAndSaveFeePlaceholderBlocked([TradeFormValidation.CurrencyNotSupported])).toBe(true)
+    expect(isWaitAndSaveFeePlaceholderBlocked([TradeFormValidation.XstockMinimumTradeSize])).toBe(true)
+  })
+
+  it('keeps the placeholder for loading and wallet states', () => {
+    expect(isWaitAndSaveFeePlaceholderBlocked(null)).toBe(false)
+    expect(isWaitAndSaveFeePlaceholderBlocked([TradeFormValidation.QuoteLoading])).toBe(false)
+    expect(isWaitAndSaveFeePlaceholderBlocked([TradeFormValidation.WalletNotConnected])).toBe(false)
+    expect(isWaitAndSaveFeePlaceholderBlocked([TradeFormValidation.BalanceInsufficient])).toBe(false)
   })
 })

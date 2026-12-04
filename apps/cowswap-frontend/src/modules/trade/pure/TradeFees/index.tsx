@@ -74,7 +74,7 @@ export function TradeFees({
     />
   )
 
-  if (protocolFeeWaived && hasProtocolFee) {
+  if (protocolFeeWaived) {
     return (
       <>
         {protocolFeeRow}
