@@ -43,7 +43,7 @@ export function ConnectButton({ variant = 'primary' }: ConnectButtonProps): Reac
     <button
       className={mismatchedChainId === null ? styles.account : `${styles.account} ${styles.mismatch}`}
       type="button"
-      onClick={() => open({ view: mismatchedChainId === null ? 'Account' : 'Networks' })}
+      onClick={() => open({ view: 'Account' })}
     >
       {mismatchedChainId === null ? (
         <span className={styles.avatar} aria-hidden="true" />
