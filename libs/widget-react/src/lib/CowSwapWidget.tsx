@@ -44,6 +44,7 @@ interface WidgetRefs {
 interface WidgetSettings {
   params: CowSwapWidgetParams
   provider?: EthereumProvider
+  solanaProvider?: SolanaProvider
   enableSafeSdkBridge: boolean
 }
 
@@ -68,7 +69,7 @@ export function CowSwapWidget({
   const widgetHandlerRef = useRef<CowSwapWidgetHandler | null>(null)
   const handlerRefRef = useRef(handlerRef)
   const onLoadingErrorRef = useRef(onLoadingError)
-  const latestSettingsRef = useRef<WidgetSettings>({ params, provider, enableSafeSdkBridge })
+  const latestSettingsRef = useRef<WidgetSettings>({ params, provider, solanaProvider, enableSafeSdkBridge })
   const failedSettingsRef = useRef<WidgetSettings | null>(null)
 
   useEffect(() => {
@@ -76,7 +77,7 @@ export function CowSwapWidget({
   }, [onLoadingError])
 
   useEffect(() => {
-    latestSettingsRef.current = { params, provider, enableSafeSdkBridge }
+    latestSettingsRef.current = { params, provider, solanaProvider, enableSafeSdkBridge }
   })
 
   const setWidgetHandler = useCallback((handler: CowSwapWidgetHandler | null) => {
@@ -128,6 +129,7 @@ export function CowSwapWidget({
     if (
       !failedSettings ||
       (failedSettings.provider === provider &&
+        failedSettings.solanaProvider === solanaProvider &&
         failedSettings.enableSafeSdkBridge === enableSafeSdkBridge &&
         !areParamsDifferent(failedSettings.params, params))
     ) {
@@ -136,7 +138,7 @@ export function CowSwapWidget({
 
     failedSettingsRef.current = null
     setError(null)
-  }, [params, provider, enableSafeSdkBridge])
+  }, [params, provider, solanaProvider, enableSafeSdkBridge])
 
   useEffect(() => {
     const enableSafeSdkBridgeDifferent = enableSafeSdkBridgeRef.current !== enableSafeSdkBridge
@@ -151,9 +153,19 @@ export function CowSwapWidget({
     paramsRef.current = params
     enableSafeSdkBridgeRef.current = enableSafeSdkBridge
 
+    // Read from the refs rather than the props: the effects that advance them run after this one,
+    // so on a render that changed a wallet the ref still holds the one this attempt hands over —
+    // and that is the wallet the recovery effect above has to see replaced before it clears.
+    const attemptedSettings = (): WidgetSettings => ({
+      params,
+      provider: providerRef.current,
+      solanaProvider: solanaProviderRef.current,
+      enableSafeSdkBridge,
+    })
+
     if (handler === null) {
       providerRef.current = provider
-      tryOrHandleError('Creating a new widget', { params, provider, enableSafeSdkBridge }, () => {
+      tryOrHandleError('Creating a new widget', attemptedSettings(), () => {
         setWidgetHandler(
           createWidget({
             container,
@@ -170,7 +182,7 @@ export function CowSwapWidget({
       })
     } else if (enableSafeSdkBridgeDifferent) {
       providerRef.current = provider
-      tryOrHandleError('Recreating the widget', { params, provider, enableSafeSdkBridge }, () => {
+      tryOrHandleError('Recreating the widget', attemptedSettings(), () => {
         setWidgetHandler(null)
         handler.destroy()
         setWidgetHandler(
@@ -188,9 +200,7 @@ export function CowSwapWidget({
         listenersRef.current = listeners
       })
     } else {
-      tryOrHandleError('Updating the widget', { params, provider: providerRef.current, enableSafeSdkBridge }, () =>
-        handler.updateParams(params),
-      )
+      tryOrHandleError('Updating the widget', attemptedSettings(), () => handler.updateParams(params))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, enableSafeSdkBridge, tryOrHandleError, error])
@@ -203,7 +213,14 @@ export function CowSwapWidget({
     const handler = widgetHandlerRef.current
     const container = containerRef.current
     if (handler && container) {
-      tryOrHandleError('Updating the provider', { params, provider, enableSafeSdkBridge }, () => {
+      const attemptedSettings: WidgetSettings = {
+        params,
+        provider,
+        solanaProvider: solanaProviderRef.current,
+        enableSafeSdkBridge,
+      }
+
+      tryOrHandleError('Updating the provider', attemptedSettings, () => {
         setWidgetHandler(null)
         handler.destroy()
 
