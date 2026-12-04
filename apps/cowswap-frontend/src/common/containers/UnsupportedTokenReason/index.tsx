@@ -49,7 +49,9 @@ export function UnsupportedTokenReason({ chainId, token, reason }: UnsupportedTo
   const knownReason = reason ? KNOWN_REASONS[reason] : undefined
 
   if (knownReason) {
-    return i18n._({ ...knownReason, values: { symbol } })
+    const message = { ...knownReason, values: { symbol } }
+
+    return i18n._(message)
   }
 
   if (reason) {

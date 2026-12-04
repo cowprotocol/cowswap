@@ -38,7 +38,7 @@ export function DeadlineSelector(props: DeadlineSelectorProps): ReactNode {
   const { extractTextFromStringOrI18nDescriptor } = useExtractText()
   const currentDeadlineNode = useRef<HTMLButtonElement | null>(null)
 
-  const limitOrderDeadlines = useMemo(() => getLimitOrderDeadlines(deadline, i18n.locale), [deadline])
+  const limitOrderDeadlines = useMemo(() => getLimitOrderDeadlines(deadline), [deadline])
 
   const customDeadlineTitle = useMemo(() => {
     if (!customDeadline) {

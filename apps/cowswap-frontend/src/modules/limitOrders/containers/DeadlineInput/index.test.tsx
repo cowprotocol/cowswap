@@ -1,4 +1,8 @@
 import { createStore, Provider } from 'jotai'
+import { ReactNode } from 'react'
+
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
 
 import { act, render } from '@testing-library/react'
 
@@ -10,8 +14,10 @@ jest.mock('modules/injectedWidget', () => ({
   useInjectedWidgetDeadline: () => undefined,
 }))
 
+const mockDeadlineSelector = jest.fn((_props: { deadline?: { title: unknown } }): ReactNode => null)
+
 jest.mock('modules/limitOrders/pure/DeadlineSelector', () => ({
-  DeadlineSelector: () => null,
+  DeadlineSelector: (props: { deadline?: { title: unknown } }) => mockDeadlineSelector(props),
 }))
 
 // 2024-04-16T10:54:01.000Z
@@ -25,18 +31,29 @@ function getCustomDeadline(store: ReturnType<typeof createStore>): number | null
   return store.get(limitOrdersSettingsAtom).customDeadlineTimestamp
 }
 
+function getDeadlineTitle(): unknown {
+  const title = mockDeadlineSelector.mock.lastCall?.[0].deadline?.title
+
+  return typeof title === 'string' ? title.replace(/\s/g, ' ') : title
+}
+
 function renderDeadlineInput(customDeadlineTimestamp: number): ReturnType<typeof createStore> {
   const store = createStore()
 
   store.set(updateLimitOrdersSettingsAtom, { customDeadlineTimestamp })
-
-  render(
-    <Provider store={store}>
-      <DeadlineInput />
-    </Provider>,
-  )
+  renderWithStore(store)
 
   return store
+}
+
+function renderWithStore(store: ReturnType<typeof createStore>): void {
+  render(
+    <I18nProvider i18n={i18n}>
+      <Provider store={store}>
+        <DeadlineInput />
+      </Provider>
+    </I18nProvider>,
+  )
 }
 
 describe('DeadlineInput', () => {
@@ -46,6 +63,21 @@ describe('DeadlineInput', () => {
 
   afterEach(() => {
     jest.useRealTimers()
+    act(() => i18n.activate('en-US'))
+  })
+
+  it('labels a non-preset deadline in the active language', () => {
+    const store = createStore()
+
+    store.set(updateLimitOrdersSettingsAtom, { deadlineMilliseconds: 8 * ONE_DAY * 1000 })
+    renderWithStore(store)
+    expect(getDeadlineTitle()).toBe('8 days')
+
+    act(() => {
+      i18n.load('fr-FR', {})
+      i18n.activate('fr-FR')
+    })
+    expect(getDeadlineTitle()).toBe('8 j')
   })
 
   it('resets a persisted custom deadline that has already passed', () => {
