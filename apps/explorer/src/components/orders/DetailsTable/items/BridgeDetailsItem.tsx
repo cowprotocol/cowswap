@@ -33,13 +33,13 @@ import { LinkButton, Wrapper } from '../styled'
 
 import type { TokenInfo } from '@uniswap/token-lists'
 
-interface BridgeDestinationItemProps {
+interface BridgeDetailsItemProps {
   order: Order
   crossChainOrder: Nullish<CrossChainOrder>
   bridgeProvider: BridgeProvider | undefined
 }
 
-interface BridgeDestinationRowsProps {
+interface BridgeDetailsRowsProps {
   details: BridgeDestinationDetails
   destinationToken: TokenInfo | undefined
   bridgeProvider: BridgeProvider | undefined
@@ -54,11 +54,7 @@ interface DestinationTokenProps {
   bridgeProvider: BridgeProvider | undefined
 }
 
-export function BridgeDestinationItem({
-  order,
-  crossChainOrder,
-  bridgeProvider,
-}: BridgeDestinationItemProps): ReactNode {
+export function BridgeDetailsItem({ order, crossChainOrder, bridgeProvider }: BridgeDetailsItemProps): ReactNode {
   const details = order.bridgeProviderId ? getBridgeDestinationDetails(order, crossChainOrder) : undefined
   const provider = details ? bridgeProvider : undefined
 
@@ -72,12 +68,12 @@ export function BridgeDestinationItem({
 
   return (
     <DetailRow
-      label="Bridge destination"
-      tooltipText={DetailsTableTooltips.bridgeDestination}
+      label="Bridge details"
+      tooltipText={DetailsTableTooltips.bridgeDetails}
       isLoading={isLoading && !destinationToken}
     >
       {details ? (
-        <BridgeDestinationRows details={details} destinationToken={destinationToken} bridgeProvider={provider} />
+        <BridgeDetailsRows details={details} destinationToken={destinationToken} bridgeProvider={provider} />
       ) : (
         <span>-</span>
       )}
@@ -93,12 +89,12 @@ export function BridgeDestinationItem({
   )
 }
 
-function BridgeDestinationRows({ details, destinationToken, bridgeProvider }: BridgeDestinationRowsProps): ReactNode {
+function BridgeDetailsRows({ details, destinationToken, bridgeProvider }: BridgeDetailsRowsProps): ReactNode {
   const { chainId, tokenAddress, amount, isEstimated, failedStatus, recipient } = details
   const displayAmount = !failedStatus && destinationToken ? amount : undefined
 
   return (
-    <DestinationRows>
+    <DetailsRows>
       <RowTitle>{displayAmount ? 'Amount' : 'Asset'}</RowTitle>
       <RowContents>
         {displayAmount && destinationToken && (
@@ -129,7 +125,7 @@ function BridgeDestinationRows({ details, destinationToken, bridgeProvider }: Br
           <AddressLink address="" chainId={chainId} bridgeProvider={bridgeProvider} showNetworkName />
         )}
       </RowContents>
-    </DestinationRows>
+    </DetailsRows>
   )
 }
 
@@ -157,7 +153,7 @@ const ButtonWrapper = styled(Wrapper)`
   align-items: center;
 `
 
-const DestinationRows = styled(RowsWrapper)`
+const DetailsRows = styled(RowsWrapper)`
   ${Media.upToSmall()} {
     width: 100%;
   }

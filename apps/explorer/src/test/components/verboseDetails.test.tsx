@@ -39,8 +39,8 @@ jest.mock('../../components/orders/OrderHooksDetails', () => ({
   ),
 }))
 
-jest.mock('../../components/orders/DetailsTable/items/BridgeDestinationItem', () => ({
-  BridgeDestinationItem: (): React.ReactNode => null,
+jest.mock('../../components/orders/DetailsTable/items/BridgeDetailsItem', () => ({
+  BridgeDetailsItem: (): React.ReactNode => null,
 }))
 
 jest.mock('../../hooks/useAppData', () => ({

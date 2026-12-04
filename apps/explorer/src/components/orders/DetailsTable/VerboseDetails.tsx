@@ -4,7 +4,7 @@ import type { CrossChainOrder } from '@cowprotocol/sdk-bridging'
 import { Command, Nullish } from '@cowprotocol/types'
 
 import { AppDataItem } from './items/AppDataItem'
-import { BridgeDestinationItem } from './items/BridgeDestinationItem'
+import { BridgeDetailsItem } from './items/BridgeDetailsItem'
 import { ExecutionPriceItem } from './items/ExecutionPriceItem'
 import { FilledItem } from './items/FilledItem'
 import { HooksItem } from './items/HooksItem'
@@ -86,7 +86,7 @@ export function VerboseDetails({
 
       <OrderSurplusItem order={order} />
 
-      <BridgeDestinationItem order={order} crossChainOrder={crossChainOrder} bridgeProvider={bridgeProvider} />
+      <BridgeDetailsItem order={order} crossChainOrder={crossChainOrder} bridgeProvider={bridgeProvider} />
 
       <TechnicalDetailsItem
         order={order}
