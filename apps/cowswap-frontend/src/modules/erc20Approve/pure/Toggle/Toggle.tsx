@@ -3,7 +3,7 @@ import { ReactNode } from 'react'
 import svgEditSrc from '@cowprotocol/assets/cow-swap/edit.svg'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { TEST_IDS } from '@cowprotocol/test-ids'
-import { TokenAmount, TokenSymbol } from '@cowprotocol/ui'
+import { TokenAmount } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import SVG from 'react-inlinesvg'
@@ -38,7 +38,7 @@ export function Toggle({
             }
           }}
         >
-          <TokenAmount amount={amountToApprove} /> <TokenSymbol token={amountToApprove.currency} />{' '}
+          <TokenAmount amount={amountToApprove} /> <styledEl.CroppedSymbol token={amountToApprove.currency} />{' '}
           <styledEl.EditIcon>
             <SVG src={svgEditSrc} description="Edit" />
           </styledEl.EditIcon>

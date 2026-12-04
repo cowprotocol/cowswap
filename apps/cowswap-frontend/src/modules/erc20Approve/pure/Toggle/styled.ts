@@ -1,4 +1,4 @@
-import { UI, Media } from '@cowprotocol/ui'
+import { UI, Media, TokenSymbol } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
@@ -8,6 +8,7 @@ export const EditIcon = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   color: var(${UI.COLOR_TEXT});
 
   > svg > path {
@@ -51,6 +52,9 @@ export const PartialAmountWrapper = styled.div<{ isActive?: boolean }>`
   justify-content: center;
   gap: 5px;
   width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
   border-radius: 9px;
   font-size: 12px;
   letter-spacing: -0.3px;
@@ -70,6 +74,12 @@ export const PartialAmountWrapper = styled.div<{ isActive?: boolean }>`
       color: var(${UI.COLOR_PAPER});
     }
   }
+`
+
+export const CroppedSymbol = styled(TokenSymbol)`
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 `
 
 export const OptionTitle = styled.div`
