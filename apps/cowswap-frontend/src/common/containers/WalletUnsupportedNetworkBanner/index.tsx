@@ -1,5 +1,7 @@
 import { ReactElement } from 'react'
 
+import { useIsRestoringConnection } from '@cowprotocol/wallet'
+
 import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
@@ -8,10 +10,11 @@ import { UnsupportedNetworksText } from 'common/pure/UnsupportedNetworksText'
 export function WalletUnsupportedNetworkBanner(): ReactElement {
   const isChainIdUnsupported = useIsProviderNetworkUnsupported()
   const { lockChainId } = useInjectedWidgetParams()
+  const isRestoringConnection = useIsRestoringConnection()
 
   return (
     <>
-      {isChainIdUnsupported && !lockChainId && (
+      {isChainIdUnsupported && !lockChainId && !isRestoringConnection && (
         <UnsupportedNetworkBanner>
           <UnsupportedNetworksText />
         </UnsupportedNetworkBanner>
