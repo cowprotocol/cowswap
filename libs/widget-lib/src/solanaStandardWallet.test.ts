@@ -1,13 +1,26 @@
 import { SolanaProviderEvent } from '@cowprotocol/iframe-transport'
 
-import { solanaProviderFromStandardWallet, type StandardWallet } from './solanaStandardWallet'
+import {
+  solanaProviderFromStandardWallet,
+  type StandardWallet,
+  type StandardWalletAccount,
+} from './solanaStandardWallet'
 
 const ACCOUNT = { address: 'CoWSoLaNaAcCoUnT11111111111111111111111111' }
 const OTHER_ACCOUNT = { address: 'OtherAccount1111111111111111111111111111111' }
+const SOLANA_ACCOUNT = {
+  address: 'SoLaNaCaPaBlE111111111111111111111111111111',
+  chains: ['solana:mainnet'],
+  features: ['solana:signTransaction'],
+}
+const EVM_ACCOUNT = { address: '0x1111111111111111111111111111111111111111', chains: ['eip155:1'], features: [] }
 
-type ChangeListener = (properties: { accounts?: readonly { address: string }[] }) => void
+type ChangeListener = (properties: { accounts?: readonly StandardWalletAccount[] }) => void
 
-function createStandardWallet(overrides: Partial<Record<string, unknown>> = {}): {
+function createStandardWallet(
+  overrides: Partial<Record<string, unknown>> = {},
+  walletAccounts: readonly StandardWalletAccount[] = [ACCOUNT],
+): {
   wallet: StandardWallet
   emitChange: ChangeListener
   signTransaction: jest.Mock
@@ -16,7 +29,7 @@ function createStandardWallet(overrides: Partial<Record<string, unknown>> = {}):
   // it exposes, and a fixture that kept only the last one would silently drop the others — making
   // "this handler was not called" true because nothing ever called it.
   const changeListeners = new Set<ChangeListener>()
-  const accounts = [ACCOUNT]
+  const accounts = walletAccounts
 
   const signTransaction = jest.fn(
     async (...inputs: readonly { transaction: Uint8Array }[]) =>
@@ -107,6 +120,40 @@ describe('solanaProviderFromStandardWallet', () => {
     provider.on?.(SolanaProviderEvent.ACCOUNTS_CHANGED, onAccountsChanged)
     provider.on?.(SolanaProviderEvent.DISCONNECT, onDisconnect)
     emitChange({ accounts: [] })
+
+    expect(onDisconnect).toHaveBeenCalledWith([])
+    expect(onAccountsChanged).not.toHaveBeenCalled()
+  })
+
+  it('ignores the other chains of a multi-chain wallet, for both connecting and signing', async () => {
+    const { wallet, signTransaction } = createStandardWallet({}, [EVM_ACCOUNT, SOLANA_ACCOUNT])
+    const provider = solanaProviderFromStandardWallet(wallet)
+
+    await expect(provider.connect()).resolves.toEqual([SOLANA_ACCOUNT.address])
+
+    await provider.signTransactions(['AQID'])
+
+    expect(signTransaction).toHaveBeenCalledWith({ account: SOLANA_ACCOUNT, transaction: Uint8Array.from([1, 2, 3]) })
+  })
+
+  it('refuses to sign with a Solana account that does not carry the signing feature', async () => {
+    const watchOnly = { address: OTHER_ACCOUNT.address, chains: ['solana:mainnet'], features: ['solana:signMessage'] }
+    const { wallet } = createStandardWallet({}, [watchOnly])
+
+    await expect(solanaProviderFromStandardWallet(wallet).signTransactions(['AQID'])).rejects.toThrow(
+      'None of the connected accounts',
+    )
+  })
+
+  it('reads a switch to an account of another chain as a disconnect', () => {
+    const { wallet, emitChange } = createStandardWallet()
+    const provider = solanaProviderFromStandardWallet(wallet)
+    const onAccountsChanged = jest.fn()
+    const onDisconnect = jest.fn()
+
+    provider.on?.(SolanaProviderEvent.ACCOUNTS_CHANGED, onAccountsChanged)
+    provider.on?.(SolanaProviderEvent.DISCONNECT, onDisconnect)
+    emitChange({ accounts: [EVM_ACCOUNT] })
 
     expect(onDisconnect).toHaveBeenCalledWith([])
     expect(onAccountsChanged).not.toHaveBeenCalled()

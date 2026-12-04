@@ -4,6 +4,7 @@ const STANDARD_CONNECT = 'standard:connect'
 const STANDARD_DISCONNECT = 'standard:disconnect'
 const STANDARD_EVENTS = 'standard:events'
 const SOLANA_SIGN_TRANSACTION = 'solana:signTransaction'
+const SOLANA_CHAIN_PREFIX = 'solana:'
 
 /**
  * The parts of a Wallet Standard wallet this adapter needs.
@@ -18,6 +19,15 @@ export interface StandardWallet {
 
 export interface StandardWalletAccount {
   readonly address: string
+  /**
+   * Wallet Standard chain ids this account is good for, e.g. `solana:mainnet`.
+   *
+   * Required by the standard, optional here: a wallet that reports nothing must keep working as it
+   * did, so an absent field means "cannot tell" and lets the account through rather than hiding it.
+   */
+  readonly chains?: readonly string[]
+  /** Feature names this account supports — a subset of the wallet's own. Optional for the same reason. */
+  readonly features?: readonly string[]
 }
 
 interface StandardChangeProperties {
@@ -71,7 +81,7 @@ export function solanaProviderFromStandardWallet(wallet: StandardWallet): Solana
       const connectFeature = getFeature<StandardConnectFeature>(wallet, STANDARD_CONNECT)
       const accounts = connectFeature ? (await connectFeature.connect()).accounts : wallet.accounts
 
-      return accounts.map((account) => account.address)
+      return selectSolanaAccounts(accounts).map((account) => account.address)
     },
 
     async disconnect(): Promise<void> {
@@ -79,10 +89,14 @@ export function solanaProviderFromStandardWallet(wallet: StandardWallet): Solana
     },
 
     async signTransactions(transactionsBase64: string[]): Promise<string[]> {
-      const account = wallet.accounts[0]
+      const [account] = selectSolanaAccounts(wallet.accounts)
 
       if (!account) {
-        throw new Error('The wallet has no connected Solana account to sign with.')
+        throw new Error(
+          wallet.accounts.length === 0
+            ? 'The wallet has no connected Solana account to sign with.'
+            : `None of the connected accounts supports "${SOLANA_SIGN_TRANSACTION}" on a Solana chain.`,
+        )
       }
 
       const signed = await signFeature.signTransaction(
@@ -105,7 +119,9 @@ export function solanaProviderFromStandardWallet(wallet: StandardWallet): Solana
       const off = eventsFeature.on('change', ({ accounts }) => {
         if (!accounts) return
 
-        const addresses = accounts.map((account) => account.address)
+        // A switch to accounts this widget cannot sell from reads as a disconnect, which is what it
+        // amounts to here: there is no Solana account left to trade with.
+        const addresses = selectSolanaAccounts(accounts).map((account) => account.address)
         const isDisconnect = addresses.length === 0
 
         if (isDisconnect === (event === SolanaProviderEvent.DISCONNECT)) {
@@ -150,4 +166,18 @@ function getFeature<T>(wallet: StandardWallet, name: string): T | undefined {
   const feature = wallet.features[name]
 
   return feature ? (feature as T) : undefined
+}
+
+/**
+ * Wallet Standard scopes chains and features per account, and a wallet's own lists are only their
+ * union — so a wallet that signs Solana says nothing about whether *this* account can. Picking the
+ * first account regardless hands an EVM address to a multi-chain wallet's user, or an account that
+ * cannot sign to anyone holding a watch-only one beside their own.
+ */
+function selectSolanaAccounts(accounts: readonly StandardWalletAccount[]): readonly StandardWalletAccount[] {
+  return accounts.filter(({ chains, features }) => {
+    const onSolana = !chains || chains.some((chain) => chain.startsWith(SOLANA_CHAIN_PREFIX))
+
+    return onSolana && (!features || features.includes(SOLANA_SIGN_TRANSACTION))
+  })
 }
