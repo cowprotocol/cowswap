@@ -26,6 +26,13 @@ export function LegalNotice(): ReactNode {
         availability of an asset through this interface does not constitute a recommendation or endorsement of that
         asset.
       </p>
+      <p className={styles.disclaimer}>
+        Financial charts on this platform use TradingView technology. Discover upcoming market-moving events through{' '}
+        <a href="https://www.tradingview.com/economic-calendar/" target="_blank" rel="noopener noreferrer">
+          TradingView’s economic calendar
+        </a>
+        .
+      </p>
     </aside>
   )
 }
