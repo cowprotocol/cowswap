@@ -10,6 +10,7 @@ export interface WaitAndSaveFeeLoadingParams {
   quoteSellCurrency: Currency | undefined
   quoteBuyCurrency: Currency | undefined
   quoteInFlight: boolean
+  hasQuoteError: boolean
 }
 
 export function isWaitAndSaveFeeLoading({
@@ -20,11 +21,16 @@ export function isWaitAndSaveFeeLoading({
   quoteSellCurrency,
   quoteBuyCurrency,
   quoteInFlight,
+  hasQuoteError,
 }: WaitAndSaveFeeLoadingParams): boolean {
+  // Exact-sell / exact-buy leave the opposite amount empty until the first quote settles.
   const expectsQuote =
-    Boolean(outputCurrency) && !isFractionFalsy(inputCurrencyAmount) && !isFractionFalsy(outputCurrencyAmount)
+    Boolean(outputCurrency) && (!isFractionFalsy(inputCurrencyAmount) || !isFractionFalsy(outputCurrencyAmount))
 
   if (!expectsQuote) return false
+
+  // A failed quote also leaves the derived amount empty; do not keep the placeholder up.
+  if (hasQuoteError && !quoteInFlight) return false
 
   const quoteMatchesTrade = currenciesMatchTrade(quoteSellCurrency, quoteBuyCurrency, inputCurrency, outputCurrency)
 

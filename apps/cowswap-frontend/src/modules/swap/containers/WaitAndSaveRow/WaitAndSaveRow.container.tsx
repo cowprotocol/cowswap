@@ -16,6 +16,7 @@ import {
   waitAndSaveEnabledAtom,
   waitAndSaveProtocolFeeAtom,
 } from 'modules/trade'
+import { useTradeQuote } from 'modules/tradeQuote'
 import { useUsdAmount } from 'modules/usdAmount'
 
 import { isWaitAndSaveFeeLoading } from './WaitAndSaveRow.utils'
@@ -39,6 +40,7 @@ export function WaitAndSaveRowContainer(): ReactNode {
   const remainingSecRef = useRef<number | undefined>(undefined)
   const { isFetching: isProtocolFeeFetching } = useAtomValue(waitAndSaveProtocolFeeAtom)
   const isQuoteRefreshing = useIsProtocolFeeQuoteRefreshing(isWaitAndSaveAvailable, protocolFeeWaived)
+  const { error: quoteError } = useTradeQuote()
   const countdownTargetEpochSec = useAtomValue(canonicalBatchNextBatchAtom)
   const hasError = useAtomValue(isCanonicalBatchScheduleErrorAtom)
   const { refetch, isFetching } = useAtomValue(canonicalBatchScheduleQueryAtom)
@@ -53,6 +55,7 @@ export function WaitAndSaveRowContainer(): ReactNode {
     quoteSellCurrency: receiveAmountInfo?.beforeAllFees.sellAmount.currency,
     quoteBuyCurrency: receiveAmountInfo?.beforeAllFees.buyAmount.currency,
     quoteInFlight: isQuoteRefreshing || isProtocolFeeFetching || usdLoadingGate,
+    hasQuoteError: Boolean(quoteError),
   })
   const displayedSaveAmount = isFeeLoading ? undefined : saveAmount
   const format = isEnabled ? formatBatchCountdown : formatApproximateBatchCountdown

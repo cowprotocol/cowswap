@@ -14,14 +14,16 @@ const settledQuote: WaitAndSaveFeeLoadingParams = {
   quoteSellCurrency: WETH_MAINNET,
   quoteBuyCurrency: USDC_MAINNET,
   quoteInFlight: false,
+  hasQuoteError: false,
 }
 
 describe('isWaitAndSaveFeeLoading', () => {
-  it('does not show a skeleton when either amount is zero', () => {
+  it('does not show a skeleton when neither amount is set', () => {
     expect(
       isWaitAndSaveFeeLoading({
         ...settledQuote,
-        inputCurrencyAmount: CurrencyAmount.fromRawAmount(WETH_MAINNET, 0),
+        inputCurrencyAmount: null,
+        outputCurrencyAmount: null,
         quoteSellCurrency: undefined,
         quoteBuyCurrency: undefined,
         quoteInFlight: true,
@@ -31,6 +33,7 @@ describe('isWaitAndSaveFeeLoading', () => {
     expect(
       isWaitAndSaveFeeLoading({
         ...settledQuote,
+        inputCurrencyAmount: CurrencyAmount.fromRawAmount(WETH_MAINNET, 0),
         outputCurrencyAmount: CurrencyAmount.fromRawAmount(USDC_MAINNET, 0),
         quoteSellCurrency: undefined,
         quoteBuyCurrency: undefined,
@@ -49,6 +52,65 @@ describe('isWaitAndSaveFeeLoading', () => {
         quoteInFlight: true,
       }),
     ).toBe(false)
+  })
+
+  it('shows a skeleton while the first exact-sell quote loads with an empty buy amount', () => {
+    expect(
+      isWaitAndSaveFeeLoading({
+        ...settledQuote,
+        outputCurrencyAmount: null,
+        quoteSellCurrency: undefined,
+        quoteBuyCurrency: undefined,
+        quoteInFlight: true,
+      }),
+    ).toBe(true)
+  })
+
+  it('shows a skeleton while the first exact-buy quote loads with an empty sell amount', () => {
+    expect(
+      isWaitAndSaveFeeLoading({
+        ...settledQuote,
+        inputCurrencyAmount: null,
+        quoteSellCurrency: undefined,
+        quoteBuyCurrency: undefined,
+        quoteInFlight: true,
+      }),
+    ).toBe(true)
+  })
+
+  it('does not treat an empty derived amount after a failed quote as loading', () => {
+    expect(
+      isWaitAndSaveFeeLoading({
+        ...settledQuote,
+        outputCurrencyAmount: null,
+        quoteSellCurrency: undefined,
+        quoteBuyCurrency: undefined,
+        hasQuoteError: true,
+      }),
+    ).toBe(false)
+
+    expect(
+      isWaitAndSaveFeeLoading({
+        ...settledQuote,
+        inputCurrencyAmount: null,
+        quoteSellCurrency: undefined,
+        quoteBuyCurrency: undefined,
+        hasQuoteError: true,
+      }),
+    ).toBe(false)
+  })
+
+  it('shows a skeleton again when a quote retries after an error', () => {
+    expect(
+      isWaitAndSaveFeeLoading({
+        ...settledQuote,
+        outputCurrencyAmount: null,
+        quoteSellCurrency: undefined,
+        quoteBuyCurrency: undefined,
+        quoteInFlight: true,
+        hasQuoteError: true,
+      }),
+    ).toBe(true)
   })
 
   it('keeps a matching settled quote visible', () => {
