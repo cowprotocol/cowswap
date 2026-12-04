@@ -1,6 +1,8 @@
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
 
+import type { WaitAndSaveVolumeFee } from 'legacy/state/orders/actions'
+
 import { handlePermit } from 'modules/permit'
 
 import { TradeFlowContext } from '../../types/TradeFlowContext'
@@ -51,7 +53,16 @@ describe('swapFlow - Send analytics payload', () => {
     orderToSign: {},
   })
 
-  function buildTradeContext(waitAndSaveNextBatch?: number): TradeFlowContext {
+  const VOLUME_FEE: WaitAndSaveVolumeFee = {
+    numerator: '1',
+    denominator: '2',
+    fiat: { numerator: '3', denominator: '4' },
+  }
+
+  function buildTradeContext(
+    waitAndSaveNextBatch?: number,
+    waitAndSaveVolumeFee?: WaitAndSaveVolumeFee,
+  ): TradeFlowContext {
     return {
       context: { chainId: 1, inputAmount, outputAmount },
       callbacks: {
@@ -73,6 +84,7 @@ describe('swapFlow - Send analytics payload', () => {
         recipientAddressOrName: '0xaccount',
         validTo: 1700000000,
         waitAndSaveNextBatch,
+        waitAndSaveVolumeFee,
       },
       tradeFlowAnalyticsContext: {
         account: '0xaccount',
@@ -132,7 +144,27 @@ describe('swapFlow - Send analytics payload', () => {
       analytics as never,
     )
 
-    const pendingOrder = addPendingOrderStep.mock.calls[0][0].order as { waitAndSaveNextBatch?: number }
+    const pendingOrder = addPendingOrderStep.mock.calls[0][0].order as {
+      waitAndSaveNextBatch?: number
+      waitAndSaveVolumeFee?: WaitAndSaveVolumeFee
+    }
     expect(pendingOrder.waitAndSaveNextBatch).toBeUndefined()
+    expect(pendingOrder.waitAndSaveVolumeFee).toBeUndefined()
+  })
+
+  it('stamps the Wait & Save volume fee onto the pending order', async () => {
+    await swapFlow(
+      buildTradeContext(undefined, VOLUME_FEE),
+      { priceImpact: undefined } as never,
+      jest.fn().mockResolvedValue(true),
+      analytics as never,
+    )
+
+    expect(addPendingOrderStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order: expect.objectContaining({ waitAndSaveVolumeFee: VOLUME_FEE }),
+      }),
+      expect.anything(),
+    )
   })
 })

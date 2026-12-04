@@ -197,7 +197,7 @@ export async function ethFlow({
       {
         id: orderId,
         chainId: context.chainId,
-        order: withWaitAndSaveNextBatch(order, orderParams.waitAndSaveNextBatch),
+        order: withWaitAndSaveNextBatch(order, orderParams.waitAndSaveNextBatch, orderParams.waitAndSaveVolumeFee),
         isSafeWallet: orderParams.isSafeWallet,
       },
       dispatch,

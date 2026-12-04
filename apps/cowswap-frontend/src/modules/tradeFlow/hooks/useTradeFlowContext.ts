@@ -12,6 +12,7 @@ import useSWR from 'swr'
 
 import { AppDispatch } from 'legacy/state'
 import { useCloseModals } from 'legacy/state/application/hooks'
+import { toWaitAndSaveVolumeFee } from 'legacy/utils/waitAndSaveVolumeFee'
 
 import { useAppData, useAppDataHooks, useWaitAndSaveBatchData } from 'modules/appData'
 import { useBridgeQuoteAmounts } from 'modules/bridge'
@@ -20,12 +21,16 @@ import { useGeneratePermitHook, useGetCachedPermit, usePermitInfo } from 'module
 import {
   TradeTypeToUiOrderType,
   useDerivedTradeState,
+  useDisplayedProtocolFee,
   useGetReceiveAmountInfo,
   useIsHooksTradeType,
+  useIsWaitAndSaveAvailable,
   useTradeConfirmActions,
   useTradeTypeInfo,
+  waitAndSaveEnabledAtom,
 } from 'modules/trade'
 import { getIsFinalQuote, getOrderValidTo, useTradeQuote } from 'modules/tradeQuote'
+import { useUsdAmount } from 'modules/usdAmount'
 
 import { useGP2SettlementContractData } from 'common/hooks/useContract'
 import { useEnoughAllowance } from 'common/hooks/useEnoughAllowance'
@@ -92,6 +97,18 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
   const waitAndSaveBatchData = useWaitAndSaveBatchData()
   const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData)
   const waitAndSaveNextBatch = waitAndSaveBatchData?.nextBatch
+  const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
+  const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
+  const { amount: displayedProtocolFeeAmount } = useDisplayedProtocolFee(
+    receiveAmountInfo,
+    isWaitAndSaveEnabled,
+    isWaitAndSaveEnabled,
+  )
+  const displayedProtocolFeeUsd = useUsdAmount(displayedProtocolFeeAmount).value
+  const waitAndSaveVolumeFee =
+    isWaitAndSaveAvailable && isWaitAndSaveEnabled
+      ? toWaitAndSaveVolumeFee(displayedProtocolFeeAmount, displayedProtocolFeeUsd)
+      : undefined
 
   const settlementChainId = settlementContract.chainId
 
@@ -138,6 +155,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
             typedHooks,
             validTo,
             waitAndSaveNextBatch,
+            waitAndSaveVolumeFee,
             orderKind,
             uiOrderType,
             bridgeQuoteAmounts,
@@ -175,6 +193,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
         typedHooks,
         validTo,
         waitAndSaveNextBatch,
+        waitAndSaveVolumeFee,
         orderKind,
         uiOrderType,
         bridgeQuoteAmounts,
@@ -231,6 +250,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
             buyToken: buyToken as Token,
             validTo,
             waitAndSaveNextBatch,
+            waitAndSaveVolumeFee,
             recipient: recipientAddress || recipient || account,
             recipientAddressOrName: recipient || null,
             allowsOffchainSigning,
