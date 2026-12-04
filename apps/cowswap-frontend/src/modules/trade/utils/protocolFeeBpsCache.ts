@@ -114,7 +114,7 @@ function isMarketQuote(quote: NonNullable<TradeQuoteState['quote']>): boolean {
 }
 
 function isSettledQuote(quoteState: TradeQuoteState): boolean {
-  return !quoteState.isLoading && !quoteState.isQuoteOutdated && quoteState.pendingQuotes === null
+  return !quoteState.error && !quoteState.isLoading && !quoteState.isQuoteOutdated && quoteState.pendingQuotes === null
 }
 
 function protocolFeeBpsField(quoteResponse: object): unknown {

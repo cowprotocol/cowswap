@@ -1,12 +1,15 @@
+import { useAtomValue } from 'jotai'
 import { ReactNode } from 'react'
 
 import { useUsdAmount } from 'modules/usdAmount'
 import { useVolumeFeeTooltip } from 'modules/volumeFee'
 
+import { useIsProtocolFeeQuoteRefreshing } from '../../hooks/useIsProtocolFeeQuoteRefreshing'
 import { useDisplayedProtocolFee } from '../../hooks/useRememberedProtocolFeeBps'
 import { AccountRentRow } from '../../pure/AccountRentRow'
 import { NetworkCostsRow } from '../../pure/NetworkCostsRow'
 import { TradeFees } from '../../pure/TradeFees'
+import { waitAndSaveProtocolFeeAtom } from '../../state/waitAndSaveProtocolFeeQueryAtom'
 import { ReceiveAmountInfo } from '../../types'
 import { getOrderTypeReceiveAmounts } from '../../utils/getOrderTypeReceiveAmounts'
 
@@ -23,6 +26,7 @@ interface TradeFeesAndCostsProps {
   networkCostsTestId?: string
 }
 
+// eslint-disable-next-line complexity
 export function TradeFeesAndCosts(props: TradeFeesAndCostsProps): ReactNode {
   const {
     receiveAmountInfo,
@@ -45,6 +49,8 @@ export function TradeFeesAndCosts(props: TradeFeesAndCostsProps): ReactNode {
     protocolFeeWaived,
   )
   const accountRentFee = receiveAmountInfo?.costs.accountRentFee
+  const isQuoteRefreshing = useIsProtocolFeeQuoteRefreshing(trackProtocolFee, protocolFeeWaived)
+  const { isFetching: isProtocolFeeFetching } = useAtomValue(waitAndSaveProtocolFeeAtom)
 
   const partnerFeeUsd = useUsdAmount(partnerFeeAmount).value
   const protocolFeeUsd = useUsdAmount(protocolFeeAmount).value
@@ -55,6 +61,10 @@ export function TradeFeesAndCosts(props: TradeFeesAndCostsProps): ReactNode {
 
   const hasNetworkCosts = networkFeeAmount?.greaterThan(0)
   const hasAccountRent = accountRentFee?.greaterThan(0)
+  const hasPositiveDisplayedFee =
+    !!protocolFeeAmount && !!protocolFeeBps && protocolFeeBps > 0 && !protocolFeeAmount.equalTo(0)
+  const isWaivedFeeLoading =
+    protocolFeeWaived && !hasPositiveDisplayedFee && (isQuoteRefreshing || isProtocolFeeFetching)
 
   return (
     <>
@@ -68,6 +78,7 @@ export function TradeFeesAndCosts(props: TradeFeesAndCostsProps): ReactNode {
         protocolFeeWaived={protocolFeeWaived}
         volumeFeeTooltip={volumeFeeTooltip}
         withTimelineDot={withTimelineDot}
+        loading={isWaivedFeeLoading}
         isLast={!hasNetworkCosts && !hasAccountRent}
         testId={feeTestId}
       />

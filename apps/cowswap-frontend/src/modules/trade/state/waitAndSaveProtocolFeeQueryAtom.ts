@@ -27,9 +27,20 @@ import {
   shouldFetchWaitAndSaveProtocolFeeBps,
   type ProtocolFeeBpsCacheTrade,
 } from '../utils/protocolFeeBpsCache'
+import { shouldApplyWaitAndSaveProtocolFeeResult } from '../utils/waitAndSaveProtocolFeeQuery.utils'
 
 /** Pairs whose off quote came back without a rate. Expires with the same TTL as remembered rates. */
 const attemptedWaitAndSaveProtocolFeeKeysAtom = atomCache<{ requestedAt: number }>(
+  {},
+  {
+    ttl: PROTOCOL_FEE_BPS_CACHE_TTL_MS,
+    maxSize: PROTOCOL_FEE_BPS_CACHE_MAX_SIZE,
+    updateLastUsedOnRead: false,
+  },
+)
+
+/** Query updates already copied into the fee or attempt cache. */
+const consumedWaitAndSaveProtocolFeeUpdatesAtom = atomCache<{ dataUpdatedAt: number }>(
   {},
   {
     ttl: PROTOCOL_FEE_BPS_CACHE_TTL_MS,
@@ -48,6 +59,16 @@ const waitAndSaveProtocolFeeEffectAtom = atomEffect((get, set) => {
 
   const key = protocolFeeCacheKey(get(derivedTradeStateAtom))
   if (!key) return
+
+  const dataUpdatedAt = result.dataUpdatedAt
+  const consumedDataUpdatedAt = get(consumedWaitAndSaveProtocolFeeUpdatesAtom)[key]?.dataUpdatedAt
+  if (!shouldApplyWaitAndSaveProtocolFeeResult(consumedDataUpdatedAt, dataUpdatedAt, Date.now())) return
+
+  set(consumedWaitAndSaveProtocolFeeUpdatesAtom, (current) => {
+    if (current[key]?.dataUpdatedAt === dataUpdatedAt) return current
+
+    return { ...current, [key]: { dataUpdatedAt } }
+  })
 
   const protocolFeeBps = result.data
   if (typeof protocolFeeBps !== 'number') {
