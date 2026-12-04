@@ -10,6 +10,7 @@ import styles from './ConnectButton.module.css'
 
 import { trackEvent } from '@/shared/lib/analytics'
 import { shortenAddress } from '@/shared/lib/format'
+import { useMismatchedRequiredChainId } from '@/shared/lib/wallet'
 import { ChevronDownIcon } from '@/shared/ui/icons'
 
 interface ConnectButtonProps {
@@ -21,6 +22,7 @@ export function ConnectButton({ variant = 'primary' }: ConnectButtonProps): Reac
   const { open } = useAppKit()
 
   const { address, isConnected } = useConnection()
+  const mismatchedChainId = useMismatchedRequiredChainId()
 
   if (!isConnected || !address) {
     return (
@@ -38,8 +40,16 @@ export function ConnectButton({ variant = 'primary' }: ConnectButtonProps): Reac
   }
 
   return (
-    <button className={styles.account} type="button" onClick={() => open({ view: 'Account' })}>
-      <span className={styles.avatar} aria-hidden="true" />
+    <button
+      className={mismatchedChainId === null ? styles.account : `${styles.account} ${styles.mismatch}`}
+      type="button"
+      onClick={() => open({ view: 'Account' })}
+    >
+      {mismatchedChainId === null ? (
+        <span className={styles.avatar} aria-hidden="true" />
+      ) : (
+        <span className={styles.mismatchLabel}>Switch network</span>
+      )}
       {shortenAddress(address)}
       <ChevronDownIcon className={styles.chevron} />
     </button>

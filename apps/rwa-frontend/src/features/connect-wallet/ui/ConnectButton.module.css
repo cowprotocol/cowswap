@@ -57,3 +57,13 @@
 .chevron {
   color: var(--color-text-muted);
 }
+
+.mismatch {
+  padding-left: 14px;
+  border-color: var(--color-danger);
+}
+
+.mismatchLabel {
+  color: var(--color-danger);
+  font-weight: 600;
+}

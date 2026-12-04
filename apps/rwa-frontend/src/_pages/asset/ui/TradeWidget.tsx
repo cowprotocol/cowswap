@@ -1,7 +1,7 @@
 'use client'
 
-import { useAtomValue } from 'jotai'
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -22,7 +22,7 @@ import { getStoredTokenAddress } from '../lib/widgetTradeToken'
 import { tradeBuyTokenKeyAtom, tradeSellTokenKeyAtom } from '../model/tradeSelectionAtoms'
 import { ENABLED_TRADE_TYPES } from '../model/tradeTypeAtom'
 import { tradeWidgetHandlerRefAtom } from '../model/tradeWidgetHandlerRefAtom'
-import { TRADE_WIDGET_ID, useIsWalletOffTradeNetwork } from '../model/useSelectTradeToken'
+import { TRADE_WIDGET_ID } from '../model/useSelectTradeToken'
 import { useSwitchWalletToTradeNetwork } from '../model/useSwitchWalletToTradeNetwork'
 import { useTradeSelection } from '../model/useTradeSelection'
 import { useWidgetOrderAnalytics } from '../model/useWidgetOrderAnalytics'
@@ -35,7 +35,7 @@ import { assetQueryAtomFamily, type RwaAsset, type RwaMarketData, type RwaToken 
 import { APP_CODE, getWidgetBaseUrl } from '@/shared/config'
 import { useIsHydrated } from '@/shared/lib/hydrated'
 import { useIsDarkTheme } from '@/shared/lib/theme'
-import { useWalletProvider } from '@/shared/lib/wallet'
+import { requiredWalletChainIdAtom, useWalletProvider } from '@/shared/lib/wallet'
 
 const CowSwapWidget = dynamic(() => import('@cowprotocol/widget-react').then((module) => module.CowSwapWidget), {
   ssr: false,
@@ -74,8 +74,8 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
   const side = selection?.side
   const sellTokenKey = useAtomValue(tradeSellTokenKeyAtom)
   const buyTokenKey = useAtomValue(tradeBuyTokenKeyAtom)
-  const isWalletOffTradeNetwork = useIsWalletOffTradeNetwork(selection?.chainId ?? 0)
   useSwitchWalletToTradeNetwork(asset.ticker, selection?.chainId)
+  useRequireWalletChainId(selection?.chainId)
   const widgetRef = useRef<HTMLElement>(null)
 
   const widgetParams = useMemo((): CowSwapWidgetParams | null => {
@@ -93,6 +93,7 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
       baseUrl: getWidgetBaseUrl(typeof window === 'undefined' ? undefined : window.location),
       rootStyle: { width: '100%', height: 'var(--dynamicHeight, 640px)' },
       chainId: assetToken.chainId,
+      lockChainId: true,
       enabledTradeTypes: [...ENABLED_TRADE_TYPES],
       ...(side === 'buy'
         ? { sell, buy: { asset: assetToken.address } }
@@ -116,9 +117,7 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
     <section ref={widgetRef} id={TRADE_WIDGET_ID} className={styles.widget}>
       <TradeTokenSelector asset={asset} selection={selection} />
       {tradingPauseMessage && <p className={styles.notice}>{tradingPauseMessage}</p>}
-      {!isWalletOffTradeNetwork && (
-        <TradeWidgetFrame widgetParams={widgetParams} provider={provider} listeners={listeners} />
-      )}
+      <TradeWidgetFrame widgetParams={widgetParams} provider={provider} listeners={listeners} />
       <p className={styles.disclaimer}>
         Tokens are issued by independent third parties and may not confer ownership of the underlying shares. Check
         issuer terms and eligibility before trading.
@@ -179,4 +178,14 @@ function TradeWidgetSkeleton({ overlay = false }: { overlay?: boolean }): ReactN
       <span className={`${styles.skeletonBlock} ${styles.skeletonButton}`} />
     </div>
   )
+}
+
+function useRequireWalletChainId(chainId: number | undefined): void {
+  const setRequiredChainId = useSetAtom(requiredWalletChainIdAtom)
+
+  useEffect(() => {
+    setRequiredChainId(chainId ?? null)
+
+    return () => setRequiredChainId(null)
+  }, [chainId, setRequiredChainId])
 }
