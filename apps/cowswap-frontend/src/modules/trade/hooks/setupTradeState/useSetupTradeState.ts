@@ -15,6 +15,7 @@ import { TradeType, useTradeNavigate, useTradeTypeInfoFromUrl } from 'common/mod
 
 import { useForceTradeNavigateFromUrl } from './useForceTradeNavigateFromUrl'
 import { useIsUrlChainUnavailable } from './useIsUrlChainUnavailable'
+import { useIsWidgetParamsPending } from './useIsWidgetParamsPending'
 import { useResetStateWithSymbolDuplication } from './useResetStateWithSymbolDuplication'
 import { useSetupTradeStateFromUrl } from './useSetupTradeStateFromUrl'
 
@@ -49,6 +50,8 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   const { state, updateState } = useTradeState()
   const tradeTypeInfo = useTradeTypeInfoFromUrl()
   const { lockChainId } = useInjectedWidgetParams()
+  const isWidgetParamsPending = useIsWidgetParamsPending()
+  const prevIsWidgetParamsPending = usePrevious(isWidgetParamsPending)
 
   // When wallet is connected, and user navigates to the URL with a new chainId
   // We must change chainId in provider, and only then change the trade state
@@ -76,7 +79,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
       currentProviderChainId: SupportedChainId | null,
       selectNetwork = false,
     ): Promise<boolean> => {
-      if (lockChainId) return false
+      if (lockChainId || isWidgetParamsPending) return false
 
       let switched = false
 
@@ -106,7 +109,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
 
       return switched
     },
-    [lockChainId, switchNetwork, onSelectNetwork, tradeNavigate],
+    [lockChainId, isWidgetParamsPending, switchNetwork, onSelectNetwork, tradeNavigate],
   )
 
   const navigateAndSwitchNetwork = useCallback(
@@ -122,7 +125,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   )
 
   const onProviderNetworkChanges = useCallback(() => {
-    if (lockChainId) return
+    if (lockChainId || isWidgetParamsPending) return
 
     const rememberedUrlState = rememberedUrlStateRef.current
 
@@ -148,7 +151,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
     }
     // Triggering only when chainId was changed in the provider
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [providerChainId, prevProviderChainId])
+  }, [providerChainId, prevProviderChainId, isWidgetParamsPending])
 
   useEffect(() => {
     enableSellEqBuyRef.current = enableSellEqBuy
@@ -325,9 +328,13 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
     const providerChangedNetworkWhenWindowInactive =
       isWindowVisible && prevIsWindowVisible !== isWindowVisible && providerChainId !== urlChainId
 
+    const widgetParamsArrived = prevIsWidgetParamsPending === true && !isWidgetParamsPending
+
     // When wallet provider is not loaded yet, or chainId has not changed
     const noNetworkChanges =
-      !providerChainId || providerChainId === urlChainId || providerChainId === prevProviderChainId
+      !providerChainId ||
+      providerChainId === urlChainId ||
+      (providerChainId === prevProviderChainId && !widgetParamsArrived)
 
     const shouldSkip = !providerChangedNetworkWhenWindowInactive && noNetworkChanges
 
