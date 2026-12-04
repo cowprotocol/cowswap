@@ -1,7 +1,7 @@
 'use client'
 
 import { useAtomValue, useSetAtom } from 'jotai'
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import styles from './AssetsFiltersPanel.module.css'
 
@@ -65,11 +65,25 @@ export function AssetsFiltersPanel({ id, hidden }: AssetsFiltersPanelProps): Rea
   const panelRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState<PanelLayout>(BELOW)
+  const [viewportVersion, setViewportVersion] = useState(0)
 
   useLayoutEffect(() => {
     const panel = panelRef.current
 
     setLayout(hidden || !panel ? BELOW : getPanelLayout(panel))
+  }, [hidden, viewportVersion])
+
+  useEffect(() => {
+    if (hidden) return
+
+    const remeasure = (): void => {
+      setLayout(BELOW)
+      setViewportVersion((version) => version + 1)
+    }
+
+    window.addEventListener('resize', remeasure)
+
+    return () => window.removeEventListener('resize', remeasure)
   }, [hidden])
 
   useLayoutEffect(() => {
