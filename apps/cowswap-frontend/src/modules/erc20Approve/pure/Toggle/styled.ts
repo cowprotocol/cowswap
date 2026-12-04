@@ -39,6 +39,7 @@ export const OptionWrapper = styled.button<{ isActive?: boolean }>`
   margin: 4px;
   padding: 8px 4px;
   flex: 1 1 50%;
+  min-width: 0;
   line-height: 1;
   font-size: 12px;
   cursor: ${({ isActive }) => (isActive ? 'default' : 'pointer')};
