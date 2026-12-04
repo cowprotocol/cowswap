@@ -133,6 +133,31 @@ describe('Solana iframe provider', () => {
     nextBridge.disconnect()
   })
 
+  it('does not let a connect answer restore an account disconnected while it was in flight', async () => {
+    let releaseConnect = (): void => void 0
+    const wallet = createHostWallet({
+      connect: jest.fn(
+        async () =>
+          new Promise<string[]>((resolve) => {
+            releaseConnect = () => resolve([ACCOUNT])
+          }),
+      ),
+    }) as SolanaProvider & { emit(event: SolanaProviderEvent, accounts: string[]): void }
+
+    bridge.onConnect(wallet)
+
+    const connecting = provider.connect()
+
+    // The host drops the wallet before its own connect promise has settled. The event reaches the
+    // widget first, because the bridge forwards events as they arrive and answers only after the
+    // wallet's promise resolves.
+    wallet.emit(SolanaProviderEvent.DISCONNECT, [])
+    releaseConnect()
+
+    await expect(connecting).resolves.toEqual([])
+    expect(provider.connectedAccounts).toEqual([])
+  })
+
   it('ignores events from a wallet the host has already given up', async () => {
     // `on` without `removeListener`: a legal host provider, and the one the bridge cannot
     // unsubscribe from — so this subscription outlives the bridge that made it.

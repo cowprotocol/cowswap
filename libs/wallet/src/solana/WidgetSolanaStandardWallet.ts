@@ -49,6 +49,12 @@ export class WidgetSolanaStandardWallet implements Wallet {
   readonly chains = WIDGET_SOLANA_WALLET_CHAINS
 
   private account: WalletAccount | null = null
+  /**
+   * Wallet Standard has no way to take a registration back — `registerWallet` returns nothing — so
+   * leaving dapp mode cannot remove this wallet from the registry. Going inert is the next best
+   * thing: no account to offer and nothing it will sign, which is what standalone mode promises.
+   */
+  private active = true
   private readonly changeListeners = new Set<StandardEventsListeners['change']>()
   private readonly walletFeatures: WidgetSolanaWalletFeatures
 
@@ -69,7 +75,19 @@ export class WidgetSolanaStandardWallet implements Wallet {
   }
 
   get accounts(): readonly WalletAccount[] {
-    return this.account ? [this.account] : []
+    return this.account && this.active ? [this.account] : []
+  }
+
+  activate(): void {
+    this.active = true
+  }
+
+  /** Drops the account and refuses to sign, and tells Reown so it lets the connector go. */
+  deactivate(): void {
+    if (!this.active) return
+
+    this.active = false
+    this.setAccounts([])
   }
 
   get features(): WidgetSolanaWalletFeatures {
@@ -77,6 +95,8 @@ export class WidgetSolanaStandardWallet implements Wallet {
   }
 
   private connect = async (): Promise<{ accounts: readonly WalletAccount[] }> => {
+    if (!this.active) throw new Error('The host wallet is not lent to the widget in standalone mode.')
+
     this.setAccounts(await this.provider.connect())
 
     return { accounts: this.accounts }
@@ -100,6 +120,8 @@ export class WidgetSolanaStandardWallet implements Wallet {
   private signTransaction = async (
     ...inputs: readonly SolanaSignTransactionInput[]
   ): Promise<readonly SolanaSignTransactionOutput[]> => {
+    if (!this.active) throw new Error('The host wallet is not lent to the widget in standalone mode.')
+
     const signed = await this.provider.signTransactions(
       inputs.map(({ transaction }) => Buffer.from(transaction).toString('base64')),
     )

@@ -74,7 +74,10 @@ export function solanaProviderFromStandardWallet(wallet: StandardWallet): Solana
     throw new Error(`The wallet does not support "${SOLANA_SIGN_TRANSACTION}" and cannot be used by the CoW widget.`)
   }
 
-  const unsubscribeByHandler = new Map<SolanaProviderEventHandler, () => void>()
+  // Keyed by event as well as handler: the same function may be registered for both events, and a
+  // handler-only key makes the second registration drop the first one's unsubscribe — after which
+  // removing one event silently tears down the other.
+  const unsubscribeByEvent = new Map<SolanaProviderEvent, Map<SolanaProviderEventHandler, () => void>>()
 
   return {
     async connect(): Promise<string[]> {
@@ -129,12 +132,17 @@ export function solanaProviderFromStandardWallet(wallet: StandardWallet): Solana
         }
       })
 
-      unsubscribeByHandler.set(handler, off)
+      const forEvent = unsubscribeByEvent.get(event) ?? new Map<SolanaProviderEventHandler, () => void>()
+
+      forEvent.set(handler, off)
+      unsubscribeByEvent.set(event, forEvent)
     },
 
-    removeListener(_event: SolanaProviderEvent, handler: SolanaProviderEventHandler): void {
-      unsubscribeByHandler.get(handler)?.()
-      unsubscribeByHandler.delete(handler)
+    removeListener(event: SolanaProviderEvent, handler: SolanaProviderEventHandler): void {
+      const forEvent = unsubscribeByEvent.get(event)
+
+      forEvent?.get(handler)?.()
+      forEvent?.delete(handler)
     },
   }
 }

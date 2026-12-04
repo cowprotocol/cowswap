@@ -159,6 +159,19 @@ describe('solanaProviderFromStandardWallet', () => {
     expect(onAccountsChanged).not.toHaveBeenCalled()
   })
 
+  it('keeps the other subscription when one handler is registered for both events', () => {
+    const { wallet, emitChange } = createStandardWallet()
+    const provider = solanaProviderFromStandardWallet(wallet)
+    const both = jest.fn()
+
+    provider.on?.(SolanaProviderEvent.ACCOUNTS_CHANGED, both)
+    provider.on?.(SolanaProviderEvent.DISCONNECT, both)
+    provider.removeListener?.(SolanaProviderEvent.ACCOUNTS_CHANGED, both)
+    emitChange({ accounts: [] })
+
+    expect(both).toHaveBeenCalledWith([])
+  })
+
   it('stops reporting changes once the listener is removed', () => {
     const { wallet, emitChange } = createStandardWallet()
     const provider = solanaProviderFromStandardWallet(wallet)

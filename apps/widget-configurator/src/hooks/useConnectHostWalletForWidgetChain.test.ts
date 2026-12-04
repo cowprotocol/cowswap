@@ -85,6 +85,30 @@ describe('useConnectHostWalletForWidgetChain', () => {
     expect(openModal).toHaveBeenCalledWith({ view: 'Connect', namespace: 'solana' })
   })
 
+  it('leaves the wallet alone when the widget moved back before the attempt settled', async () => {
+    setHostWallet({ evm: true, solana: false })
+
+    let settleAttempt: (carried: boolean) => void = () => void 0
+    connectSameWallet.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        settleAttempt = resolve
+      }),
+    )
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+    // Back on an EVM chain while the wallet is still thinking about the Solana prompt.
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+
+    await act(async () => {
+      settleAttempt(false)
+    })
+
+    expect(disconnect).not.toHaveBeenCalled()
+    expect(openModal).not.toHaveBeenCalled()
+  })
+
   it('keeps a wallet that covers both families connected', async () => {
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 

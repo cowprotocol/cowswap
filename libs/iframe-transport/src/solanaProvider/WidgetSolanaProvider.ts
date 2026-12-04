@@ -37,6 +37,8 @@ interface WidgetSolanaProviderOptions {
  */
 export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
   private accounts: string[] = []
+  /** Bumped by every account event the host sends, so a slower `connect` can tell it was overtaken. */
+  private accountsVersion = 0
   private readonly completers: { [id: string]: PromiseCompleter } = {}
   private readonly eventTarget: Window
   private readonly targetOrigin: string
@@ -77,7 +79,16 @@ export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
   }
 
   async connect(): Promise<string[]> {
-    this.accounts = await this.request(SolanaProviderMethod.CONNECT, [])
+    const versionAtRequest = this.accountsVersion
+    const accounts = await this.request(SolanaProviderMethod.CONNECT, [])
+
+    // The host answers a connect only after its wallet's promise settles, while it forwards events
+    // the moment they arrive — so a disconnect raised mid-connect reaches the widget first and this
+    // answer is already history. Storing it would put an account the host no longer has back on
+    // screen, with nothing to correct it.
+    if (versionAtRequest !== this.accountsVersion) return this.accounts
+
+    this.accounts = accounts
 
     return this.accounts
   }
@@ -132,6 +143,7 @@ export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
   }
 
   private handleProviderEvent({ accounts, event }: SolanaProviderOnEventPayload): void {
+    this.accountsVersion++
     this.accounts = event === SolanaProviderEvent.DISCONNECT ? [] : accounts || []
 
     this.emit(event, this.accounts)

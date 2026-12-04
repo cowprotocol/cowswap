@@ -49,6 +49,8 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
   // The widget re-emits its params on every quote refresh, so without this the same namespace would
   // be asked for again every few seconds while a connect prompt is already on screen.
   const attemptedNamespace = useRef<ChainNamespace | null>(null)
+  // The family the widget is on right now, read by an attempt once its await comes back.
+  const targetNamespace = useRef<ChainNamespace | null>(null)
   const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
 
   const onTradeParams = useCallback(
@@ -63,6 +65,9 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
 
       const isEvmTarget = isEvmChain(chainId)
       const namespace: ChainNamespace = isEvmTarget ? 'eip155' : 'solana'
+
+      targetNamespace.current = namespace
+
       const hasAccountForChain = isEvmTarget ? isEvmConnected : Boolean(solanaAddress)
       const hasAccountInOtherFamily = isEvmTarget ? Boolean(solanaAddress) : isEvmConnected
 
@@ -80,7 +85,7 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
 
       attemptedNamespace.current = namespace
 
-      void connectHostWalletForNamespace(namespace)
+      void connectHostWalletForNamespace(namespace, () => targetNamespace.current === namespace)
     },
     [widgetMode, isEvmConnected, solanaAddress],
   )
@@ -88,13 +93,19 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
   return { onTradeParams, widgetTradeState }
 }
 
-async function connectHostWalletForNamespace(namespace: ChainNamespace): Promise<void> {
+async function connectHostWalletForNamespace(namespace: ChainNamespace, isStillTarget: () => boolean): Promise<void> {
   try {
     if (await connectSameWalletForNamespace(namespace)) return
   } catch (err: unknown) {
     // Turning the wallet's prompt down is an answer: offering the wallet list instead ignores it.
     if (isRejectRequestProviderError(normalizeError(err))) return
   }
+
+  // The await above outlives the move that started it: the user can be back on the other family by
+  // the time a prompt is answered or a connect fails. Everything below is destructive, so a stale
+  // attempt would drop the wallet the widget is signing with right now and open a list for a family
+  // it has already left.
+  if (!isStillTarget()) return
 
   // The wallet covers one family only. The host lends the widget one provider per family, so
   // leaving this one connected keeps an address on screen that cannot sign anything the widget now

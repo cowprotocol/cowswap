@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { IS_SOLANA_WALLET_ENABLED } from '../constants'
 import { connectWidgetSolanaWallet } from '../solana/connectWidgetSolanaWallet'
-import { registerWidgetSolanaWallet } from '../solana/registerWidgetSolanaWallet'
+import { deactivateWidgetSolanaWallet, registerWidgetSolanaWallet } from '../solana/registerWidgetSolanaWallet'
 
 interface WidgetSolanaDappModeUpdaterProps {
   standaloneMode: boolean | undefined
@@ -26,7 +26,12 @@ export function WidgetSolanaDappModeUpdater({ standaloneMode }: WidgetSolanaDapp
 
     registerWidgetSolanaWallet()
 
-    return connectWidgetSolanaWallet()
+    const stopWaitingForConnector = connectWidgetSolanaWallet()
+
+    return () => {
+      stopWaitingForConnector()
+      deactivateWidgetSolanaWallet()
+    }
   }, [standaloneMode])
 
   return null
