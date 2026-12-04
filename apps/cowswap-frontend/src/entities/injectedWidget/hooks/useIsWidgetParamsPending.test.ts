@@ -3,13 +3,13 @@ import { useConnection } from 'wagmi'
 import { COW_WIDGET_CONNECTOR_ID } from '@cowprotocol/wallet'
 
 import { renderHook } from '@testing-library/react'
-import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
+import { useInjectedWidgetParams } from './useInjectedWidgetParams'
 import { useIsWidgetParamsPending } from './useIsWidgetParamsPending'
 
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
 jest.mock('@cowprotocol/wallet', () => ({ COW_WIDGET_CONNECTOR_ID: 'cow-widget' }))
-jest.mock('entities/injectedWidget', () => ({ useInjectedWidgetParams: jest.fn() }))
+jest.mock('./useInjectedWidgetParams', () => ({ useInjectedWidgetParams: jest.fn() }))
 
 const useConnectionMock = useConnection as jest.Mock
 const useInjectedWidgetParamsMock = useInjectedWidgetParams as jest.Mock

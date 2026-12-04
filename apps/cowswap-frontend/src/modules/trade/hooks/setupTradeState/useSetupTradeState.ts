@@ -8,14 +8,13 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useSwitchNetwork, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useAppKitProvider } from '@reown/appkit/react'
-import { useInjectedWidgetParams } from 'entities/injectedWidget'
+import { useInjectedWidgetParams, useIsWidgetParamsPending } from 'entities/injectedWidget'
 
 import { useOnSelectNetwork } from 'common/hooks/useOnSelectNetwork'
 import { TradeType, useTradeNavigate, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 
 import { useForceTradeNavigateFromUrl } from './useForceTradeNavigateFromUrl'
 import { useIsUrlChainUnavailable } from './useIsUrlChainUnavailable'
-import { useIsWidgetParamsPending } from './useIsWidgetParamsPending'
 import { useResetStateWithSymbolDuplication } from './useResetStateWithSymbolDuplication'
 import { useSetupTradeStateFromUrl } from './useSetupTradeStateFromUrl'
 
@@ -299,7 +298,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
       // chain's list navigates first — so a wallet that refused leaves the app resolving that
       // chain's tokens against the one it is still on, which renders as an empty form. Carry the
       // state the user had back with the URL rather than this chain's defaults.
-      if (switched || lockChainId || getRawCurrentChainIdFromUrl() !== targetChainId) return
+      if (switched || lockChainId || isWidgetParamsPending || getRawCurrentChainIdFromUrl() !== targetChainId) return
 
       const stateToRestore =
         stateBeforeUrlChange?.chainId === walletChainId ? stateBeforeUrlChange : getDefaultTradeRawState(walletChainId)

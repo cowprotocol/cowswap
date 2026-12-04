@@ -2,7 +2,7 @@ import { useConnection } from 'wagmi'
 
 import { COW_WIDGET_CONNECTOR_ID } from '@cowprotocol/wallet'
 
-import { useInjectedWidgetParams } from 'entities/injectedWidget'
+import { useInjectedWidgetParams } from './useInjectedWidgetParams'
 
 export function useIsWidgetParamsPending(): boolean {
   const { connector } = useConnection()
