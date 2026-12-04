@@ -146,6 +146,9 @@ export type { SolanaTradeOverhead } from './services/feeAmountCalculator/getSola
 export { planSolanaTradeFundedAccounts } from './services/feeAmountCalculator/planSolanaTradeFundedAccounts'
 export type { SolanaFlowStep, SolanaFundedAccount } from './services/solanaFlow/types'
 
+export { waitAndSaveProtocolFeeAtom } from './state/waitAndSaveProtocolFeeQueryAtom'
+export { useDisplayedProtocolFee } from './hooks/useRememberedProtocolFeeBps'
+export { useIsProtocolFeeQuoteRefreshing } from './hooks/useIsProtocolFeeQuoteRefreshing'
 export { PricePercentageShortcuts } from './pure/PricePercentageShortcuts/PricePercentageShortcuts.pure'
 export type { PricePercentageShortcutsProps } from './pure/PricePercentageShortcuts/PricePercentageShortcuts.pure'
 export { getPercentageRate, isValidPricePercentageParam, PRICE_PERCENTAGE_PRESETS } from './utils/percentageRate.utils'

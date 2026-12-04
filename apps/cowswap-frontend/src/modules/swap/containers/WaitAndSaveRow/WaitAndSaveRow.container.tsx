@@ -7,28 +7,54 @@ import { formatApproximateBatchCountdown, formatBatchCountdown } from '@cowproto
 import {
   canonicalBatchNextBatchAtom,
   canonicalBatchScheduleQueryAtom,
-  getProtocolFeeDisplayAmount,
   isCanonicalBatchScheduleErrorAtom,
+  useDerivedTradeState,
+  useDisplayedProtocolFee,
   useGetReceiveAmountInfo,
+  useIsProtocolFeeQuoteRefreshing,
+  useIsWaitAndSaveAvailable,
   waitAndSaveEnabledAtom,
+  waitAndSaveProtocolFeeAtom,
 } from 'modules/trade'
 import { useUsdAmount } from 'modules/usdAmount'
+
+import { isWaitAndSaveFeeLoading } from './WaitAndSaveRow.utils'
 
 import { formatWaitAndSaveAmount } from '../../pure/WaitAndSaveRow/formatWaitAndSaveAmount'
 import { WaitAndSaveRow } from '../../pure/WaitAndSaveRow/WaitAndSaveRow.pure'
 
 export function WaitAndSaveRowContainer(): ReactNode {
   const [isEnabled, setEnabled] = useAtom(waitAndSaveEnabledAtom)
+  const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
+  const protocolFeeWaived = isWaitAndSaveAvailable && isEnabled
   const receiveAmountInfo = useGetReceiveAmountInfo()
-  const protocolFeeAmount = getProtocolFeeDisplayAmount(receiveAmountInfo)
-  const protocolFeeUsd = useUsdAmount(protocolFeeAmount).value
-  const saveAmount = isEnabled ? undefined : formatWaitAndSaveAmount(protocolFeeUsd)
+  const { amount: protocolFeeAmount } = useDisplayedProtocolFee(
+    receiveAmountInfo,
+    isWaitAndSaveAvailable,
+    protocolFeeWaived,
+  )
+  const { value: protocolFeeUsd, isLoading: isUsdLoading } = useUsdAmount(protocolFeeAmount)
+  const saveAmount = formatWaitAndSaveAmount(protocolFeeUsd)
   const joinsBatchInRef = useRef<HTMLElement | null>(null)
   const remainingSecRef = useRef<number | undefined>(undefined)
+  const { isFetching: isProtocolFeeFetching } = useAtomValue(waitAndSaveProtocolFeeAtom)
+  const isQuoteRefreshing = useIsProtocolFeeQuoteRefreshing(isWaitAndSaveAvailable, protocolFeeWaived)
   const countdownTargetEpochSec = useAtomValue(canonicalBatchNextBatchAtom)
   const hasError = useAtomValue(isCanonicalBatchScheduleErrorAtom)
   const { refetch, isFetching } = useAtomValue(canonicalBatchScheduleQueryAtom)
   const isLoading = !hasError && countdownTargetEpochSec === undefined
+  const trade = useDerivedTradeState()
+  const usdLoadingGate = Boolean(protocolFeeAmount) && isUsdLoading
+  const isFeeLoading = isWaitAndSaveFeeLoading({
+    inputCurrencyAmount: trade?.inputCurrencyAmount,
+    outputCurrencyAmount: trade?.outputCurrencyAmount,
+    inputCurrency: trade?.inputCurrency,
+    outputCurrency: trade?.outputCurrency,
+    quoteSellCurrency: receiveAmountInfo?.beforeAllFees.sellAmount.currency,
+    quoteBuyCurrency: receiveAmountInfo?.beforeAllFees.buyAmount.currency,
+    quoteInFlight: isQuoteRefreshing || isProtocolFeeFetching || usdLoadingGate,
+  })
+  const displayedSaveAmount = isFeeLoading ? undefined : saveAmount
   const format = isEnabled ? formatBatchCountdown : formatApproximateBatchCountdown
 
   useEffect(() => {
@@ -72,9 +98,10 @@ export function WaitAndSaveRowContainer(): ReactNode {
       joinsBatchInRef={joinsBatchInRef}
       hasError={hasError}
       isLoading={isLoading}
+      isFeeLoading={isFeeLoading}
       isFetching={isFetching}
       onRetry={onRetry}
-      saveAmount={saveAmount}
+      saveAmount={displayedSaveAmount}
     />
   )
 }

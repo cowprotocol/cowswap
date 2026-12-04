@@ -17,6 +17,7 @@ export interface WaitAndSaveRowProps {
   joinsBatchInRef: RefObject<HTMLElement | null>
   hasError: boolean
   isLoading: boolean
+  isFeeLoading: boolean
   isFetching: boolean
   onRetry: () => void
   saveAmount?: string
@@ -28,6 +29,7 @@ export function WaitAndSaveRow({
   joinsBatchInRef,
   hasError,
   isLoading,
+  isFeeLoading,
   isFetching,
   onRetry,
   saveAmount,
@@ -50,7 +52,7 @@ export function WaitAndSaveRow({
         </styledEl.Icon>
 
         <styledEl.TextColumn>
-          <WaitAndSaveTitle hasError={hasError} saveAmount={saveAmount} />
+          <WaitAndSaveTitle hasError={hasError} isFeeLoading={isFeeLoading} saveAmount={saveAmount} />
           <WaitAndSaveDescription
             hasError={hasError}
             isEnabled={isEnabled}
@@ -161,9 +163,18 @@ function WaitAndSaveDescription({
   )
 }
 
-function WaitAndSaveTitle({ hasError, saveAmount }: { hasError: boolean; saveAmount?: string }): ReactNode {
+function WaitAndSaveTitle({
+  hasError,
+  isFeeLoading,
+  saveAmount,
+}: {
+  hasError: boolean
+  isFeeLoading: boolean
+  saveAmount?: string
+}): ReactNode {
   const { t } = useLingui()
   const visibleAmount = saveAmount && !hasError ? saveAmount : undefined
+  const showAmountSlot = Boolean(visibleAmount) || (isFeeLoading && !hasError)
 
   const tooltip = (
     <styledEl.TitleTooltip>
@@ -178,17 +189,17 @@ function WaitAndSaveTitle({ hasError, saveAmount }: { hasError: boolean; saveAmo
 
   return (
     <styledEl.TitleRow>
-      {visibleAmount ? (
+      {showAmountSlot ? (
         <Trans>Wait & save </Trans>
       ) : (
         <Trans>
-          Wait & <span className="noBreak">save {visibleAmount ? null : tooltip}</span>
+          Wait & <span className="noBreak">save {tooltip}</span>
         </Trans>
       )}
 
-      {visibleAmount ? (
+      {showAmountSlot ? (
         <styledEl.TitleAmount className="noBreak">
-          {visibleAmount}
+          {visibleAmount ?? <styledEl.SaveAmountSkeleton aria-hidden data-testid="save-amount-skeleton" />}
           {'\u00A0'}
           {tooltip}
         </styledEl.TitleAmount>

@@ -10,6 +10,7 @@ function RowFixture({
   hasError = false,
   initiallyEnabled = false,
   isFetching = false,
+  isFeeLoading = false,
   isLoading = false,
   liveLabel = '6m 42s',
   saveAmount,
@@ -18,6 +19,7 @@ function RowFixture({
   hasError?: boolean
   initiallyEnabled?: boolean
   isFetching?: boolean
+  isFeeLoading?: boolean
   isLoading?: boolean
   liveLabel?: string
   saveAmount?: string
@@ -41,6 +43,7 @@ function RowFixture({
           joinsBatchInRef={joinsBatchInRef}
           hasError={hasError}
           isFetching={isFetching}
+          isFeeLoading={isFeeLoading}
           isLoading={isLoading}
           onRetry={() => undefined}
           saveAmount={saveAmount}
@@ -59,6 +62,7 @@ const Fixtures = {
   lastMinuteLive: <RowFixture initiallyEnabled liveLabel="42s" saveAmount={WAIT_AND_SAVE_DEMO_SAVE_AMOUNT_FIAT} />,
   scheduleError: <RowFixture hasError />,
   scheduleLoading: <RowFixture isLoading saveAmount={WAIT_AND_SAVE_DEMO_SAVE_AMOUNT_FIAT} />,
+  feeLoading: <RowFixture isFeeLoading />,
   scheduleFetching: <RowFixture hasError isFetching />,
 }
 
