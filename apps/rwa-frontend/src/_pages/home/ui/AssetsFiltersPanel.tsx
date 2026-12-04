@@ -63,6 +63,7 @@ interface ThresholdSectionProps {
 
 export function AssetsFiltersPanel({ id, hidden }: AssetsFiltersPanelProps): ReactNode {
   const panelRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState<PanelLayout>(BELOW)
 
   useLayoutEffect(() => {
@@ -72,7 +73,7 @@ export function AssetsFiltersPanel({ id, hidden }: AssetsFiltersPanelProps): Rea
   }, [hidden])
 
   useLayoutEffect(() => {
-    if (panelRef.current) panelRef.current.scrollTop = 0
+    if (contentRef.current) contentRef.current.scrollTop = 0
   }, [layout])
 
   return (
@@ -86,11 +87,13 @@ export function AssetsFiltersPanel({ id, hidden }: AssetsFiltersPanelProps): Rea
       style={{ maxHeight: layout.maxHeight }}
       hidden={hidden}
     >
-      <div className={styles.header}>
-        <h2 className={styles.title}>Filters</h2>
-        <ClearAllFiltersButton />
+      <div ref={contentRef} className={styles.content}>
+        <div className={styles.header}>
+          <h2 className={styles.title}>Filters</h2>
+          <ClearAllFiltersButton />
+        </div>
+        <AssetsFiltersSections />
       </div>
-      <AssetsFiltersSections />
     </div>
   )
 }
