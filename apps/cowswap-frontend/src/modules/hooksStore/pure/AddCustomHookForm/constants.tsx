@@ -55,21 +55,25 @@ export const ERROR_MESSAGES = {
       ))}
     </p>
   ),
-  HOOK_POSITION_MISMATCH: (hookType: 'pre' | 'post') => {
-    const otherHookType = hookType === 'pre' ? 'post' : 'pre'
-
-    return (
-      <p>
-        <Trans>Hook position mismatch:</Trans>
-        <br />
+  HOOK_POSITION_MISMATCH: (hookType: 'pre' | 'post') => (
+    <p>
+      <Trans>Hook position mismatch:</Trans>
+      <br />
+      {hookType === 'pre' ? (
         <Trans>
-          This app/hook can only be used as a <strong>{hookType}-hook</strong>
+          This app/hook can only be used as a <strong>pre-hook</strong>
           <br />
-          and cannot be added as a {otherHookType}-hook.
+          and cannot be added as a post-hook.
         </Trans>
-      </p>
-    )
-  },
+      ) : (
+        <Trans>
+          This app/hook can only be used as a <strong>post-hook</strong>
+          <br />
+          and cannot be added as a pre-hook.
+        </Trans>
+      )}
+    </p>
+  ),
   MISSING_REQUIRED_FIELDS: (fields: string[]) => {
     const fieldList = fields.join(', ')
 

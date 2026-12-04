@@ -11,19 +11,25 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import { useSolanaTransferFeeBps } from 'common/hooks/useSolanaTransferFeeBps'
 
-const KNOWN_REASONS: Record<string, MessageDescriptor> = {
-  'token is deny listed': msg({ message: '{symbol} is unsupported: the token is on the denylist.' }),
-  'not a mint of the SPL Token or Token-2022 program': msg({
-    message: '{symbol} is unsupported: not a mint of the SPL Token or Token-2022 program',
-  }),
-  'Token-2022 transfer fee': msg({ message: '{symbol} is unsupported: Token-2022 transfer fee' }),
-  'Token-2022 transfer hook program': msg({ message: '{symbol} is unsupported: Token-2022 transfer hook program' }),
-  'Token-2022 mint is paused': msg({ message: '{symbol} is unsupported: Token-2022 mint is paused' }),
-  'Token-2022 non-transferable extension': msg({
-    message: '{symbol} is unsupported: Token-2022 non-transferable extension',
-  }),
-  'new token accounts start frozen': msg({ message: '{symbol} is unsupported: new token accounts start frozen' }),
-}
+const KNOWN_REASONS = new Map<string, MessageDescriptor>([
+  ['token is deny listed', msg({ message: '{symbol} is unsupported: the token is on the denylist.' })],
+  [
+    'not a mint of the SPL Token or Token-2022 program',
+    msg({
+      message: '{symbol} is unsupported: not a mint of the SPL Token or Token-2022 program',
+    }),
+  ],
+  ['Token-2022 transfer fee', msg({ message: '{symbol} is unsupported: Token-2022 transfer fee' })],
+  ['Token-2022 transfer hook program', msg({ message: '{symbol} is unsupported: Token-2022 transfer hook program' })],
+  ['Token-2022 mint is paused', msg({ message: '{symbol} is unsupported: Token-2022 mint is paused' })],
+  [
+    'Token-2022 non-transferable extension',
+    msg({
+      message: '{symbol} is unsupported: Token-2022 non-transferable extension',
+    }),
+  ],
+  ['new token accounts start frozen', msg({ message: '{symbol} is unsupported: new token accounts start frozen' })],
+])
 
 interface UnsupportedTokenReasonProps {
   chainId: SupportedChainId
@@ -46,7 +52,7 @@ export function UnsupportedTokenReason({ chainId, token, reason }: UnsupportedTo
     )
   }
 
-  const knownReason = reason ? KNOWN_REASONS[reason] : undefined
+  const knownReason = reason ? KNOWN_REASONS.get(reason) : undefined
 
   if (knownReason) {
     const message = { ...knownReason, values: { symbol } }

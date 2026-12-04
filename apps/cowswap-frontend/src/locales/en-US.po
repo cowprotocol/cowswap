@@ -1244,6 +1244,10 @@ msgstr "Order receipt"
 msgid "CoW forum"
 msgstr "CoW forum"
 
+#: apps/cowswap-frontend/src/modules/hooksStore/pure/AddCustomHookForm/constants.tsx
+msgid "This app/hook can only be used as a <0>pre-hook</0><1/>and cannot be added as a post-hook."
+msgstr "This app/hook can only be used as a <0>pre-hook</0><1/>and cannot be added as a post-hook."
+
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/StatusDetails.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliatePartner/AffiliatePartnerCodeForm.tsx
 msgid "Signing..."
@@ -8668,6 +8672,10 @@ msgstr "Volume referred"
 msgid "New"
 msgstr "New"
 
+#: apps/cowswap-frontend/src/modules/hooksStore/pure/AddCustomHookForm/constants.tsx
+msgid "This app/hook can only be used as a <0>post-hook</0><1/>and cannot be added as a pre-hook."
+msgstr "This app/hook can only be used as a <0>post-hook</0><1/>and cannot be added as a pre-hook."
+
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/ApprovalAmountInput/ApprovalAmountInput.tsx
 #: apps/cowswap-frontend/src/modules/erc20Approve/pure/ApprovalAmountRow/ApprovalAmountRow.pure.tsx
 msgid "Approval amount"
@@ -10582,10 +10590,6 @@ msgstr "Partner fee recipient must be set!"
 #: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/index.tsx
 msgid "Unlock Enhanced Yield Features"
 msgstr "Unlock Enhanced Yield Features"
-
-#: apps/cowswap-frontend/src/modules/hooksStore/pure/AddCustomHookForm/constants.tsx
-msgid "This app/hook can only be used as a <0>{hookType}-hook</0><1/>and cannot be added as a {otherHookType}-hook."
-msgstr "This app/hook can only be used as a <0>{hookType}-hook</0><1/>and cannot be added as a {otherHookType}-hook."
 
 #: apps/cowswap-frontend/src/modules/application/containers/AppContainer/CowSpeechBubble/CowSpeechBubbleGraffitiWallBanner.tsx
 msgid "Mooo, check out our wall!"

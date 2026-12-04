@@ -42,8 +42,8 @@ describe('UnsupportedTokenReason', () => {
     )
   })
 
-  it('shows an unknown backend reason as is', () => {
-    expect(renderReason('some new reason')).toBe('YAM is unsupported: some new reason')
+  it.each(['some new reason', 'constructor'])('shows an unknown backend reason as is: %s', (reason) => {
+    expect(renderReason(reason)).toBe(`YAM is unsupported: ${reason}`)
   })
 
   it('prefers the detected transfer fee over the backend reason', () => {
