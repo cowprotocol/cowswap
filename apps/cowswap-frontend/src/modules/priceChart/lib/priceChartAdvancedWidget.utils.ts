@@ -1,8 +1,36 @@
+import { i18n } from '@lingui/core'
+
 import type { useTheme } from 'common/hooks/useTheme'
 
-import { ADVANCED_CHART_OPTIONS } from '../config/priceChartAdvanced.constants'
+import { TIME_RANGE_LABELS } from '../config/priceChart.constants'
+import { ADVANCED_CHART_OPTIONS, ADVANCED_CHART_TIME_FRAMES } from '../config/priceChartAdvanced.constants'
 
-import type { ChartPropertiesOverrides, IChartingLibraryWidget, Overrides } from 'charting_library'
+import type {
+  ChartingLibraryWidgetOptions,
+  ChartPropertiesOverrides,
+  IChartingLibraryWidget,
+  LanguageCode,
+  Overrides,
+} from 'charting_library'
+
+const TRADING_VIEW_LANGUAGES = [
+  'ar',
+  'de',
+  'en',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'ko',
+  'pl',
+  'pt',
+  'ru',
+  'sv',
+  'th',
+  'tr',
+  'vi',
+  'zh',
+] as const satisfies readonly LanguageCode[]
 
 export function getThemeOverrides(theme: ReturnType<typeof useTheme>): Partial<ChartPropertiesOverrides> & Overrides {
   const { paper: backgroundColor, primary: primaryColor, text: textColor, border: gridColor } = theme
@@ -16,6 +44,22 @@ export function getThemeOverrides(theme: ReturnType<typeof useTheme>): Partial<C
     'scalesProperties.textColor': textColor,
     'scalesProperties.lineColor': gridColor,
     'symbolWatermarkProperties.color': primaryColor,
+  }
+}
+
+export function getTradingViewLocaleOptions(
+  locale: string,
+): Pick<ChartingLibraryWidgetOptions, 'locale' | 'time_frames'> {
+  const language = locale.split('-')[0]
+
+  return {
+    locale: TRADING_VIEW_LANGUAGES.find((code) => code === language) ?? 'en',
+    time_frames: ADVANCED_CHART_TIME_FRAMES.map(({ range, description, resolution, text }) => ({
+      description: i18n._(description),
+      resolution,
+      text,
+      title: i18n._(TIME_RANGE_LABELS[range]),
+    })),
   }
 }
 
