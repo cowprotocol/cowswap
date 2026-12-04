@@ -235,7 +235,9 @@ describe('Solana availability', () => {
     partnerFeeBps: 0,
   } as const
 
-  const OPTED_IN_DAPP = { ...OPTED_IN, widgetMode: 'dapp' } as const
+  // `sdkVersion` pinned rather than inherited: the default resolves from an env flag, and the
+  // notice now depends on it, so leaving it loose makes these expectations flip with the workspace.
+  const OPTED_IN_DAPP = { ...OPTED_IN, widgetMode: 'dapp', sdkVersion: 'local' } as const
 
   it('is off in the shipped defaults, which the API docs promise', () => {
     expect(isSolanaSelectable(DEFAULT_CONFIGURATOR_FORM_VALUES)).toBe(false)
@@ -270,5 +272,14 @@ describe('Solana availability', () => {
 
   it('drops the notice in dapp mode once the host wallet is connected', () => {
     expect(getSolanaDappModeNotice(OPTED_IN_DAPP, true)).toBeUndefined()
+  })
+
+  it('says a pinned SDK cannot take the host wallet, connected or not', () => {
+    const pinned = { ...OPTED_IN_DAPP, sdkVersion: '0.19.0' } as const
+
+    // With a wallet connected above all: that is the case where the preview silently runs without
+    // one, so staying quiet reads as the handoff having worked.
+    expect(getSolanaDappModeNotice(pinned, true)).toMatch(/Pinned SDK versions/)
+    expect(getSolanaDappModeNotice(pinned, false)).toMatch(/Pinned SDK versions/)
   })
 })

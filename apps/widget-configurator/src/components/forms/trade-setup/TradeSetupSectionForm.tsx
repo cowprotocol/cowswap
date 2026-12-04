@@ -106,7 +106,7 @@ export function TradeSetupSectionForm({ values, onChange }: SidebarSectionFormPr
         onChange={(enabled) => onChange('enableSolana', enabled)}
       />
 
-      {values.enableSolana && isDappMode ? <HostSolanaWalletControl /> : null}
+      {values.enableSolana && isDappMode && values.sdkVersion === 'local' ? <HostSolanaWalletControl /> : null}
     </>
   )
 }

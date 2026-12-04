@@ -118,10 +118,19 @@ export function getDefaultTokenPair(chainId: SupportedChainId): Pick<Configurato
 }
 
 export function getSolanaDappModeNotice(
-  { enableSolana, widgetMode }: ConfiguratorFormValues,
+  { enableSolana, widgetMode, sdkVersion }: ConfiguratorFormValues,
   hasSolanaProvider: boolean,
 ): string | undefined {
-  if (!enableSolana || widgetMode === 'standalone' || hasSolanaProvider) return undefined
+  if (!enableSolana || widgetMode === 'standalone') return undefined
+
+  // Answered before the connected wallet below, not after: a pinned build has no
+  // `updateSolanaProvider` to hand the wallet to, so the preview drops it — and a host that has
+  // one connected is exactly the case where saying nothing looks like the handoff worked.
+  if (sdkVersion !== 'local') {
+    return 'Pinned SDK versions cannot take the host wallet, so the preview runs without one. Switch the SDK version to "local" under Advanced to try the handoff.'
+  }
+
+  if (hasSolanaProvider) return undefined
 
   return 'In dapp mode the host app owns the wallet. Connect a Solana wallet below to lend it to the widget.'
 }
