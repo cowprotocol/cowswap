@@ -1,6 +1,8 @@
 import { useAtomValue } from 'jotai'
 import { ReactNode } from 'react'
 
+import { i18n } from '@lingui/core'
+
 import { displayTime } from '@cowprotocol/common-utils'
 import { CircleProgress, HoverTooltip, UI } from '@cowprotocol/ui'
 
@@ -19,7 +21,7 @@ export function QuotePolingProgress(): ReactNode {
   const { isLoading } = useTradeQuote()
   const counter = useTradeQuoteCounter()
   const percent = Math.ceil((counter * 100) / QUOTE_POLLING_INTERVAL)
-  const time = displayTime(counter, true)
+  const time = displayTime(counter, true, i18n.locale)
 
   const content = (
     <span>
