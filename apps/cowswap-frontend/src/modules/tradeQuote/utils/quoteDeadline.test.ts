@@ -155,6 +155,48 @@ describe('Quote deadline utils', () => {
       expect(getOrderValidTo(deadline + 10_000, quoteState, anchor)).toEqual(nextBatchValidTo + waitAndSaveEntropy)
     })
 
+    it('When Wait & Save eth-flow min deadline is set, ValidTo is floored at server now plus that duration', () => {
+      const deadline = 120
+      const minDeadlineSeconds = 900
+      const nextBatch = Math.floor(NOW_TIME / 1000) + 240
+      const nextBatchValidTo = nextBatch + 180
+      const localQuoteTimestamp = Math.floor(NOW_TIME / 1000)
+      const quoteDeadlineParams = {
+        validFor: deadline,
+        quoteValidTo: localQuoteTimestamp + deadline,
+        localQuoteTimestamp,
+      }
+      const serverNowSec = Math.floor(NOW_TIME / 1000)
+      const waitAndSaveEntropy = serverNowSec % 30
+      const anchor = { nextBatch, nextBatchValidTo }
+
+      expect(nextBatchValidTo).toBeLessThan(serverNowSec + minDeadlineSeconds)
+      expect(getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), anchor, { minDeadlineSeconds })).toEqual(
+        serverNowSec + minDeadlineSeconds + waitAndSaveEntropy,
+      )
+    })
+
+    it('When Wait & Save eth-flow min deadline is below nextBatchValidTo, ValidTo keeps the batch value', () => {
+      const deadline = 120
+      const minDeadlineSeconds = 900
+      const nextBatch = Math.floor(NOW_TIME / 1000) + 1_200
+      const nextBatchValidTo = nextBatch + 180
+      const localQuoteTimestamp = Math.floor(NOW_TIME / 1000)
+      const quoteDeadlineParams = {
+        validFor: deadline,
+        quoteValidTo: localQuoteTimestamp + deadline,
+        localQuoteTimestamp,
+      }
+      const serverNowSec = Math.floor(NOW_TIME / 1000)
+      const waitAndSaveEntropy = serverNowSec % 30
+      const anchor = { nextBatch, nextBatchValidTo }
+
+      expect(nextBatchValidTo).toBeGreaterThan(serverNowSec + minDeadlineSeconds)
+      expect(getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), anchor, { minDeadlineSeconds })).toEqual(
+        nextBatchValidTo + waitAndSaveEntropy,
+      )
+    })
+
     it('When nextBatch is set, ValidTo differs across wall-clock seconds', () => {
       const deadline = 120
       const nextBatch = Math.floor(NOW_TIME / 1000) + 240
