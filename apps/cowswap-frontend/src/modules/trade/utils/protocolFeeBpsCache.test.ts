@@ -5,6 +5,8 @@ import { Token } from '@cowprotocol/currency'
 
 import type { TradeQuoteState } from 'modules/tradeQuote'
 
+import { QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
+
 import {
   freshProtocolFeeBps,
   getProtocolFeeBpsCacheKey,
@@ -31,6 +33,7 @@ function quoteState(params: {
   quoteChainId?: number
   orderClass?: string
   isLoading?: boolean
+  error?: TradeQuoteState['error']
 }): TradeQuoteState {
   const metadata = {
     orderClass: { orderClass: params.orderClass ?? 'market' },
@@ -56,7 +59,7 @@ function quoteState(params: {
     bridgeQuote: null,
     isBridgeQuote: null,
     fetchParams: null,
-    error: null,
+    error: params.error ?? null,
     hasParamsChanged: false,
     isLoading: params.isLoading ?? false,
     localQuoteTimestamp: null,
@@ -233,5 +236,22 @@ describe('protocolFeeBpsCache', () => {
       protocolFeeBps: 2,
       requestedAt: now,
     })
+  })
+
+  it('does not restamp a cached rate when the settled quote carries an error', () => {
+    const now = 1_000_000
+    const current = { [key]: { protocolFeeBps: 2, requestedAt: now - PROTOCOL_FEE_BPS_CACHE_TTL_MS } }
+    const failedRefresh = quoteState({
+      protocolFeeBps: '2',
+      error: new QuoteApiError({
+        errorType: QuoteApiErrorCodes.NoLiquidity,
+        description: 'no liquidity',
+      }),
+    })
+
+    expect(nextProtocolFeeBpsCache(current, failedRefresh, trade, now)).toBe(current)
+    expect(nextProtocolFeeBpsCache(current, quoteState({ protocolFeeBps: '2' }), trade, now)[key]?.requestedAt).toBe(
+      now,
+    )
   })
 })
