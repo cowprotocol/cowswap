@@ -122,6 +122,8 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   )
 
   const onProviderNetworkChanges = useCallback(() => {
+    if (lockChainId) return
+
     const rememberedUrlState = rememberedUrlStateRef.current
 
     if (rememberedUrlState) {
@@ -224,7 +226,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
     }
 
     // Applying of the remembered state after network successfully changed
-    if (isWalletConnected && providerAndUrlChainIdMismatch && prevTradeStateFromUrl) {
+    if (isWalletConnected && providerAndUrlChainIdMismatch && prevTradeStateFromUrl && !lockChainId) {
       rememberedUrlStateRef.current = tradeStateFromUrl
       updateState?.(tradeStateFromUrl)
       console.debug(
