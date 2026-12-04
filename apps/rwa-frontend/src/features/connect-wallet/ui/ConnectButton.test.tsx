@@ -32,10 +32,10 @@ function renderButton(requiredChainId: number | null): jest.Mock {
 }
 
 describe('ConnectButton', () => {
-  it('shows the wrong network and opens the network list while the wallet is off the page network', () => {
+  it('shows Switch network and opens the network list while the wallet is off the page network', () => {
     const open = renderButton(1)
 
-    fireEvent.click(screen.getByRole('button', { name: /Wrong network/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Switch network/ }))
 
     expect(open).toHaveBeenCalledWith({ view: 'Networks' })
   })
@@ -43,7 +43,7 @@ describe('ConnectButton', () => {
   it('opens the account on a page that requires no network', () => {
     const open = renderButton(null)
 
-    expect(screen.queryByText('Wrong network')).toBeNull()
+    expect(screen.queryByText('Switch network')).toBeNull()
 
     fireEvent.click(screen.getByRole('button'))
 

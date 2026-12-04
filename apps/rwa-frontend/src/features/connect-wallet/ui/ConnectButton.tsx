@@ -48,7 +48,7 @@ export function ConnectButton({ variant = 'primary' }: ConnectButtonProps): Reac
       {mismatchedChainId === null ? (
         <span className={styles.avatar} aria-hidden="true" />
       ) : (
-        <span className={styles.mismatchLabel}>Wrong network</span>
+        <span className={styles.mismatchLabel}>Switch network</span>
       )}
       {shortenAddress(address)}
       <ChevronDownIcon className={styles.chevron} />
