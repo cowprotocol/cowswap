@@ -1,6 +1,11 @@
 import { JSX, useState } from 'react'
 
-import type { CowSwapWidgetHandler, CowSwapWidgetParams, EthereumProvider } from '@cowprotocol/widget-lib'
+import type {
+  CowSwapWidgetHandler,
+  CowSwapWidgetParams,
+  EthereumProvider,
+  SolanaProvider,
+} from '@cowprotocol/widget-lib'
 import { createCowSwapWidget } from '@cowprotocol/widget-lib'
 
 import { render } from '@testing-library/react'
@@ -142,6 +147,69 @@ describe('CowSwapWidget', () => {
   })
 })
 
+describe('CowSwapWidget Solana provider', () => {
+  beforeEach(() => {
+    createCowSwapWidgetMock.mockReset()
+    createCowSwapWidgetMock.mockImplementation(createWidgetHandler)
+  })
+
+  it('recreates with the Solana wallet the host swapped in while the error screen was up', () => {
+    const handler = createWidgetHandler()
+    const recoveredHandler = createWidgetHandler()
+    jest.mocked(handler.updateParams).mockImplementation(() => {
+      throw new Error('update failed')
+    })
+    createCowSwapWidgetMock.mockReturnValueOnce(handler).mockReturnValueOnce(recoveredHandler)
+
+    const lentFirst = createSolanaProvider()
+    const lentNext = createSolanaProvider()
+
+    const { rerender, getByText } = render(<CowSwapWidget params={{ appCode: 'a' }} solanaProvider={lentFirst} />)
+
+    rerender(<CowSwapWidget params={{ appCode: 'b' }} solanaProvider={lentFirst} />)
+
+    expect(getByText('Error updating the widget')).toBeTruthy()
+
+    // The host swaps its Solana wallet while there is no widget to tell about it. That alone ends
+    // the error — the wallet is one of the settings the attempt was recorded with — and the widget
+    // rebuilt from it has to read the wallet the host holds now, not the one it was last told.
+    rerender(<CowSwapWidget params={{ appCode: 'b' }} solanaProvider={lentNext} />)
+
+    expect(createCowSwapWidgetMock.mock.calls[1]?.[1].solanaProvider).toBe(lentNext)
+
+    rerender(<CowSwapWidget params={{ appCode: 'c' }} solanaProvider={lentNext} />)
+
+    expect(createCowSwapWidgetMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('recovers when the host replaces the Solana wallet whose update failed', () => {
+    const handler = createWidgetHandler()
+    const recoveredHandler = createWidgetHandler()
+    jest.mocked(handler.updateSolanaProvider).mockImplementation(() => {
+      throw new Error('update failed')
+    })
+    createCowSwapWidgetMock.mockReturnValueOnce(handler).mockReturnValueOnce(recoveredHandler)
+
+    const params: CowSwapWidgetParams = { appCode: 'a' }
+    const working = createSolanaProvider()
+
+    const { rerender, getByText, queryByText } = render(
+      <CowSwapWidget params={params} solanaProvider={createSolanaProvider()} />,
+    )
+
+    rerender(<CowSwapWidget params={params} solanaProvider={createSolanaProvider()} />)
+
+    expect(getByText('Error updating the solana provider')).toBeTruthy()
+
+    // Nothing but the wallet changes here. It is the only thing a host can do about a wallet that
+    // failed, so if the error outlives it the screen stays up until something unrelated moves.
+    rerender(<CowSwapWidget params={params} solanaProvider={working} />)
+
+    expect(queryByText('Error updating the solana provider')).toBeNull()
+    expect(createCowSwapWidgetMock.mock.calls[1]?.[1].solanaProvider).toBe(working)
+  })
+})
+
 describe('CowSwapWidget recovery after a failed creation', () => {
   beforeEach(() => {
     createCowSwapWidgetMock.mockReset()
@@ -186,12 +254,17 @@ function createProvider(): EthereumProvider {
   return { on: jest.fn(), request: jest.fn() }
 }
 
+function createSolanaProvider(): SolanaProvider {
+  return { connect: jest.fn(), disconnect: jest.fn(), signTransactions: jest.fn() }
+}
+
 function createWidgetHandler(): CowSwapWidgetHandler {
   return {
     iframe: document.createElement('iframe'),
     updateParams: jest.fn(),
     updateListeners: jest.fn(),
     updateProvider: jest.fn(),
+    updateSolanaProvider: jest.fn(),
     closeAllModals: jest.fn(),
     destroy: jest.fn(),
   }

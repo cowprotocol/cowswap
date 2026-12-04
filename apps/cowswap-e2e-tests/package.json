@@ -9,7 +9,8 @@
     "viem": "2.55.19",
     "@cowprotocol/cow-sdk": "10.0.0",
     "@cowprotocol/sdk-order-book": "5.0.0",
-    "@cowprotocol/test-ids": "workspace:*"
+    "@cowprotocol/test-ids": "workspace:*",
+    "@solana/web3.js": "1.98.4"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1",

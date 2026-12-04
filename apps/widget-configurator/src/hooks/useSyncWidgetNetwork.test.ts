@@ -22,6 +22,11 @@ const mockedUseAvailableChains = jest.mocked(useAvailableChains)
 
 const UNSUPPORTED_WALLET_CHAIN_ID = 999
 
+/** The hook takes what the widget reported; these specs only vary its chain. */
+function asWidgetState(chainId: SupportedChainId | undefined): { chainId: SupportedChainId } | undefined {
+  return chainId === undefined ? undefined : { chainId }
+}
+
 describe('useSyncWidgetNetwork', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -108,6 +113,93 @@ describe('useSyncWidgetNetwork', () => {
     expect(switchChain).not.toHaveBeenCalled()
   })
 
+  it('selects Solana when the host connects a Solana wallet in dapp mode', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ solanaAddress }: { solanaAddress: string | null }) =>
+        useSyncWidgetNetwork(SupportedChainId.MAINNET, setNetworkControlState, 'dapp', true, solanaAddress),
+      { initialProps: { solanaAddress: null } },
+    )
+
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+
+    rerender({ solanaAddress: 'So1anaAddress' })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.SOLANA)
+  })
+
+  it('does not select Solana for a connected host wallet in standalone mode', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ solanaAddress }: { solanaAddress: string | null }) =>
+        useSyncWidgetNetwork(SupportedChainId.MAINNET, setNetworkControlState, 'standalone', true, solanaAddress),
+      { initialProps: { solanaAddress: null } },
+    )
+
+    rerender({ solanaAddress: 'So1anaAddress' })
+
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+  })
+
+  it('does not pull the selection back to Solana while the host wallet stays connected', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ chainId }: { chainId: SupportedChainId }) =>
+        useSyncWidgetNetwork(chainId, setNetworkControlState, 'dapp', true, 'So1anaAddress'),
+      { initialProps: { chainId: SupportedChainId.SOLANA } },
+    )
+
+    setNetworkControlState.mockClear()
+
+    rerender({ chainId: SupportedChainId.MAINNET })
+
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+  })
+
+  it('moves off Solana when the host takes its Solana wallet back', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([
+      SupportedChainId.MAINNET,
+      SupportedChainId.GNOSIS_CHAIN,
+      SupportedChainId.SOLANA,
+    ])
+    mockedUseConnection.mockReturnValue({
+      chainId: SupportedChainId.GNOSIS_CHAIN,
+      isConnected: true,
+    } as unknown as ReturnType<typeof useConnection>)
+
+    const { rerender } = renderHook(
+      ({ solanaAddress }: { solanaAddress: string | null }) =>
+        useSyncWidgetNetwork(SupportedChainId.SOLANA, setNetworkControlState, 'dapp', true, solanaAddress),
+      { initialProps: { solanaAddress: 'So1anaAddress' } },
+    )
+
+    setNetworkControlState.mockClear()
+
+    rerender({ solanaAddress: null })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.GNOSIS_CHAIN)
+  })
+
   it('keeps Solana selected in standalone mode once the partner enabled it', () => {
     const setNetworkControlState = jest.fn()
 
@@ -124,5 +216,145 @@ describe('useSyncWidgetNetwork', () => {
     renderHook(() => useSyncWidgetNetwork(SupportedChainId.SOLANA, setNetworkControlState, 'standalone', true))
 
     expect(setNetworkControlState).not.toHaveBeenCalled()
+  })
+
+  it('does not re-assert the widget chain when the host moves the network itself', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ chainId, widgetChainId }: { chainId: SupportedChainId; widgetChainId?: SupportedChainId }) =>
+        useSyncWidgetNetwork(
+          chainId,
+          setNetworkControlState,
+          'dapp',
+          true,
+          'So1anaAddress',
+          asWidgetState(widgetChainId),
+        ),
+      { initialProps: { chainId: SupportedChainId.MAINNET, widgetChainId: undefined } },
+    )
+
+    rerender({ chainId: SupportedChainId.MAINNET, widgetChainId: SupportedChainId.MAINNET })
+
+    setNetworkControlState.mockClear()
+
+    rerender({ chainId: SupportedChainId.SOLANA, widgetChainId: SupportedChainId.MAINNET })
+
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+  })
+
+  it('follows the widget when it moves itself to another chain', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ widgetChainId }: { widgetChainId?: SupportedChainId }) =>
+        useSyncWidgetNetwork(
+          SupportedChainId.SOLANA,
+          setNetworkControlState,
+          'dapp',
+          true,
+          'So1anaAddress',
+          asWidgetState(widgetChainId),
+        ),
+      { initialProps: { widgetChainId: SupportedChainId.SOLANA as SupportedChainId | undefined } },
+    )
+
+    setNetworkControlState.mockClear()
+
+    rerender({ widgetChainId: SupportedChainId.MAINNET })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.MAINNET, expect.anything())
+  })
+
+  it('stays on Solana when the widget moves there and the host has no Solana wallet yet', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({
+      chainId: SupportedChainId.MAINNET,
+      isConnected: true,
+    } as unknown as ReturnType<typeof useConnection>)
+
+    const { rerender } = renderHook(
+      ({ chainId, widgetChainId }: { chainId: SupportedChainId; widgetChainId?: SupportedChainId }) =>
+        useSyncWidgetNetwork(chainId, setNetworkControlState, 'dapp', true, null, asWidgetState(widgetChainId)),
+      { initialProps: { chainId: SupportedChainId.MAINNET, widgetChainId: SupportedChainId.MAINNET } },
+    )
+
+    setNetworkControlState.mockClear()
+
+    rerender({ chainId: SupportedChainId.MAINNET, widgetChainId: SupportedChainId.SOLANA })
+    rerender({ chainId: SupportedChainId.SOLANA, widgetChainId: SupportedChainId.SOLANA })
+
+    expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.MAINNET)
+  })
+
+  it('still follows a chain the widget named before the chain list had it', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ widgetChainId }: { widgetChainId?: SupportedChainId }) =>
+        useSyncWidgetNetwork(
+          SupportedChainId.MAINNET,
+          setNetworkControlState,
+          'dapp',
+          true,
+          'So1anaAddress',
+          asWidgetState(widgetChainId),
+        ),
+      { initialProps: { widgetChainId: undefined as SupportedChainId | undefined } },
+    )
+
+    rerender({ widgetChainId: SupportedChainId.SOLANA })
+
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    rerender({ widgetChainId: SupportedChainId.SOLANA })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.SOLANA, expect.anything())
+  })
+
+  it('hands over the tokens the widget reported, not the new chain defaults', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const widgetState = {
+      chainId: SupportedChainId.MAINNET,
+      sellToken: '0xDEf1CA1fb7FBcDC777520aa7f396b4E015F497aB',
+      buyToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    }
+
+    const { rerender } = renderHook(
+      ({ widget }: { widget?: typeof widgetState }) =>
+        useSyncWidgetNetwork(SupportedChainId.SOLANA, setNetworkControlState, 'dapp', true, 'So1anaAddress', widget),
+      { initialProps: { widget: undefined as typeof widgetState | undefined } },
+    )
+
+    rerender({ widget: widgetState })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(
+      SupportedChainId.MAINNET,
+      expect.objectContaining({ sellToken: widgetState.sellToken, buyToken: widgetState.buyToken }),
+    )
   })
 })

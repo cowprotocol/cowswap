@@ -3,21 +3,38 @@ import { useEffect, useRef } from 'react'
 import { useConnection, useSwitchChain } from 'wagmi'
 
 import { useAvailableChains } from '@cowprotocol/common-hooks'
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { WidgetMode } from '../configurator.types'
 
+import type { WidgetTradeState } from './useConnectHostWalletForWidgetChain'
+
+/** Token addresses the host adopts from the widget, rather than re-seeding from chain defaults. */
+export interface WidgetTokens {
+  sellToken?: string
+  buyToken?: string
+}
+
 export function useSyncWidgetNetwork(
   chainId: SupportedChainId,
-  setNetworkControlState: (chainId: SupportedChainId) => void,
+  setNetworkControlState: (chainId: SupportedChainId, tokens?: WidgetTokens) => void,
   widgetMode: WidgetMode,
   isSolanaEnabled: boolean,
+  solanaAddress?: string | null,
+  widgetTradeState?: WidgetTradeState,
 ): void {
+  const widgetChainId = widgetTradeState?.chainId
   const { chainId: walletChainId, isConnected } = useConnection()
   const { mutate: switchChain } = useSwitchChain()
   const availableChains = useAvailableChains({ excludeSolana: !isSolanaEnabled })
   const walletChainIdRef = useRef(walletChainId)
   const currentChainIdRef = useRef(chainId)
+  const previousSolanaAddressRef = useRef(solanaAddress)
+  // The last chain this hook moved the control to on the widget's behalf — nothing, until one arrives.
+  const previousWidgetChainIdRef = useRef<SupportedChainId | undefined>(undefined)
+  // A second copy of the address above, not a duplicate: each effect has to see the transition for
+  // itself, and whichever ran first would otherwise consume it for both.
+  const lastSolanaAddressRef = useRef(solanaAddress)
   // eslint-disable-next-line react-hooks/refs
   walletChainIdRef.current = walletChainId
   // eslint-disable-next-line react-hooks/refs
@@ -26,6 +43,9 @@ export function useSyncWidgetNetwork(
   // Bind network control to wallet network
   useEffect(() => {
     if (widgetMode === 'standalone' || !isConnected || !walletChainId) return
+    // Solana is lent to the widget by a separate namespace, so the EVM wallet must not pull the
+    // selection back to its own chain.
+    if (isSolanaChain(currentChainIdRef.current)) return
 
     const walletSupportedChainId = walletChainId as SupportedChainId
 
@@ -35,7 +55,104 @@ export function useSyncWidgetNetwork(
     setNetworkControlState(walletSupportedChainId)
   }, [availableChains, isConnected, walletChainId, setNetworkControlState, widgetMode])
 
-  // Persisted configurator state may still hold a chain that is no longer available (e.g. Solana)
+  // Counterpart of the binding above for the Solana namespace, which has no wallet chain to report.
+  // Keyed on the connect itself rather than on staying connected, so picking an EVM chain afterwards
+  // is not pulled back to Solana.
+  useEffect(() => {
+    const justConnected = !previousSolanaAddressRef.current && !!solanaAddress
+    previousSolanaAddressRef.current = solanaAddress
+
+    if (!justConnected || widgetMode === 'standalone' || !isSolanaEnabled) return
+
+    currentChainIdRef.current = SupportedChainId.SOLANA
+    setNetworkControlState(SupportedChainId.SOLANA)
+  }, [solanaAddress, widgetMode, isSolanaEnabled, setNetworkControlState])
+
+  // The widget now offers Solana whether or not a wallet is lent, so losing the host's Solana wallet
+  // no longer makes the chain unavailable inside the iframe — nothing there would move the widget off
+  // a chain it can no longer sign for. The host has to do it.
+  useEffect(() => {
+    const hadSolanaWallet = Boolean(lastSolanaAddressRef.current)
+    lastSolanaAddressRef.current = solanaAddress
+
+    if (widgetMode === 'standalone' || !isSolanaChain(chainId) || solanaAddress) return
+    // Nothing was lost and the widget is the one that asked for Solana: the host answers that by
+    // getting a wallet for it, so moving the selection away would undo the move before the user
+    // has even seen the prompt. A chain left over from a previous session has no such claim, which
+    // is what `widgetChainId` still being unset means.
+    if (!hadSolanaWallet && widgetChainId === chainId) return
+
+    const walletSupportedChainId = walletChainId as SupportedChainId
+    const fallbackChainId =
+      isConnected && availableChains.includes(walletSupportedChainId)
+        ? walletSupportedChainId
+        : SupportedChainId.MAINNET
+
+    currentChainIdRef.current = fallbackChainId
+    setNetworkControlState(fallbackChainId)
+  }, [
+    availableChains,
+    chainId,
+    isConnected,
+    setNetworkControlState,
+    solanaAddress,
+    walletChainId,
+    widgetChainId,
+    widgetMode,
+  ])
+
+  useFallbackFromUnavailableChain(chainId, availableChains, widgetMode, setNetworkControlState)
+
+  // The widget moves itself when the user picks a sell token on another chain, and the host has to
+  // follow: otherwise the next params update pushes this stale chain back into the iframe, which
+  // navigates the widget back and throws away the token the user just picked.
+  // Keyed on the widget reporting a new chain rather than on the two merely differing, so that a
+  // move the host makes on its own — connecting a Solana wallet, above — is not undone by the chain
+  // the widget named before it.
+  useEffect(() => {
+    if (widgetMode === 'standalone' || !widgetChainId) return
+    // Before the ref below, never after: the available chains arrive with the feature flags, a tick
+    // or two after the widget's first report. Recording a chain this list cannot hold yet would
+    // count it as already handled, and the move would be lost for good once the list caught up.
+    if (!availableChains.includes(widgetChainId)) return
+
+    const widgetMoved = previousWidgetChainIdRef.current !== widgetChainId
+    previousWidgetChainIdRef.current = widgetChainId
+
+    if (!widgetMoved || widgetChainId === chainId) return
+
+    currentChainIdRef.current = widgetChainId
+    // With the widget's own tokens, not the new chain's defaults: the user picked one of these to
+    // get here, and the previous pair belongs to the chain being left, so neither survives a reset.
+    setNetworkControlState(widgetChainId, widgetTradeState)
+  }, [availableChains, chainId, widgetChainId, widgetTradeState, setNetworkControlState, widgetMode])
+
+  // Send a request to switch network when user changes network in the configurator
+  useEffect(() => {
+    if (
+      !switchChain ||
+      !isConnected ||
+      widgetMode === 'standalone' ||
+      isSolanaChain(chainId) ||
+      !availableChains.includes(chainId) ||
+      walletChainIdRef.current === chainId ||
+      currentChainIdRef.current === walletChainIdRef.current
+    )
+      return
+
+    switchChain({ chainId })
+  }, [availableChains, chainId, isConnected, switchChain, setNetworkControlState, widgetMode])
+}
+
+/** Persisted configurator state may still hold a chain that is no longer available (e.g. Solana). */
+function useFallbackFromUnavailableChain(
+  chainId: SupportedChainId,
+  availableChains: SupportedChainId[],
+  widgetMode: WidgetMode,
+  setNetworkControlState: (chainId: SupportedChainId) => void,
+): void {
+  const { chainId: walletChainId, isConnected } = useConnection()
+
   useEffect(() => {
     if (availableChains.includes(chainId)) return
 
@@ -45,19 +162,4 @@ export function useSyncWidgetNetwork(
 
     setNetworkControlState(isWalletChainAvailable ? walletSupportedChainId : SupportedChainId.MAINNET)
   }, [availableChains, chainId, isConnected, walletChainId, setNetworkControlState, widgetMode])
-
-  // Send a request to switch network when user changes network in the configurator
-  useEffect(() => {
-    if (
-      !switchChain ||
-      !isConnected ||
-      widgetMode === 'standalone' ||
-      !availableChains.includes(chainId) ||
-      walletChainIdRef.current === chainId ||
-      currentChainIdRef.current === walletChainIdRef.current
-    )
-      return
-
-    switchChain({ chainId })
-  }, [availableChains, chainId, isConnected, switchChain, setNetworkControlState, widgetMode])
 }

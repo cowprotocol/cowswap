@@ -1,10 +1,10 @@
-import React, { CSSProperties, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import React, { CSSProperties, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
 import { useLocalStorageState } from '@cowprotocol/common-hooks'
-import { CowWidgetEventListeners } from '@cowprotocol/events'
+import { CowWidgetEventListeners, CowWidgetEvents } from '@cowprotocol/events'
 import { CowSwapWidgetParams } from '@cowprotocol/widget-lib'
 
 import { Box, IconButton, Snackbar } from '@mui/material'
@@ -23,6 +23,8 @@ import {
   WIDGET_PREVIEW_READY_FALLBACK_MS,
 } from '../../configurator.constants'
 import { ConfiguratorState } from '../../configurator.types'
+import { useConnectHostWalletForWidgetChain } from '../../hooks/useConnectHostWalletForWidgetChain'
+import { useHostSolanaWallet } from '../../hooks/useHostSolanaWallet'
 import { useProvider } from '../../hooks/useProvider'
 import { useResizableDrawerWidth } from '../../hooks/useResizableDrawerWidth'
 import { useToastsManager } from '../../hooks/useToastsManager'
@@ -49,6 +51,7 @@ export function Configurator(): ReactNode {
   const configuratorRef = useRef<HTMLDivElement | null>(null)
   const { isConnected } = useConnection()
   const provider = useProvider()
+  const { solanaProvider } = useHostSolanaWallet()
   const cowAnalytics = useCowAnalytics()
 
   // Widget Configurator UI:
@@ -152,6 +155,11 @@ export function Configurator(): ReactNode {
 
   const [listeners, setListeners] = useState<CowWidgetEventListeners>(COW_LISTENERS)
   const toastManager = useToastsManager(setListeners)
+  const { onTradeParams, widgetTradeState } = useConnectHostWalletForWidgetChain(configuratorState?.widgetMode)
+  const widgetListeners = useMemo<CowWidgetEventListeners>(
+    () => [...listeners, { event: CowWidgetEvents.ON_CHANGE_TRADE_PARAMS, handler: onTradeParams }],
+    [listeners, onTradeParams],
+  )
   const { closeToast, toasts } = toastManager
   const firstToast = toasts?.[0]
 
@@ -194,7 +202,8 @@ export function Configurator(): ReactNode {
               sdkVersion={configuratorState.sdkVersion}
               params={params}
               provider={configuratorState.widgetMode === 'standalone' ? undefined : provider}
-              listeners={listeners}
+              solanaProvider={configuratorState.widgetMode === 'standalone' ? undefined : solanaProvider}
+              listeners={widgetListeners}
               onReady={handlePreviewReady}
               onLoadingError={onLoadingError}
             />
@@ -230,6 +239,7 @@ export function Configurator(): ReactNode {
         isWidgetReady={isWidgetReady}
         isWidgetSyncPending={isPending}
         onForceWidgetReload={handleForceWidgetReload}
+        widgetTradeState={widgetTradeState}
       />
 
       <SidebarControls
