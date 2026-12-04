@@ -203,8 +203,17 @@ function SwitchNetworkPrompt({ chainId }: { chainId: number }): ReactNode {
   const isWalletOffTradeNetwork = useIsWalletOffTradeNetwork(chainId)
   const { mutate: switchChain } = useSwitchChain()
   const isSwitchPending = useIsMutating({ mutationKey: SWITCH_CHAIN_MUTATION_KEY }) > 0
+  const isNetworkSwitchUnsupported = useIsNetworkSwitchUnsupported()
 
   if (!isWalletOffTradeNetwork) return null
+
+  if (isNetworkSwitchUnsupported) {
+    return (
+      <div className={styles.connectPrompt}>
+        <span>Switch your wallet to {getChainLabel(chainId)} to trade these tokens.</span>
+      </div>
+    )
+  }
 
   return (
     <div className={styles.connectPrompt}>
