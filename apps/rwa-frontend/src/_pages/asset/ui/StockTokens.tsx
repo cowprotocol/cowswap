@@ -197,7 +197,7 @@ function IssuerLegalDocs({ issuers }: { issuers: string[] }): ReactNode {
       <span className={styles.legalDocsTitle}>Issuer legal docs</span>
       {links.map(({ issuer, url }) => (
         <a key={issuer} href={url} target="_blank" rel="noopener noreferrer">
-          {issuer} <span aria-hidden="true">↗</span>
+          {issuer}&nbsp;<span aria-hidden="true">↗</span>
         </a>
       ))}
     </p>
@@ -230,7 +230,7 @@ function StockTokenRow({
                 {' · '}
                 {legalDocsUrl ? (
                   <a href={legalDocsUrl} target="_blank" rel="noopener noreferrer">
-                    {token.issuer} <span aria-hidden="true">↗</span>
+                    {token.issuer}&nbsp;<span aria-hidden="true">↗</span>
                   </a>
                 ) : (
                   token.issuer
@@ -241,7 +241,7 @@ function StockTokenRow({
               {network} ·{' '}
               {explorerUrl ? (
                 <a href={explorerUrl} target="_blank" rel="noopener noreferrer">
-                  {shortenAddress(token.address)} <span aria-hidden="true">↗</span>
+                  {shortenAddress(token.address)}&nbsp;<span aria-hidden="true">↗</span>
                 </a>
               ) : (
                 shortenAddress(token.address)

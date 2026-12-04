@@ -7,8 +7,9 @@ import styles from './TradeBarActions.module.css'
 import { TRADE_SIDES } from '../config/tradeSides'
 import { TRADE_WIDGET_ID, useJumpToTrade } from '../model/useSelectTradeToken'
 
+import { WALLET_BAR_HEIGHT } from '@/shared/config'
 import { trackEvent } from '@/shared/lib/analytics'
-import { WALLET_BAR_HEIGHT, WalletBarSlot } from '@/widgets/header'
+import { WalletBarSlot } from '@/widgets/header'
 
 const MIN_VISIBLE_WIDGET_HEIGHT = 120
 
