@@ -2,9 +2,7 @@ import { useAtom, useAtomValue } from 'jotai'
 import { ReactNode, useCallback, useEffect, useRef } from 'react'
 
 import { useCountdown } from '@cowprotocol/common-hooks'
-import { formatApproximateBatchCountdown, formatBatchCountdown, getCurrencyAddress } from '@cowprotocol/common-utils'
-import { areAddressesEqual } from '@cowprotocol/cow-sdk'
-import { Currency } from '@cowprotocol/currency'
+import { formatApproximateBatchCountdown, formatBatchCountdown } from '@cowprotocol/common-utils'
 
 import {
   canonicalBatchNextBatchAtom,
@@ -19,6 +17,8 @@ import {
   waitAndSaveProtocolFeeAtom,
 } from 'modules/trade'
 import { useUsdAmount } from 'modules/usdAmount'
+
+import { isWaitAndSaveFeeLoading } from './WaitAndSaveRow.utils'
 
 import { formatWaitAndSaveAmount } from '../../pure/WaitAndSaveRow/formatWaitAndSaveAmount'
 import { WaitAndSaveRow } from '../../pure/WaitAndSaveRow/WaitAndSaveRow.pure'
@@ -45,16 +45,15 @@ export function WaitAndSaveRowContainer(): ReactNode {
   const isLoading = !hasError && countdownTargetEpochSec === undefined
   const trade = useDerivedTradeState()
   const usdLoadingGate = Boolean(protocolFeeAmount) && isUsdLoading
-  const expectsQuote = Boolean(trade?.inputCurrencyAmount)
-  const quoteMatchesTrade = currenciesMatchTrade(
-    receiveAmountInfo?.beforeAllFees.sellAmount.currency,
-    receiveAmountInfo?.beforeAllFees.buyAmount.currency,
-    trade?.inputCurrency,
-    trade?.outputCurrency,
-  )
-  const quoteInFlight = isQuoteRefreshing || isProtocolFeeFetching || usdLoadingGate
-  // A token change clears the quote a frame before the next fetch is marked loading.
-  const isFeeLoading = expectsQuote && (!quoteMatchesTrade || quoteInFlight)
+  const isFeeLoading = isWaitAndSaveFeeLoading({
+    inputCurrencyAmount: trade?.inputCurrencyAmount,
+    outputCurrencyAmount: trade?.outputCurrencyAmount,
+    inputCurrency: trade?.inputCurrency,
+    outputCurrency: trade?.outputCurrency,
+    quoteSellCurrency: receiveAmountInfo?.beforeAllFees.sellAmount.currency,
+    quoteBuyCurrency: receiveAmountInfo?.beforeAllFees.buyAmount.currency,
+    quoteInFlight: isQuoteRefreshing || isProtocolFeeFetching || usdLoadingGate,
+  })
   const displayedSaveAmount = isFeeLoading ? undefined : saveAmount
   const format = isEnabled ? formatBatchCountdown : formatApproximateBatchCountdown
 
@@ -104,20 +103,5 @@ export function WaitAndSaveRowContainer(): ReactNode {
       onRetry={onRetry}
       saveAmount={displayedSaveAmount}
     />
-  )
-}
-
-function currenciesMatchTrade(
-  sell: Currency | undefined,
-  buy: Currency | undefined,
-  input: Currency | null | undefined,
-  output: Currency | null | undefined,
-): boolean {
-  if (!sell || !buy || !input || !output) return false
-  if (sell.chainId !== input.chainId || buy.chainId !== output.chainId) return false
-
-  return (
-    areAddressesEqual(getCurrencyAddress(sell), getCurrencyAddress(input)) &&
-    areAddressesEqual(getCurrencyAddress(buy), getCurrencyAddress(output))
   )
 }
