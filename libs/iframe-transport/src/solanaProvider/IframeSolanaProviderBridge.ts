@@ -84,7 +84,14 @@ export class IframeSolanaProviderBridge {
     if (typeof newProvider.on !== 'function') return
 
     EVENTS_TO_FORWARD_TO_IFRAME.forEach((event) => {
-      const handler: SolanaProviderEventHandler = (accounts) => this.onProviderEvent(event, accounts)
+      const handler: SolanaProviderEventHandler = (accounts) => {
+        // `removeListener` is optional, so a host that implements only `on` cannot be unsubscribed
+        // from and keeps calling this long after the wallet was given up. Comparing the provider is
+        // the only thing between an abandoned wallet and the account the widget is trading with.
+        if (this.solanaProvider !== newProvider) return
+
+        this.onProviderEvent(event, accounts)
+      }
 
       this.providerEventListeners.push({ event, handler })
       newProvider.on?.(event, handler)

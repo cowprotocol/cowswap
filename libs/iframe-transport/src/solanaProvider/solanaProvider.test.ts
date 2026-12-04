@@ -133,6 +133,28 @@ describe('Solana iframe provider', () => {
     nextBridge.disconnect()
   })
 
+  it('ignores events from a wallet the host has already given up', async () => {
+    // `on` without `removeListener`: a legal host provider, and the one the bridge cannot
+    // unsubscribe from — so this subscription outlives the bridge that made it.
+    const abandoned = createHostWallet({ removeListener: undefined }) as SolanaProvider & {
+      emit(event: SolanaProviderEvent, accounts: string[]): void
+    }
+    bridge.onConnect(abandoned)
+    await provider.connect()
+
+    bridge.disconnect()
+
+    const nextBridge = new IframeSolanaProviderBridge(window, TRUSTED_ORIGIN)
+    nextBridge.onConnect(createHostWallet())
+    await provider.connect()
+
+    abandoned.emit(SolanaProviderEvent.ACCOUNTS_CHANGED, ['OtherAccount1111111111111111111111111111111'])
+
+    expect(provider.connectedAccounts).toEqual([ACCOUNT])
+
+    nextBridge.disconnect()
+  })
+
   it('stops serving requests once the bridge is disconnected', async () => {
     bridge.onConnect(createHostWallet())
     await provider.connect()
