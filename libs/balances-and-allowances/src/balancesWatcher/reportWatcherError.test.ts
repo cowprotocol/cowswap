@@ -1,7 +1,7 @@
 import { captureError } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { reportWatcherError } from './reportWatcherError'
+import { reportWatcherError, TRANSPORT_ERROR_SAMPLE_RATE } from './reportWatcherError'
 import { BalancesWatcherApiError, BalancesWatcherStreamError } from './types'
 
 jest.mock('@cowprotocol/common-utils', () => ({
@@ -43,6 +43,41 @@ describe('reportWatcherError', () => {
     expect(tags).toMatchObject({ httpStatus: '400', phase: 'session' })
     expect(tags.rateLimited).toBeUndefined()
     expect(params).toMatchObject({ httpStatus: 400, apiCode: 4001 })
+  })
+
+  describe('transport errors', () => {
+    afterEach(() => jest.restoreAllMocks())
+
+    it('reports a sampled transport error with its sample rate', () => {
+      jest.spyOn(Math, 'random').mockReturnValue(TRANSPORT_ERROR_SAMPLE_RATE / 2)
+      reportWatcherError({
+        error: new Error('SSE transport error'),
+        phase: 'stream',
+        chainId: SupportedChainId.MAINNET,
+      })
+
+      expect(captureErrorMock).toHaveBeenCalledTimes(1)
+      expect(captureErrorMock.mock.calls[0][3]).toMatchObject({ sampleRate: String(TRANSPORT_ERROR_SAMPLE_RATE) })
+    })
+
+    it('skips a transport error outside the sample', () => {
+      jest.spyOn(Math, 'random').mockReturnValue(TRANSPORT_ERROR_SAMPLE_RATE)
+      reportWatcherError({
+        error: new Error('SSE transport error'),
+        phase: 'stream',
+        chainId: SupportedChainId.MAINNET,
+      })
+
+      expect(captureErrorMock).not.toHaveBeenCalled()
+    })
+
+    it('always reports server stream errors', () => {
+      jest.spyOn(Math, 'random').mockReturnValue(0.99)
+      const error = new BalancesWatcherStreamError({ code: 500, message: 'stream closed' })
+      reportWatcherError({ error, phase: 'stream', chainId: SupportedChainId.MAINNET })
+
+      expect(captureErrorMock).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('tags a terminal stream error with its code and no httpStatus', () => {
