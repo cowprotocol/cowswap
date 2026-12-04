@@ -10,7 +10,7 @@ import { getIsFinalizedOrder } from 'utils/orderUtils/getIsFinalizedOrder'
 import { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
 const titleMap: { [key in OrderStatus]: MessageDescriptor } = {
-  [OrderStatus.PENDING]: msg`Open`,
+  [OrderStatus.PENDING]: msg({ message: 'Open', context: 'Order status' }),
   [OrderStatus.PRESIGNATURE_PENDING]: msg`Signing`,
   [OrderStatus.FULFILLED]: msg`Filled`,
   [OrderStatus.EXPIRED]: msg`Expired`,

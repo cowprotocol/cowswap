@@ -1,7 +1,6 @@
 import { isSellOrder } from '@cowprotocol/common-utils'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
-import { t } from '@lingui/core/macro'
 import { BigNumber } from 'bignumber.js'
 import JSBI from 'jsbi'
 
@@ -17,7 +16,6 @@ export function getFilledAmounts(order: ParsedOrder) {
   let mainAmount: CurrencyAmount<Token>
   let swappedToken: Token
   let swappedAmount: JSBI | undefined
-  let action: string
 
   const sellAmountCurrency = CurrencyAmount.fromRawAmount(inputToken, sellAmount.toString())
   const buyAmountCurrency = CurrencyAmount.fromRawAmount(outputToken, buyAmount.toString())
@@ -26,8 +24,6 @@ export function getFilledAmounts(order: ParsedOrder) {
   let filledAmountWithFee: BigNumber
   let swappedAmountWithFee: BigNumber
   if (isSellOrder(kind)) {
-    action = t`sold`
-
     mainToken = inputToken
     mainAmount = sellAmountCurrency.add(CurrencyAmount.fromRawAmount(mainToken, feeAmount.toString()))
 
@@ -38,8 +34,6 @@ export function getFilledAmounts(order: ParsedOrder) {
     filledAmountWithFee = filledAmount?.plus(executedFeeAmount || '0')
     swappedAmountWithFee = new BigNumber(swappedAmount?.toString() || '0')
   } else {
-    action = t`bought`
-
     mainToken = outputToken
     mainAmount = buyAmountCurrency
 
@@ -62,7 +56,6 @@ export function getFilledAmounts(order: ParsedOrder) {
     formattedFilledAmount,
     formattedSwappedAmount,
     mainAmount,
-    action,
     swappedAmountWithFee,
     filledAmountWithFee,
   }

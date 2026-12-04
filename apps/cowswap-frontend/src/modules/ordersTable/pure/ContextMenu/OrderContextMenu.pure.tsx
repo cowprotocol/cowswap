@@ -40,7 +40,7 @@ export function OrderContextMenu({
             <ContextMenuItemButton onClick={alternativeOrderModalContext.showAlternativeOrderModal}>
               {alternativeOrderModalContext.isEdit ? <Edit size={16} /> : <Repeat size={16} />}
               <span>
-                {alternativeOrderModalContext.isEdit ? t`Edit` : t`Recreate`} <Trans>order</Trans>
+                {alternativeOrderModalContext.isEdit ? <Trans>Edit order</Trans> : <Trans>Recreate order</Trans>}
               </span>
             </ContextMenuItemButton>
           )}
