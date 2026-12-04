@@ -208,6 +208,31 @@ describe('CowSwapWidget Solana provider', () => {
     expect(queryByText('Error updating the solana provider')).toBeNull()
     expect(createCowSwapWidgetMock.mock.calls[1]?.[1].solanaProvider).toBe(working)
   })
+
+  it('retries with the new wallet when the params that failed arrived in the same commit', () => {
+    const handler = createWidgetHandler()
+    const recoveredHandler = createWidgetHandler()
+    jest.mocked(handler.updateParams).mockImplementation(() => {
+      throw new Error('update failed')
+    })
+    createCowSwapWidgetMock.mockReturnValueOnce(handler).mockReturnValueOnce(recoveredHandler)
+
+    const working = createSolanaProvider()
+
+    const { rerender, queryByText } = render(
+      <CowSwapWidget params={{ appCode: 'a' }} solanaProvider={createSolanaProvider()} />,
+    )
+
+    // Both at once, which is what a host does when the user switches chain family: the params
+    // change fails, and the wallet that would make the next attempt work is already lent. Nothing
+    // else is coming, so a retry that waits for another prop never happens.
+    rerender(<CowSwapWidget params={{ appCode: 'b' }} solanaProvider={working} />)
+
+    expect(queryByText('Error updating the widget')).toBeNull()
+    expect(createCowSwapWidgetMock).toHaveBeenCalledTimes(2)
+    expect(createCowSwapWidgetMock.mock.calls[1]?.[1].solanaProvider).toBe(working)
+    expect(createCowSwapWidgetMock.mock.calls[1]?.[1].params).toEqual({ appCode: 'b' })
+  })
 })
 
 describe('CowSwapWidget recovery after a failed creation', () => {

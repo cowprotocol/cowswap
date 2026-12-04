@@ -138,7 +138,12 @@ export function CowSwapWidget({
 
     failedSettingsRef.current = null
     setError(null)
-  }, [params, provider, solanaProvider, enableSafeSdkBridge])
+    // `error` is here for its timing, not its value: this effect runs before the one that records a
+    // failure, so on the very render that fails it still sees no failed settings. Without a rerun
+    // keyed on the failure itself, a commit that changed both the params and a wallet is stuck —
+    // the error screen unmounts the container, so the effect below bails too, and nothing retries
+    // until the host happens to change another prop.
+  }, [params, provider, solanaProvider, enableSafeSdkBridge, error])
 
   useEffect(() => {
     const enableSafeSdkBridgeDifferent = enableSafeSdkBridgeRef.current !== enableSafeSdkBridge
