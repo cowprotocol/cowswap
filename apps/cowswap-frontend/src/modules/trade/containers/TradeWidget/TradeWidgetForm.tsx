@@ -260,12 +260,11 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
           </styledEl.HeaderRight>
         </styledEl.Header>
 
-        {!shouldLockForAlternativeOrder && <TwapWalletAnnouncement />}
-
         {lockScreen ? (
           lockScreen
         ) : (
           <>
+            {!shouldLockForAlternativeOrder && <TwapWalletAnnouncement />}
             {topContent}
             <div>
               <CurrencyInputPanel
