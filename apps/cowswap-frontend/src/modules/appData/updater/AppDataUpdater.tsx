@@ -13,6 +13,7 @@ import { AppDataHooksUpdater } from './AppDataHooksUpdater'
 import { AppDataInfoUpdater, UseAppDataParams } from './AppDataInfoUpdater'
 
 import { useAppCode, useAppDataHooks } from '../hooks'
+import { useEnableWaitForCow } from '../hooks/useEnableWaitForCow'
 import { useRwaConsentForAppData } from '../hooks/useRwaConsentForAppData'
 import { AppDataOrderClass } from '../types'
 
@@ -34,6 +35,8 @@ export const AppDataUpdater = React.memo(({ slippageBips, isSmartSlippage, order
   const userConsent = useRwaConsentForAppData()
   const { savedCode: refCode } = useAtomValue(affiliateTraderSavedCodeAtom)
   const isRefCodeExpired = useIsRefCodeExpired()
+  const isWaitAndSaveEnabled = useEnableWaitForCow()
+  const enableWaitForCow = orderClass === 'market' ? isWaitAndSaveEnabled : undefined
 
   if (!chainId) return null
 
@@ -49,6 +52,7 @@ export const AppDataUpdater = React.memo(({ slippageBips, isSmartSlippage, order
       replacedOrderUid={replacedOrderUid}
       userConsent={userConsent}
       refCode={isRefCodeExpired ? undefined : refCode}
+      enableWaitForCow={enableWaitForCow}
     />
   )
 })

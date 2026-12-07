@@ -9,6 +9,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 import ms from 'ms.macro'
 
 import { recoverFundsFromProxy } from '../services/recoverFundsFromProxy.service'
+import { isEvmProxyOwner } from '../utils/isEvmProxyOwner'
 
 const DELAY_BETWEEN_SIGNATURES = ms`500ms`
 
@@ -39,10 +40,10 @@ export function useRecoverFundsFromProxy({
   const [txSigningStep, setTxSigningStep] = useState<RecoverSigningStep | null>(null)
 
   const { data: walletClient } = useWalletClient()
-  const { account } = useWalletInfo()
+  const { account, chainId } = useWalletInfo()
   const config = useConfig()
 
-  const proxyAddress = account && cowShedHooks ? cowShedHooks.proxyOf(account) : undefined
+  const proxyAddress = cowShedHooks && isEvmProxyOwner(account, chainId) ? cowShedHooks.proxyOf(account) : undefined
   const factoryAddress = cowShedHooks ? cowShedHooks.getFactoryAddress() : undefined
 
   const callback = useCallback(async () => {
@@ -63,7 +64,7 @@ export function useRecoverFundsFromProxy({
     setTxSigningStep(RecoverSigningStep.SIGN_RECOVER_FUNDS)
 
     try {
-      return recoverFundsFromProxy({
+      return await recoverFundsFromProxy({
         config,
         cowShedHooks,
         walletClient,

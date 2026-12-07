@@ -135,6 +135,7 @@ describe('classifyOrder', () => {
     buyAmount: '1000',
     sellAmount: '1000',
     executedBuyAmount: '0',
+    executedSellAmount: '0',
     executedSellAmountBeforeFees: '0',
     kind: OrderKind.SELL,
     signingScheme: SigningScheme.EIP712,
@@ -156,16 +157,62 @@ describe('classifyOrder', () => {
       const order: typeof BASE_ORDER = { ...BASE_ORDER, executedBuyAmount: BASE_ORDER.buyAmount, kind: OrderKind.BUY }
       expect(classifyOrder(order)).toBe('fulfilled')
     })
+
+    // Solana's API doesn't return `executedSellAmountBeforeFees`, so the fallback to
+    // `executedSellAmount` has to cover both shapes it can arrive as. The casts are deliberate: the SDK
+    // types the field as a required string, which is exactly the assumption that doesn't hold here.
+    it.each([
+      ['absent', undefined],
+      ['null', null],
+    ])('is sell when executedSellAmountBeforeFees is %s but executedSellAmount is complete', (_label, missing) => {
+      const order: typeof BASE_ORDER = {
+        ...BASE_ORDER,
+        executedSellAmountBeforeFees: missing as unknown as string,
+        executedSellAmount: BASE_ORDER.sellAmount,
+      }
+
+      expect(classifyOrder(order)).toBe('fulfilled')
+    })
   })
   describe('expired', () => {
     it('is expired when validTo in the past', () => {
       const order: typeof BASE_ORDER = { ...BASE_ORDER, validTo: (Date.now() - ms`50 min`) / 1000 }
       expect(classifyOrder(order)).toBe('expired')
     })
+
+    it('is expired when the backend expired it before validTo', () => {
+      const order: typeof BASE_ORDER = {
+        ...BASE_ORDER,
+        status: OrderStatus.EXPIRED,
+        validTo: (Date.now() + ms`10 min`) / 1000,
+      }
+      expect(classifyOrder(order)).toBe('expired')
+    })
+
+    it('is not expired when the backend expired it but validTo passed within the buffer', () => {
+      const order: typeof BASE_ORDER = {
+        ...BASE_ORDER,
+        status: OrderStatus.EXPIRED,
+        validTo: (Date.now() - ms`10s`) / 1000,
+      }
+      expect(classifyOrder(order)).toBe('pending')
+    })
   })
   describe('cancelled', () => {
     it('is cancelled when invalidated for more than X time', () => {
       const order: typeof BASE_ORDER = { ...BASE_ORDER, invalidated: true }
+      expect(classifyOrder(order)).toBe('cancelled')
+    })
+
+    // Solana's API doesn't return `invalidated` at all, so `classifyOrder` has to fall back to the raw
+    // `status` field for it. The cast is deliberate: the SDK types the field as a required boolean,
+    // which is exactly the assumption that doesn't hold here.
+    it('is cancelled when invalidated is absent but status is cancelled', () => {
+      const order: typeof BASE_ORDER = {
+        ...BASE_ORDER,
+        invalidated: undefined as unknown as boolean,
+        status: OrderStatus.CANCELLED,
+      }
       expect(classifyOrder(order)).toBe('cancelled')
     })
   })

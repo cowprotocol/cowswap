@@ -17,10 +17,14 @@ interface TradeFeesProps {
   protocolFeeAmount: Nullish<CurrencyAmount<Currency>>
   protocolFeeUsd: Nullish<CurrencyAmount<Currency>>
   protocolFeeBps: number | undefined
+  protocolFeeWaived?: boolean
   volumeFeeTooltip: VolumeFeeTooltip
   withTimelineDot?: boolean
   loading?: boolean
   isLast?: boolean
+  /** Limit form detail-row typography (medium label, secondary value). */
+  detailRowStyle?: boolean
+  testId?: string
 }
 
 export function TradeFees({
@@ -30,10 +34,13 @@ export function TradeFees({
   protocolFeeAmount,
   protocolFeeUsd,
   protocolFeeBps,
+  protocolFeeWaived = false,
   volumeFeeTooltip,
   withTimelineDot = true,
   loading,
   isLast = false,
+  detailRowStyle = false,
+  testId,
 }: TradeFeesProps): ReactElement | null {
   const hasPartnerFee = !!partnerFeeAmount && !!partnerFeeBps && !partnerFeeAmount.equalTo(0)
   const hasProtocolFee = !!protocolFeeAmount && !!protocolFeeBps && !protocolFeeAmount.equalTo(0)
@@ -48,6 +55,8 @@ export function TradeFees({
       volumeFeeTooltip={volumeFeeTooltip}
       isLast={isLast}
       loading={loading}
+      detailRowStyle={detailRowStyle}
+      testId={testId}
     />
   )
 
@@ -57,10 +66,22 @@ export function TradeFees({
       protocolFeeUsd={protocolFeeUsd}
       protocolFeeAmount={protocolFeeAmount}
       protocolFeeBps={protocolFeeBps}
+      waived={protocolFeeWaived}
       isLast={isLast && !hasPartnerFee}
       loading={loading}
+      detailRowStyle={detailRowStyle}
+      testId={testId}
     />
   )
+
+  if (protocolFeeWaived && hasProtocolFee) {
+    return (
+      <>
+        {protocolFeeRow}
+        {hasPartnerFee ? partnerFeeRow : null}
+      </>
+    )
+  }
 
   if (hasBothFees) {
     return (
@@ -70,7 +91,10 @@ export function TradeFees({
           protocolFeeUsd={protocolFeeUsd}
           protocolFeeAmount={protocolFeeAmount}
           protocolFeeBps={protocolFeeBps}
+          waived={protocolFeeWaived}
           loading={loading}
+          detailRowStyle={detailRowStyle}
+          testId={testId}
         />
         {partnerFeeRow}
       </>
@@ -81,5 +105,13 @@ export function TradeFees({
 
   if (hasPartnerFee) return partnerFeeRow
 
-  return <FreeFeeRow withTimelineDot={withTimelineDot} loading={loading} isLast={isLast} />
+  return (
+    <FreeFeeRow
+      withTimelineDot={withTimelineDot}
+      loading={loading}
+      isLast={isLast}
+      detailRowStyle={detailRowStyle}
+      testId={testId}
+    />
+  )
 }

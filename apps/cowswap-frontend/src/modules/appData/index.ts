@@ -1,11 +1,14 @@
 export * from './updater/AppDataUpdater'
 
 export { useAppData, useAppDataHooks } from './hooks'
+export { useWaitAndSaveBatchData, type WaitAndSaveBatchData } from './hooks/useWaitAndSaveBatchData'
+export { useEnableWaitForCow } from './hooks/useEnableWaitForCow'
 export { uploadAppDataDocOrderbookApi } from './services'
 
 export { getAppData } from './utils/fullAppData'
 export { filterPermitSignerPermit } from './utils/appDataFilter'
 export { decodeAppData } from './utils/decodeAppData'
+export { getAppDataValidFrom, getValidFromFromAppDataDoc } from './utils/getAppDataValidFrom'
 export { replaceHooksOnAppData, buildAppData, removePermitHookFromAppData } from './utils/buildAppData'
 export { buildAppDataHooks } from './utils/buildAppDataHooks'
 export * from './utils/getAppDataHooks'

@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react'
-import { ErrorEvent as SentryErrorEvent } from '@sentry/types'
+import { ErrorEvent as SentryErrorEvent, Exception as SentryException } from '@sentry/types'
 
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
@@ -9,6 +9,8 @@ export function beforeSend(event: SentryErrorEvent, _hint: Sentry.EventHint) {
   } else if (shouldIgnoreErrorBasedOnBreadcrumbs(event)) {
     return null
   } else if (shouldIgnoreLaunchDarklyNetworkError(event)) {
+    return null
+  } else if (isUserRejection(event)) {
     return null
   } else {
     return event
@@ -117,8 +119,25 @@ function isMetamaskRpcError(breadcrumb: Sentry.Breadcrumb): boolean {
 
 const NETWORK_ERROR_VALUES = new Set(['A network error occurred.'])
 
+function hasLaunchDarklyFrame(exception: SentryException): boolean {
+  return Boolean(exception.stacktrace?.frames?.some((frame) => frame.filename?.includes('launchdarkly-js-client-sdk')))
+}
+
+// Frames are still minified in the browser, so the LD pagehide flush (a sync XHR) is matched by its shape
+function isInstrumentedSyncXhrFailure(exception: SentryException): boolean {
+  return exception.mechanism?.type === 'instrument' && exception.value?.trim() === 'A network error occurred.'
+}
+
+function isLaunchDarklyRequest(exception: SentryException): boolean {
+  return Boolean(exception.value?.includes('launchdarkly'))
+}
+
 function isNetworkError(type: string | undefined, value: string | undefined): boolean {
   return type === 'NetworkError' || NETWORK_ERROR_VALUES.has(value ?? '')
+}
+
+function isUserRejection(error: SentryErrorEvent): boolean {
+  return Boolean(error.exception?.values?.some((exception) => exception.type === 'UserRejectedRequestError'))
 }
 
 /**
@@ -136,7 +155,5 @@ function shouldIgnoreLaunchDarklyNetworkError(error: SentryErrorEvent): boolean 
     return false
   }
 
-  const frames = exception.stacktrace?.frames
-
-  return Boolean(frames?.some((frame) => frame.filename?.includes('launchdarkly-js-client-sdk')))
+  return isLaunchDarklyRequest(exception) || isInstrumentedSyncXhrFailure(exception) || hasLaunchDarklyFrame(exception)
 }

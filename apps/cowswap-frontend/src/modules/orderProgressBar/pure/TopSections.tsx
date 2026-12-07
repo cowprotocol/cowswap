@@ -20,6 +20,7 @@ import { AnimatedTokens } from './steps/AnimatedToken'
 import { CircularCountdown } from './steps/CircularCountdown'
 import * as styledEl from './styled'
 
+import { AuctionCountdown } from '../containers/AuctionCountdown/AuctionCountdown.container'
 import { OrderProgressBarProps } from '../types'
 
 interface BaseTopSectionProps {
@@ -36,6 +37,7 @@ interface FinishedCancellationFailedTopSectionProps extends BaseTopSectionProps 
 
 interface InitialTopSectionProps extends BaseTopSectionProps {
   order: OrderProgressBarProps['order']
+  auctionValidFrom?: number
 }
 
 interface SolvingTopSectionProps {
@@ -157,10 +159,16 @@ export function FinishedCancellationFailedTopSection({
   )
 }
 
-export function InitialTopSection({ stepName, order }: InitialTopSectionProps): ReactNode {
+export function InitialTopSection({ stepName, order, auctionValidFrom }: InitialTopSectionProps): ReactNode {
+  const tokens = <AnimatedTokens sellToken={order?.inputToken} buyToken={order?.outputToken} />
+
   return (
     <ProgressImageWrapper stepName={stepName}>
-      <AnimatedTokens sellToken={order?.inputToken} buyToken={order?.outputToken} />
+      {auctionValidFrom !== undefined ? (
+        <AuctionCountdown targetEpochSec={auctionValidFrom} fallback={tokens} />
+      ) : (
+        tokens
+      )}
     </ProgressImageWrapper>
   )
 }

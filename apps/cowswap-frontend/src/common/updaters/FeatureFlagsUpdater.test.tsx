@@ -1,6 +1,7 @@
 import { Provider, createStore } from 'jotai'
 import { act } from 'react'
 
+import { readPersistedCustomThemeFlags } from '@cowprotocol/common-const'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 
 import { render } from '@testing-library/react'
@@ -28,6 +29,7 @@ const useLDClientErrorMock = useLDClientError as jest.MockedFunction<typeof useL
 describe('FeatureFlagsUpdater', () => {
   beforeEach(() => {
     jest.useFakeTimers()
+    localStorage.clear()
     useFeatureFlagsMock.mockReturnValue({})
     useLDClientMock.mockReturnValue(undefined)
     useLDClientErrorMock.mockReturnValue(undefined)
@@ -65,6 +67,51 @@ describe('FeatureFlagsUpdater', () => {
     expect(store.get(featureFlagsStatusAtom)).toBe('ready')
   })
 
+  it('persists the custom theme flags once LaunchDarkly resolves', () => {
+    useFeatureFlagsMock.mockReturnValue({ isViceThemeEnabled: true })
+    useLDClientMock.mockReturnValue({} as ReturnType<typeof useLDClient>)
+
+    render(
+      <Provider store={createStore()}>
+        <FeatureFlagsUpdater />
+      </Provider>,
+    )
+
+    expect(readPersistedCustomThemeFlags().isViceThemeEnabled).toBe(true)
+  })
+
+  it('keeps the persisted custom theme flags when LaunchDarkly fails', () => {
+    localStorage.setItem('cowSwap.customThemeFlags', JSON.stringify({ isViceThemeEnabled: true }))
+    useLDClientMock.mockReturnValue({} as ReturnType<typeof useLDClient>)
+    useLDClientErrorMock.mockReturnValue(new Error('LaunchDarkly is down'))
+
+    render(
+      <Provider store={createStore()}>
+        <FeatureFlagsUpdater />
+      </Provider>,
+    )
+
+    expect(readPersistedCustomThemeFlags().isViceThemeEnabled).toBe(true)
+  })
+
+  it('does not persist custom theme flags inside the widget', () => {
+    useFeatureFlagsMock.mockReturnValue({ isViceThemeEnabled: true })
+    useLDClientMock.mockReturnValue({} as ReturnType<typeof useLDClient>)
+    window.location.hash = '#/1/widget/swap'
+
+    try {
+      render(
+        <Provider store={createStore()}>
+          <FeatureFlagsUpdater />
+        </Provider>,
+      )
+    } finally {
+      window.location.hash = ''
+    }
+
+    expect(localStorage.getItem('cowSwap.customThemeFlags')).toBeNull()
+  })
+
   it('fails open when LaunchDarkly initialization times out', () => {
     const store = createStore()
 
@@ -77,6 +124,26 @@ describe('FeatureFlagsUpdater', () => {
     act(() => jest.advanceTimersByTime(5_000))
 
     expect(store.get(featureFlagsAtom)).toEqual({})
+    expect(store.get(featureFlagsStatusAtom)).toBe('unavailable')
+  })
+
+  it('forwards local or E2E flag overrides when LaunchDarkly is absent', () => {
+    const store = createStore()
+    const flags = { isWaitForCowsEnabled: true }
+    useFeatureFlagsMock.mockReturnValue(flags)
+
+    render(
+      <Provider store={store}>
+        <FeatureFlagsUpdater />
+      </Provider>,
+    )
+
+    expect(store.get(featureFlagsAtom)).toBe(flags)
+    expect(store.get(featureFlagsStatusAtom)).toBe('loading')
+
+    act(() => jest.advanceTimersByTime(5_000))
+
+    expect(store.get(featureFlagsAtom)).toBe(flags)
     expect(store.get(featureFlagsStatusAtom)).toBe('unavailable')
   })
 

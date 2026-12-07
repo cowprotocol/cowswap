@@ -48,7 +48,7 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
   const inputRef = useRef<HTMLInputElement>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
-  const isMediumUp = useMediaQuery(Media.MediumAndUp(false))
+  const isSmallAndUp = useMediaQuery(Media.SmallAndUp(false))
   const router = useRouter()
 
   // Use custom debounce hook
@@ -113,7 +113,7 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
         // if you want to run multiple Next.js server actions in parallel, use https://github.com/icflorescu/next-server-actions-parallel
         const result = await searchArticlesAction({ searchTerm: trimmedQuery, page: 0, pageSize: PAGE_SIZE })
         startTransition(() => {
-          if (result.success && result.data) {
+          if (result.success) {
             setFilteredArticles(result.data.data)
             setTotalResults(result.data.meta.pagination.total)
             setHasMoreResults(result.data.meta.pagination.pageCount > 1)
@@ -139,7 +139,7 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
 
       try {
         const result = await searchArticlesAction({ searchTerm: debouncedQuery, page: nextPage, pageSize: PAGE_SIZE })
-        if (result.success && result.data) {
+        if (result.success) {
           setFilteredArticles((prevArticles) => [...prevArticles, ...result.data.data])
           setCurrentPage(nextPage)
           setHasMoreResults(nextPage < result.data.meta.pagination.pageCount - 1)
@@ -177,11 +177,10 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
 
   // Handle clicks outside using the useOnClickOutside hook
   const handleClickOutside = useCallback(() => {
-    if (isMediumUp) {
-      // Close search results when clicking outside on medium screens and up
+    if (isSmallAndUp) {
       setIsFocused(false)
     }
-  }, [isMediumUp])
+  }, [isSmallAndUp])
 
   useOnClickOutside([searchContainerRef], handleClickOutside)
 
@@ -194,10 +193,10 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
           error ||
           showMinLengthMessage ||
           debouncedQuery.trim().length >= MIN_SEARCH_LENGTH)) ||
-      (!isMediumUp &&
+      (!isSmallAndUp &&
         query.trim() &&
         (filteredArticles.length > 0 || showMinLengthMessage || debouncedQuery.trim().length >= MIN_SEARCH_LENGTH)),
-    [isFocused, filteredArticles.length, isPending, error, showMinLengthMessage, isMediumUp, query, debouncedQuery],
+    [isFocused, filteredArticles.length, isPending, error, showMinLengthMessage, isSmallAndUp, query, debouncedQuery],
   )
 
   return (

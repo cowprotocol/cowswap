@@ -3,12 +3,14 @@ import { atom } from 'jotai'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import {
+  dropRepinnedDuplicates,
   listsEnabledStateAtom,
   listsStatesByChainAtom,
   listsStatesMapAtom,
   userAddedListsSourcesAtom,
 } from './tokenListsStateAtom'
 
+import { isRwaTokenListSource } from '../../const/tokensLists'
 import { ListState } from '../../types'
 import { environmentAtom } from '../environmentAtom'
 
@@ -28,12 +30,11 @@ export const upsertListsAtom = atom(null, async (get, set, chainId: SupportedCha
     return acc
   }, {})
 
+  // `listsStates` is what the app currently ships for this chain, so this is the one moment we can
+  // tell a re-pinned leftover from a live list and drop it from storage for good.
   set(listsStatesByChainAtom, {
     ...globalState,
-    [chainId]: {
-      ...chainState,
-      ...update,
-    },
+    [chainId]: dropRepinnedDuplicates({ ...chainState, ...update }, listsStates),
   })
 })
 export const addListAtom = atom(null, (get, set, state: ListState) => {
@@ -74,7 +75,13 @@ export const removeListAtom = atom(null, async (get, set, source: string) => {
   const networkState = stateCopy[chainId]
 
   if (networkState) {
-    networkState[source] = 'deleted'
+    const listState = networkState[source]
+
+    // RWA lists back the consent fallback in `rwaTokensAtom`, and a deleted entry keeps no tokens
+    networkState[source] =
+      isRwaTokenListSource(source) && listState && listState !== 'deleted'
+        ? { ...listState, isEnabled: false }
+        : 'deleted'
   }
 
   set(listsStatesByChainAtom, stateCopy)

@@ -5,8 +5,8 @@ import type { MetaMask } from '@synthetixio/synpress/playwright'
 
 /**
  * The chains this fixture can actually drive — exactly the ones `wallet.setup.ts` preconfigures on
- * the cached MetaMask profile. `SupportedChainId` has 5 more members (Polygon, Plasma, Avalanche,
- * Ink, Linea) that were never added there; accepting the full enum in `connectAsEOA`/`switchChain`
+ * the cached MetaMask profile. `SupportedChainId` has more members (Polygon, Plasma, Avalanche,
+ * Ink, …) that were never added there; accepting the full enum in `connectAsEOA`/`switchChain`
  * would let a caller compile against a chain `resolveChainName` can only fail at runtime for.
  */
 export type MetaMaskChainId =

@@ -1,5 +1,11 @@
 import { getEthFlowContractAddresses } from '@cowprotocol/common-const'
-import { captureError, ERROR_TYPES, normalizeError, reportPlaceOrderWithExpiredQuote } from '@cowprotocol/common-utils'
+import {
+  captureError,
+  getOrderSentryTags,
+  ERROR_TYPES,
+  normalizeError,
+  reportPlaceOrderWithExpiredQuote,
+} from '@cowprotocol/common-utils'
 import { areAddressesEqual, OrderClass, SigningScheme, SigningStepManager } from '@cowprotocol/cow-sdk'
 import { Percent } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
@@ -9,6 +15,7 @@ import { SigningSteps } from 'entities/trade'
 
 import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/trade'
+import { withWaitAndSaveNextBatch } from 'legacy/utils/withWaitAndSaveNextBatch'
 
 import { removePermitHookFromAppData } from 'modules/appData'
 import { emitPostedOrderEvent } from 'modules/orders'
@@ -42,7 +49,7 @@ export async function ethFlow({
 }: EthFlowParams): Promise<void | boolean> {
   const {
     tradeConfirmActions,
-    swapFlowAnalyticsContext,
+    tradeFlowAnalyticsContext,
     context,
     callbacks,
     orderParams,
@@ -68,11 +75,13 @@ export async function ethFlow({
 
   logTradeFlow('ETH FLOW', 'STEP 2: send transaction')
   analytics.trade({
-    ...swapFlowAnalyticsContext,
+    ...tradeFlowAnalyticsContext,
     quoteId: tradeQuote.quoteResults.quoteResponse.id,
     allowsOffchainSigning: orderParams.allowsOffchainSigning,
   })
   tradeConfirmActions.onSign(tradeAmounts)
+
+  let orderUid: string | undefined
 
   try {
     // Do not proceed if fee is expired
@@ -136,6 +145,7 @@ export async function ethFlow({
         )
         .finally(closeModals),
     )
+    orderUid = orderId
 
     const quoteId = tradeQuote.quoteResults.quoteResponse.id
 
@@ -187,7 +197,7 @@ export async function ethFlow({
       {
         id: orderId,
         chainId: context.chainId,
-        order,
+        order: withWaitAndSaveNextBatch(order, orderParams.waitAndSaveNextBatch),
         isSafeWallet: orderParams.isSafeWallet,
       },
       dispatch,
@@ -197,7 +207,7 @@ export async function ethFlow({
 
     logTradeFlow('ETH FLOW', 'STEP 6: show UI of the successfully sent transaction', orderId)
     tradeConfirmActions.onSuccess(orderId)
-    analytics.sign(swapFlowAnalyticsContext)
+    analytics.sign(tradeFlowAnalyticsContext)
 
     return true
   } catch (err: unknown) {
@@ -205,8 +215,13 @@ export async function ethFlow({
     logTradeFlow('ETH FLOW', 'STEP 7: ERROR: ', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId)
 
-    captureError(error, ERROR_TYPES.ON_SWAP, { swapErrorMessage })
-    analytics.error(error, swapErrorMessage, swapFlowAnalyticsContext)
+    captureError(
+      error,
+      ERROR_TYPES.ON_SWAP,
+      { swapErrorMessage },
+      getOrderSentryTags({ orderUid, quoteId: tradeQuote.quoteResults.quoteResponse.id }),
+    )
+    analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
 
     tradeConfirmActions.onError(swapErrorMessage)
   }

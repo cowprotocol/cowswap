@@ -1,6 +1,6 @@
 import { createStore } from 'jotai'
 
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 jest.mock('@cowprotocol/common-const', () => ({
   ...jest.requireActual('@cowprotocol/common-const'),
@@ -25,8 +25,15 @@ jest.mock('../environmentAtom', () => {
 })
 
 import { removeListAtom, upsertListsAtom } from './tokenListsActionsAtom'
-import { listsStatesByChainAtom, listsStatesMapAtom, virtualListsStateAtom } from './tokenListsStateAtom'
+import {
+  allListsSourcesAtom,
+  listsStatesByChainAtom,
+  listsStatesMapAtom,
+  userAddedListsSourcesAtom,
+  virtualListsStateAtom,
+} from './tokenListsStateAtom'
 
+import { DEFAULT_TOKENS_LISTS } from '../../const/tokensLists'
 import { ListState, TokenListsByChainState } from '../../types'
 import { environmentAtom } from '../environmentAtom'
 
@@ -39,10 +46,10 @@ const DEFAULT_LISTS_STATE = {
   [SupportedChainId.POLYGON]: {},
   [SupportedChainId.AVALANCHE]: {},
   [SupportedChainId.BNB]: {},
-  [SupportedChainId.LINEA]: {},
   [SupportedChainId.PLASMA]: {},
 }
 const MOCK_CHAIN_ID = SupportedChainId.MAINNET
+const REPIN_BASE = 'https://raw.githubusercontent.com/acme/tokenlist'
 
 const MOCK_LIST_STATE: ListState = {
   source: 'https://example.com/tokenlist.json',
@@ -119,7 +126,6 @@ describe('listsStatesByChainAtom - token lists state', () => {
 
       store.set(environmentAtom, {
         chainId: MOCK_CHAIN_ID,
-        useCuratedListOnly: false,
         isYieldEnabled: false,
       })
       store.set(listsStatesByChainAtom, stateWithDeleted)
@@ -143,7 +149,6 @@ describe('listsStatesByChainAtom - token lists state', () => {
 
       store.set(environmentAtom, {
         chainId: MOCK_CHAIN_ID,
-        useCuratedListOnly: false,
         isYieldEnabled: false,
       })
       store.set(listsStatesByChainAtom, stateWithoutDeleted)
@@ -168,7 +173,6 @@ describe('listsStatesByChainAtom - token lists state', () => {
 
       store.set(environmentAtom, {
         chainId: MOCK_CHAIN_ID,
-        useCuratedListOnly: false,
         isYieldEnabled: false,
       })
       store.set(listsStatesByChainAtom, stateAllDeleted)
@@ -178,7 +182,64 @@ describe('listsStatesByChainAtom - token lists state', () => {
       expect(Object.keys(listsStatesMap)).toHaveLength(0)
     })
 
-    it('keeps virtual widget lists when curated-only mode is enabled', async () => {
+    it('surfaces only the shipped URL when a list was re-pinned', async () => {
+      const store = createStore()
+
+      const base = 'https://raw.githubusercontent.com/acme/tokenlist'
+      const shipped = `${base}/${'a'.repeat(40)}/tokenlist.json`
+      // What a returning user still has stored from before the re-pin
+      const repinned = `${base}/refs/heads/main/tokenlist.json`
+
+      store.set(environmentAtom, {
+        chainId: MOCK_CHAIN_ID,
+        isYieldEnabled: false,
+      })
+      store.set(userAddedListsSourcesAtom, {
+        ...mapSupportedNetworks([]),
+        [MOCK_CHAIN_ID]: [{ source: shipped, priority: 1 }],
+      })
+      store.set(listsStatesByChainAtom, {
+        ...DEFAULT_LISTS_STATE,
+        [MOCK_CHAIN_ID]: {
+          [repinned]: { ...MOCK_LIST_STATE, source: repinned },
+          [shipped]: { ...MOCK_LIST_STATE, source: shipped },
+          [MOCK_LIST_STATE.source]: MOCK_LIST_STATE,
+        },
+      })
+
+      const listsStatesMap = await store.get(listsStatesMapAtom)
+
+      expect(listsStatesMap[shipped]).toBeDefined()
+      expect(listsStatesMap[repinned]).toBeUndefined()
+      // unrelated lists are untouched
+      expect(listsStatesMap[MOCK_LIST_STATE.source]).toEqual(MOCK_LIST_STATE)
+    })
+
+    it('keeps one entry when a re-pinned list has no shipped URL stored', async () => {
+      const store = createStore()
+
+      const base = 'https://raw.githubusercontent.com/acme/tokenlist'
+      const older = `${base}/refs/heads/master/tokenlist.json`
+      const newer = `${base}/refs/heads/main/tokenlist.json`
+
+      store.set(environmentAtom, {
+        chainId: MOCK_CHAIN_ID,
+        isYieldEnabled: false,
+      })
+      store.set(listsStatesByChainAtom, {
+        ...DEFAULT_LISTS_STATE,
+        [MOCK_CHAIN_ID]: {
+          [older]: { ...MOCK_LIST_STATE, source: older },
+          [newer]: { ...MOCK_LIST_STATE, source: newer },
+        },
+      })
+
+      const listsStatesMap = await store.get(listsStatesMapAtom)
+
+      expect(Object.keys(listsStatesMap)).toEqual([older])
+    })
+
+    it('keeps virtual widget lists when selected lists exclude them', async () => {
       const store = createStore()
 
       const stateWithoutWidgetLists: TokenListsByChainState = {
@@ -192,7 +253,6 @@ describe('listsStatesByChainAtom - token lists state', () => {
         chainId: MOCK_CHAIN_ID,
         widgetAppCode: 'widget-test',
         selectedLists: ['widgetcustomtokens'],
-        useCuratedListOnly: true,
         isYieldEnabled: false,
       })
       store.set(listsStatesByChainAtom, stateWithoutWidgetLists)
@@ -204,6 +264,48 @@ describe('listsStatesByChainAtom - token lists state', () => {
 
       expect(listsStatesMap[MOCK_VIRTUAL_LIST_STATE.source]).toEqual(MOCK_VIRTUAL_LIST_STATE)
       expect(listsStatesMap[MOCK_LIST_STATE.source]).toBeUndefined()
+    })
+
+    describe('RWA lists', () => {
+      const rwaSource = (DEFAULT_TOKENS_LISTS[MOCK_CHAIN_ID] || []).filter((list) => list.category === 'RWA')[0].source
+      const rwaListState: ListState = { ...MOCK_LIST_STATE, source: rwaSource }
+      const repinnedSource = `https://raw.githubusercontent.com/acme/rwa-list/${'b'.repeat(40)}/tokenlist.json`
+      const repinnedListState: ListState = { ...MOCK_LIST_STATE_2, source: repinnedSource }
+
+      const stateWithRwaLists: TokenListsByChainState = {
+        ...DEFAULT_LISTS_STATE,
+        [MOCK_CHAIN_ID]: {
+          [MOCK_LIST_STATE.source]: MOCK_LIST_STATE,
+          [rwaListState.source]: rwaListState,
+          [repinnedListState.source]: repinnedListState,
+        },
+      }
+
+      it('keeps stored RWA lists, and lists pinned to a commit', async () => {
+        const store = createStore()
+
+        store.set(environmentAtom, { chainId: MOCK_CHAIN_ID })
+        store.set(listsStatesByChainAtom, stateWithRwaLists)
+
+        const listsStatesMap = await store.get(listsStatesMapAtom)
+
+        expect(Object.keys(listsStatesMap).sort()).toEqual(
+          [MOCK_LIST_STATE.source, rwaListState.source, repinnedListState.source].sort(),
+        )
+      })
+    })
+  })
+
+  describe('allListsSourcesAtom', () => {
+    it('includes every default list, RWA ones among them', () => {
+      const store = createStore()
+
+      store.set(environmentAtom, { chainId: MOCK_CHAIN_ID })
+
+      const sources = store.get(allListsSourcesAtom).map((list) => list.source)
+
+      expect(sources).toContain('https://files.cow.fi/token-lists/CoinGeckoRwa.1.json')
+      expect(sources).toEqual((DEFAULT_TOKENS_LISTS[MOCK_CHAIN_ID] || []).map((list) => list.source))
     })
   })
 
@@ -220,7 +322,6 @@ describe('listsStatesByChainAtom - token lists state', () => {
 
       store.set(environmentAtom, {
         chainId: MOCK_CHAIN_ID,
-        useCuratedListOnly: false,
         isYieldEnabled: false,
       })
       store.set(listsStatesByChainAtom, initialState)
@@ -234,6 +335,29 @@ describe('listsStatesByChainAtom - token lists state', () => {
   })
 
   describe('upsertListsAtom', () => {
+    it('drops a re-pinned leftover from storage, not just from the rendered map', async () => {
+      const store = createStore()
+
+      const shipped = { ...MOCK_LIST_STATE, source: `${REPIN_BASE}/2222222222222222222222222222222222222222/l.json` }
+      const leftover = { ...MOCK_LIST_STATE, source: `${REPIN_BASE}/refs/heads/main/l.json` }
+
+      store.set(listsStatesByChainAtom, {
+        ...DEFAULT_LISTS_STATE,
+        [MOCK_CHAIN_ID]: {
+          [leftover.source]: leftover,
+          [MOCK_LIST_STATE.source]: MOCK_LIST_STATE,
+        },
+      })
+
+      await store.set(upsertListsAtom, MOCK_CHAIN_ID, [shipped])
+
+      const updatedState = await store.get(listsStatesByChainAtom)
+
+      expect(updatedState?.[MOCK_CHAIN_ID]?.[shipped.source]).toBeDefined()
+      expect(updatedState?.[MOCK_CHAIN_ID]?.[leftover.source]).toBeUndefined()
+      expect(updatedState?.[MOCK_CHAIN_ID]?.[MOCK_LIST_STATE.source]).toEqual(MOCK_LIST_STATE)
+    })
+
     it('restores a list that was marked as deleted with isEnabled defaulting to true', async () => {
       const store = createStore()
 
@@ -291,7 +415,6 @@ describe('listsStatesByChainAtom - token lists state', () => {
 
       store.set(environmentAtom, {
         chainId: MOCK_CHAIN_ID,
-        useCuratedListOnly: false,
         isYieldEnabled: false,
       })
       store.set(listsStatesByChainAtom, initialState)

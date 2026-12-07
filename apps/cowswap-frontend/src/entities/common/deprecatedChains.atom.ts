@@ -3,20 +3,8 @@ import { atom } from 'jotai'
 import { getDeprecatedChains } from '@cowprotocol/common-utils'
 import { TargetChainId } from '@cowprotocol/cow-sdk'
 
-// import { featureFlagsAtom } from 'common/state/featureFlagsState'
-
-export const deprecatedChainsAtom = atom<Set<TargetChainId>>((/*get*/) => {
-  // Commented out code left here for reference:
-  // const { isLensDeprecated } = get(featureFlagsAtom)
-
-  const chainsToSkip: TargetChainId[] = []
-
-  // if (isLensDeprecated === false) {
-  //   chainsToSkip.push(SupportedChainId.LENS)
-  // }
-
-  // In order for a chain to be considered deprecated in the frontend, it needs to be marked as deprecated in the SDK,
-  // and its corresponding feature flag needs to be true. If the feature flag is false or undefined, but the chain is
-  // marked as deprecated in the SDK, it will be considered deprecated in the frontend anyway.
-  return new Set(getDeprecatedChains(chainsToSkip))
-})
+// The SDK marks a chain deprecated ahead of its shutdown date. Until then, hold it back with a feature flag
+// (Lens and Linea both did), so loading or blocked flags keep the chain tradeable instead of deactivated early:
+//   const { isXDeprecated } = get(featureFlagsAtom)
+//   getDeprecatedChains(isXDeprecated ? [] : [SupportedChainId.X])
+export const deprecatedChainsAtom = atom<Set<TargetChainId>>(() => new Set(getDeprecatedChains()))

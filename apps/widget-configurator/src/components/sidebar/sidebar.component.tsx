@@ -23,6 +23,7 @@ import { ColorPalette, ConfiguratorFormValues, ConfiguratorState } from '../../c
 import {
   buildConfiguratorState,
   getDefaultCustomColorsByTheme,
+  isSolanaSelectable,
   resolveConfiguratorCustomColorsByTheme,
   resolveConfiguratorFormValues,
 } from '../../configurator.utils'
@@ -143,7 +144,8 @@ export function Sidebar({
 
   const { chainId: walletChainId, isConnected } = useConnection()
 
-  const effectiveChainId = !isConnected || !walletChainId ? configuratorFormValues.chainId : walletChainId
+  const isWalletChainEffective = configuratorFormValues.widgetMode === 'dapp' && isConnected && !!walletChainId
+  const effectiveChainId = isWalletChainEffective ? walletChainId : configuratorFormValues.chainId
 
   // Building the resolved state (including parsing JSON fields) is only done when we
   // actually propagate it, and throttled so rapid edits don't recompute on every keystroke.
@@ -179,7 +181,12 @@ export function Sidebar({
     [handleConfiguratorFormChange],
   )
 
-  useSyncWidgetNetwork(configuratorFormValues.chainId, setNetworkControlState, configuratorFormValues.widgetMode)
+  useSyncWidgetNetwork(
+    configuratorFormValues.chainId,
+    setNetworkControlState,
+    configuratorFormValues.widgetMode,
+    isSolanaSelectable(configuratorFormValues),
+  )
 
   return (
     <Drawer sx={(theme: Theme) => getDrawerSx(theme, isResizing)} variant="persistent" anchor="left" open={isOpen}>

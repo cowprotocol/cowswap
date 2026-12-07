@@ -1,6 +1,6 @@
 import { Config } from 'wagmi'
 
-import { captureError, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
+import { captureError, getOrderSentryTags, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
 import { SigningScheme } from '@cowprotocol/cow-sdk'
 import { Percent } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
@@ -11,6 +11,7 @@ import { tradingSdk } from 'tradingSdk/tradingSdk'
 import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/trade'
+import { withWaitAndSaveNextBatch } from 'legacy/utils/withWaitAndSaveNextBatch'
 
 import { removePermitHookFromAppData } from 'modules/appData'
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
@@ -49,7 +50,7 @@ export async function safeBundleApprovalFlow({
     context,
     callbacks,
     orderParams,
-    swapFlowAnalyticsContext,
+    tradeFlowAnalyticsContext,
     tradeConfirmActions,
     typedHooks,
     tradeQuote,
@@ -70,11 +71,13 @@ export async function safeBundleApprovalFlow({
   const isBridgingOrder = inputAmount.currency.chainId !== outputAmount.currency.chainId
 
   analytics.approveAndPresign({
-    ...swapFlowAnalyticsContext,
+    ...tradeFlowAnalyticsContext,
     quoteId: orderParams.quoteId,
     allowsOffchainSigning: orderParams.allowsOffchainSigning,
   })
   tradeConfirmActions.onSign(tradeAmounts)
+
+  let orderUid: string | undefined
 
   try {
     // For now, bundling ALWAYS includes 2 steps: approve and presign.
@@ -110,6 +113,7 @@ export async function safeBundleApprovalFlow({
           callbacks.closeModals()
         }),
     )
+    orderUid = orderId
 
     const order = mapUnsignedOrderToOrder({
       unsignedOrder,
@@ -134,10 +138,13 @@ export async function safeBundleApprovalFlow({
       {
         id: orderId,
         chainId: context.chainId,
-        order: {
-          ...order,
-          isHidden: true,
-        },
+        order: withWaitAndSaveNextBatch(
+          {
+            ...order,
+            isHidden: true,
+          },
+          orderParams.waitAndSaveNextBatch,
+        ),
         isSafeWallet,
       },
       callbacks.dispatch,
@@ -203,7 +210,7 @@ export async function safeBundleApprovalFlow({
       },
       callbacks.dispatch,
     )
-    analytics.sign(swapFlowAnalyticsContext)
+    analytics.sign(tradeFlowAnalyticsContext)
 
     logTradeFlow(LOG_PREFIX, 'STEP 7: show UI of the successfully sent transaction')
     tradeConfirmActions.onSuccess(orderId)
@@ -215,8 +222,13 @@ export async function safeBundleApprovalFlow({
     logTradeFlow(LOG_PREFIX, 'STEP 8: error', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId)
 
-    captureError(error, ERROR_TYPES.ON_APPROVE, { swapErrorMessage })
-    analytics.error(error, swapErrorMessage, swapFlowAnalyticsContext)
+    captureError(
+      error,
+      ERROR_TYPES.ON_APPROVE,
+      { swapErrorMessage },
+      getOrderSentryTags({ orderUid, quoteId: orderParams.quoteId }),
+    )
+    analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
 
     tradeConfirmActions.onError(swapErrorMessage)
   }

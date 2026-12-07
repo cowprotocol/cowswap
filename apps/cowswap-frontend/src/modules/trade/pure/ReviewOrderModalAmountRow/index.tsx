@@ -2,11 +2,14 @@ import { ReactElement, ReactNode } from 'react'
 
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { TEST_IDS } from '@cowprotocol/test-ids'
-import { CenteredDots, FiatAmount, InfoTooltip, TokenAmount } from '@cowprotocol/ui'
+import { FiatAmount, InfoTooltip, TokenAmount, UI } from '@cowprotocol/ui'
 
+import { t } from '@lingui/core/macro'
 import { Nullish } from 'types'
 
 import { Content, Label } from 'modules/trade/pure/ConfirmDetailsItem/styled'
+
+import { ThreeDots } from 'common/pure/ThreeDots/ThreeDots.pure'
 
 import { ConfirmDetailsItem } from '../ConfirmDetailsItem'
 import { ReceiveAmountTitle } from '../ReceiveAmountTitle'
@@ -23,6 +26,10 @@ export type ReviewOrderAmountRowProps = {
   highlighted?: boolean
   isLast?: boolean
   loading?: boolean
+  /** Limit form detail-row typography (medium label, secondary value). */
+  detailRowStyle?: boolean
+  /** Overrides the default `confirmOrderAmount` test hook — e.g. for a row reused in a surface (the bridge route panel) that can render alongside the plain Confirm modal these rows normally tag. */
+  testId?: string
 }
 
 export function ReviewOrderModalAmountRow({
@@ -37,11 +44,15 @@ export function ReviewOrderModalAmountRow({
   highlighted = false,
   isLast = false,
   loading = false,
+  detailRowStyle = false,
+  testId = TEST_IDS.confirmOrderAmount,
 }: ReviewOrderAmountRowProps): ReactElement {
-  const Amount = loading ? (
-    <CenteredDots />
+  const contentTextColor = detailRowStyle ? `var(${UI.COLOR_TEXT_SECONDARY})` : undefined
+
+  const amountContent = loading ? (
+    <ThreeDots centered aria-label={t`Loading amount`} />
   ) : (
-    <Content highlighted={highlighted}>
+    <Content $highlighted={highlighted} $contentTextColor={contentTextColor}>
       {children}
       {!isAmountAccurate && '≈ '}
       <TokenAmount amount={amount} defaultValue="-" tokenSymbol={amount?.currency} />
@@ -57,11 +68,13 @@ export function ReviewOrderModalAmountRow({
 
   return (
     <ConfirmDetailsItem
-      testId={TEST_IDS.confirmOrderAmount}
+      testId={testId}
       tooltip={tooltip}
       label={highlighted ? undefined : label}
       withTimelineDot={withTimelineDot}
       isLast={isLast}
+      mediumLabel={detailRowStyle}
+      contentTextColor={contentTextColor}
     >
       {highlighted ? (
         <>
@@ -72,10 +85,10 @@ export function ReviewOrderModalAmountRow({
               </b>
             </Label>
           </ReceiveAmountTitle>
-          <span>{Amount}</span>
+          {amountContent}
         </>
       ) : (
-        Amount
+        amountContent
       )}
     </ConfirmDetailsItem>
   )

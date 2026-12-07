@@ -104,6 +104,12 @@ export function groupActivitiesByDay(activities: ActivityDescriptors[]): Activit
   })
 }
 
+// A cancellation tx (single-order `onChainCancellation` or batched `solanaCancelOrderIds`) has no
+// activity-list entry of its own on any chain — the order it cancels carries that instead.
+export function isNotOnChainCancellationTx(tx: EnhancedTransactionDetails): boolean {
+  return !tx.onChainCancellation && !tx.solanaCancelOrderIds
+}
+
 export function useMultipleActivityDescriptors({ chainId, ids }: UseActivityDescriptionParams): ActivityDescriptors[] {
   const txs = useTransactionsByHash({ hashes: ids })
   const orders = useOrdersById({ chainId, ids })
@@ -161,7 +167,8 @@ export function useRecentActivity(): TransactionAndOrder[] {
             areAddressesEqual(tx.from, account) &&
             isTransactionRecent(tx) &&
             isNotEthFlowTx(tx) &&
-            isNotOnChainCancellationTx(tx)
+            isNotOnChainCancellationTx(tx) &&
+            isNotSolanaOrderCreationTx(tx)
           )
         })
         .map((tx) => {
@@ -267,8 +274,11 @@ function isNotEthFlowTx(tx: EnhancedTransactionDetails): boolean {
   return !tx.ethFlow
 }
 
-function isNotOnChainCancellationTx(tx: EnhancedTransactionDetails): boolean {
-  return !tx.onChainCancellation
+// Solana orders are created by an on-chain transaction, like ETH-flow — the order (shown with its own
+// stepper) already represents this activity, so its creation tx is hidden here the same way `ethFlow`
+// creation txs are, instead of being listed a second time as a standalone transaction.
+function isNotSolanaOrderCreationTx(tx: EnhancedTransactionDetails): boolean {
+  return !tx.solanaOrderCreation
 }
 
 /**

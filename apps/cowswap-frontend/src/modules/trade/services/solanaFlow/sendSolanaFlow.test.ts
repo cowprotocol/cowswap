@@ -2,7 +2,13 @@
  * PublicKey.isOnCurve misreports every point as on-curve under jsdom, exhausting findProgramAddressSync's bumps.
  * @jest-environment node
  */
-import { Connection, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js'
+import {
+  Connection,
+  PublicKey,
+  TransactionInstruction,
+  TransactionMessage,
+  VersionedTransaction,
+} from '@solana/web3.js'
 
 import { sendSolanaFlow, SolanaFlowContext } from './sendSolanaFlow'
 import { SolanaFlowStep } from './types'
@@ -13,15 +19,16 @@ const OWNER = new PublicKey('9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM')
 const SIGNATURE = '5x8VXqZ8pQ2mJ7Yb1kL3nR4tW6uH9dF2sG5cA7eB1vN3mK4pQ8rT2yU6iO9aS1dF'
 const BLOCKHASH = 'GHtXQBsoZHVnNFa9YevAzFr17DJjgHXk3ycTKD5xD3Zi'
 const LAST_VALID_BLOCK_HEIGHT = 1_234
+const ORDER_ID = '0x' + 'ab'.repeat(32)
 
 interface Harness {
   context: SolanaFlowContext
-  sentTransactions: Transaction[]
+  sentTransactions: VersionedTransaction[]
   addTransaction: jest.Mock
 }
 
 function createHarness(): Harness {
-  const sentTransactions: Transaction[] = []
+  const sentTransactions: VersionedTransaction[] = []
 
   const connection = {
     getLatestBlockhash: jest
@@ -30,7 +37,7 @@ function createHarness(): Harness {
   } as unknown as Connection
 
   const provider = {
-    sendTransaction: jest.fn(async (transaction: Transaction) => {
+    sendTransaction: jest.fn(async (transaction: VersionedTransaction) => {
       sentTransactions.push(transaction)
 
       return SIGNATURE
@@ -46,8 +53,12 @@ function dummyInstruction(): TransactionInstruction {
   return new TransactionInstruction({ keys: [], programId: OWNER, data: Buffer.from([]) })
 }
 
+function orderStep(instructions: TransactionInstruction[], summary: string): SolanaFlowStep {
+  return { instructions, summary, fundedAccounts: [], createdOrderId: ORDER_ID }
+}
+
 function step(instructions: TransactionInstruction[], summary: string): SolanaFlowStep {
-  return { instructions, summary }
+  return { instructions, summary, fundedAccounts: [] }
 }
 
 describe('sendSolanaFlow', () => {
@@ -63,7 +74,7 @@ describe('sendSolanaFlow', () => {
 
     await sendSolanaFlow(context, [step([ixA, ixB], 'Wrap 1 SOL'), step([ixC], 'Approve WSOL')])
 
-    expect(sentTransactions[0].instructions).toEqual([ixA, ixB, ixC])
+    expect(TransactionMessage.decompile(sentTransactions[0].message).instructions).toEqual([ixA, ixB, ixC])
   })
 
   it('records one transaction joining every step summary', async () => {
@@ -77,8 +88,33 @@ describe('sendSolanaFlow', () => {
     expect(addTransaction).toHaveBeenCalledWith({
       hash: SIGNATURE,
       summary: 'Wrap 1 SOL, Approve WSOL',
+      solanaOrderCreation: undefined,
       data: { lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT },
     })
+  })
+
+  // The activity list hides order-creation transactions and shows the order instead, so the tag has to
+  // track what was actually bundled: mis-tagging a wrap- or delegate-only transaction would make a real
+  // transaction disappear from activity and suppress its confirmation event.
+  it('tags the transaction when a step creates an order', async () => {
+    const { context, addTransaction } = createHarness()
+
+    await sendSolanaFlow(context, [
+      step([dummyInstruction()], 'Wrap 1 SOL'),
+      orderStep([dummyInstruction()], 'Swap SOL for USDC'),
+    ])
+
+    // The id, not just a flag: it is the only link back to the order, which has to be failed if this
+    // transaction never lands.
+    expect(addTransaction).toHaveBeenCalledWith(expect.objectContaining({ solanaOrderCreation: { orderId: ORDER_ID } }))
+  })
+
+  it('leaves a wrap- or delegate-only transaction untagged, so it stays visible in activity', async () => {
+    const { context, addTransaction } = createHarness()
+
+    await sendSolanaFlow(context, [step([dummyInstruction()], 'Wrap 1 SOL')])
+
+    expect(addTransaction).toHaveBeenCalledWith(expect.objectContaining({ solanaOrderCreation: undefined }))
   })
 
   it('returns the transaction hash', async () => {

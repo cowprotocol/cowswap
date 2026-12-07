@@ -32,6 +32,11 @@ export class SwapPage implements TradePage {
   readonly tokens: TokenSelector
   readonly unlockButton: Locator
   readonly orderProgressBarModal: Locator
+  /**
+   * `FinishedSuccessHeading` lives on `Modal.Header`, not inside `#order-progress-bar-modal`.
+   * The progress-bar body shows "You sold"/"You received" instead of this title.
+   */
+  readonly confirmationSuccessHeading: Locator
   readonly sellTokenSelect: Locator
   readonly buyTokenSelect: Locator
   readonly sellFiatAmount: Locator
@@ -41,6 +46,8 @@ export class SwapPage implements TradePage {
   readonly receiveAmountLabel: Locator
   readonly receiveAmountTooltipTrigger: Locator
   readonly receiveAmountValue: Locator
+  readonly tradeDetailsToggle: Locator
+  readonly tradeDetailsFeeRow: Locator
   readonly routePanel: BridgeRoutePanel
   /** `AddressInputPanel`'s wrapping `ReceiverPanel` — `id="recipient"` set by `SetRecipient`. */
   readonly recipientPanel: Locator
@@ -51,6 +58,7 @@ export class SwapPage implements TradePage {
   readonly recipientConfirmationCheckbox: Locator
   /** `TradeApproveButton`'s toggle between "Partial approval" (a finite, trade-tied amount) and infinite (MaxUint256). */
   readonly approveModeSelector: Locator
+  readonly approvalAmountToggle: Locator
   readonly settingsDialogButton: Locator
   readonly tradeFormActionButton: Locator
   readonly slippageInput: Locator
@@ -65,6 +73,13 @@ export class SwapPage implements TradePage {
    * header has its own, differently-cased "Connect wallet" button, so this is matched `exact`.
    */
   readonly connectWalletButton: Locator
+  /**
+   * The collapsed "Trading mode" dropdown that hides the Swap/Limit/TWAP/Hooks nav links at
+   * viewports where `TradeWidgetForm`'s `showDropdown` is true. `id` set directly on
+   * `TradeWidgetLinks`'s dropdown-trigger `MenuItem` (the element with the real `onClick`, not the
+   * inner `DropdownButton` label wrapper the old class-based selector targeted).
+   */
+  readonly tradingModeDropdown: Locator
 
   constructor(page: Page) {
     this.page = page
@@ -101,6 +116,8 @@ export class SwapPage implements TradePage {
     // The exact "<amount> <symbol>" value lives directly on `ReceiveAmountValue`'s own `title` +
     // `data-testid`.
     this.receiveAmountValue = page.locator(`[data-testid="${TEST_IDS.receiveAmountValue}"]`)
+    this.tradeDetailsToggle = page.locator(`[data-testid="${TEST_IDS.tradeDetailsAccordionToggle}"]`).first()
+    this.tradeDetailsFeeRow = page.locator(`[data-testid="${TEST_IDS.confirmOrderAmount}"]`, { hasText: 'Fee' })
     this.swapButton = page.locator('#do-trade-button')
     this.approveButton = page.locator('#approve-trade-button')
     this.primaryActionButton = page.locator('#do-trade-button, #approve-trade-button')
@@ -109,6 +126,7 @@ export class SwapPage implements TradePage {
     this.openOrders = page.locator(`[data-testid="${TEST_IDS.openOrdersList}"]`)
     this.unlockButton = page.locator('#unlock-cross-chain-swap-btn')
     this.orderProgressBarModal = page.locator('#order-progress-bar-modal')
+    this.confirmationSuccessHeading = page.locator('[data-testid="confirmation-success-heading"]')
     this.tokens = new TokenSelector(page)
     this.routePanel = new BridgeRoutePanel(page)
     this.recipientPanel = page.locator('#recipient')
@@ -116,12 +134,14 @@ export class SwapPage implements TradePage {
     this.recipientPasteButton = this.recipientPanel.getByText('Paste', { exact: true })
     this.recipientConfirmationCheckbox = page.locator('#receiver-confirmation')
     this.approveModeSelector = page.locator(`[data-testid="${TEST_IDS.approveModeSelector}"]`)
+    this.approvalAmountToggle = page.locator(`[data-testid="${TEST_IDS.approvalAmountToggle}"]`)
     this.settingsDialogButton = page.locator('#open-settings-dialog-button')
     this.tradeFormActionButton = page.locator(`[data-testid="${TEST_IDS.tradeFormBlankButton}"]`)
     this.slippageInput = page.locator('#slippage-input')
     this.wrapButton = page.getByRole('button', { name: 'Wrap', exact: true })
     this.unwrapButton = page.getByRole('button', { name: 'Unwrap', exact: true })
     this.connectWalletButton = page.getByRole('button', { name: 'Connect Wallet', exact: true })
+    this.tradingModeDropdown = page.locator('#trading-mode-dropdown-button')
   }
 
   async goto(opts: { chainId: number; sell?: string; buy?: string }): Promise<void> {
@@ -151,18 +171,47 @@ export class SwapPage implements TradePage {
       .toBe(true)
   }
 
+  /**
+   * Waits until BOTH sell and buy currency selectors show a resolved token (i.e. neither still
+   * reads `CurrencySelectButton`'s "Select a token" placeholder). Not run automatically by
+   * `goto()`/`unlockIfNeeded()` — some flows (e.g. picking a Solana/Bitcoin destination) leave one
+   * side genuinely unresolved on purpose, and would hang forever waiting on it.
+   *
+   * Call this before picking a *new* currency for one side via the token selector while relying on
+   * the app's already-resolved value for the *other*, untouched side (typically right after
+   * `goto()`, before the first `tokens.openInput()`/`openOutput()` + `searchAndPick()` call).
+   * `useNavigateOnCurrencySelection`'s `lastKnownInputCurrencyIdRef`/`lastKnownOutputCurrencyIdRef`
+   * (which exist specifically to preserve that untouched side) only latch once its currency has
+   * actually resolved in React state — right after navigation that can still be in flight, and if
+   * the picker action applies before it lands, the ref reads its unset initial value and wipes the
+   * untouched side back to "no token selected" instead of preserving it. Observed as [CS-104]'s
+   * sell balance check finding no `#input-currency-input` token at all.
+   */
+  async waitForBothCurrenciesResolved(): Promise<void> {
+    await expect(this.sellTokenSelect).not.toHaveAttribute('aria-label', 'Select a token')
+    await expect(this.buyTokenSelect).not.toHaveAttribute('aria-label', 'Select a token')
+  }
+
   async waitForQuote(): Promise<void> {
     await this.arrowSeparator.waitFor({ state: 'visible' })
     await this.page.waitForFunction(
       () => !document.querySelector('#currency-arrow-separator')?.getAttribute('data-isLoading'),
       undefined,
-      { timeout: 30_000 },
     )
   }
 
   async enterSellAmount(amount: string): Promise<void> {
+    // Controlled React input can get stomped by `useSetupTradeAmountsFromUrl`'s default
+    // "1 unit" fill while Playwright's `fill()` is landing. Wait until the field is enabled,
+    // then retry until the typed amount sticks so later token selection (CS-59 / CS-68) does
+    // not see a stale default.
     await expect(this.inputAmount).toBeEnabled()
-    await this.inputAmount.fill(amount)
+    await expect
+      .poll(async () => {
+        await this.inputAmount.fill(amount)
+        return this.inputAmount.inputValue()
+      })
+      .toBe(amount)
   }
 
   async enterBuyAmount(amount: string): Promise<void> {
@@ -184,6 +233,18 @@ export class SwapPage implements TradePage {
   async clickPrimaryAction(): Promise<void> {
     await expect(this.primaryActionButton).toBeEnabled()
     await this.primaryActionButton.click()
+  }
+
+  async expandApprovalAmount(): Promise<void> {
+    if ((await this.approvalAmountToggle.getAttribute('aria-expanded')) !== 'true') {
+      await this.approvalAmountToggle.click()
+    }
+    await expect(this.approveModeSelector).toBeVisible()
+  }
+
+  async dismissOrderProgressModal(): Promise<void> {
+    await this.page.keyboard.press('Escape')
+    await expect(this.orderProgressBarModal).toBeHidden()
   }
 
   /** Opens the settings dropdown, sets a custom slippage percentage, and closes it again. */

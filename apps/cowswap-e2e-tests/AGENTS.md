@@ -17,6 +17,7 @@ restatement of the design doc.
 - Run one test while iterating: `npx playwright test src/tests/<file>.spec.ts -g "<title substring>"`
 - Smoke only: `pnpx nx run cowswap-e2e-tests:e2e:smoke`
 - Playwright UI mode: `pnpx nx run cowswap-e2e-tests:e2e:ui`
+- RWA app only: `pnpm e2e:rwa` (see "RWA app" below)
 - Lint: `pnpx nx run cowswap-e2e-tests:lint`
 - Unit-test the mocks themselves (pure functions, no browser): `npx tsx --test "src/**/*.test.ts"`
 - Build the Synpress/MetaMask wallet cache (required once, only for the Synpress fixtures — see below):
@@ -71,6 +72,37 @@ Required env vars: `INTEGRATION_TEST_PRIVATE_KEY`, `REACT_APP_NETWORK_URL_111551
   you return. Read `req.body` inside a `postOrder`/similar override and use those values for your
   balance/UI assertions rather than recomputing slippage math yourself.
 
+## RWA app
+
+`src/rwa/` tests `apps/rwa-frontend` through its own `playwright.rwa.config.ts`: it starts `pnpm start:rwa` locally and
+a production build with `pnpm preview:rwa` in CI (both on port 3002, base path `/rwa`), and the default config's
+`testDir` never picks these specs up. They need no env vars, wallet or `mocks` fixture, so they import `test` from
+`@playwright/test` directly and drive `pages/RwaPage.ts`. In CI they run through `e2e-pw-rwa.yml`, and
+`e2e-pw-smoke.yml` skips changes that only touch `src/rwa/` or that config.
+
+- **Don't add a data fixture for a test that only needs chrome.** `RwaPage.goto()` aborts `/rwa/api/*` and every
+  non-local request, then forces the page tall with injected CSS. The header and the home toolbar render without data,
+  so these tests don't depend on CoinGecko or on the shape of an API response.
+- **Keep scroll anchoring off in scroll assertions.** Once the aborted requests give up, the market overview collapses
+  and Chrome's scroll anchoring moves `scrollY` with no input, while `overflow: hidden` is correctly applied. It looked
+  like a broken lock in about a third of the runs under CPU load. The injected CSS sets `overflow-anchor: none`.
+- **A scroll check needs real input, not `window.scrollTo`.** `overflow: hidden` blocks user scrolling but not
+  programmatic scrolling, so a programmatic check passes with the lock gone.
+- **Prove a new negative check by removing what it guards.** "The page didn't move" also holds when the wheel never
+  arrived, the page was too short to scroll, or a scrollable element took the input. So the wheel helper waits for the
+  page to receive the `wheel` event, each test first confirms the page scrolls, and `expectLocked` fails if a scrollable
+  element sits under the pointer. With real data the drawer's list overflows and takes a wheel at the screen's centre,
+  leaving the page still with the lock gone, so the drawer tests wheel over the backdrop.
+- **Don't add a touch test for the filters drawer.** With the CSS rule removed, a swipe still leaves the page still,
+  most likely through Base UI's own handling, so the test wouldn't guard the rule.
+- **Send touch input with CDP `Input.dispatchTouchEvent`, not `Input.synthesizeScrollGesture`.** The gesture scrolled
+  the page on macOS and never on the Linux CI runner, so passing locally didn't prove it worked. Both need Chromium,
+  and neither covers iOS Safari.
+- **Run these on Chromium only.** Firefox 111-120 has no `:has()`, a documented, accepted limit of the lock rules.
+- **Check who owns port 3002 before trusting a run.** Any 200 from `localhost:3002/rwa` counts as the server, so with
+  another worktree's `pnpm start:rwa` up, the tests run against that checkout, even mid-build in CI mode. Check with
+  `lsof -nP -iTCP:3002 -sTCP:LISTEN`, then `lsof -a -p <pid> -d cwd`.
+
 ## Using mocks
 
 `mocks` is auto-installed for every test (you don't need to request it to get the lockdown/reset
@@ -102,6 +134,9 @@ behavior, only to call its methods). Sub-mocks:
 
 ## Debugging failed tests
 
+- **Use the Node version in `.nvmrc`.** Under Node 26, `playwright install` with this suite's Playwright 1.49.1 hangs
+  while extracting the browser, with no error. Without a version manager, `pnpm --config.use-node-version=<version> exec
+  node -v` fetches that version into `~/Library/pnpm/nodejs/<version>/bin` (macOS) without changing the global Node.
 - **Check for a stray dev server or RPC proxy before starting a run**, especially your own from an
   earlier session: `lsof -nP -iTCP:3000 -sTCP:LISTEN` and `lsof -nP -iTCP:18545 -sTCP:LISTEN` (18545 is
   the fixed RPC-proxy port, shared for the whole run and baked into the Synpress/MetaMask cache). If
@@ -164,7 +199,7 @@ never a logic bug in the test — check infrastructure contention first.
   inside a test body) still wins for the token it cares about — this one only catches what nothing
   more specific claimed.
 - **A multi-row UI read can tear across a re-render — read the whole snapshot atomically, not row
-  by row.** `[CS-127]`/`[CS-128]` each read four tooltip rows (`Before costs`/`Protocol fee`/
+  by row.** `[CS-127]` read four tooltip rows (`Before costs`/`Protocol fee`/
   `Network costs`/`To`) as four separately-awaited `readRowAmount()` calls, then computed a ratio
   from them. The swap form fires its own default-amount probe quote before the typed amount's real
   quote lands (same root cause as the "full wallet balance" case already noted above, just a
@@ -178,6 +213,78 @@ never a logic bug in the test — check infrastructure contention first.
   single `expect.poll(async () => { ...four reads...; return ratio })` callback, so every retry
   re-reads the full snapshot together instead of trusting a stale mix — the same idiom `[CC-17]`'s
   checkbox retry already uses, just applied to a read instead of a click.
+- **A page-load default (currency or typed amount) can still be mid-resolution when the very next
+  UI action fires, even when the test already "types before selecting" to dodge it.** Two distinct
+  production hooks each carry a sticky ref written specifically to survive this kind of currency/
+  amount change, but a ref only latches once the state it preserves has actually resolved — right
+  after `goto()`, under CI load, that resolution can still be in flight when the next action lands,
+  so the mitigation not being airtight isn't a logic bug in the hook, just a race it doesn't fully
+  close.
+  - **Typed sell amount reverts to "1".** `useSetupTradeAmountsFromUrl`'s
+    `isAtLeastOneAmountIsSetRef.current ||= Boolean(inputCurrencyAmount || outputCurrencyAmount)`
+    only latches once the just-typed amount has been reparsed into a real `inputCurrencyAmount`
+    *against whichever token is currently selected* — a synchronous, no-debounce `useMemo` in
+    `useBuildTradeDerivedState.ts`, but under severe CI CPU contention even that can still not have
+    been scheduled/rendered by the time the currency switch fires, and `useSetupTradeAmountsFromUrl`'s
+    own "no amount set yet" 1-unit default wins the race. Observed as `[CS-59]`/`[CS-118]`
+    (`selectTokens`-driven, both sides picked) and `[CS-68]` (a *native ETH* pick specifically, which
+    has an extra `crossChainFamilySwitch()` microtask gap per `useOpenTokenSelectWidget.ts` on top of
+    the same reparse race). **First attempt that didn't actually work:** `await swapPage.waitForQuote()`
+    right after typing, before the switch — the theory (a quote fetch can't fire without a genuinely
+    parsed amount, so waiting one out proves the reparse landed) is reasonable but wrong in practice,
+    because the quote fetch itself sits behind its *own*, separate 350ms debounce
+    (`AMOUNT_CHANGE_DEBOUNCE_TIME` in `useQuoteParams.ts`) — checking too soon after typing finds
+    `data-isLoading` never having been set at all yet, a false-positive "not loading" `waitForFunction`
+    happily resolves in milliseconds. Confirmed by tracing a CI run where this added wait resolved in
+    ~40ms and `[CS-59]` still lost the race identically. **Actual fix:** retype the same amount again
+    once the currency switch has fully landed (`selectTokens`/both `searchAndPick()` calls returned)
+    — this removes any dependency on winning the race in the first place, rather than trying to catch
+    the exact moment it's safe to proceed. Applied to all four: `[CS-59]`/`[CS-118]`/`[CS-68]`/`[CS-103]`.
+  - **Currency reverts to "Select a token".** `useNavigateOnCurrencySelection`'s
+    `lastKnownInputCurrencyIdRef`/`lastKnownOutputCurrencyIdRef` exist specifically to preserve
+    whichever side *isn't* being picked, but each only latches once that side's currency has
+    resolved in React state. Picking the *other* side before that lands wipes the untouched side
+    back to `null` in the resulting URL/trade state instead of preserving it. Observed as `[CS-104]`
+    finding no `#input-currency-input` token at all (not a wrong value — the whole panel was blank,
+    since the sell side had no currency selected). Fixed with `SwapPage.waitForBothCurrenciesResolved()`
+    — waits until neither `sellTokenSelect` nor `buyTokenSelect` still shows `CurrencySelectButton`'s
+    "Select a token" placeholder — called right after `goto()`, before the first
+    `tokens.open{Input,Output}()` + `searchAndPick()`, in any test that changes one side via the
+    picker while relying on the default for the other (`[CS-68]`/`[CS-103]`/`[CS-104]`). Deliberately
+    **not** baked into `goto()`/`unlockIfNeeded()` themselves: `[CS-299]`/`[CS-301]` (picking a
+    Solana/Bitcoin destination) leave one side genuinely, deliberately unresolved for a while, and
+    would hang forever waiting on it — call the helper explicitly, only where both sides are
+    actually expected to already have a value.
+  - **General lesson for both:** don't guess at a fixed sleep for either race, and don't trust a
+    signal just because it's *plausible* that it depends on the same state — verify it's actually
+    *causally guaranteed* to, or it can resolve as a false positive before anything real happened
+    (`waitForQuote()`'s failed attempt above: reasonable-sounding, wrong, because the thing being
+    waited on sits behind a *different* debounce than the thing that actually needed to settle).
+    Where possible, prefer removing the dependency on timing altogether over trying to catch the
+    exact safe moment — retyping after the fact (used for the amount race) beats waiting before the
+    fact. Where the race is about identity rather than a value (the currency race, nothing to
+    "retype"), wait on a signal from the *same* render path as the ref being protected — a resolved
+    currency selector, the same idiom the "multi-row UI read" fix above uses for a torn read. Either
+    way, keep the wait in one named, reusable page-object method (`waitForBothCurrenciesResolved`)
+    rather than duplicating an inline assertion — with its full "why" comment — at every call site
+    that needs it; a hardcoded expected value (e.g. `'Selected token: WETH'`) also doesn't generalize
+    to tests using a non-default pair, where a generic "not still the placeholder" check does.
+- **A page-object helper that polls DOM visibility and re-sends a key/click on every tick can send
+  a genuinely redundant extra input once the underlying state already changed but the DOM is still
+  animating out — and that extra input can have real side effects elsewhere on the page.**
+  `AccountModal.close()` used to be `expect.poll(async () => { if (isVisible) press('Escape'); return
+  isVisible })`. Escape flips the account modal's own open state on the first press, but its content
+  stays visible for a bit longer through its CSS close transition — so the next poll tick, seeing
+  `activitiesList` still visible, pressed Escape *again*, confirmed directly in a Playwright report
+  showing the key sent twice. That second press has nothing left to close (the modal already closed
+  on the first one) and instead reaches whatever else on the page is also listening for it — observed
+  as `[CS-68]` losing its order-progress panel (dismissed by its own Escape-to-back handler) right
+  after the account-modal check that runs mid-test. Before attributing a flake like this to app-level
+  architecture (e.g. two Escape listeners racing), rule out a redundant-input bug in the test helper
+  first — it's simpler, and a Playwright report's own step timeline (how many times an action actually
+  fired) is hard evidence worth checking before going deep into library internals. **Fix:** send the
+  input once, then `waitFor` the end state (which rides out the transition) instead of polling
+  visibility and resending on every tick; only resend if that wait genuinely times out.
 - **Root cause 2: the default 5s `expect` timeout is tight under CPU contention.** Several
   known-load-sensitive assertions (the recipient-confirmation checkbox retry in `[CC-17]`, the
   order-progress-modal reopen in `[CS-60]`) have their own comments acknowledging they only flake
@@ -334,6 +441,39 @@ never a logic bug in the test — check infrastructure contention first.
     deleting the old mock — if this check ever starts flaking again the way `[CS-287]` did, that
     wallet-provider path is the first thing to re-check before assuming `mocks/socketVerifier.ts`
     itself regressed.)
+- **`[CS-287]` (Bungee) was failing in CI with "no postOrder request observed" on both retries —
+  root cause was a real, unmocked `eth_call` leaking to the actual internet, not CI-load slowness.**
+  Confirmed from a failing CI run's own trace (`0-trace.network`; Playwright records
+  `_wasFulfilled: false` plus genuine non-`-1` `dns`/`connect`/`ssl` timings for a request that
+  actually left the machine, vs `_wasFulfilled: true` with `-1` timings for one a `context.route()`
+  mock answered): the app polls the connected wallet's *native ETH balance* in the background via
+  Multicall3's `getEthBalance(owner)` (selector `0x4d2301cc`, batched through `aggregate3`, see
+  `classifyEthCall` in `support/mockEthFlowTransaction.ts`) regardless of what token is actually
+  being traded — a plain USDC→USDC swap polls it just as much as a native-ETH sell. The *only*
+  existing mock for this call, `installNativeBalanceRoute`, was wired up solely inside
+  `mockEthFlowTransaction`/`mockWrapTransaction`/`mockUnwrapTransaction` — every other test in the
+  suite (the vast majority) had no mock for it at all, so it fell through every `context.route()`
+  mock's `route.fallback()` all the way to the real `REACT_APP_NETWORK_URL_1` host
+  (`ethereum-rpc.publicnode.com`) roughly every 3-8 seconds for the test's *entire* duration,
+  including during whatever window a test happens to be timing (`[CS-287]`'s `expectOrderToBePosted`
+  in this case). A real, shared-CI-runner-rate-limited dependency — same class of bug as
+  `ethGetCode.ts`'s own documented history — explains the consistent (not marginal, not proportional
+  to CI load) full-timeout failure on both retries far better than "the mocked flow is just slow":
+  a full local trace of the confirm step (CPU-throttled up to 3x, and separately against a `pnpm
+  preview` production build) never took more than ~3s end to end, yet report evidence showed the
+  *entire* Bungee-path chain genuinely reaching outside the mocked sandbox on a live CI run.
+  **Fix:** extracted `mocks/nodeRpc/ethBalance.ts` — reuses `mockEthFlowTransaction.ts`'s already-
+  exported `classifyEthCall`/`isFullyMocked`/`isFullyOpaqueCall`/`resolveEthBalanceBatch` helpers to
+  answer `getEthBalance` with a static default (1 ETH), installed unconditionally in the `mocks`
+  fixture (`fixtures/shared.ts`) for every test, the same way `mockApproveSimulation` was made global
+  after a near-identical discovery for a different call. Registered *before*
+  `mockEthFlowTransaction`/`mockWrapTransaction`/`mockUnwrapTransaction` run (LIFO route order), so a
+  test that also calls one of those still gets that mock's own dynamic, tx-tracking balance instead
+  of this static default. **Lesson: a network trace's request URL alone doesn't tell you whether a
+  call was actually mocked** — `context.route()` interception happens before any real socket work, so
+  an intercepted request's logged URL looks identical to a real one; check `_wasFulfilled` (or
+  `dns`/`connect`/`ssl` timings — genuine values vs `-1`) to tell them apart before concluding a mock
+  is or isn't the gap.
 - **A real native-ETH sell (`[CC-13]`, eth-flow) needs `eth_estimateGas` stubbed too, not just
   `eth_sendTransaction`.** Left unmocked, gas estimation is a real simulation against the wallet's real
   on-chain balance — zero on Mainnet, since this is a shared test key with no real funds (never fund it;
@@ -359,12 +499,11 @@ never a logic bug in the test — check infrastructure contention first.
   `Min. to receive` — assert presence instead. For Near Intents specifically, both the quote's `sellAmount`
   and `buyAmount` come from the same static signed fixture, so its bridge-stop `Min. to receive` is an
   absolute number from that fixture, unrelated to whatever amount the test actually trades.
-- **Solana availability needs two independent flags, Bitcoin needs only one.** `isSolBridgeEnabled` /
+- **Solana as a bridge destination needs one flag, like Bitcoin.** `isSolBridgeEnabled` /
   `isBtcBridgeEnabled` (the LD-bypass flags above) gate chain *availability* in
-  `useSupportedTargetChains`, but Solana additionally needs `IS_SOLANA_ENABLED` — a plain
-  `localStorage.getItem('IS_SOLANA_ENABLED')` check (`libs/common-const/src/featureFlags.ts`), a
-  completely different mechanism — for `CHAIN_INFO` to have a Solana entry to look up at all. Set it via
-  `context.addInitScript(() => localStorage.setItem('IS_SOLANA_ENABLED', '1'))` before navigating.
+  `useSupportedTargetChains`, and that is all Solana needs — `CHAIN_INFO` always carries its entry.
+  Solana as a *source* chain is not flagged at all: `useIsSolanaAvailable` only turns it off inside the
+  injected widget, so it is on for every ordinary test run.
 - **Near Intents' real dest-tokens fixture has no usable exact-"BTC" entry.** Its one `blockchain: "btc"`
   token with `symbol: "BTC"` (`nep141:btc.omft.near`) is on the SDK's own hardcoded deprecated-asset-id
   list and gets filtered out client-side; the only Bitcoin-chain token that survives is
@@ -389,6 +528,39 @@ never a logic bug in the test — check infrastructure contention first.
   amount a given test's sell leg actually produces — `mocks/bungee.ts`'s `/quote` handler scales every
   amount field (and their USD counterparts) proportionally to the live `inputAmount` query param to keep
   the fixture's own input:output ratio (and therefore price impact) realistic for any sell amount.
+
+## Solana and multi-chain wallets (`chain-family-switch.spec.ts`)
+
+- **The two chain families are discovered through completely different mechanisms, so a mock wallet
+  needs both.** AppKit's wagmi adapter finds EVM wallets over EIP-6963 (`mockWallet/injectedShim.ts`
+  announces one); its Solana adapter finds Solana wallets over the Wallet Standard
+  (`watchStandard` -> `@wallet-standard/app`), which `mockWallet/solanaStandardShim.ts` registers by
+  dispatching `wallet-standard:register-wallet` and answering `wallet-standard:app-ready`. A wallet
+  missing any of `standard:connect`, `standard:events` and one of
+  `solana:signTransaction`/`solana:signAndSendTransaction` is filtered out by
+  `isWalletAdapterCompatibleStandardWallet` before AppKit ever sees it — it does not appear in the
+  modal and nothing says why.
+- **What makes one wallet cover both families is its NAME, not anything structural.**
+  `ConnectorController.mergeMultiChainConnectors` groups connectors by canonical name, so the two
+  shims registering as "E2E Wallet" become a single `MULTI_CHAIN` entry (AppKit then shows a
+  "Select Chain" step, `data-testid=wui-list-chain-{solana,eip155}`), and registering under
+  different names leaves two single-family wallets. `mockWalletNamespaces` is the switch.
+- **A Solana account reaches CoW API endpoints that used to be hex-only.** `accountOrders`'
+  catalogue entry matches a base58 address as well as an EVM one; a new endpoint added for an
+  account path needs the same, or the request falls through and fails the test at teardown.
+- **`tokens.searchAndPick()` cannot be used for a sell token in the other chain family.** The
+  confirmation opens *over* the still-open picker and waits for an answer, so the close wait never
+  resolves. Use `tokens.pick()` (no close wait), answer through `ChainFamilySwitchModal`, and
+  `tokens.close()` if the flow leaves the picker up — declining does.
+- **MetaMask is a deliberate exception and needs no real wallet to test.** The desktop extension
+  switches seamlessly like any dual-family wallet ([CF-06], via `mockWalletBrand: 'metamask'` plus
+  `mockWalletNamespaces: 'both'`, which gives it the `rdns` and name the app matches on); its in-app
+  browser and its WalletConnect sessions take the disconnect path instead. Only the extension is
+  covered here: the other two turn on `isMobile` and on a WalletConnect session, and a mobile user
+  agent also changes which connectors the app builds (`getConnectors`), so the mock wallet no longer
+  stands for the wallet under test. Those two live in `connectSameWalletForNamespace.test.ts`.
+- **Solana's default sell token renders as `WSOL`, not `SOL`** (wrapped native, same as the EVM
+  chains' `WETH`/`WXDAI` defaults).
 
 ## Known issues (discovered this session, unresolved)
 

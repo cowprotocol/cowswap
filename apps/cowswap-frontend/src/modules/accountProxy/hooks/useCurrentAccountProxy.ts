@@ -15,6 +15,7 @@ import { toKeccak256 } from 'common/utils/toKeccak256'
 import { useCowShedHooks } from './useCowShedHooks'
 
 import { hasBytecode } from '../utils/assertFactoryDeployed'
+import { isEvmProxyOwner } from '../utils/isEvmProxyOwner'
 
 function slot(name: string): Hex {
   return encodeAbiParameters(
@@ -86,7 +87,9 @@ export function useCurrentAccountProxy(): SWRResponse<ProxyAndAccount | undefine
   const cowShedHooks = useCowShedHooks()
 
   return useSWR(
-    account && cowShedHooks ? [account, chainId, 'useCurrentAccountProxyAddress'] : null,
+    cowShedHooks && isEvmProxyOwner(account, chainId)
+      ? [account, chainId as SupportedChainId, 'useCurrentAccountProxyAddress']
+      : null,
     async ([account, chainId]) => {
       if (!cowShedHooks) return
 

@@ -26,16 +26,16 @@ export const Row = styled(StyledRowBetween)`
   justify-content: space-between;
 `
 
-export const Content = styled.div<{ highlighted?: boolean; contentTextColor?: string }>`
+export const Content = styled.div<{ $highlighted?: boolean; $contentTextColor?: string }>`
   display: flex;
   flex-flow: row wrap;
   align-items: center;
   justify-content: flex-end;
   margin: 0 0 0 auto;
   flex: 1 1 auto;
-  font-weight: ${({ highlighted }) => (highlighted ? 700 : 500)};
+  font-weight: ${({ $highlighted }) => ($highlighted ? 700 : 500)};
   font-size: 13px;
-  color: ${({ contentTextColor }) => contentTextColor};
+  color: ${({ $contentTextColor }) => $contentTextColor};
 
   ${Media.upToSmall()} {
     margin: 0;
@@ -54,13 +54,13 @@ export const Content = styled.div<{ highlighted?: boolean; contentTextColor?: st
   }
 `
 
-export const Label = styled.span<{ labelOpacity?: boolean }>`
+export const Label = styled.span<{ labelOpacity?: boolean; mediumLabel?: boolean }>`
   align-items: center;
   color: inherit;
   display: flex;
   flex-flow: row;
   flex: 0 1 auto;
-  font-weight: 400;
+  font-weight: ${({ mediumLabel }) => (mediumLabel ? 500 : 400)};
   gap: 4px;
   hyphens: auto;
   line-height: 1.2;

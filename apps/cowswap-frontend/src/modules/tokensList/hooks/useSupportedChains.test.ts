@@ -40,4 +40,24 @@ describe('useSupportedChains', () => {
 
     expect(mockMapChainInfo).toHaveBeenCalledWith(SupportedChainId.MAINNET, CHAIN_INFO[SupportedChainId.MAINNET])
   })
+
+  it('includes Robinhood with flags unset', () => {
+    const ids = renderHook(() => useSupportedChains()).result.current.map(({ id }) => id)
+
+    expect(ids).toContain(SupportedChainId.ROBINHOOD)
+  })
+
+  it('shows Solana outside the widget, and hides it inside', () => {
+    const ids = (): number[] => renderHook(() => useSupportedChains()).result.current.map(({ id }) => id)
+
+    expect(ids()).toContain(SupportedChainId.SOLANA)
+
+    window.location.hash = '#/1/widget/swap'
+
+    try {
+      expect(ids()).not.toContain(SupportedChainId.SOLANA)
+    } finally {
+      window.location.hash = ''
+    }
+  })
 })

@@ -9,8 +9,13 @@ writing tests (including known flakiness causes and how they were diagnosed), se
 
 Every test is a plain, fully automated Playwright test, titled `[XX-NN] description` — the prefix
 maps to its spec file (`CS`/`MO` → `market-orders.spec.ts`, `CC` → `cross-chain-swaps.spec.ts`,
-`LO` → `limit-orders.spec.ts`, `NW` → `network.spec.ts`). `@smoke`-tagged tests are the PR-gating
+`LO` → `limit-orders.spec.ts`, `NW` → `network.spec.ts`, `CF` → `chain-family-switch.spec.ts`). `@smoke`-tagged tests are the PR-gating
 subset; everything runs on the nightly job.
+
+`RWA`-prefixed tests are the exception: they live in `src/rwa/` and test `apps/rwa-frontend` through
+`playwright.rwa.config.ts`, with no wallet or env vars. Run them with `pnpm e2e:rwa`. In CI,
+`e2e-pw-rwa.yml` runs them on PRs that touch the RWA app or these tests, not `@smoke` or nightly.
+`e2e-pw-smoke.yml` skips changes that only touch `src/rwa/` or that config.
 
 ## Prerequisites
 
@@ -80,6 +85,17 @@ test('my scenario', async ({ wallet, page }) => {
   `chainChanged`. To test the connect flow itself, opt out of auto-connect with
   `test.use({ mockWalletAutoConnect: false })` and drive `wallet.connectViaModal()`
   — the mock wallet appears in the AppKit modal via EIP-6963 as "E2E Wallet".
+- `test.use({ mockWalletBrand: 'metamask' })` gives the wallet MetaMask's EIP-6963
+  `rdns` and name. `connectSameWalletForNamespace` matches those to decide how
+  MetaMask switches chain families, so this is how that rule is exercised without a
+  real wallet.
+- `test.use({ mockWalletNamespaces: 'eip155' | 'solana' | 'both' })` chooses which
+  chain families the wallet covers. The default, `eip155`, is the EIP-6963 wallet
+  above; `solana` registers a Wallet Standard wallet instead (no EVM provider at
+  all, so there is nothing to auto-connect); `both` registers one in each
+  namespace under a single name, which is what makes AppKit merge them into one
+  multi-chain wallet. Anything that depends on what the connected wallet can sign
+  on — see `chain-family-switch.spec.ts` — needs this rather than the default.
 - Chain reads go through the same per-worker RPC proxy partition as Synpress
   tests, so `rpcProxy.setBalance` / `stubCall` work unchanged.
 - Keep Synpress (`../fixtures`) for scenarios that must exercise real extension
@@ -228,6 +244,7 @@ second install point in `src/mockWallet/walletEngine.ts` reusing `codec.ts`.
 | `pnpm e2e` | Full suite — every spec in `src/tests/` (31 tests across 4 files as of this writing; run `pnpm exec playwright test --list` for the current count) |
 | `pnpm e2e:smoke` | PR smoke subset — `--grep @smoke` |
 | `pnpm e2e:ui` | Playwright UI mode for interactive debugging |
+| `pnpm e2e:rwa` | RWA app specs in `src/rwa/`, on port 3002: `pnpm start:rwa` locally, a production build in CI |
 | `npx nx test cowswap-e2e-tests` | Unit tests for the mocks and support code (`node:test` via tsx) |
 | `pnpm e2e:record-mocks` | Re-record the CoW Protocol API response fixtures from the live barn API |
 

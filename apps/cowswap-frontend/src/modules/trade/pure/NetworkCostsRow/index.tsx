@@ -1,6 +1,7 @@
 import { ReactNode } from 'react'
 
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
+import { SimpleStyledText } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 
@@ -13,6 +14,7 @@ interface NetworkCostsRowProps {
   amountSuffix?: ReactNode
   tooltipSuffix?: ReactNode
   isLast?: boolean
+  testId?: string
 }
 
 export function NetworkCostsRow({
@@ -22,6 +24,7 @@ export function NetworkCostsRow({
   amountSuffix,
   tooltipSuffix,
   isLast = false,
+  testId,
 }: NetworkCostsRowProps): ReactNode {
   const { t } = useLingui()
 
@@ -32,16 +35,19 @@ export function NetworkCostsRow({
       fiatAmount={networkFeeAmountUsd}
       amountSuffix={amountSuffix}
       tooltip={
-        <>
-          <Trans>This is the cost of settling your order on-chain, including gas and any LP fees.</Trans>
-          <br />
-          <br />
-          <Trans>CoW Swap will try to lower this cost where possible.</Trans>
+        <SimpleStyledText>
+          <p>
+            <Trans>This is the cost of settling your order on-chain, including gas and any LP fees.</Trans>
+          </p>
+          <p>
+            <Trans>CoW Swap will try to lower this cost where possible.</Trans>
+          </p>
           {tooltipSuffix}
-        </>
+        </SimpleStyledText>
       }
       label={t`Network costs (est.)`}
       isLast={isLast}
+      testId={testId}
     />
   )
 }

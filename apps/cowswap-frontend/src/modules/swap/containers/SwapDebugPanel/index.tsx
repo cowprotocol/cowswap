@@ -1,24 +1,25 @@
+import { useAtomValue } from 'jotai'
 import { MouseEvent, ReactNode, useMemo, useState } from 'react'
 
 import { useChainId, useConnection, useWalletClient } from 'wagmi'
 
-import { isInjectedWidget, isMobile } from '@cowprotocol/common-utils'
-import { PriceQuality } from '@cowprotocol/cow-sdk'
+import { MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS } from '@cowprotocol/common-const'
+import { getIsNativeToken, isInjectedWidget, isMobile } from '@cowprotocol/common-utils'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { getParentOrigin } from '@cowprotocol/iframe-transport'
 import {
   COW_WIDGET_CONNECTOR_ID,
   getIsInjectedMobileBrowser,
   getIsSafeAppIframe,
+  isSmartContractWalletAtom,
   useIsEagerConnectInProgress,
-  useIsSmartContractWallet,
   useWalletDetails,
   useWalletInfo,
 } from '@cowprotocol/wallet'
 
 import styled from 'styled-components/macro'
 
-import { useAppData, useAppDataHooks } from 'modules/appData'
+import { useAppData, useAppDataHooks, useWaitAndSaveBatchData } from 'modules/appData'
 import {
   TradeTypeToUiOrderType,
   useDerivedTradeState,
@@ -31,7 +32,7 @@ import {
 } from 'modules/trade'
 import { useTradeFlowContext, useTradeFlowType } from 'modules/tradeFlow'
 import { useGetTradeFormValidation, useIsTradeFormValidationPassed } from 'modules/tradeFormValidation'
-import { getOrderValidTo, useTradeQuote } from 'modules/tradeQuote'
+import { getIsFinalQuote, getOrderValidTo, useTradeQuote } from 'modules/tradeQuote'
 import { useHighFeeWarning } from 'modules/tradeWidgetAddons'
 
 import { useGP2SettlementContractData } from 'common/hooks/useContract'
@@ -192,10 +193,16 @@ function getWalletStorageKeys(): string[] {
 }
 
 function stringifyDebug(value: unknown): string {
+  const seen = new WeakSet<object>()
+
   return JSON.stringify(
     value,
     (_key: string, nestedValue: unknown) => {
       if (typeof nestedValue === 'bigint') return `${nestedValue.toString()}n`
+      if (nestedValue !== null && typeof nestedValue === 'object') {
+        if (seen.has(nestedValue)) return '[Circular]'
+        seen.add(nestedValue)
+      }
 
       return nestedValue
     },
@@ -212,7 +219,7 @@ function SwapDebugPanelContent({ contextIsReady, deadline }: SwapDebugPanelProps
   const walletConnection = useConnection()
   const wagmiChainId = useChainId()
   const isEagerConnectInProgress = useIsEagerConnectInProgress()
-  const isSmartContractWallet = useIsSmartContractWallet()
+  const isSmartContractWallet = useAtomValue(isSmartContractWalletAtom)
   const settlementContract = useGP2SettlementContractData()
   const walletClientQuery = useWalletClient()
   const walletClient = walletClientQuery.data
@@ -246,7 +253,12 @@ function SwapDebugPanelContent({ contextIsReady, deadline }: SwapDebugPanelProps
   const outputAmount = receiveAmountInfo?.amountsToSign.buyAmount
   const sellAmountBeforeFee = receiveAmountInfo?.afterNetworkCosts.sellAmount
   const networkFee = receiveAmountInfo?.costs.networkFee.amountInSellCurrency
-  const validTo = getOrderValidTo(deadline, tradeQuote)
+  const waitAndSaveBatchData = useWaitAndSaveBatchData()
+  const isNativeSell = !!derivedTradeState?.inputCurrency && getIsNativeToken(derivedTradeState.inputCurrency)
+  const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData, {
+    minDeadlineSeconds:
+      isNativeSell && waitAndSaveBatchData ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : undefined,
+  })
   const quotePriceQuality = tradeQuote.fetchParams?.priceQuality
 
   const readyChecks = useMemo(
@@ -260,7 +272,7 @@ function SwapDebugPanelContent({ contextIsReady, deadline }: SwapDebugPanelProps
       account: Boolean(walletInfo.account),
       appData: Boolean(appData),
       quote: Boolean(tradeQuote.quote),
-      quoteIsOptimal: quotePriceQuality === PriceQuality.OPTIMAL,
+      quoteIsFinal: getIsFinalQuote(tradeQuote.fetchParams),
       orderKind: Boolean(derivedTradeState?.orderKind),
       settlementContract: Boolean(settlementContract),
       uiOrderType: Boolean(uiOrderType),
@@ -275,9 +287,9 @@ function SwapDebugPanelContent({ contextIsReady, deadline }: SwapDebugPanelProps
       inputAmount,
       networkFee,
       outputAmount,
-      quotePriceQuality,
       sellAmountBeforeFee,
       settlementContract,
+      tradeQuote.fetchParams,
       tradeQuote.quote,
       uiOrderType,
       validTo,

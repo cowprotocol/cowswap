@@ -1,6 +1,6 @@
 {
   "name": "@cowprotocol/common-const",
-  "version": "3.10.0",
+  "version": "3.26.1",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "private": true,
@@ -10,6 +10,42 @@
       "import": "./src/index.ts",
       "require": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./tokens": {
+      "types": "./src/tokens.ts",
+      "import": "./src/tokens.ts",
+      "require": "./src/tokens.ts",
+      "default": "./src/tokens.ts"
+    },
+    "./theme": {
+      "types": "./src/theme.ts",
+      "import": "./src/theme.ts",
+      "require": "./src/theme.ts",
+      "default": "./src/theme.ts"
+    },
+    "./wallet": {
+      "types": "./src/wallet.ts",
+      "import": "./src/wallet.ts",
+      "require": "./src/wallet.ts",
+      "default": "./src/wallet.ts"
+    },
+    "./cowLinks": {
+      "types": "./src/cowLinks.ts",
+      "import": "./src/cowLinks.ts",
+      "require": "./src/cowLinks.ts",
+      "default": "./src/cowLinks.ts"
+    },
+    "./analytics": {
+      "types": "./src/analytics.ts",
+      "import": "./src/analytics.ts",
+      "require": "./src/analytics.ts",
+      "default": "./src/analytics.ts"
+    },
+    "./cowprotocolTokenLogoUrl": {
+      "types": "./src/cowprotocolTokenLogoUrl.ts",
+      "import": "./src/cowprotocolTokenLogoUrl.ts",
+      "require": "./src/cowprotocolTokenLogoUrl.ts",
+      "default": "./src/cowprotocolTokenLogoUrl.ts"
     }
   },
   "publishConfig": {
@@ -20,12 +56,42 @@
         "types": "./index.d.ts",
         "import": "./index.mjs",
         "require": "./index.js"
+      },
+      "./tokens": {
+        "types": "./tokens.d.ts",
+        "import": "./tokens.mjs",
+        "require": "./tokens.js"
+      },
+      "./theme": {
+        "types": "./theme.d.ts",
+        "import": "./theme.mjs",
+        "require": "./theme.js"
+      },
+      "./wallet": {
+        "types": "./wallet.d.ts",
+        "import": "./wallet.mjs",
+        "require": "./wallet.js"
+      },
+      "./cowLinks": {
+        "types": "./cowLinks.d.ts",
+        "import": "./cowLinks.mjs",
+        "require": "./cowLinks.js"
+      },
+      "./analytics": {
+        "types": "./analytics.d.ts",
+        "import": "./analytics.mjs",
+        "require": "./analytics.js"
+      },
+      "./cowprotocolTokenLogoUrl": {
+        "types": "./cowprotocolTokenLogoUrl.d.ts",
+        "import": "./cowprotocolTokenLogoUrl.mjs",
+        "require": "./cowprotocolTokenLogoUrl.js"
       }
     }
   },
   "dependencies": {
-    "@cowprotocol/cow-sdk": "9.2.8",
-    "viem": "2.48.8",
+    "@cowprotocol/cow-sdk": "10.0.0",
+    "viem": "2.55.19",
     "@cowprotocol/types": "workspace:*",
     "@lingui/core": "5.5.1",
     "@cowprotocol/currency": "workspace:*",

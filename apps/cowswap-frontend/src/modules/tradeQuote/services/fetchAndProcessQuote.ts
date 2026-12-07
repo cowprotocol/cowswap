@@ -1,6 +1,6 @@
-import { IS_SOLANA_ENABLED } from '@cowprotocol/common-const'
 import { onlyResolvesLast } from '@cowprotocol/common-utils'
-import { PriceQuality, SwapAdvancedSettings, QuoteAndPost, isSolanaChain } from '@cowprotocol/cow-sdk'
+import { jotaiStore } from '@cowprotocol/core'
+import { SwapAdvancedSettings, QuoteAndPost, isSolanaChain } from '@cowprotocol/cow-sdk'
 import {
   BridgeProviderQuoteError,
   BridgeQuoteErrors,
@@ -10,29 +10,37 @@ import {
   QuoteBridgeRequest,
 } from '@cowprotocol/sdk-bridging'
 
+import { t } from '@lingui/core/macro'
+import {
+  getCaptchaToken,
+  isQuoteRateLimited,
+  pauseQuotesOnRateLimit,
+  quoteRateLimitedUntilAtom,
+} from 'entities/captcha/state/quoteRateLimitedUntilAtom'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { AppDataInfo } from 'modules/appData'
 
-import { QuoteApiError } from 'api/cowProtocol/errors/QuoteError'
+import { QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
 import { getIsQuoteApiTypedError } from 'api/cowProtocol/getIsOrderBookTypedError'
 import { coWBFFClient } from 'common/services/bff'
 
 import { getSolanaQuote } from './getSolanaQuote.service'
 
 import { TradeQuoteManager } from '../hooks/useTradeQuoteManager'
-import { SolanaSigningContext, TradeQuoteFetchParams, TradeQuotePollingParameters } from '../types'
+import { SolanaQuoteAndPost, TradeQuoteFetchParams, TradeQuotePollingParameters } from '../types'
 import { getBridgeQuoteSigner } from '../utils/getBridgeQuoteSigner'
+import { getIsFinalQuote } from '../utils/getIsFastQuote'
 
 const getQuote = bridgingSdk.getQuote.bind(bridgingSdk)
 const getFastQuote = onlyResolvesLast<CrossChainQuoteAndPost>(getQuote)
-const getOptimalQuote = onlyResolvesLast<CrossChainQuoteAndPost>(getQuote)
+const getFinalQuote = onlyResolvesLast<CrossChainQuoteAndPost>(getQuote)
 const getBestQuote = onlyResolvesLast<MultiQuoteResult | null>(bridgingSdk.getBestQuote.bind(bridgingSdk))
 // Same per-tier "only the latest call wins" protection the EVM path gets above — without it, a slow
 // FAST Solana quote resolving after a newer OPTIMAL one (or an earlier poll's request resolving after
 // a later one) could overwrite it in TradeQuoteManager.
-const getFastSolanaQuote = onlyResolvesLast<QuoteAndPost>(getSolanaQuote)
-const getOptimalSolanaQuote = onlyResolvesLast<QuoteAndPost>(getSolanaQuote)
+const getFastSolanaQuote = onlyResolvesLast<SolanaQuoteAndPost>(getSolanaQuote)
+const getOptimalSolanaQuote = onlyResolvesLast<SolanaQuoteAndPost>(getSolanaQuote)
 
 export async function fetchAndProcessQuote(
   fetchParams: TradeQuoteFetchParams,
@@ -40,10 +48,10 @@ export async function fetchAndProcessQuote(
   { useSuggestedSlippageApi }: TradeQuotePollingParameters,
   appData: AppDataInfo['doc'] | undefined,
   tradeQuoteManager: TradeQuoteManager,
+  isSolanaAvailable = false,
   getCorrelatedTokens?: SwapAdvancedSettings['getCorrelatedTokens'],
-  solanaSigningContext?: SolanaSigningContext,
 ): Promise<void> {
-  const { hasParamsChanged, priceQuality } = fetchParams
+  const { priceQuality } = fetchParams
 
   const chainId = quoteParams.sellTokenChainId
   const isBridge = quoteParams.sellTokenChainId !== quoteParams.buyTokenChainId
@@ -59,27 +67,38 @@ export async function fetchAndProcessQuote(
     allowIntermediateEqSellToken: true,
   }
 
+  const captchaToken = getCaptchaToken()
+
   const processQuoteError = (errorLocation: string, error: unknown): void => {
-    const parsedError = parseError(errorLocation, error)
+    const parsedError = pauseQuotesOnRateLimit(error, captchaToken)
+      ? getTooManyRequestsError()
+      : parseError(errorLocation, error)
 
     console.error(`[fetchAndProcessQuote]:: ${errorLocation} error`, parsedError)
 
     tradeQuoteManager.onError(parsedError, chainId, quoteParams, fetchParams)
   }
 
-  tradeQuoteManager.setLoading(hasParamsChanged, quoteParams)
+  tradeQuoteManager.setLoading(fetchParams, quoteParams)
 
-  if (isBridge) {
-    await fetchBridgingQuote(fetchParams, quoteParams, advancedSettings, tradeQuoteManager, processQuoteError)
-  } else {
-    await fetchSwapQuote(
-      fetchParams,
-      quoteParams,
-      advancedSettings,
-      tradeQuoteManager,
-      processQuoteError,
-      solanaSigningContext,
-    )
+  try {
+    // Answer like the order book would, without a request. Skipping the fetch would leave an edited amount on the old quote.
+    if (isQuoteRateLimited(jotaiStore.get(quoteRateLimitedUntilAtom))) {
+      tradeQuoteManager.onError(getTooManyRequestsError(), chainId, quoteParams, fetchParams)
+    } else if (isBridge) {
+      await fetchBridgingQuote(fetchParams, quoteParams, advancedSettings, tradeQuoteManager, processQuoteError)
+    } else {
+      await fetchSwapQuote(
+        fetchParams,
+        quoteParams,
+        advancedSettings,
+        tradeQuoteManager,
+        processQuoteError,
+        isSolanaAvailable,
+      )
+    }
+  } finally {
+    tradeQuoteManager.onSettled(fetchParams)
   }
 }
 
@@ -135,15 +154,14 @@ async function fetchSwapQuote(
   advancedSettings: SwapAdvancedSettings,
   tradeQuoteManager: TradeQuoteManager,
   processQuoteError: (errorLocation: string, error: unknown) => void,
-  solanaSigningContext?: SolanaSigningContext,
+  isSolanaAvailable: boolean,
 ): Promise<void> {
-  const { priceQuality } = fetchParams
-  const isOptimalQuote = priceQuality === PriceQuality.OPTIMAL
+  const isFinalQuote = getIsFinalQuote(fetchParams)
 
-  if (IS_SOLANA_ENABLED && isSolanaChain(quoteParams.sellTokenChainId)) {
-    const solanaRequest = isOptimalQuote
-      ? getOptimalSolanaQuote(quoteParams, solanaSigningContext)
-      : getFastSolanaQuote(quoteParams, solanaSigningContext)
+  if (isSolanaAvailable && isSolanaChain(quoteParams.sellTokenChainId)) {
+    const solanaRequest = isFinalQuote
+      ? getOptimalSolanaQuote(quoteParams, advancedSettings)
+      : getFastSolanaQuote(quoteParams, advancedSettings)
 
     try {
       const { cancelled, data } = await solanaRequest
@@ -160,8 +178,8 @@ async function fetchSwapQuote(
     return
   }
 
-  const request = isOptimalQuote
-    ? getOptimalQuote(quoteParams, advancedSettings)
+  const request = isFinalQuote
+    ? getFinalQuote(quoteParams, advancedSettings)
     : getFastQuote(quoteParams, advancedSettings)
 
   try {
@@ -177,6 +195,13 @@ async function fetchSwapQuote(
   } catch (error) {
     processQuoteError('fetchSwapQuote', error)
   }
+}
+
+function getTooManyRequestsError(): QuoteApiError {
+  return new QuoteApiError({
+    errorType: QuoteApiErrorCodes.TooManyRequests,
+    description: t`Too many price requests from your browser or network. Prices will refresh automatically.`,
+  })
 }
 
 function parseError(errorLocation: string, error: unknown): QuoteApiError | BridgeProviderQuoteError {

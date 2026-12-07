@@ -3,8 +3,8 @@ import { ReactElement, ReactNode, useMemo } from 'react'
 import { i18n } from '@lingui/core'
 
 import { COW_TOKEN_TO_CHAIN, V_COW, V_COW_CONTRACT_ADDRESS } from '@cowprotocol/common-const'
-import { ExplorerDataType, getExplorerLink, shortenAddress } from '@cowprotocol/common-utils'
-import { areAddressesEqual, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { ExplorerDataType, formatDateTime, getExplorerLink, shortenAddress } from '@cowprotocol/common-utils'
+import { areAddressesEqual, isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { useENS } from '@cowprotocol/ens'
 import { BridgeStatus } from '@cowprotocol/sdk-bridging'
@@ -12,7 +12,7 @@ import { TokenLogo, useTokenBySymbolOrAddress } from '@cowprotocol/tokens'
 import { UiOrderType } from '@cowprotocol/types'
 import { BannerOrientation, ExternalLink, Icon, IconType, TokenAmount, UI } from '@cowprotocol/ui'
 
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { BRIDGING_FINAL_STATUSES, useBridgeOrderData } from 'entities/bridgeOrders'
 import { useInjectedWidgetParams } from 'entities/injectedWidget'
@@ -24,6 +24,9 @@ import { OrderStatus } from 'legacy/state/orders/actions'
 import { useToggleAccountModal } from 'modules/account'
 import { BridgeActivitySummary } from 'modules/bridge'
 import { EthFlowStepper } from 'modules/ethFlow'
+// Reached directly (not via the module barrel) to avoid a cycle: the barrel's `OrderSubmittedContent`
+// pulls in `TransactionSubmittedContent`, which imports this same `account` module.
+import { SolanaOrderStepper } from 'modules/orderProgressBar/pure/SolanaOrderStepper'
 import { OrderFillability, useGetPendingOrdersPermitValidityState } from 'modules/ordersTable'
 import { ConfirmDetailsItem } from 'modules/trade'
 
@@ -46,6 +49,7 @@ import {
 import { ActivityDerivedState, ActivityStatus } from 'common/types/activity'
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 import { getIsCustomRecipient } from 'utils/orderUtils/getIsCustomRecipient'
+import { getOrderFeeAmount } from 'utils/orderUtils/getOrderFeeAmount'
 import { getUiOrderType } from 'utils/orderUtils/getUiOrderType'
 
 import { StatusDetails } from './StatusDetails'
@@ -67,6 +71,14 @@ import { OrderFillabilityWarning } from '../../pure/OrderFillabilityWarning'
 
 const progressBarVisibleStates = [ActivityState.OPEN]
 
+function getActivityName(isOrder: boolean, orderKind: string | undefined): string {
+  if (!isOrder) return t`Transaction`
+  if (orderKind === 'sell') return t`sell order`
+  if (orderKind === 'buy') return t`buy order`
+
+  return t`order`
+}
+
 const DEFAULT_ORDER_SUMMARY = {
   from: '',
   to: '',
@@ -81,7 +93,6 @@ interface OrderSummaryType {
   executionPrice?: string | undefined
   validTo: string | undefined
   fulfillmentTime?: string | undefined
-  kind?: string
   inputAmount?: CurrencyAmount<Token>
   outputAmount?: CurrencyAmount<Token>
 }
@@ -184,27 +195,21 @@ export function ActivityDetails(props: {
   let isOrderFulfilled = false
 
   if (order) {
-    const {
-      inputToken,
-      sellAmount,
-      feeAmount: feeAmountRaw,
-      outputToken,
-      buyAmount,
-      validTo,
-      kind,
-      fulfillmentTime,
-    } = order
+    const { inputToken, sellAmount, outputToken, buyAmount, validTo, fulfillmentTime } = order
 
     const effectiveOutputToken = intermediateToken ?? outputToken
     const inputAmount = CurrencyAmount.fromRawAmount(inputToken, sellAmount.toString())
     const outputAmount = CurrencyAmount.fromRawAmount(effectiveOutputToken, buyAmount.toString())
-    const feeAmount = CurrencyAmount.fromRawAmount(inputToken, feeAmountRaw.toString())
+    const feeAmount = CurrencyAmount.fromRawAmount(inputToken, getOrderFeeAmount(order))
 
     isOrderFulfilled = !!order.apiAdditionalInfo && order.status === OrderStatus.FULFILLED
 
-    const { executedSellAmountBeforeFees, executedBuyAmount } = order.apiAdditionalInfo || {}
+    const { executedSellAmountBeforeFees, executedBuyAmount, executedSellAmount } = order.apiAdditionalInfo || {}
     const rateInputCurrencyAmount = isOrderFulfilled
-      ? CurrencyAmount.fromRawAmount(inputToken, executedSellAmountBeforeFees?.toString() || '0')
+      ? CurrencyAmount.fromRawAmount(
+          inputToken,
+          (executedSellAmountBeforeFees ?? executedSellAmount)?.toString() || '0',
+        )
       : inputAmount
 
     const rateOutputCurrencyAmount = isOrderFulfilled
@@ -219,24 +224,12 @@ export function ActivityDetails(props: {
       invertedActiveRateFiatAmount: null,
     }
 
-    const DateFormatOptions: Intl.DateTimeFormatOptions = {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }
-
-    const orderKind = kind.toString()
-
     orderSummary = {
       ...DEFAULT_ORDER_SUMMARY,
       from: <TokenAmount amount={inputAmount.add(feeAmount)} tokenSymbol={inputAmount.currency} />,
       to: <TokenAmount amount={outputAmount} tokenSymbol={outputAmount.currency} />,
-      validTo: validTo
-        ? new Date((validTo as number) * 1000).toLocaleString(i18n.locale, DateFormatOptions)
-        : undefined,
-      fulfillmentTime: fulfillmentTime
-        ? new Date(fulfillmentTime).toLocaleString(i18n.locale, DateFormatOptions)
-        : undefined,
-      kind: orderKind === 'sell' ? t`sell` : orderKind === 'buy' ? t`buy` : orderKind,
+      validTo: validTo ? formatDateTime((validTo as number) * 1000, i18n.locale) : undefined,
+      fulfillmentTime: fulfillmentTime ? formatDateTime(new Date(fulfillmentTime), i18n.locale) : undefined,
       inputAmount,
       outputAmount,
     }
@@ -244,8 +237,12 @@ export function ActivityDetails(props: {
     orderSummary = DEFAULT_ORDER_SUMMARY
   }
 
-  const { kind, from, to, fulfillmentTime, validTo } = orderSummary
-  const activityName = isOrder ? `${kind} ` + t`order` : t`Transaction`
+  const { from, to, fulfillmentTime, validTo } = orderSummary
+  // Branch on the raw order kind, never on a translated word: the summary used to store
+  // `t`sell`` / `t`buy`` and every consumer compared it against the English literals, so all
+  // of these labels silently flipped in any other locale.
+  const orderKind = order?.kind
+  const activityName = getActivityName(isOrder, orderKind)
   let inputToken = activityDerivedState?.order?.inputToken || null
   let outputToken = activityDerivedState?.order?.outputToken || null
 
@@ -386,15 +383,11 @@ export function ActivityDetails(props: {
                 // Regular order layout
                 <>
                   <SummaryInnerRow>
-                    <b>
-                      <Trans>From</Trans> {kind === 'buy' && ' ' && <Trans>at most</Trans>}
-                    </b>
+                    <b>{orderKind === 'buy' ? <Trans>From at most</Trans> : <Trans>From</Trans>}</b>
                     <i>{from}</i>
                   </SummaryInnerRow>
                   <SummaryInnerRow>
-                    <b>
-                      <Trans>To</Trans> {kind === 'sell' && ' ' && <Trans>at least</Trans>}
-                    </b>
+                    <b>{orderKind === 'sell' ? <Trans>To at least</Trans> : <Trans>To</Trans>}</b>
                     <i>{to}</i>
                   </SummaryInnerRow>
                   <SummaryInnerRow>
@@ -479,7 +472,7 @@ export function ActivityDetails(props: {
         />
       </Summary>
 
-      <EthFlowStepper order={order} />
+      {isSolanaChain(chainId) ? <SolanaOrderStepper order={order} /> : <EthFlowStepper order={order} />}
     </>
   )
 }
@@ -559,7 +552,12 @@ export function GnosisSafeTxDetails(props: {
           </b>
         </span>
         <TextAlert isPending={isPendingSignatures} isCancelled={isCancelled} isExpired={isExpired}>
-          {gnosisSafeThreshold} {gnosisSafeThreshold === 1 ? t`signature is` : t`signatures are`} {t`required`}
+          {plural(gnosisSafeThreshold, {
+            one: '# signature is required',
+            few: '# signatures are required',
+            many: '# signatures are required',
+            other: '# signatures are required',
+          })}
         </TextAlert>
       </>
     )
@@ -598,8 +596,12 @@ export function GnosisSafeTxDetails(props: {
           </Trans>
         </span>
         <TextAlert isPending={isPendingSignatures} isCancelled={isCancelled} isExpired={isExpired}>
-          {pendingSignaturesCount} {pendingSignaturesCount === 1 ? t`more signature is` : t`more signatures are`}{' '}
-          {t`required`}
+          {plural(pendingSignaturesCount, {
+            one: '# more signature is required',
+            few: '# more signatures are required',
+            many: '# more signatures are required',
+            other: '# more signatures are required',
+          })}
         </TextAlert>
       </>
     )

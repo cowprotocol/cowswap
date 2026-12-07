@@ -8,12 +8,18 @@ export class HeaderPage {
   readonly header: Locator
   readonly networkDialog: Locator
   readonly snackbarPopup: Locator
+  /** `WalletStatusButton`'s connected state — absent entirely while no wallet is connected. */
+  readonly walletStatus: Locator
+  /** AppKit's own connection modal, a custom element whose contents live in a shadow root. */
+  readonly walletConnectionModal: Locator
 
   constructor(page: Page) {
     this.page = page
     this.header = page.locator('#cowswap-app-header')
     this.networkDialog = page.getByRole('dialog')
     this.snackbarPopup = page.locator(`[data-testid="${TEST_IDS.snackbarPopup}"]`).first()
+    this.walletStatus = page.locator('#web3-status-connected')
+    this.walletConnectionModal = page.locator('w3m-modal')
   }
 
   /**

@@ -1,8 +1,12 @@
+import { useAtomValue } from 'jotai'
+
 import { useConfig, useWalletClient } from 'wagmi'
 
-import { OrderClass, PriceQuality } from '@cowprotocol/cow-sdk'
+import { MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS } from '@cowprotocol/common-const'
+import { getIsNativeToken } from '@cowprotocol/common-utils'
+import { OrderClass } from '@cowprotocol/cow-sdk'
 import type { Token } from '@cowprotocol/currency'
-import { useIsSafeWallet, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
+import { isSafeWalletAtom, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useAddBridgeOrder } from 'entities/bridgeOrders'
 import { useDispatch } from 'react-redux'
@@ -11,7 +15,7 @@ import useSWR from 'swr'
 import { AppDispatch } from 'legacy/state'
 import { useCloseModals } from 'legacy/state/application/hooks'
 
-import { useAppData, useAppDataHooks } from 'modules/appData'
+import { useAppData, useAppDataHooks, useWaitAndSaveBatchData } from 'modules/appData'
 import { useBridgeQuoteAmounts } from 'modules/bridge'
 import { useGetAmountToSignApprove } from 'modules/erc20Approve'
 import { useGeneratePermitHook, useGetCachedPermit, usePermitInfo } from 'modules/permit'
@@ -23,7 +27,7 @@ import {
   useTradeConfirmActions,
   useTradeTypeInfo,
 } from 'modules/trade'
-import { getOrderValidTo, useTradeQuote } from 'modules/tradeQuote'
+import { getIsFinalQuote, getOrderValidTo, useTradeQuote } from 'modules/tradeQuote'
 
 import { useGP2SettlementContractData } from 'common/hooks/useContract'
 import { useEnoughAllowance } from 'common/hooks/useEnoughAllowance'
@@ -44,7 +48,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
   const { data: walletClient } = useWalletClient()
   const { account } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
-  const isSafeWallet = useIsSafeWallet()
+  const isSafeWallet = useAtomValue(isSafeWalletAtom)
   const derivedTradeState = useDerivedTradeState()
   const receiveAmountInfo = useGetReceiveAmountInfo()
   const tradeTypeInfo = useTradeTypeInfo()
@@ -87,7 +91,13 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
     orderKind,
   } = derivedTradeState || {}
 
-  const validTo = getOrderValidTo(deadline, tradeQuote)
+  const waitAndSaveBatchData = useWaitAndSaveBatchData()
+  const isNativeSell = !!sellToken && getIsNativeToken(sellToken)
+  const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData, {
+    minDeadlineSeconds:
+      isNativeSell && waitAndSaveBatchData ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : undefined,
+  })
+  const waitAndSaveNextBatch = waitAndSaveBatchData?.nextBatch
 
   const settlementChainId = settlementContract.chainId
 
@@ -102,7 +112,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
         account &&
         appData &&
         tradeQuote.quote &&
-        tradeQuote.fetchParams?.priceQuality === PriceQuality.OPTIMAL &&
+        getIsFinalQuote(tradeQuote.fetchParams) &&
         orderKind &&
         settlementContract &&
         uiOrderType &&
@@ -133,6 +143,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
             tradeConfirmActions,
             typedHooks,
             validTo,
+            waitAndSaveNextBatch,
             orderKind,
             uiOrderType,
             bridgeQuoteAmounts,
@@ -169,6 +180,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
         tradeConfirmActions,
         typedHooks,
         validTo,
+        waitAndSaveNextBatch,
         orderKind,
         uiOrderType,
         bridgeQuoteAmounts,
@@ -199,7 +211,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
             setSigningStep,
           },
           tradeConfirmActions,
-          swapFlowAnalyticsContext: {
+          tradeFlowAnalyticsContext: {
             account,
             recipient,
             recipientAddress,
@@ -224,6 +236,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
             sellToken: sellToken as Token,
             buyToken: buyToken as Token,
             validTo,
+            waitAndSaveNextBatch,
             recipient: recipientAddress || recipient || account,
             recipientAddressOrName: recipient || null,
             allowsOffchainSigning,

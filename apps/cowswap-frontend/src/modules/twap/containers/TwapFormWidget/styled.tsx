@@ -1,19 +1,13 @@
-import { Media, QuestionTooltipIconWrapper, UI } from '@cowprotocol/ui'
+import { QuestionTooltipIconWrapper, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
-import { ExecutionPrice } from 'common/pure/ExecutionPrice'
-import { RateWrapper } from 'common/pure/RateInfo'
+import { TWAP_FIELD_ROW_CLASS } from '../twapFieldRowStack.constants'
 
-export const Row = styled.div`
+export const Row = styled.div.attrs({ className: TWAP_FIELD_ROW_CLASS })`
   display: flex;
   gap: 10px;
   width: 100%;
-
-  ${Media.upToSmall()} {
-    flex-direction: column;
-    grid-gap: 6px;
-  }
 
   ${QuestionTooltipIconWrapper} {
     opacity: 0.5;
@@ -23,20 +17,4 @@ export const Row = styled.div`
       opacity: 1;
     }
   }
-`
-
-export const FooterBox = styled.div`
-  width: 100%;
-  padding: 0 6px;
-  gap: 4px;
-  display: flex;
-  flex-flow: column wrap;
-
-  ${RateWrapper} {
-    text-align: right;
-  }
-`
-
-export const ExecutionPriceStyled = styled(ExecutionPrice)`
-  font-size: 16px;
 `

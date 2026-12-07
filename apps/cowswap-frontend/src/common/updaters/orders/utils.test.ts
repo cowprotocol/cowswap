@@ -6,19 +6,37 @@ import {
   SigningScheme,
   SupportedChainId,
 } from '@cowprotocol/cow-sdk'
+import { Token } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
 
 import { Order, OrderStatus } from 'legacy/state/orders/actions'
+import { UNWATCHED_CREATING_ORDER_TIMEOUT } from 'legacy/state/orders/consts'
 
 import { getOrder } from 'api/cowProtocol'
+import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 
-import { fetchAndClassifyOrder, getOrdersFromTransitionData, getOrderTypesByUid, OrderTransitionData } from './utils'
+import {
+  fetchAndClassifyOrder,
+  getIsAbandonedCreatingOrder,
+  getFulfilledOrderUidsForSurplusQueue,
+  getOrdersFromTransitionData,
+  getOrderTypesByUid,
+  getUltimateOrderTradeAmounts,
+  OrderTransitionData,
+  resolveValidToOnCreation,
+} from './utils'
 
 jest.mock('api/cowProtocol', () => ({
   getOrder: jest.fn(),
+  getIsOrderNotFoundError: jest.requireActual('api/cowProtocol/getIsOrderNotFoundError').getIsOrderNotFoundError,
+}))
+
+jest.mock('common/utils/getIsBridgeOrder', () => ({
+  getIsBridgeOrder: jest.fn(() => false),
 }))
 
 const getOrderMock = getOrder as jest.MockedFunction<typeof getOrder>
+const getIsBridgeOrderMock = getIsBridgeOrder as jest.MockedFunction<typeof getIsBridgeOrder>
 
 const CHAIN_ID = SupportedChainId.MAINNET
 
@@ -126,6 +144,65 @@ describe('order updater utils', () => {
     })
   })
 
+  describe('getFulfilledOrderUidsForSurplusQueue', () => {
+    afterEach(() => {
+      getIsBridgeOrderMock.mockReturnValue(false)
+    })
+
+    it('queues a swap order even when the API response omits class/fullAppData (Solana orders)', () => {
+      // Solana order-book responses don't include `class`/`fullAppData`, unlike EVM's EnrichedOrder,
+      // so the order type must come from the already-computed orderTypesByUid, not the API order itself.
+      const solanaShapedOrder = buildApiOrder({ uid: '0xsolana-order', class: undefined, fullAppData: undefined })
+
+      const result = getFulfilledOrderUidsForSurplusQueue([solanaShapedOrder], { '0xsolana-order': UiOrderType.SWAP })
+
+      expect(result).toEqual(['0xsolana-order'])
+    })
+
+    it('does not queue non-swap order types', () => {
+      const limitOrder = buildApiOrder({ uid: '0xlimit' })
+
+      const result = getFulfilledOrderUidsForSurplusQueue([limitOrder], { '0xlimit': UiOrderType.LIMIT })
+
+      expect(result).toEqual([])
+    })
+
+    it('does not queue bridge orders', () => {
+      const bridgeOrder = buildApiOrder({ uid: '0xbridge' })
+      getIsBridgeOrderMock.mockReturnValue(true)
+
+      const result = getFulfilledOrderUidsForSurplusQueue([bridgeOrder], { '0xbridge': UiOrderType.SWAP })
+
+      expect(result).toEqual([])
+    })
+  })
+
+  describe('resolveValidToOnCreation', () => {
+    it("falls back to the order-book's generic validTo when there is no ethFlow data (Solana orders)", () => {
+      // Solana orders have no `ethflowData`, so the deadline the user actually set (baked into the
+      // order-book's validTo when the order was created) must come from here, not the stale value
+      // the locally-built order started with before it was indexed.
+      const orderData = buildApiOrder({ validTo: 1788785059, ethflowData: undefined })
+
+      expect(resolveValidToOnCreation(orderData, 1700000000)).toBe(1788785059)
+    })
+
+    it('prefers ethFlow userValidTo over the generic validTo when present', () => {
+      const orderData = buildApiOrder({
+        validTo: 1788785059,
+        ethflowData: { userValidTo: 1788790000 } as EnrichedOrder['ethflowData'],
+      })
+
+      expect(resolveValidToOnCreation(orderData, 1700000000)).toBe(1788790000)
+    })
+
+    it('falls back to the stored validTo if the API response has neither', () => {
+      const orderData = buildApiOrder({ validTo: undefined, ethflowData: undefined } as Partial<EnrichedOrder>)
+
+      expect(resolveValidToOnCreation(orderData, 1700000000)).toBe(1700000000)
+    })
+  })
+
   describe('transition data helpers', () => {
     it('extracts raw API orders for state updates and keeps orderType in a separate analytics lookup', () => {
       const swapOrder = buildApiOrder({ uid: '0xswap' })
@@ -142,6 +219,89 @@ describe('order updater utils', () => {
         '0xswap': UiOrderType.SWAP,
         '0xtwap': UiOrderType.TWAP,
       })
+    })
+  })
+
+  describe('getUltimateOrderTradeAmounts', () => {
+    const solToken = new Token(
+      SupportedChainId.SOLANA,
+      'So11111111111111111111111111111111111111112',
+      9,
+      'SOL',
+      'Wrapped SOL',
+    )
+    const evmToken = new Token(CHAIN_ID, '0x0000000000000000000000000000000000000003', 18, 'COW', 'CoW')
+
+    it('adds the fee an EVM order was quoted net of', () => {
+      const orderFromStore = buildStoredOrder({
+        inputToken: evmToken,
+        outputToken: evmToken,
+        sellAmount: '100',
+        feeAmount: '5',
+        buyAmount: '200',
+        apiAdditionalInfo: undefined,
+      })
+
+      expect(getUltimateOrderTradeAmounts({ orderFromStore }).inputAmount.quotient.toString()).toBe('105')
+    })
+
+    // A Solana order's on-chain sell amount is already gross, so a quote fee left on a stored order
+    // would be counted a second time in the order notification and the cancellation modal.
+    it('ignores a fee stored on a Solana order', () => {
+      const orderFromStore = buildStoredOrder({
+        inputToken: solToken,
+        outputToken: solToken,
+        sellAmount: '100',
+        feeAmount: '5',
+        buyAmount: '200',
+        apiAdditionalInfo: undefined,
+      })
+
+      expect(getUltimateOrderTradeAmounts({ orderFromStore }).inputAmount.quotient.toString()).toBe('100')
+    })
+  })
+
+  describe('getIsAbandonedCreatingOrder', () => {
+    function buildCreatingOrder(overrides: Partial<Order> = {}): Order {
+      return {
+        id: '0xcreating',
+        status: OrderStatus.CREATING,
+        creationTime: new Date(Date.now() - UNWATCHED_CREATING_ORDER_TIMEOUT - 1000).toISOString(),
+        orderCreationHash: undefined,
+        ...overrides,
+      } as Order
+    }
+
+    const notFound = Object.assign(new Error('Not Found'), { response: { status: 404 } })
+
+    it('gives up once the order book has had long enough to index an order it never saw', () => {
+      expect(getIsAbandonedCreatingOrder(buildCreatingOrder(), notFound)).toBe(true)
+    })
+
+    it('keeps waiting while the order is younger than the timeout', () => {
+      const order = buildCreatingOrder({ creationTime: new Date().toISOString() })
+
+      expect(getIsAbandonedCreatingOrder(order, notFound)).toBe(false)
+    })
+
+    // FinalizeTxUpdater fails those when their transaction dies; giving up here would race it.
+    it('keeps waiting for an order whose creation transaction is being watched', () => {
+      const order = buildCreatingOrder({ orderCreationHash: '0xtx' })
+
+      expect(getIsAbandonedCreatingOrder(order, notFound)).toBe(false)
+    })
+
+    it('keeps waiting when the lookup failed for a reason other than the order being missing', () => {
+      const serverError = Object.assign(new Error('Bad Gateway'), { response: { status: 502 } })
+
+      expect(getIsAbandonedCreatingOrder(buildCreatingOrder(), new Error('Network request failed'))).toBe(false)
+      expect(getIsAbandonedCreatingOrder(buildCreatingOrder(), serverError)).toBe(false)
+    })
+
+    it('keeps waiting when the creation time cannot be read', () => {
+      const order = buildCreatingOrder({ creationTime: 'not a date' })
+
+      expect(getIsAbandonedCreatingOrder(order, notFound)).toBe(false)
     })
   })
 })

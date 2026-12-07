@@ -117,7 +117,7 @@ function _getStateLabel(activityDerivedState: ActivityDerivedState): string {
   const activityStatusText: Record<ActivityState, string> = {
     [ActivityState.LOADING]: t`Loading...`,
     [ActivityState.PENDING]: t`Pending...`,
-    [ActivityState.OPEN]: t`Open`,
+    [ActivityState.OPEN]: t({ message: 'Open', context: 'Order status' }),
     [ActivityState.SIGNING]: t`Signing...`,
     [ActivityState.FILLED]: t`Filled`,
     [ActivityState.EXECUTED]: t`Executed`,
@@ -133,7 +133,7 @@ function _getStateLabel(activityDerivedState: ActivityDerivedState): string {
     return activityStatusText[ActivityState.LOADING]
   }
   const activityState = getActivityState(activityDerivedState)
-  return activityStatusText[activityState] || t`Open`
+  return activityStatusText[activityState] || activityStatusText[ActivityState.OPEN]
 }
 
 function _getStatusIcon(activityDerivedState: ActivityDerivedState): ReactNode {

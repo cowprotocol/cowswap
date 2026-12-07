@@ -1,19 +1,19 @@
 import { useAtomValue } from 'jotai'
 import { useEffect, useMemo, useState } from 'react'
 
-import { useConfig } from 'wagmi'
-
 import { TokenWithLogo } from '@cowprotocol/common-const'
 import { useDebounce } from '@cowprotocol/common-hooks'
-import { isAddress } from '@cowprotocol/common-utils'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
+import { useAppKitConnection } from '@reown/appkit-adapter-solana/react'
 import ms from 'ms.macro'
 import useSWR, { SWRResponse } from 'swr'
+
+import { useFetchTokenFromBlockchain } from './useFetchTokenFromBlockchain'
 
 import { searchTokensInApi } from '../../services/searchTokensInApi'
 import { environmentAtom } from '../../state/environmentAtom'
 import { allActiveTokensAtom, inactiveTokensAtom } from '../../state/tokens/allTokensAtom'
-import { fetchTokenFromBlockchain } from '../../utils/fetchTokenFromBlockchain'
 import { getTokenSearchFilter } from '../../utils/getTokenSearchFilter'
 import { parseTokensFromApi } from '../../utils/parseTokensFromApi'
 
@@ -48,20 +48,22 @@ const emptyFromListsResult: FromListsResult = { tokensFromActiveLists: [], token
  * useSWR is widely used inside to cache the search results
  */
 export function useSearchToken(input: string | null): TokenSearchResponse {
-  const inputLowerCase = input?.toLowerCase()
+  // Don't lowercase here: Solana addresses are case-sensitive, and symbol/name matching
+  // (getTokenSearchFilter) and address matching (areAddressesEqual) each normalize on their own.
+  const normalizedInput = input?.trim()
   const [isLoading, setIsLoading] = useState(false)
 
-  const debouncedInputInList = useDebounce(inputLowerCase, IN_LISTS_DEBOUNCE_TIME)
-  const debouncedInputInExternals = useDebounce(inputLowerCase, IN_EXTERNALS_DEBOUNCE_TIME)
+  const debouncedInputInList = useDebounce(normalizedInput, IN_LISTS_DEBOUNCE_TIME)
+  const debouncedInputInExternals = useDebounce(normalizedInput, IN_EXTERNALS_DEBOUNCE_TIME)
 
-  const isInputStale = debouncedInputInExternals !== inputLowerCase
+  const isInputStale = debouncedInputInExternals !== normalizedInput
 
   // Search in active and inactive lists
   const { tokensFromActiveLists, tokensFromInactiveLists } = useSearchTokensInLists(debouncedInputInList)
 
   const isTokenAlreadyFoundByAddress = useMemo(() => {
-    return [...tokensFromActiveLists, ...tokensFromInactiveLists].some(
-      (token) => token.address.toLowerCase() === debouncedInputInList,
+    return [...tokensFromActiveLists, ...tokensFromInactiveLists].some((token) =>
+      areAddressesEqual(token.address, debouncedInputInList),
     )
   }, [debouncedInputInList, tokensFromActiveLists, tokensFromInactiveLists])
 
@@ -72,14 +74,14 @@ export function useSearchToken(input: string | null): TokenSearchResponse {
   )
 
   // Search in Blockchain
-  const { data: tokenFromBlockChain, isLoading: blockchainIsLoading } = useFetchTokenFromBlockchain(
+  const { data: tokenFromBlockChain, isLoading: blockchainIsLoading } = useSearchTokenInBlockchain(
     debouncedInputInExternals,
     isTokenAlreadyFoundByAddress,
   )
 
   useEffect(() => {
     setIsLoading(true)
-  }, [inputLowerCase])
+  }, [normalizedInput])
 
   useEffect(() => {
     // When there are results from toke lists, then we don't need to wait for the rest
@@ -133,20 +135,26 @@ export function useSearchToken(input: string | null): TokenSearchResponse {
   ])
 }
 
-function useFetchTokenFromBlockchain(
+function useSearchTokenInBlockchain(
   input: string | undefined,
   isTokenAlreadyFoundByAddress: boolean,
 ): SWRResponse<TokenWithLogo | null> {
   const { chainId } = useAtomValue(environmentAtom)
-  const config = useConfig()
+  const { connection } = useAppKitConnection()
+  const fetchTokenFromBlockchain = useFetchTokenFromBlockchain()
 
-  return useSWR<TokenWithLogo | null>(['fetchTokenFromBlockchain', chainId, input], () => {
-    if (isTokenAlreadyFoundByAddress || !input || !isAddress(input)) {
-      return null
-    }
+  return useSWR<TokenWithLogo | null>(
+    ['fetchTokenFromBlockchain', chainId, input, connection?.rpcEndpoint],
+    async () => {
+      if (isTokenAlreadyFoundByAddress || !input) {
+        return null
+      }
 
-    return fetchTokenFromBlockchain(input, chainId, config).then(TokenWithLogo.fromToken)
-  })
+      const token = await fetchTokenFromBlockchain(input, chainId)
+
+      return token ? TokenWithLogo.fromToken(token) : null
+    },
+  )
 }
 
 function useSearchTokensInApi(
@@ -165,22 +173,18 @@ function useSearchTokensInApi(
 }
 
 function useSearchTokensInLists(input: string | undefined): FromListsResult {
-  const { chainId } = useAtomValue(environmentAtom)
   const activeTokens = useAtomValue(allActiveTokensAtom).tokens
   const inactiveTokens = useAtomValue(inactiveTokensAtom)
 
-  const { data: inListsResult } = useSWR<FromListsResult>(
-    ['searchTokensInLists', chainId, input, activeTokens, inactiveTokens],
-    () => {
-      if (!input) return emptyFromListsResult
+  // Not useSWR: its key would hold both token arrays, which SWR re-serializes into a huge string on every render.
+  return useMemo(() => {
+    if (!input) return emptyFromListsResult
 
-      const filter = getTokenSearchFilter(input)
-      const tokensFromActiveLists = activeTokens.filter(filter)
-      const tokensFromInactiveLists = inactiveTokens.filter(filter)
+    const filter = getTokenSearchFilter(input)
 
-      return { tokensFromActiveLists, tokensFromInactiveLists }
-    },
-  )
-
-  return inListsResult ?? emptyFromListsResult
+    return {
+      tokensFromActiveLists: activeTokens.filter(filter),
+      tokensFromInactiveLists: inactiveTokens.filter(filter),
+    }
+  }, [input, activeTokens, inactiveTokens])
 }

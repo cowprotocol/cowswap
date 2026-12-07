@@ -28,17 +28,13 @@ jest.mock('tradingSdk/bridgingSdk', () => ({
   },
 }))
 
-jest.mock('@cowprotocol/common-const', () => ({
-  ...jest.requireActual('@cowprotocol/common-const'),
-  IS_SOLANA_ENABLED: true,
-}))
-
 jest.mock('./getSolanaQuote.service', () => ({
   getSolanaQuote: jest.fn(),
 }))
 
 import { onlyResolvesLast } from '@cowprotocol/common-utils'
-import { OrderKind, PriceQuality, SupportedChainId, QuoteAndPost } from '@cowprotocol/cow-sdk'
+import { jotaiStore } from '@cowprotocol/core'
+import { OrderBookApiError, OrderKind, PriceQuality, SupportedChainId, QuoteAndPost } from '@cowprotocol/cow-sdk'
 import {
   BridgeProviderError,
   BridgeProviderQuoteError,
@@ -49,6 +45,8 @@ import {
   QuoteBridgeRequest,
 } from '@cowprotocol/sdk-bridging'
 
+import { captchaJwtAtom } from 'entities/captcha/state/captchaJwtAtom'
+import { quoteRateLimitedUntilAtom } from 'entities/captcha/state/quoteRateLimitedUntilAtom'
 import { bridgingSdk } from 'tradingSdk/bridgingSdk'
 
 import { QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
@@ -128,6 +126,7 @@ describe('fetchAndProcessQuote', () => {
       reset: jest.fn(),
       onError: jest.fn(),
       onResponse: jest.fn(),
+      onSettled: jest.fn(),
     }
 
     mockBridgingSdk = bridgingSdk as jest.Mocked<typeof bridgingSdk>
@@ -137,6 +136,7 @@ describe('fetchAndProcessQuote', () => {
 
     mockGetBridgeQuoteSigner.mockReturnValue({} as jest.Mocked<any>)
     mockGetQuoteApiTypedError.mockReturnValue(false)
+    jotaiStore.set(quoteRateLimitedUntilAtom, null)
   })
 
   describe('Main fetchAndProcessQuote function', () => {
@@ -164,7 +164,7 @@ describe('fetchAndProcessQuote', () => {
         mockTradeQuoteManager,
       )
 
-      expect(mockTradeQuoteManager.setLoading).toHaveBeenCalledWith(true, sameChainQuoteParams)
+      expect(mockTradeQuoteManager.setLoading).toHaveBeenCalledWith(mockFetchParams, sameChainQuoteParams)
       expect(mockBridgingSdk.getQuote).toHaveBeenCalledWith(sameChainQuoteParams, {
         allowIntermediateEqSellToken: true,
         quoteRequest: {
@@ -205,7 +205,7 @@ describe('fetchAndProcessQuote', () => {
         mockTradeQuoteManager,
       )
 
-      expect(mockTradeQuoteManager.setLoading).toHaveBeenCalledWith(true, crossChainQuoteParams)
+      expect(mockTradeQuoteManager.setLoading).toHaveBeenCalledWith(mockFetchParams, crossChainQuoteParams)
       expect(mockGetBridgeQuoteSigner).toHaveBeenCalledWith(SupportedChainId.MAINNET)
       expect(mockBridgingSdk.getBestQuote).toHaveBeenCalledWith({
         quoteBridgeRequest: crossChainQuoteParams,
@@ -222,10 +222,10 @@ describe('fetchAndProcessQuote', () => {
       })
     })
 
-    it('should use optimal quote for OPTIMAL price quality', async () => {
-      const optimalFetchParams = {
+    it('should use verified quote for VERIFIED price quality', async () => {
+      const verifiedFetchParams = {
         ...mockFetchParams,
-        priceQuality: PriceQuality.OPTIMAL,
+        priceQuality: PriceQuality.VERIFIED,
       }
 
       const mockQuoteAndPost: QuoteAndPost = {
@@ -239,7 +239,7 @@ describe('fetchAndProcessQuote', () => {
       } as any)
 
       await fetchAndProcessQuote(
-        optimalFetchParams,
+        verifiedFetchParams,
         mockQuoteParams,
         tradeQuotePollingParameters,
         mockAppData,
@@ -249,7 +249,7 @@ describe('fetchAndProcessQuote', () => {
       expect(mockBridgingSdk.getQuote).toHaveBeenCalledWith(mockQuoteParams, {
         allowIntermediateEqSellToken: true,
         quoteRequest: {
-          priceQuality: PriceQuality.OPTIMAL,
+          priceQuality: PriceQuality.VERIFIED,
         },
         appData: mockAppData,
         quoteSigner: undefined,
@@ -278,6 +278,7 @@ describe('fetchAndProcessQuote', () => {
         tradeQuotePollingParameters,
         mockAppData,
         mockTradeQuoteManager,
+        false,
         mockGetCorrelatedTokens,
       )
 
@@ -350,6 +351,96 @@ describe('fetchAndProcessQuote', () => {
 
       expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()
       expect(mockTradeQuoteManager.onError).not.toHaveBeenCalled()
+      expect(mockTradeQuoteManager.onSettled).toHaveBeenCalledWith(mockFetchParams)
+    })
+
+    it('maps an order book 429 to TooManyRequests and pauses quotes until Retry-After', async () => {
+      const now = Date.now()
+      const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(now)
+      const response = { status: 429, statusText: '', headers: new Headers({ 'Retry-After': '30' }) }
+      mockBridgingSdk.getQuote.mockRejectedValue(new OrderBookApiError(response as Response, ''))
+
+      await fetchAndProcessQuote(
+        mockFetchParams,
+        mockQuoteParams,
+        tradeQuotePollingParameters,
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+
+      expect(mockTradeQuoteManager.onError).toHaveBeenCalledWith(
+        expect.objectContaining({ type: QuoteApiErrorCodes.TooManyRequests }),
+        SupportedChainId.MAINNET,
+        mockQuoteParams,
+        mockFetchParams,
+      )
+      expect(jotaiStore.get(quoteRateLimitedUntilAtom)).toBe(now + 30_000)
+      nowSpy.mockRestore()
+    })
+
+    it('does not pause quotes for a 429 that answers a captcha JWT replaced in the meantime', async () => {
+      const exp = Math.floor(Date.now() / 1000) + 3600
+      const response = { status: 429, statusText: '', headers: new Headers({ 'Retry-After': '30' }) }
+      mockBridgingSdk.getQuote.mockImplementation(async () => {
+        jotaiStore.set(captchaJwtAtom, `header.${globalThis.btoa(JSON.stringify({ exp }))}.signature`)
+        throw new OrderBookApiError(response as Response, '')
+      })
+
+      await fetchAndProcessQuote(
+        mockFetchParams,
+        mockQuoteParams,
+        tradeQuotePollingParameters,
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+
+      expect(mockTradeQuoteManager.onError).toHaveBeenCalledWith(
+        expect.objectContaining({ type: QuoteApiErrorCodes.TooManyRequests }),
+        SupportedChainId.MAINNET,
+        mockQuoteParams,
+        mockFetchParams,
+      )
+      expect(jotaiStore.get(quoteRateLimitedUntilAtom)).toBeNull()
+      jotaiStore.set(captchaJwtAtom, null)
+    })
+
+    it('keeps a longer pause set while the quote was in flight', async () => {
+      const until = Date.now() + 120_000
+      const response = { status: 429, statusText: '', headers: new Headers({ 'Retry-After': '30' }) }
+      mockBridgingSdk.getQuote.mockImplementation(async () => {
+        jotaiStore.set(quoteRateLimitedUntilAtom, until)
+        throw new OrderBookApiError(response as Response, '')
+      })
+
+      await fetchAndProcessQuote(
+        mockFetchParams,
+        mockQuoteParams,
+        tradeQuotePollingParameters,
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+
+      expect(jotaiStore.get(quoteRateLimitedUntilAtom)).toBe(until)
+    })
+
+    it('answers TooManyRequests without requesting a quote while quotes are paused', async () => {
+      jotaiStore.set(quoteRateLimitedUntilAtom, Date.now() + 60_000)
+
+      await fetchAndProcessQuote(
+        mockFetchParams,
+        mockQuoteParams,
+        tradeQuotePollingParameters,
+        mockAppData,
+        mockTradeQuoteManager,
+      )
+
+      expect(mockBridgingSdk.getQuote).not.toHaveBeenCalled()
+      expect(mockTradeQuoteManager.onError).toHaveBeenCalledWith(
+        expect.objectContaining({ type: QuoteApiErrorCodes.TooManyRequests }),
+        SupportedChainId.MAINNET,
+        mockQuoteParams,
+        mockFetchParams,
+      )
     })
 
     it('should handle QuoteApiError', async () => {
@@ -406,7 +497,11 @@ describe('fetchAndProcessQuote', () => {
     const mockGetSolanaQuote = getSolanaQuote as jest.MockedFunction<typeof getSolanaQuote>
 
     it('serves a real Jupiter-sourced quote instead of calling bridgingSdk', async () => {
-      const mockQuoteAndPost: QuoteAndPost = { quoteResults: {} as any, postSwapOrderFromQuote: jest.fn() }
+      const mockQuoteAndPost = {
+        quoteResults: {} as any,
+        solanaQuote: {} as any,
+        postSwapOrderFromQuote: jest.fn(),
+      }
       mockGetSolanaQuote.mockResolvedValue(mockQuoteAndPost)
 
       await fetchAndProcessQuote(
@@ -415,9 +510,19 @@ describe('fetchAndProcessQuote', () => {
         tradeQuotePollingParameters,
         mockAppData,
         mockTradeQuoteManager,
+        true,
       )
 
-      expect(mockGetSolanaQuote).toHaveBeenCalledWith(solanaQuoteParams, undefined)
+      expect(mockGetSolanaQuote).toHaveBeenCalledWith(solanaQuoteParams, {
+        allowIntermediateEqSellToken: true,
+        quoteRequest: {
+          priceQuality: PriceQuality.FAST,
+        },
+        appData: mockAppData,
+        quoteSigner: undefined,
+        getSlippageSuggestion: undefined,
+        getCorrelatedTokens: undefined,
+      })
       expect(mockBridgingSdk.getQuote).not.toHaveBeenCalled()
       expect(mockTradeQuoteManager.onResponse).toHaveBeenCalledWith(
         mockQuoteAndPost,
@@ -436,6 +541,7 @@ describe('fetchAndProcessQuote', () => {
         tradeQuotePollingParameters,
         mockAppData,
         mockTradeQuoteManager,
+        true,
       )
 
       expect(mockTradeQuoteManager.onError).toHaveBeenCalled()
@@ -448,7 +554,11 @@ describe('fetchAndProcessQuote', () => {
     // delayed promises, in libs/common-utils/src/async.test.ts — here we only need to confirm the FAST
     // vs OPTIMAL request is still wired correctly through the wrapper for Solana.
     it('requests a Jupiter quote for both FAST and OPTIMAL price qualities', async () => {
-      const mockQuoteAndPost: QuoteAndPost = { quoteResults: {} as any, postSwapOrderFromQuote: jest.fn() }
+      const mockQuoteAndPost = {
+        quoteResults: {} as any,
+        solanaQuote: {} as any,
+        postSwapOrderFromQuote: jest.fn(),
+      }
       mockGetSolanaQuote.mockResolvedValue(mockQuoteAndPost)
 
       await fetchAndProcessQuote(
@@ -457,6 +567,7 @@ describe('fetchAndProcessQuote', () => {
         tradeQuotePollingParameters,
         mockAppData,
         mockTradeQuoteManager,
+        true,
       )
       await fetchAndProcessQuote(
         { ...mockFetchParams, priceQuality: PriceQuality.OPTIMAL },
@@ -464,11 +575,20 @@ describe('fetchAndProcessQuote', () => {
         tradeQuotePollingParameters,
         mockAppData,
         mockTradeQuoteManager,
+        true,
       )
 
       expect(mockGetSolanaQuote).toHaveBeenCalledTimes(2)
-      expect(mockGetSolanaQuote).toHaveBeenNthCalledWith(1, solanaQuoteParams, undefined)
-      expect(mockGetSolanaQuote).toHaveBeenNthCalledWith(2, solanaQuoteParams, undefined)
+      expect(mockGetSolanaQuote).toHaveBeenNthCalledWith(
+        1,
+        solanaQuoteParams,
+        expect.objectContaining({ quoteRequest: { priceQuality: PriceQuality.FAST } }),
+      )
+      expect(mockGetSolanaQuote).toHaveBeenNthCalledWith(
+        2,
+        solanaQuoteParams,
+        expect.objectContaining({ quoteRequest: { priceQuality: PriceQuality.OPTIMAL } }),
+      )
       expect(mockTradeQuoteManager.onResponse).toHaveBeenCalledTimes(2)
     })
   })
@@ -599,6 +719,7 @@ describe('fetchAndProcessQuote', () => {
       // Should not call any manager methods for null result
       expect(mockTradeQuoteManager.onError).not.toHaveBeenCalled()
       expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()
+      expect(mockTradeQuoteManager.onSettled).toHaveBeenCalledWith(mockFetchParams)
     })
 
     it('should handle unexpected exception in getBestQuote', async () => {
@@ -675,6 +796,7 @@ describe('fetchAndProcessQuote', () => {
       // Should not call any manager methods when request is cancelled
       expect(mockTradeQuoteManager.onError).not.toHaveBeenCalled()
       expect(mockTradeQuoteManager.onResponse).not.toHaveBeenCalled()
+      expect(mockTradeQuoteManager.onSettled).toHaveBeenCalledWith(mockFetchParams)
     })
   })
 
@@ -786,7 +908,7 @@ describe('fetchAndProcessQuote', () => {
         mockTradeQuoteManager,
       )
 
-      expect(mockTradeQuoteManager.setLoading).toHaveBeenCalledWith(false, mockQuoteParams)
+      expect(mockTradeQuoteManager.setLoading).toHaveBeenCalledWith(noParamsChangedFetchParams, mockQuoteParams)
     })
   })
 })

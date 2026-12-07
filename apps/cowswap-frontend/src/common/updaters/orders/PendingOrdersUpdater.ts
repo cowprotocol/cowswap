@@ -2,7 +2,7 @@
 import { useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
-import { getExplorerOrderLink, timeSinceInSeconds } from '@cowprotocol/common-utils'
+import { getExplorerOrderLink, normalizeError, timeSinceInSeconds } from '@cowprotocol/common-utils'
 import { areAddressesEqual, EnrichedOrder, EthflowData, SupportedChainId as ChainId } from '@cowprotocol/cow-sdk'
 import { UiOrderType } from '@cowprotocol/types'
 import { useGnosisSafeInfo, useWalletInfo } from '@cowprotocol/wallet'
@@ -28,6 +28,7 @@ import {
   AddOrUpdateOrdersCallback,
   CancelOrdersBatchCallback,
   ExpireOrdersBatchCallback,
+  InvalidateAbandonedCreatingOrdersBatchCallback,
   InvalidateOrdersBatchCallback,
   PresignOrdersCallback,
   UpdatePresignGnosisSafeTxCallback,
@@ -36,6 +37,7 @@ import {
   useCombinedPendingOrders,
   useExpireOrdersBatch,
   useFulfillOrdersBatch,
+  useInvalidateAbandonedCreatingOrdersBatch,
   useInvalidateOrdersBatch,
   usePresignOrders,
   useUpdatePresignGnosisSafeTx,
@@ -55,10 +57,13 @@ import { getUiOrderType } from 'utils/orderUtils/getUiOrderType'
 
 import {
   fetchAndClassifyOrder,
+  getFulfilledOrderUidsForSurplusQueue,
+  getIsAbandonedCreatingOrder,
   getOrdersFromTransitionData,
   getOrderTypesByUid,
   OrderTransitionData,
   OrderTypesByUid,
+  resolveValidToOnCreation,
 } from './utils'
 
 import { removeOrdersToCancelAtom } from '../../../entities/ordersToCancel/ordersToCancel.atom'
@@ -85,6 +90,7 @@ interface UpdateOrdersParams {
   addOrUpdateOrders: AddOrUpdateOrdersCallback
   fulfillOrdersBatch: FulfillOrdersBatchWithTypes
   invalidateOrdersBatch: InvalidateOrdersBatchCallback
+  invalidateAbandonedCreatingOrdersBatch: InvalidateAbandonedCreatingOrdersBatchCallback
   expireOrdersBatch: ExpireOrdersBatchCallback
   cancelOrdersBatch: CancelOrdersBatchCallback
   presignOrders: PresignOrdersCallback
@@ -138,6 +144,7 @@ export function PendingOrdersUpdater(): null {
   const cancelOrdersBatch = useCancelOrdersBatch()
   const addOrUpdateOrders = useAddOrUpdateOrders()
   const invalidateOrdersBatch = useInvalidateOrdersBatch()
+  const invalidateAbandonedCreatingOrdersBatch = useInvalidateAbandonedCreatingOrdersBatch()
   const presignOrders = usePresignOrders()
   const addOrderToSurplusQueue = useAddOrderToSurplusQueue()
   const updatePresignGnosisSafeTx = useUpdatePresignGnosisSafeTx()
@@ -150,15 +157,20 @@ export function PendingOrdersUpdater(): null {
     getSerializedBridgeOrderRef.current = getSerializedBridgeOrder
   }, [getSerializedBridgeOrder])
 
+  // lastCheckedBlock is only read by the orders table hasHydratedOrders flag, which needs a single non-default value.
+  // Rewriting it on every poll would replace the orders slice reference every block and re-deserialize all orders.
+  const lastCheckedBlockMarkedChainsRef = useRef(new Set<ChainId>())
+
   const markPollComplete = useCallback(
     (targetChainId: ChainId) => {
-      if (!chainId || targetChainId !== chainId) {
+      if (!chainId || targetChainId !== chainId || lastCheckedBlockMarkedChainsRef.current.has(targetChainId)) {
         return
       }
 
       const latestBlock = blockNumberRef.current
 
       if (typeof latestBlock === 'number') {
+        lastCheckedBlockMarkedChainsRef.current.add(targetChainId)
         dispatch(updateLastCheckedBlock({ chainId: targetChainId, lastCheckedBlock: latestBlock }))
       }
     },
@@ -204,6 +216,7 @@ export function PendingOrdersUpdater(): null {
           addOrUpdateOrders,
           fulfillOrdersBatch,
           invalidateOrdersBatch,
+          invalidateAbandonedCreatingOrdersBatch,
           expireOrdersBatch,
           cancelOrdersBatch,
           presignOrders,
@@ -225,6 +238,7 @@ export function PendingOrdersUpdater(): null {
       expireOrdersBatch,
       cancelOrdersBatch,
       invalidateOrdersBatch,
+      invalidateAbandonedCreatingOrdersBatch,
       presignOrders,
       addOrderToSurplusQueue,
       updatePresignGnosisSafeTx,
@@ -298,14 +312,19 @@ async function _updateCreatingOrders(
   pendingOrders: Order[],
   isSafeWallet: boolean,
   addOrUpdateOrders: AddOrUpdateOrdersCallback,
+  invalidateAbandonedCreatingOrdersBatch: InvalidateAbandonedCreatingOrdersBatchCallback,
 ): Promise<void> {
+  const abandonedIds: string[] = []
+
   const promises = pendingOrders.reduce<Promise<void>[]>((acc, order) => {
     if (order.status === OrderStatus.CREATING) {
-      // Filter only EthFlow orders in creating state
+      // Orders that are only known locally until the backend indexes their creation tx
+      // (EthFlow's on-chain creation tx, Solana's order creation tx): keep polling until
+      // `getOrder` finds them, then move them to the pending bucket.
 
       const promise = getOrder(chainId, order.id)
         .then((orderData) => {
-          console.debug(`[PendingOrdersUpdater] ETH FLOW order ${order.id} fetched from API!!!`, orderData)
+          console.debug(`[PendingOrdersUpdater] Order ${order.id} fetched from API!!!`, orderData)
           if (!orderData) {
             return
           }
@@ -314,7 +333,7 @@ async function _updateCreatingOrders(
 
           const updatedOrder = {
             ...order,
-            validTo: orderData.ethflowData?.userValidTo || order.validTo,
+            validTo: resolveValidToOnCreation(orderData, order.validTo),
             isRefunded: ethflowData?.isRefunded,
             refundHash: ethflowData?.refundTxHash || undefined,
             openSince: Date.now(),
@@ -323,9 +342,16 @@ async function _updateCreatingOrders(
           }
           addOrUpdateOrders({ chainId, orders: [updatedOrder], isSafeWallet })
         })
-        .catch((error) => {
+        .catch((err: unknown) => {
+          if (getIsAbandonedCreatingOrder(order, err)) {
+            abandonedIds.push(order.id)
+            return
+          }
+
+          const error = normalizeError(err)
+
           // Nothing to do here, keep waiting until the order shows up
-          console.debug(`[PendingOrdersUpdater] ETH FLOW order ${order.id} couldn't be fetched from API`, error)
+          console.debug(`[PendingOrdersUpdater] Order ${order.id} couldn't be fetched from API`, error)
         })
 
       acc.push(promise)
@@ -335,6 +361,10 @@ async function _updateCreatingOrders(
   }, [])
 
   await Promise.all(promises)
+
+  if (abandonedIds.length) {
+    invalidateAbandonedCreatingOrdersBatch({ ids: abandonedIds, chainId, isSafeWallet })
+  }
 }
 
 // TODO: Break down this large function into smaller functions
@@ -351,6 +381,7 @@ async function _updateOrders({
   expireOrdersBatch,
   cancelOrdersBatch,
   invalidateOrdersBatch,
+  invalidateAbandonedCreatingOrdersBatch,
   presignOrders,
   addOrderToSurplusQueue,
   updatePresignGnosisSafeTx,
@@ -445,14 +476,7 @@ async function _updateOrders({
       fulfilledOrderTypesByUid,
     )
     // add to surplus queue
-    fulfilledOrders.forEach((order) => {
-      const { uid, fullAppData, class: orderClass } = order
-      if (getUiOrderType({ fullAppData, class: orderClass }) === UiOrderType.SWAP) {
-        if (!getIsBridgeOrder(order)) {
-          addOrderToSurplusQueue(uid)
-        }
-      }
-    })
+    getFulfilledOrderUidsForSurplusQueue(fulfilledOrders, fulfilledOrderTypesByUid).forEach(addOrderToSurplusQueue)
   }
 
   const replacedOrCancelledEthFlowOrders = getReplacedOrCancelledEthFlowOrders(orders, allTransactions)
@@ -474,8 +498,7 @@ async function _updateOrders({
     cancelOrdersBatch,
     safeNonce,
   )
-  // Update the creating EthFlow orders (if any)
-  await _updateCreatingOrders(chainId, orders, isSafeWallet, addOrUpdateOrders)
+  await _updateCreatingOrders(chainId, orders, isSafeWallet, addOrUpdateOrders, invalidateAbandonedCreatingOrdersBatch)
 
   markPollComplete?.(chainId)
 }

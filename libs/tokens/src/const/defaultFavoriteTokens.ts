@@ -21,7 +21,6 @@ import {
   USDC_AVALANCHE,
   USDC_BASE,
   USDC_BNB,
-  USDC_LINEA,
   USDC_MAINNET,
   USDC_POLYGON,
   USDC_SEPOLIA,
@@ -31,7 +30,6 @@ import {
   USDT_AVALANCHE,
   USDT_BASE,
   USDT_BNB,
-  USDT_LINEA,
   USDT_PLASMA,
   USDT_POLYGON,
   WBTC,
@@ -42,8 +40,10 @@ import {
   WRAPPED_NATIVE_CURRENCIES,
   USDT_INK,
   USDC_INK,
+  USDG_ROBINHOOD,
   NATIVE_CURRENCIES,
   USDC_SOLANA,
+  USDS_MAINNET,
 } from '@cowprotocol/common-const'
 import { getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 
@@ -71,6 +71,7 @@ export const DEFAULT_FAVORITE_TOKENS: Record<SupportedChainId, TokensMap> = {
     COW_TOKEN_MAINNET,
     USDC_MAINNET,
     USDT,
+    USDS_MAINNET,
     WBTC,
     WRAPPED_NATIVE_CURRENCIES[SupportedChainId.MAINNET],
   ]),
@@ -126,17 +127,16 @@ export const DEFAULT_FAVORITE_TOKENS: Record<SupportedChainId, TokensMap> = {
     BTCB_BNB,
     COW_TOKEN_BNB,
   ]),
-  [SupportedChainId.LINEA]: tokensListToMap([
-    WRAPPED_NATIVE_CURRENCIES[SupportedChainId.LINEA],
-    USDC_LINEA,
-    USDT_LINEA,
-  ]),
   [SupportedChainId.PLASMA]: tokensListToMap([
     WRAPPED_NATIVE_CURRENCIES[SupportedChainId.PLASMA],
     USDT_PLASMA,
     WETH_PLASMA,
   ]),
   [SupportedChainId.INK]: tokensListToMap([WRAPPED_NATIVE_CURRENCIES[SupportedChainId.INK], USDT_INK, USDC_INK]),
+  [SupportedChainId.ROBINHOOD]: tokensListToMap([
+    WRAPPED_NATIVE_CURRENCIES[SupportedChainId.ROBINHOOD],
+    USDG_ROBINHOOD,
+  ]),
   [SupportedChainId.SOLANA]: tokensListToMap([
     NATIVE_CURRENCIES[SupportedChainId.SOLANA],
     WRAPPED_NATIVE_CURRENCIES[SupportedChainId.SOLANA],

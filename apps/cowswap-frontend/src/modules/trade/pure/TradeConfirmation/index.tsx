@@ -1,6 +1,6 @@
-import { ReactElement, ReactNode, useEffect, useRef, useState } from 'react'
+import { ReactElement, ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { Modal, ModalHeader } from '@cowprotocol/ui'
+import { Modal } from '@cowprotocol/ui'
 
 import { useLingui } from '@lingui/react/macro'
 import { useSigningStep } from 'entities/trade'
@@ -10,7 +10,6 @@ import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 import { OrderHooksDetails } from 'common/containers/OrderHooksDetails'
 import { CurrencyPreviewInfo } from 'common/pure/CurrencyInputPanel'
 
-import { ConfirmAmounts } from './ConfirmAmounts'
 import { ConfirmButton } from './ConfirmButton'
 import { ConfirmWarnings } from './ConfirmWarnings'
 import { QuoteCountdown } from './CountDown'
@@ -18,27 +17,32 @@ import { useIsPriceChanged } from './hooks/useIsPriceChanged'
 
 import { NoImpactWarning } from '../../containers/NoImpactWarning'
 import { CommonTradeConfirmContext } from '../../hooks/useCommonTradeConfirmContext'
+import { useTradeConfirmActions } from '../../hooks/useTradeConfirmActions'
 import { useTradeConfirmState } from '../../hooks/useTradeConfirmState'
+import { TradeTokenPair } from '../TradeTokenPair/TradeTokenPair.pure'
 
 export interface TradeConfirmationProps extends CommonTradeConfirmContext {
-  onConfirm(): Promise<void | false>
+  onConfirm(): Promise<void | boolean>
   onDismiss(): void
 
   inputCurrencyInfo: CurrencyPreviewInfo
   outputCurrencyInfo: CurrencyPreviewInfo
   isConfirmDisabled: boolean
   priceImpact: PriceImpact
-  title: ReactElement | string
+  title?: ReactElement | string
   isPriceStatic?: boolean
   recipient?: string | null
   buttonText?: ReactNode
   children?: (restContent: ReactElement) => ReactElement
   confirmClickEvent?: string
   hasSigningPlan?: boolean
+  lockDismiss?: boolean
+  headerContent?: ReactNode
 }
 
 export function TradeConfirmation(_props: TradeConfirmationProps): ReactNode {
-  const { pendingTrade, forcePriceConfirmation } = useTradeConfirmState()
+  const { pendingTrade, forcePriceConfirmation, isConfirming, sessionId } = useTradeConfirmState()
+  const tradeConfirmActions = useTradeConfirmActions()
   const { t } = useLingui()
   const signingStep = useSigningStep()
 
@@ -52,15 +56,33 @@ export function TradeConfirmation(_props: TradeConfirmationProps): ReactNode {
   const props = frozenProps || _props
 
   // Freeze amounts/actions, but keep children live so signing-step UI (e.g. collapsible details) can update.
-  const { onConfirm, onDismiss, isConfirmDisabled, buttonText, isPriceStatic, appData, confirmClickEvent } = props
-  const { title, hasSigningPlan, children } = _props
+  const { onConfirm, isConfirmDisabled, buttonText, isPriceStatic, appData, confirmClickEvent } = props
+  const { title, hasSigningPlan, lockDismiss, onDismiss, children, headerContent } = _props
 
   /**
-   * Once user sends a transaction, we keep the confirmation content frozen
+   * Once the user clicks confirm, keep the confirmation content frozen for the rest of the flow
+   * (through signing/submission) so the amounts shown can never drift from what was actually
+   * confirmed/signed. The snapshot is taken on the first render after `isConfirming` flips true
+   * (not synchronously in `handleConfirm`) so parents can switch derived UI such as output labels
+   * before the freeze is captured.
    */
-  useEffect(() => {
-    setFrozenProps(hasPendingTrade ? propsRef.current : null)
-  }, [hasPendingTrade])
+  useLayoutEffect(() => {
+    setFrozenProps(isConfirming ? (current) => current ?? propsRef.current : null)
+  }, [isConfirming])
+
+  const handleConfirm = useCallback(async (): Promise<void | boolean> => {
+    tradeConfirmActions.setConfirming(true, sessionId)
+    try {
+      const isConfirmed = await onConfirm()
+      if (!isConfirmed) {
+        tradeConfirmActions.setConfirming(false, sessionId)
+      }
+      return isConfirmed
+    } catch (error) {
+      tradeConfirmActions.setConfirming(false, sessionId)
+      throw error
+    }
+  }, [onConfirm, sessionId, tradeConfirmActions])
 
   const { isPriceChanged, resetPriceChanged } = useIsPriceChanged(
     props.inputCurrencyInfo.amount?.toExact(),
@@ -68,7 +90,10 @@ export function TradeConfirmation(_props: TradeConfirmationProps): ReactNode {
     forcePriceConfirmation,
   )
 
-  const isButtonDisabled = isConfirmDisabled || (isPriceChanged && !isPriceStatic) || hasPendingTrade
+  // Ignore amount changes while confirming (e.g. TWAP switching to after-fees display) — not a quote refresh.
+  const isPriceChangeActionable = isPriceChanged && !isPriceStatic && !isConfirming
+
+  const isButtonDisabled = isConfirmDisabled || isPriceChangeActionable || hasPendingTrade
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -86,16 +111,16 @@ export function TradeConfirmation(_props: TradeConfirmationProps): ReactNode {
 
   return (
     <Modal.Root>
-      <ModalHeader
+      <Modal.Header
         title={title}
+        headerContent={headerContent}
         onBack={hasSigningPlan ? undefined : onDismiss}
-        onClose={hasSigningPlan ? onDismiss : undefined}
-        // TODO: Consider still displaying this here or somewhere else?
-        rightSlot={hasPendingTrade || isPriceStatic ? null : <QuoteCountdown />}
+        onClose={hasSigningPlan && !lockDismiss ? onDismiss : undefined}
+        rightSlot={isConfirming || isPriceStatic || hasSigningPlan ? null : <QuoteCountdown />}
       />
 
       <Modal.Content id="trade-confirmation">
-        <ConfirmAmounts
+        <TradeTokenPair
           variant={hasSigningPlan ? 'slim' : 'default'}
           inputCurrencyInfo={props.inputCurrencyInfo}
           outputCurrencyInfo={props.outputCurrencyInfo}
@@ -105,7 +130,7 @@ export function TradeConfirmation(_props: TradeConfirmationProps): ReactNode {
         {children?.(
           <>
             {hookDetailsElement}
-            <NoImpactWarning withoutAccepting />
+            {hasSigningPlan ? null : <NoImpactWarning withoutAccepting />}
           </>,
         )}
 
@@ -115,13 +140,13 @@ export function TradeConfirmation(_props: TradeConfirmationProps): ReactNode {
               account={props.account}
               ensName={props.ensName}
               recipient={props.recipient}
-              isPriceChanged={isPriceChanged}
+              isPriceChanged={isPriceChangeActionable}
               isPriceStatic={isPriceStatic}
               resetPriceChanged={resetPriceChanged}
             />
 
             <ConfirmButton
-              onConfirm={onConfirm}
+              onConfirm={handleConfirm}
               buttonText={buttonText ? buttonText : t`Confirm`}
               isButtonDisabled={isButtonDisabled}
               hasPendingTrade={hasPendingTrade}

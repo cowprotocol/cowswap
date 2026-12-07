@@ -1,44 +1,47 @@
-import { useSetAtom } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback } from 'react'
 
-import { maxUint256 } from 'viem'
-import { useConfig } from 'wagmi'
+import { maxUint256, type Hex } from 'viem'
+import { useConfig, useWalletClient } from 'wagmi'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
-import { COW_PROTOCOL_VAULT_RELAYER_ADDRESS_PROD, createCowLogger } from '@cowprotocol/common-utils'
-import { OrderKind } from '@cowprotocol/cow-sdk'
+import { createCowLogger, getExplorerTwapOrderLink, normalizeError } from '@cowprotocol/common-utils'
+import { type AccountAddress, isEvmChain, OrderKind } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
+import { PermitHookData } from '@cowprotocol/permit-utils'
+import { ComposableCowPoller } from '@cowprotocol/sdk-composable'
+import { COW_SHED_2_1_0_VERSION, CowShedSdk } from '@cowprotocol/sdk-cow-shed'
 import { UiOrderType } from '@cowprotocol/types'
 import {
-  useIsSafeViaWc,
-  useIsSafeWallet,
+  isEoaAtom,
+  isSafeAppAtom,
+  isSafeViaWcAtom,
+  isSafeWalletAtom,
+  useIsTxBundlingSupported,
   useSendBatchTransactions,
   useWalletDetails,
   useWalletInfo,
 } from '@cowprotocol/wallet'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
 
+import { useSetOptimisticAllowance } from 'entities/optimisticAllowance/useSetOptimisticAllowance'
 import { OrderTabId } from 'entities/routes/routes.atom'
 import { Nullish } from 'types'
 
-import {
-  useAdvancedOrdersDerivedState,
-  useComposableCowContractData,
-  useUpdateAdvancedOrdersRawState,
-} from 'modules/advancedOrders'
+import { assertFactoryDeployed, ADVANCED_ORDERS_ACCOUNT_PROXY_CONFIG, hasBytecode } from 'modules/accountProxy'
+import { useAdvancedOrdersDerivedState, useUpdateAdvancedOrdersRawState } from 'modules/advancedOrders'
 import { uploadAppDataDocOrderbookApi, useAppData } from 'modules/appData'
 import { useGetAmountToSignApprove } from 'modules/erc20Approve'
 import { buildTradeWidgetHookPayload, callWidgetHook } from 'modules/injectedWidget'
 import { emitPostedOrderEvent } from 'modules/orders'
-import { useNavigateToOrdersTableTab } from 'modules/ordersTable'
+import { placedOrderHighlightAtom, useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
 import { getCowSoundSend } from 'modules/sounds'
 import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
 import { TradeFlowAnalyticsContext, useTradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
 
 import { CowSwapAnalyticsCategory } from 'common/analytics/types'
-import { useAppSigner } from 'common/hooks/useAppSigner'
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
 import { TradeType } from 'common/modules/tradeNavigation'
 import { getAreBridgeCurrencies } from 'common/utils/getAreBridgeCurrencies'
@@ -48,27 +51,28 @@ import { useExtensibleFallbackContext } from './useExtensibleFallbackContext'
 import { useTwapOrder } from './useTwapOrder'
 import { useTwapOrderCreationContext } from './useTwapOrderCreationContext'
 
-import { DEFAULT_TWAP_EXECUTION } from '../const'
+import { COMPOSABLE_COW_POLLER_ADDRESS } from '../composable-cow-poller/composable-cow-poller.constants'
+import { injectPollFundsPreHookIntoAppData } from '../composable-cow-poller/injectPollFundsPreHookIntoAppData'
+import { DEFAULT_TWAP_EXECUTION, TWAP_HANDLER_ADDRESS } from '../const'
 import {
-  ensureEoaTwapVaultRelayerApproval,
+  canUseEoaTwapPermit,
+  ensureEoaTwapSpenderAllowance,
   getEoaTwapApprovalNeeds,
-} from '../services/twap/eoa/ensureEoaTwapVaultRelayerApproval'
+} from '../services/twap/eoa/ensureEoaTwapSpenderAllowance'
 import { placeEoaTwapOrder } from '../services/twap/eoa/placeEoaTwapOrder'
-import { waitForFundingOrderSettlementTx } from '../services/twap/eoa/waitForFundingOrderSettlementTx'
 import { placeSafeTwapOrder } from '../services/twap/safe/placeSafeTwapOrder'
 import { EoaTwapSigningPhase, EoaTwapSigningSteps } from '../state/eoaTwapSigningStepAtom'
 import { addTwapOrderToListAtom } from '../state/twapOrdersListAtom'
 import { TwapOrderItem, TwapOrderStatus } from '../types'
 import { buildEoaTwapSigningStepPlan } from '../utils/buildEoaTwapSigningStepPlan'
-import { buildTwapOrderParamsStruct } from '../utils/buildTwapOrderParamsStruct'
 import {
-  EoaTwapPlacementCancelledError,
-  isEoaTwapPlacementCancelled,
-  startEoaTwapPlacement,
-} from '../utils/eoaTwapPlacementCancel'
+  assertTwapOrderSalt,
+  buildTwapOrderParamsStruct,
+  createTwapOrderSalt,
+} from '../utils/buildTwapOrderParamsStruct'
+import { EoaTwapPlacementCancelledError, startEoaTwapPlacement } from '../utils/eoaTwapPlacementCancel'
 import { getConditionalOrderId } from '../utils/getConditionalOrderId'
-import { getEoaTwapAmountToApprove } from '../utils/getEoaTwapAmountToApprove'
-import { getEoaTwapPrePlacementAmountToCover } from '../utils/getEoaTwapPrePlacementAmountToCover'
+import { getEoaTwapPollerAmountToApprove } from '../utils/getEoaTwapPollerAmountToApprove'
 import { getErrorMessage } from '../utils/parseTwapError'
 import { twapOrderToStruct } from '../utils/twapOrderToStruct'
 
@@ -76,6 +80,7 @@ interface TwapAnalyticsEvent {
   category: CowSwapAnalyticsCategory.TWAP
   action: string
   label: string
+  isEoaTwap: boolean
 }
 
 interface TwapConversionEvent extends TwapAnalyticsEvent {
@@ -98,35 +103,39 @@ export function useCreateTwapOrder() {
   const { allowsOffchainSigning } = useWalletDetails()
   const twapOrder = useTwapOrder()
   const addTwapOrderToList = useSetAtom(addTwapOrderToListAtom)
-  const navigateToOrdersTableTab = useNavigateToOrdersTableTab()
-  const isSafeWallet = useIsSafeWallet()
-  const isSafeViaWc = useIsSafeViaWc()
+  const setPlacedOrderHighlight = useSetAtom(placedOrderHighlightAtom)
+  const revealOrderInOrdersTable = useRevealOrderInOrdersTable()
+  const setOptimisticAllowance = useSetOptimisticAllowance()
+  const isSafeWallet = useAtomValue(isSafeWalletAtom)
+  const isSafeApp = useAtomValue(isSafeAppAtom)
+  const isSafeViaWc = useAtomValue(isSafeViaWcAtom)
+  const isTxBundlingSupported = useIsTxBundlingSupported()
+  const isEoa = useAtomValue(isEoaAtom)
   const { isTwapEoaEnabled } = useFeatureFlags()
-  const eoaSigner = useAppSigner()
   const config = useConfig()
 
   const { inputCurrencyAmount, outputCurrencyAmount } = useAdvancedOrdersDerivedState()
 
   const appDataInfo = useAppData()
   const sendSafeTransactions = useSendBatchTransactions()
+
   const amountToSignApprove = useGetAmountToSignApprove()
-  // The exact amount the Safe flow will approve on-chain. Shared between the zero-approval
-  // pre-check (via useTwapOrderCreationContext) and the real approve tx (placeSafeTwapOrder)
-  // below so both simulate/target the same value.
-  const safeAmountToApprove = amountToSignApprove ? BigInt(amountToSignApprove.quotient.toString()) : maxUint256
+  // The line above can be misleading because `useGetAmountToSignApprove` checks against the vault relayer allowance,
+  // but we want to approve the poller instead, and it can return null when the form is not ready yet or `0` when the
+  // vault relayer already covers the trade.
+  // Note permit does not use this value. It always permits the exact TWAP sell (`amountToCover`).
+  const amountToApprove = amountToSignApprove ? BigInt(amountToSignApprove.quotient.toString()) : maxUint256
   const twapOrderCreationContext = useTwapOrderCreationContext(
     inputCurrencyAmount as Nullish<CurrencyAmount<Token>>,
-    safeAmountToApprove,
+    amountToApprove,
   )
   const extensibleFallbackContext = useExtensibleFallbackContext()
 
-  // Funding order is a regular swap sell=buy posted to prod. ADVANCED_ORDERS disables permit, so we look it up as here
-  // against the production Vault Relayer (same spender placeEoaTwapOrder uses):
-  const permitInfo = usePermitInfo(
-    inputCurrencyAmount?.currency,
-    TradeType.SWAP,
-    chainId ? COW_PROTOCOL_VAULT_RELAYER_ADDRESS_PROD[chainId] : undefined,
-  )
+  const { data: walletClient } = useWalletClient()
+
+  // Poller permit only: ADVANCED_ORDERS disables permit for the trade spender, so look up poller as SWAP + custom spender.
+  const pollerAddress = chainId && isEvmChain(chainId) ? COMPOSABLE_COW_POLLER_ADDRESS[chainId] : undefined
+  const pollerPermitInfo = usePermitInfo(inputCurrencyAmount?.currency, TradeType.SWAP, pollerAddress)
   const generatePermitHook = useGeneratePermitHook()
 
   const updateAdvancedOrdersState = useUpdateAdvancedOrdersRawState()
@@ -140,14 +149,14 @@ export function useCreateTwapOrder() {
 
   const analytics = useCowAnalytics()
   const tradeFlowAnalytics = useTradeFlowAnalytics()
-  const composableCowContract = useComposableCowContractData()
 
   const sendOrderAnalytics = useCallback(
-    (action: string, context: string) => {
+    (context: string, isEoaTwap: boolean) => {
       const analyticsEvent: TwapOrderEvent = {
         category: CowSwapAnalyticsCategory.TWAP,
         action: 'Place Order',
         label: `${UiOrderType.TWAP}|${context}`,
+        isEoaTwap,
       }
       analytics.sendEvent(analyticsEvent)
     },
@@ -155,11 +164,12 @@ export function useCreateTwapOrder() {
   )
 
   const sendTwapConversionAnalytics = useCallback(
-    (status: string, fallbackHandlerIsNotSet: boolean) => {
+    (status: string, fallbackHandlerIsNotSet: boolean, isEoaTwap: boolean) => {
       const analyticsEvent: TwapConversionEvent = {
         category: CowSwapAnalyticsCategory.TWAP,
         action: 'Conversion',
         label: `${status}|${fallbackHandlerIsNotSet ? 'no-handler' : 'handler-set'}`,
+        isEoaTwap,
       }
       analytics.sendEvent(analyticsEvent)
     },
@@ -170,12 +180,11 @@ export function useCreateTwapOrder() {
     // TODO: Break down this large function into smaller functions
     // TODO: Reduce function complexity by extracting logic
     // eslint-disable-next-line max-lines-per-function, complexity
-    async (fallbackHandlerIsNotSet: boolean) => {
-      // Safe via WalletConnect is not an EOA. `isSafeWallet` can be false while Safe info is still
-      // loading or the Safe API fails; never route that case into EOA TWAP (cow-shed factory).
-      const isEoaTwap = isTwapEoaEnabled && !isSafeWallet && !isSafeViaWc
+    async (fallbackHandlerIsNotSet: boolean): Promise<boolean | undefined> => {
+      const isSafeTwap = (isSafeApp === true || isSafeViaWc === true) && isSafeWallet && isTxBundlingSupported === true
+      const isEoaTwap = isSafeApp === false && !!isTwapEoaEnabled && isEoa === true
 
-      if (!isSafeWallet && !isEoaTwap) {
+      if (!isEvmChain(chainId) || (!isSafeTwap && !isEoaTwap)) {
         return
       }
 
@@ -183,7 +192,7 @@ export function useCreateTwapOrder() {
       if (!inputCurrencyAmount || !outputCurrencyAmount || !appDataInfo || !twapOrder) return
 
       if (isEoaTwap) {
-        if (!eoaSigner) return
+        if (!walletClient || !twapOrderCreationContext) return
       } else if (
         !twapOrderCreationContext ||
         chainId !== twapOrderCreationContext.chainId ||
@@ -211,9 +220,10 @@ export function useCreateTwapOrder() {
         recipientAddress: twapOrder.receiver,
         marketLabel: [inputCurrencyAmount.currency.symbol, outputCurrencyAmount.currency.symbol].join(','),
         orderType,
+        isEoaTwap,
       }
 
-      startEoaTwapPlacement()
+      const placementSignal = startEoaTwapPlacement()
 
       try {
         const isWidgetHookPassed = await callWidgetHook(
@@ -232,28 +242,67 @@ export function useCreateTwapOrder() {
           return
         }
 
-        const paramsStruct = buildTwapOrderParamsStruct(chainId, twapOrder)
+        const eoaPoller = isEoaTwap ? requireEoaTwapPollerAddress(chainId, pollerAddress) : undefined
 
-        // TWAP order id (keccak256 of params). Not a CoW orderbook UID and not an onchain tx hash:
-        const twapOrderId = getConditionalOrderId(paramsStruct)
+        let salt: Hex | undefined
+        let updatedAppData = appDataInfo
+        let updatedTwapOrder = twapOrder
+        let isProxyDeployed = false
+
+        if (eoaPoller) {
+          salt = assertTwapOrderSalt(createTwapOrderSalt())
+
+          const cowShedSdk = new CowShedSdk(
+            undefined,
+            ADVANCED_ORDERS_ACCOUNT_PROXY_CONFIG.factoryOptions,
+            COW_SHED_2_1_0_VERSION,
+          )
+          await assertFactoryDeployed(
+            config,
+            ADVANCED_ORDERS_ACCOUNT_PROXY_CONFIG.factoryOptions.factoryAddress,
+            `chain ${chainId}`,
+          )
+          const proxyAddress = cowShedSdk.getCowShedAccount(chainId, account) as `0x${string}`
+          isProxyDeployed = await hasBytecode(config, proxyAddress)
+
+          // Schedule id is appData-independent; compute before injecting pollFunds into appData.
+          const scheduleId = new ComposableCowPoller(eoaPoller).getScheduleId({
+            funder: account,
+            handler: TWAP_HANDLER_ADDRESS[chainId],
+            owner: proxyAddress,
+            salt,
+          }) as Hex
+
+          updatedAppData = await injectPollFundsPreHookIntoAppData(appDataInfo, {
+            pollerAddress: eoaPoller,
+            scheduleId,
+          })
+          updatedTwapOrder = { ...twapOrder, appData: updatedAppData.appDataKeccak256 }
+        }
+
+        const paramsStruct = buildTwapOrderParamsStruct(chainId, updatedTwapOrder, salt)
+
+        // ComposableCoW order hash (keccak256 of params). Matches indexed `order.hash` until eventId arrives; not a CoW orderbook UID.
+        const twapOrderHash = getConditionalOrderId(paramsStruct)
 
         tradeConfirmActions.onSign(pendingTrade)
+
+        // No quote/quoteId exists yet at this point for either TWAP path:
         tradeFlowAnalytics.placeAdvancedOrder({
           ...twapFlowAnalyticsContext,
-          // No quote/quoteId exists yet at this point for either TWAP path (the EOA path only fetches
-          // one later, inside placeEoaTwapOrder).
           allowsOffchainSigning,
         })
-        sendTwapConversionAnalytics('posted', fallbackHandlerIsNotSet)
+
+        sendTwapConversionAnalytics('posted', fallbackHandlerIsNotSet, isEoaTwap)
 
         await uploadAppDataDocOrderbookApi({
-          appDataKeccak256: appDataInfo.appDataKeccak256,
-          fullAppData: appDataInfo.fullAppData,
+          appDataKeccak256: updatedAppData.appDataKeccak256,
+          fullAppData: updatedAppData.fullAppData,
           chainId,
           env: 'prod', // Since WatchTower creates orders only in PROD env, we should have `prod` here
         })
 
-        if (isEoaTwapPlacementCancelled()) {
+        if (placementSignal.aborted) {
           return
         }
 
@@ -262,36 +311,41 @@ export function useCreateTwapOrder() {
 
         // Value passed to `tradeConfirmActions.onSuccess`. Ends up in `PostedOrderNotification`, rendering a Safe or Explorer link in a toast.
         // Must be truthy to show the success screen.
-        // - EOA: CoW orderbook UID of the intermediate sell=buy funding order (not the TWAP id)
+        // - EOA: indexed event ID, or setup transaction hash if indexing times out
         // - Safe: safeTxHash
         let confirmModalHash: string
 
         let safeAddressOrCowShedAddress: string
         let orderStatus: TwapOrderStatus
+        let eventId: string | undefined
 
-        if (isEoaTwap) {
-          const vaultRelayerAddress = COW_PROTOCOL_VAULT_RELAYER_ADDRESS_PROD[chainId]
+        if (eoaPoller) {
+          if (!walletClient) return
 
-          if (!vaultRelayerAddress) {
-            throw new Error(`Vault relayer address is not configured for chain ${chainId}`)
-          }
+          const sellTokenAddress = updatedTwapOrder.sellAmount.currency.address as `0x${string}`
+          const sellToken = updatedTwapOrder.sellAmount.currency
+          const sellAmountAtoms = BigInt(updatedTwapOrder.sellAmount.quotient.toString())
+          const pollerAmountToApprove = getEoaTwapPollerAmountToApprove({
+            amountToApprove,
+            sellAmount: sellAmountAtoms,
+            isDaiLikePermit: pollerPermitInfo?.type === 'dai-like',
+          })
 
-          const sellTokenAddress = twapOrder.sellAmount.currency.address as `0x${string}`
-          const sellToken = twapOrder.sellAmount.currency
-          const sellAmountAtoms = BigInt(twapOrder.sellAmount.quotient.toString())
-          // Exact amount is unknown until after Twap Setup, so we cover the sell amount + buffer:
-          const amountToCover = getEoaTwapPrePlacementAmountToCover(sellAmountAtoms)
-          const eoaAmountToApprove = getEoaTwapAmountToApprove(amountToSignApprove, amountToCover)
-          const approvalNeeds = await getEoaTwapApprovalNeeds({
+          const pollerApprovalNeeds = await getEoaTwapApprovalNeeds({
             config,
             account: account as `0x${string}`,
             sellTokenAddress,
-            spender: vaultRelayerAddress,
-            amountToCover,
-            amountToApprove: eoaAmountToApprove,
+            spender: eoaPoller,
+            amountToCover: sellAmountAtoms,
+            amountToApprove: pollerAmountToApprove,
           })
 
-          const signingStepPlan = buildEoaTwapSigningStepPlan(approvalNeeds)
+          const pollerCanUsePermit = canUseEoaTwapPermit(pollerPermitInfo, pollerAmountToApprove)
+          const pollerNeeds = { ...pollerApprovalNeeds, canUsePermit: pollerCanUsePermit }
+
+          const signingStepPlan = buildEoaTwapSigningStepPlan({
+            poller: pollerNeeds,
+          })
 
           // Open the multi-step pending UI as soon as the plan is known.
           const firstStep = signingStepPlan[0]
@@ -300,62 +354,65 @@ export function useCreateTwapOrder() {
             updateEoaTwapFlow({ step: firstStep, phase: EoaTwapSigningPhase.Sign, plan: signingStepPlan })
           }
 
-          if (approvalNeeds.needsApproval) {
-            // Prefer on-chain approve (not permit) when approval is needed: funding sell size is
-            // unknown until after the quote inside placeEoaTwapOrder. Skip only when allowance
-            // already covers sell + buffer.
-            await ensureEoaTwapVaultRelayerApproval({
+          let pollerPermitData: PermitHookData | null = null
+
+          if (pollerApprovalNeeds.needsApproval) {
+            // EIP-2612 permits the exact TWAP sell. Dai-like finite amounts use on-chain approve.
+            pollerPermitData = await ensureEoaTwapSpenderAllowance({
               config,
               chainId,
               account: account as `0x${string}`,
               sellTokenAddress,
               sellTokenName: sellToken.name,
-              spender: vaultRelayerAddress,
-              amountToCover,
-              amountToApprove: eoaAmountToApprove,
-              permitInfo,
+              sellTokenAmount: sellAmountAtoms,
+              amountToPermitOrApprove: pollerAmountToApprove,
+              spender: eoaPoller,
+              permitInfo: pollerPermitInfo,
               generatePermitHook,
-              preferOnChainApprove: true,
+              step: EoaTwapSigningSteps.ApprovePoller,
+              permitStep: EoaTwapSigningSteps.PermitPoller,
+              zeroStep: EoaTwapSigningSteps.ZeroApprovePoller,
               onSigningStep: updateEoaTwapFlow,
-              approvalNeeds,
+              approvalNeeds: pollerNeeds,
             })
           }
 
-          const { proxyAddress, orderPostingResult } = await placeEoaTwapOrder({
+          const {
+            proxyAddress,
+            setupTxHash,
+            setupBlockNumber,
+            eventId: eventIdParam,
+          } = await placeEoaTwapOrder({
+            isProxyDeployed,
             chainId,
             account: account as `0x${string}`,
-            twapOrder,
+            twapOrder: updatedTwapOrder,
             twapOrderCreationContext,
+            twapOrderHash,
             paramsStruct,
-            signer: eoaSigner,
             config,
-            composableCowContract,
-            permitInfo,
-            generatePermitHook,
+            walletClient,
             onSigningStep: updateEoaTwapFlow,
+            pollerPermitData,
           })
 
-          // Funding-order UID used for confirm-modal CoW explorer link. `!== twapOrderId`.
-          confirmModalHash = orderPostingResult.orderId
+          if (pollerApprovalNeeds.needsApproval) {
+            setOptimisticAllowance({
+              chainId,
+              tokenAddress: sellTokenAddress,
+              owner: account,
+              spender: eoaPoller,
+              amount: pollerAmountToApprove,
+              blockNumber: setupBlockNumber,
+            })
+          }
+
+          // Setup factory tx hash for confirm-modal / explorer link.
+          confirmModalHash = setupTxHash
           safeAddressOrCowShedAddress = proxyAddress
           orderStatus = TwapOrderStatus.Pending
-
-          // CreatingOrder WaitingForTx already set at end of placeEoaTwapOrder; keep it through settlement wait.
-          updateEoaTwapFlow({
-            step: EoaTwapSigningSteps.CreatingOrder,
-            phase: EoaTwapSigningPhase.WaitingForTx,
-          })
-
-          // Used for the toast native chain explorer link.
-          // Not available until the funding order tx settles. If we cannot resolve this, we fallback to the funding
-          // order UID (CoW Explorer).
-          const settlementTxHash = await waitForFundingOrderSettlementTx(chainId, orderPostingResult.orderId)
-          orderCreationHash = settlementTxHash ?? orderPostingResult.orderId
-
-          updateEoaTwapFlow({
-            step: EoaTwapSigningSteps.CreatingOrder,
-            phase: EoaTwapSigningPhase.Confirmed,
-          })
+          orderCreationHash = setupTxHash
+          eventId = eventIdParam
         } else {
           const { safeTxHash, safeAddress } = await placeSafeTwapOrder({
             twapOrder,
@@ -364,7 +421,7 @@ export function useCreateTwapOrder() {
             fallbackHandlerIsNotSet,
             extensibleFallbackContext,
             sendSafeTransactions,
-            amountToApprove: safeAmountToApprove,
+            amountToApprove,
           })
           orderCreationHash = safeTxHash
           confirmModalHash = safeTxHash
@@ -373,13 +430,13 @@ export function useCreateTwapOrder() {
         }
 
         const orderItem: TwapOrderItem = {
-          order: twapOrderToStruct(twapOrder),
+          order: twapOrderToStruct(updatedTwapOrder),
           status: orderStatus,
           chainId,
           safeAddress: safeAddressOrCowShedAddress,
           resolvedOwner: isEoaTwap ? account : safeAddressOrCowShedAddress,
           submissionDate: new Date().toISOString(),
-          id: twapOrderId,
+          id: twapOrderHash,
           executionInfo: { ...DEFAULT_TWAP_EXECUTION },
         }
 
@@ -389,53 +446,76 @@ export function useCreateTwapOrder() {
 
         emitPostedOrderEvent({
           chainId,
-          id: twapOrderId,
+          id: twapOrderHash,
           orderCreationHash,
+          explorerUrl: isEoaTwap ? (eventId ? getExplorerTwapOrderLink(chainId, eventId) : null) : undefined,
           kind: OrderKind.SELL,
           receiver: twapOrder.receiver,
-          inputAmount: twapOrder.sellAmount,
-          outputAmount: twapOrder.buyAmount,
+          inputAmount: updatedTwapOrder.sellAmount,
+          outputAmount: updatedTwapOrder.buyAmount,
           owner: account,
           uiOrderType: orderType,
+          isEoaTwap,
         })
 
-        sendOrderAnalytics('Place Order', `${orderType}|${twapFlowAnalyticsContext.marketLabel}`)
+        sendOrderAnalytics(`${orderType}|${twapFlowAnalyticsContext.marketLabel}`, isEoaTwap)
+
+        tradeFlowAnalytics.sign(twapFlowAnalyticsContext)
+        sendTwapConversionAnalytics('signed', fallbackHandlerIsNotSet, isEoaTwap)
+
+        // The order is real, but a newer placement now owns the form and the confirm modal.
+        if (placementSignal.aborted) return true
 
         updateAdvancedOrdersState({ recipient: null, recipientAddress: null })
-        updateEoaTwapFlow(null)
 
-        tradeConfirmActions.onSuccess(confirmModalHash)
-        tradeFlowAnalytics.sign(twapFlowAnalyticsContext)
-        sendTwapConversionAnalytics('signed', fallbackHandlerIsNotSet)
+        const ordersTableTab = isEoaTwap ? OrderTabId.OPEN : OrderTabId.SIGNING
+        const orderIdToReveal = isEoaTwap ? (eventId ?? twapOrderHash) : twapOrderHash
+        setPlacedOrderHighlight({ orderId: orderIdToReveal, tabId: ordersTableTab })
 
-        // TODO: Clear filters if the new order is not visible before navigating.
+        if (isEoaTwap) {
+          // Keep the review card open and replace signing steps with the inline success box.
+          updateEoaTwapFlow({
+            step: EoaTwapSigningSteps.Success,
+            phase: EoaTwapSigningPhase.Confirmed,
+            eventId,
+            lockDismiss: false,
+          })
+        } else {
+          updateEoaTwapFlow(null)
+          tradeConfirmActions.onSuccess(confirmModalHash)
+        }
 
-        // Navigate to open orders after successful placement once the new order is in the store, otherwise you might
-        // be redirected back (to OPEN most likely) by the redirection logic in `observeOrdersUrl()` (`ordersTable.atoms.ts`).
-        setTimeout(() => {
-          // A freshly placed Safe TWAP order is always in WaitSigning until the Safe/SC owners
-          // sign it, while a EOA TWAP order is in Open straight away.
-          navigateToOrdersTableTab(isEoaTwap ? OrderTabId.OPEN : OrderTabId.SIGNING)
-        })
-      } catch (error) {
-        if (error instanceof EoaTwapPlacementCancelledError) {
+        revealOrderInOrdersTable(orderIdToReveal, ordersTableTab)
+
+        // Keep the confirm modal frozen (quote countdown hidden, amounts locked) while the EOA
+        // success card stays open. TradeConfirmation treats a falsy return as an aborted confirm.
+        return true
+      } catch (err: unknown) {
+        // A Safe request can settle long after a newer placement took over the confirm modal.
+        if (err instanceof EoaTwapPlacementCancelledError || placementSignal.aborted) {
           return
         }
+
+        const error = normalizeError(err)
 
         log.error(error)
         const errorMessage = getErrorMessage(error)
         updateEoaTwapFlow(null)
         tradeConfirmActions.onError(errorMessage)
         tradeFlowAnalytics.error(error, errorMessage, twapFlowAnalyticsContext)
-        sendTwapConversionAnalytics('rejected', fallbackHandlerIsNotSet)
+        sendTwapConversionAnalytics('rejected', fallbackHandlerIsNotSet, isEoaTwap)
+
+        return false
       }
     },
     [
       isTwapEoaEnabled,
       isSafeWallet,
+      isEoa,
+      isSafeApp,
       isSafeViaWc,
+      isTxBundlingSupported,
       allowsOffchainSigning,
-      eoaSigner,
       config,
       chainId,
       account,
@@ -450,17 +530,27 @@ export function useCreateTwapOrder() {
       priceImpact,
       tradeConfirmActions,
       addTwapOrderToList,
+      setPlacedOrderHighlight,
       updateAdvancedOrdersState,
       sendOrderAnalytics,
       sendTwapConversionAnalytics,
       tradeFlowAnalytics,
-      navigateToOrdersTableTab,
-      composableCowContract,
-      permitInfo,
+      revealOrderInOrdersTable,
+      pollerAddress,
+      pollerPermitInfo,
       generatePermitHook,
+      walletClient,
       updateEoaTwapFlow,
-      safeAmountToApprove,
-      amountToSignApprove,
+      amountToApprove,
+      setOptimisticAllowance,
     ],
   )
+}
+
+function requireEoaTwapPollerAddress(chainId: number, poller: AccountAddress | undefined): AccountAddress {
+  if (!poller) {
+    throw new Error(`ComposableCowPoller is not deployed on chain ${chainId}`)
+  }
+
+  return poller
 }

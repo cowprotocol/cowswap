@@ -16,6 +16,8 @@ import { readTitledAmount } from '../support/readTitledAmount'
 import { seedTrader } from '../support/seedTrader'
 import { selectTokens } from '../support/selectTokens'
 
+import type { Locator } from '@playwright/test'
+
 const USDC = '0xbe72E441BF55620febc26715db68d3494213D8Cb'
 const WETH = '0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14'
 const DAI = '0xB4F1737Af37711e9A5890D9510c9bB60e170CB0D'
@@ -71,16 +73,33 @@ test.describe('Market Orders', () => {
       })
 
       await swapPage.goto({ chainId: CHAIN_ID })
+      // Picking before the URL state lands lets the default pair overwrite the picked one, leaving
+      // WETH on the sell side.
+      await swapPage.waitForBothCurrenciesResolved()
 
+      // Typed before selecting tokens, not after: selecting a token with no amount set yet
+      // auto-fills 1 whole unit of it (`useSetupTradeAmountsFromUrl`'s
+      // `!isAtLeastOneAmountIsSetRef.current` default), which races the real typed amount's own
+      // state update and can win under load — same race as [CS-68]'s ETH-flow note, just hit here
+      // via `selectTokens` instead of a manual token switch. Typing first against whatever's
+      // already selected trips the "amount already set" guard before `selectTokens` runs, so the
+      // typed amount normally carries over once USDC/WETH are picked.
+      //
+      // Typing first isn't airtight on its own though: under CI load, even the *synchronous*,
+      // no-debounce reparse from the raw typed string into a real `inputCurrencyAmount`
+      // (`useBuildTradeDerivedState.ts`'s `useMemo`) can still not have been scheduled/rendered
+      // yet by the time `selectTokens` applies, losing the race — same shape as [CS-68]'s
+      // native-ETH-pick gap. `waitForQuote()` in between doesn't reliably catch this either:
+      // quote fetches are gated behind their *own*, separate 350ms debounce
+      // (`AMOUNT_CHANGE_DEBOUNCE_TIME` in `useQuoteParams.ts`), so checking too soon after typing
+      // finds `data-isLoading` never having been set at all yet — a false-positive "not loading"
+      // that doesn't prove the reparse (or anything else) actually landed; confirmed by tracing a
+      // CI run where `waitForQuote()` resolved in ~40ms, nowhere near enough time for a real fetch.
+      // Retyping "1000" again once `selectTokens` has finished removes any dependency on winning
+      // that race in the first place — there's no further currency switch left to lose the amount
+      // to, same fix [CS-103]/[CS-68] already needed for their analogous native-ETH-pick gap.
+      await swapPage.enterSellAmount('1000')
       await selectTokens(swapPage, 'USDC', 'WETH')
-
-      // Selecting tokens before typing, not after: typing first used to be this test's order, on
-      // the theory that it tripped `useSetupTradeAmountsFromUrl`'s "amount already set" guard
-      // (`isAtLeastOneAmountIsSetRef`) before `selectTokens` could race it with its own "auto-fill 1
-      // whole unit" default (same underlying race as [CS-68]'s ETH-flow note). That stopped holding
-      // on this branch — the type-first order started flaking with the typed amount losing to the
-      // 1-unit default (root cause not yet confirmed) — so this now selects tokens first and types
-      // directly into the resulting input, sidestepping the race instead of exercising it.
       await swapPage.enterSellAmount('1000')
 
       await expect(swapPage.sellBalance).toHaveAttribute('title', '1500 USDC')
@@ -88,6 +107,30 @@ test.describe('Market Orders', () => {
       await expect(swapPage.inputAmount).toHaveValue('1000')
 
       await swapPage.waitForQuote()
+      // 1000 USDC * 804 / 1_000_000 = 0.804 WETH. A stale 1-unit quote is ~0.000804 — wait until
+      // the output is clearly the 1000-unit quote before confirming.
+      await expect(swapPage.outputAmount).toHaveValue(/^0\.8/)
+
+      // Neither `waitForQuote()` nor a correct-looking `outputAmount` proves the order is about to
+      // be built from the "1000" amount. Confirmed against a real CI failure: `outputAmount`
+      // already read "0.804" (the 1000-amount ratio, recomputed locally from whatever's currently
+      // typed) while the confirm modal's "Expected to receive" row still showed "0.000804" — the
+      // stale "1" auto-fill default's quote — and the order that got posted matched the stale one
+      // exactly ("Sell 1 USDC for at least 0.0008 WETH"). That row (and the order-build path
+      // itself, `useSwapReceiveAmountInfoParams.ts`) reads `tradeQuote.quote.quoteResults
+      // .quoteResponse.quote` directly — the raw `/quote` API response object — not a locally
+      // recomputed display value, so `outputAmount` catching up doesn't mean that object has. The
+      // only direct way to know it has is to check the mock's own record of served `/quote`
+      // responses — the exact objects `tradeQuote.quote` gets built from — for one whose
+      // `sellAmount` actually matches what was typed.
+      const expectedSellAmount = parseUnits('1000', 18).toString()
+      await expect
+        .poll(
+          () =>
+            (mocks.cowApi.quotes.at(-1)?.response as { quote?: { sellAmount?: string } } | undefined)?.quote
+              ?.sellAmount,
+        )
+        .toBe(expectedSellAmount)
 
       await mocks.orders.expectOrderToBePosted({
         orderId,
@@ -109,14 +152,14 @@ test.describe('Market Orders', () => {
       // `useOrderProgressBarProps.ts`'s `MINIMUM_STEP_DISPLAY_TIME` holds step 1 on screen for at
       // least 5s before advancing here too, racing the default 5s assertion timeout — same reason
       // step 3 below needs more room than the default.
-      await expect(swapPage.orderProgressBarModal).toContainText('best price wins', { timeout: 15_000 })
+      await expect(swapPage.orderProgressBarModal).toContainText('best price wins')
 
       // Step 3 (EXECUTING) — solver picked a winner, submitting the trade on-chain.
       // `ExecutingStep` overrides that step's own title to "Best price found!" while active.
       // `useOrderProgressBarProps.ts`'s `MINIMUM_STEP_DISPLAY_TIME` holds each step on screen for at
       // least 5s before advancing to the next one, so this needs more room than the default 5s.
       mocks.orders.markExecuting(orderId)
-      await expect(swapPage.orderProgressBarModal).toContainText('Best price found!', { timeout: 15_000 })
+      await expect(swapPage.orderProgressBarModal).toContainText('Best price found!')
 
       await expectActivityStatus(accountModal, 'Open')
 
@@ -124,7 +167,7 @@ test.describe('Market Orders', () => {
       mocks.orders.fulfillOrder(orderId, mocks.balances, CHAIN_ID, INITIAL_USDC_BALANCE, 0n)
 
       // Step 4 (FINISHED, backend TRADED) — trade settled.
-      await expect(swapPage.orderProgressBarModal).toContainText('Transaction completed!', { timeout: 15_000 })
+      await expect(swapPage.confirmationSuccessHeading).toContainText('Swap complete')
 
       // `FinishedStep`'s "You sold"/"Received" rows render the order's actual executed amounts
       // (`order.apiAdditionalInfo.executedSellAmount`/`executedBuyAmount`), not the originally
@@ -134,24 +177,15 @@ test.describe('Market Orders', () => {
         `[data-testid="${TEST_IDS.orderReceivedAmount}"]`,
       )
       const postedOrder = mocks.orders.getOrder(orderId)
-      // These amounts come from a *separate*, slower-polled order-details endpoint than the one
-      // driving "Transaction completed!" (the faster competition `/status` poll), so the row can
-      // still be showing the pre-fulfillment "0" for a moment right after the text appears — poll
-      // instead of a one-shot read to ride out that gap, same as [CS-118]'s identical read.
-      await expect
-        .poll(() => readTitledAmount(soldAmountRow), { timeout: 15_000 })
-        .toBe(BigInt(postedOrder?.sellAmount ?? 0))
-      await expect
-        .poll(() => readTitledAmount(receivedAmountRow), { timeout: 15_000 })
-        .toBe(BigInt(postedOrder?.buyAmount ?? 0))
+      expect(await readTitledAmount(soldAmountRow)).toBe(BigInt(postedOrder?.sellAmount ?? 0))
+      expect(await readTitledAmount(receivedAmountRow)).toBe(BigInt(postedOrder?.buyAmount ?? 0))
 
       await swapPage.page.keyboard.press('Escape')
 
-      await expect(swapPage.sellBalance).toHaveAttribute('title', '500 USDC', { timeout: 15_000 })
+      await expect(swapPage.sellBalance).toHaveAttribute('title', '500 USDC')
       await expect(swapPage.buyBalance).toHaveAttribute(
         'title',
         `${formatUnits(BigInt(mocks.orders.getOrder(orderId)?.buyAmount ?? 0), 18)} WETH`,
-        { timeout: 15_000 },
       )
 
       await expectActivityStatus(accountModal, 'Filled')
@@ -186,6 +220,8 @@ test.describe('Market Orders', () => {
       })
 
       await swapPage.goto({ chainId: CHAIN_ID })
+      // Same reason as [CS-59].
+      await swapPage.waitForBothCurrenciesResolved()
       await selectTokens(swapPage, 'USDC', 'WETH')
 
       await expect(swapPage.sellBalance).toHaveAttribute('title', '1500 USDC')
@@ -215,22 +251,21 @@ test.describe('Market Orders', () => {
       // Unlike a still-open progress modal, this order was dismissed before settling — reopening it
       // goes through the surplus-modal queue driven by `PendingOrdersUpdater`'s own polling cadence,
       // so it needs more room than the default 5s — mirrors [CS-59].
-      await expect(swapPage.orderProgressBarModal).toContainText('Transaction completed!', { timeout: 15_000 })
+      await expect(swapPage.confirmationSuccessHeading).toContainText('Swap complete')
       await swapPage.page.keyboard.press('Escape')
 
       // Buy amount is fixed by the order kind — it lands exactly on the typed amount, unlike the
       // sell side, which carries the app's own slippage buffer on top of the quote (see [CS-61]).
-      await expect(swapPage.buyBalance).toHaveAttribute('title', '1 WETH', { timeout: 15_000 })
+      await expect(swapPage.buyBalance).toHaveAttribute('title', '1 WETH')
       await expect(swapPage.sellBalance).toHaveAttribute(
         'title',
         `${formatUnits(INITIAL_USDC_BALANCE - BigInt(mocks.orders.getOrder(orderId)?.sellAmount ?? 0), 18)} USDC`,
-        { timeout: 15_000 },
       )
 
       await expectActivityStatus(accountModal, 'Filled')
     })
 
-    test('[CS-61] Buy order: approval amount includes slippage buffer @smoke', async ({
+    test('[CS-61] Buy order: approval amount includes slippage buffer', async ({
       swapPage,
       wallet,
       mocks,
@@ -258,6 +293,7 @@ test.describe('Market Orders', () => {
       // Select "Partial approval" so the wallet requests a finite amount tied to the trade instead
       // of the default infinite (MaxUint256) approval — only then is there a "maximum sent" figure
       // to compare against.
+      await swapPage.expandApprovalAmount()
       await swapPage.approveModeSelector.getByText('Partial approval').click()
       const approvalAmount = await readTitledAmount(swapPage.approveModeSelector)
 
@@ -274,7 +310,7 @@ test.describe('Market Orders', () => {
 
       await swapPage.approveButton.click()
 
-      await expect(header.snackbarPopup).toContainText('Approve WETH', { timeout: 15_000 })
+      await expect(header.snackbarPopup).toContainText('Approve WETH')
 
       // Approving a buy order auto-advances into the swap confirm screen. Its "Maximum sent" row is
       // the slippage-adjusted sell amount *without* the buy-order's +1% buffer
@@ -289,8 +325,10 @@ test.describe('Market Orders', () => {
       expect(approveMock.getApprovedAmount()).toBe((maximumSentRaw * 101n) / 100n)
     })
 
-    test('[CS-62] Buy order: ETH as sell token (ETH-flow buy not supported) @smoke', async ({ swapPage }) => {
+    test('[CS-62] Buy order: ETH as sell token (ETH-flow buy not supported)', async ({ swapPage }) => {
       await swapPage.goto({ chainId: CHAIN_ID })
+      await swapPage.waitForBothCurrenciesResolved()
+      await expect(swapPage.inputAmount).toHaveValue('1')
 
       await swapPage.tokens.openInput()
       await swapPage.tokens.searchAndPick('ETH')
@@ -523,18 +561,30 @@ test.describe('Market Orders', () => {
 
       await swapPage.goto({ chainId: CHAIN_ID })
 
+      // See `waitForBothCurrenciesResolved`'s doc comment for why this needs to happen before
+      // picking a new sell token below.
+      await swapPage.waitForBothCurrenciesResolved()
+
       // Typed before switching the sell token to ETH, not after: selecting a token with no amount
       // set yet auto-fills 1 whole unit of it (`useSetupTradeAmountsFromUrl`'s
       // `!isAtLeastOneAmountIsSetRef.current` default), which races the real typed amount's own
       // debounced quote fetch and can win under load — the mocked wallet balance here is exactly
       // 1 ETH, so that default is indistinguishable from "sold everything" when it wins. Typing an
       // amount first (against the default WETH sell token) marks one as already set, so switching to
-      // ETH afterwards carries the typed amount over instead of triggering the default.
+      // ETH afterwards carries the typed amount over instead of triggering the default. That
+      // mitigation alone isn't airtight for a *native* ETH pick specifically though: selecting a new
+      // input currency awaits `crossChainFamilySwitch()` before applying the selection
+      // (`useOpenTokenSelectWidget.ts`), a real microtask gap that can still let the 1-unit default
+      // win under CI load (observed: `inputAmount` landing on "1" instead of "0.5", same failure
+      // shape as [CS-59]). Retyping once both switches have landed removes any dependency on that
+      // race — there's no further currency switch left to lose the amount to — same fix [CS-103]
+      // already needed for this exact native-ETH-pick gap.
       await swapPage.enterSellAmount('0.5')
       await swapPage.tokens.openInput()
       await swapPage.tokens.searchAndPick('ETH')
       await swapPage.tokens.openOutput()
       await swapPage.tokens.searchAndPick('USDC')
+      await swapPage.enterSellAmount('0.5')
 
       await expect(swapPage.sellBalance).toHaveAttribute('title', '1 ETH')
       await expect(swapPage.inputAmount).toHaveValue('0.5')
@@ -568,17 +618,21 @@ test.describe('Market Orders', () => {
       // is disabled while the order is still `creating`), so this checks the text directly. Getting
       // here requires the app to notice the mocked receipt, which it only rechecks on a new block —
       // real Sepolia block time, not a fixed poll interval — hence the generous timeout.
-      await expect(swapPage.page.getByText('Creating Order', { exact: true })).toBeVisible({ timeout: 30_000 })
+      await expect(
+        swapPage.page.locator('#bodyWrapper #eth-flow-stepper').getByText('Creating Order', { exact: true }),
+      ).toBeVisible()
 
       // Let the order-by-uid poll start succeeding — this is what flips the order from `creating` to
       // `pending`, rendered in the activities list as "Open".
       orderIndexing.markIndexed()
 
-      await expectActivityStatus(accountModal, 'Open', { timeout: 15_000 })
+      await expectActivityStatus(accountModal, 'Open')
 
       // With the order indexed, `EthFlowStepper`'s step 3 becomes the active step: "Receive USDC",
       // pending — order-progress hasn't reported a fill yet.
-      await expect(swapPage.page.getByText('Receive USDC', { exact: true })).toBeVisible()
+      await expect(
+        swapPage.page.locator('#bodyWrapper #eth-flow-stepper').getByText('Receive USDC', { exact: true }),
+      ).toBeVisible()
 
       // Settle the order now that it's posted and confirmed — mirrors `mockOrderPosting.fulfill()`,
       // minus the `postOrder` bookkeeping that flow never goes through. Credits the buy-side balance
@@ -591,11 +645,11 @@ test.describe('Market Orders', () => {
 
       // Once truly fulfilled, `TransactionSubmittedContent` stops rendering `EthFlowStepper`
       // (`!isFinished`) and shows the same generic completed screen every other order type uses —
-      // there's no "Received USDC" checkmark state to catch, the stepper disappears entirely. This
-      // is what makes `#order-progress-bar-modal` get mounted in the first place, per [CS-59]/[CS-60].
-      await expect(swapPage.orderProgressBarModal).toContainText('Transaction completed!', { timeout: 15_000 })
+      // there's no "Received USDC" checkmark state to catch, the stepper disappears entirely. The
+      // finished heading is `Modal.Header` chrome (not inside `#order-progress-bar-modal`).
+      await expect(swapPage.confirmationSuccessHeading).toContainText('Swap complete')
 
-      await expectActivityStatus(accountModal, 'Filled', { timeout: 15_000 })
+      await expectActivityStatus(accountModal, 'Filled')
 
       // The order-submitted view is still covering the swap form (`CurrencyInputPanel` only renders
       // a balance while `!disabled`) — dismiss it the same way [CS-59]/[CS-60] do.
@@ -604,10 +658,8 @@ test.describe('Market Orders', () => {
       // Native ETH leaves the wallet as soon as the creation tx is sent (it's the tx's own `value`,
       // not a separate settlement step) — by the time the order shows "Open" it's already reflected
       // here.
-      await expect(swapPage.sellBalance).toHaveAttribute('title', '0.5 ETH', { timeout: 15_000 })
-      await expect(swapPage.buyBalance).toHaveAttribute('title', `${formatUnits(orderParams.buyAmount, 18)} USDC`, {
-        timeout: 15_000,
-      })
+      await expect(swapPage.sellBalance).toHaveAttribute('title', '0.5 ETH')
+      await expect(swapPage.buyBalance).toHaveAttribute('title', `${formatUnits(orderParams.buyAmount, 18)} USDC`)
     })
 
     test('[CS-71] ETH-flow: order status lifecycle', async ({
@@ -635,14 +687,14 @@ test.describe('Market Orders', () => {
       mockFixedRateQuote({ cowApi: mocks.cowApi })
 
       await swapPage.goto({ chainId: CHAIN_ID })
+      await swapPage.waitForBothCurrenciesResolved()
 
-      // Typed before switching the sell token to ETH — dodges the auto-fill race documented at
-      // [CS-68].
       await swapPage.enterSellAmount('0.5')
       await swapPage.tokens.openInput()
       await swapPage.tokens.searchAndPick('ETH')
       await swapPage.tokens.openOutput()
       await swapPage.tokens.searchAndPick('USDC')
+      await swapPage.enterSellAmount('0.5')
 
       await expect(swapPage.sellBalance).toHaveAttribute('title', '1 ETH')
       await expect(swapPage.inputAmount).toHaveValue('0.5')
@@ -663,14 +715,14 @@ test.describe('Market Orders', () => {
       // Still Creating (tx mined, order not indexed yet): "Creating Order" — the explorer link still
       // points at the same creation tx.
       ethFlow.confirmMined()
-      await expect(swapPage.page.getByText('Creating Order', { exact: true })).toBeVisible({ timeout: 30_000 })
+      await expect(swapPage.page.getByText('Creating Order', { exact: true })).toBeVisible()
       await expect(viewTransactionLink).toHaveAttribute('href', new RegExp(ethFlow.getTxHash()))
 
       // Open (order indexed by the backend).
       orderIndexing.markIndexed()
       await accountModal.open()
       await accountModal.activitiesList.scrollIntoViewIfNeeded()
-      await expect(accountModal.activitiesList).toContainText('Open', { timeout: 15_000 })
+      await expect(accountModal.activitiesList).toContainText('Open')
 
       // Cancellable while Open (`isOrderCancellable` gates on order status alone, not order kind) —
       // precondition for the "no longer possible" check once Filled, below.
@@ -684,25 +736,21 @@ test.describe('Market Orders', () => {
       // separate settlement step), so it's already reflected here even though the order only just
       // reached "Open".
       await swapPage.page.keyboard.press('Escape')
-      await expect(swapPage.sellBalance).toHaveAttribute('title', '0.5 ETH', { timeout: 15_000 })
+      await expect(swapPage.sellBalance).toHaveAttribute('title', '0.5 ETH')
 
-      // Filled: settle the order — mirrors [CS-68]'s `fulfill()`-equivalent inline logic. Unlike
-      // [CS-68] (which keeps the progress view open throughout), it was already dismissed above to
-      // read the sell balance — the ETH-flow progress view doesn't reopen itself the way the regular
-      // (off-chain-signed) flow's surplus-modal queue does at [CS-60], so status/balance here are
-      // read via the activities list and swap form directly instead of waiting on it to reappear.
       const orderParams = ethFlow.getOrderParams()
       if (!orderParams) throw new Error('mockEthFlowTransaction: fulfill attempted before an order was sent')
       seedTrader(mocks, wallet, CHAIN_ID, { balances: { [USDC]: orderParams.buyAmount } })
       ethFlow.confirmFilled()
 
-      await expect(swapPage.buyBalance).toHaveAttribute('title', `${formatUnits(orderParams.buyAmount, 18)} USDC`, {
-        timeout: 15_000,
-      })
+      await expect(swapPage.confirmationSuccessHeading).toContainText('Swap complete')
+      await swapPage.dismissOrderProgressModal()
+
+      await expect(swapPage.buyBalance).toHaveAttribute('title', `${formatUnits(orderParams.buyAmount, 18)} USDC`)
 
       await accountModal.open()
       await accountModal.activitiesList.scrollIntoViewIfNeeded()
-      await expect(accountModal.activitiesList).toContainText('Filled', { timeout: 15_000 })
+      await expect(accountModal.activitiesList).toContainText('Filled')
 
       // No longer cancellable once Filled — `isOrderCancellable` only allows CREATING/PENDING.
       await expect(cancelLink).toBeHidden()
@@ -749,7 +797,7 @@ test.describe('Market Orders', () => {
       // `setupTestConditions`'s `waitForQuote()` only clears once the first ("fast") quote response
       // lands — the smart-slippage hook ignores that one, so the placeholder settles slightly later.
       await expect(slippageInput).toHaveValue('')
-      await expect.poll(readPlaceholderPercent, { timeout: 15_000 }).toBeCloseTo(bpsToPercentage(dynamicSlippageBps), 0)
+      await expect.poll(readPlaceholderPercent).toBeCloseTo(bpsToPercentage(dynamicSlippageBps), 0)
 
       // The suggested value stays under 2%, so the "adjusted" banner doesn't show.
       await expect(adjustedBanner).toBeHidden()
@@ -783,9 +831,9 @@ test.describe('Market Orders', () => {
       // the smart-slippage hook explicitly ignores fast quotes and keeps the last valid value until
       // the slower, BFF-informed quote lands, so the placeholder needs its own poll rather than a
       // single read right after the spinner clears.
-      await expect.poll(readPlaceholderPercent, { timeout: 15_000 }).toBeGreaterThan(2)
+      await expect.poll(readPlaceholderPercent).toBeGreaterThan(2)
       expect(await readPlaceholderPercent()).toBeCloseTo(bpsToPercentage(dynamicSlippageBps), 0)
-      await expect(adjustedBanner).toBeVisible({ timeout: 15_000 })
+      await expect(adjustedBanner).toBeVisible()
 
       const bannerText = (await adjustedBanner.textContent()) ?? ''
       const [, adjustedPercent] = /Slippage adjusted to ([\d.]+)% to ensure quick execution/.exec(bannerText) ?? []
@@ -846,7 +894,7 @@ test.describe('Market Orders', () => {
       })
 
       await swapPage.approveButton.click()
-      await expect(header.snackbarPopup).toContainText('Approve WETH', { timeout: 15_000 })
+      await expect(header.snackbarPopup).toContainText('Approve WETH')
 
       // The approval transaction is sent — and, since approving auto-advances into the swap confirm
       // screen without posting anything, no order exists yet at this point.
@@ -950,7 +998,7 @@ test.describe('Market Orders', () => {
       expect(postedOrderAppDataHash).toBe(uploadedAppDataHash)
     })
 
-    test('[CS-103] Wrap ETH → WETH via swap form @smoke', async ({ swapPage, wallet, mocks, context }) => {
+    test('[CS-103] Wrap ETH → WETH via swap form', async ({ swapPage, wallet, mocks, context }) => {
       const INITIAL_ETH_BALANCE = parseUnits('1', 18)
       const WRAP_AMOUNT = parseUnits('0.5', 18)
 
@@ -972,6 +1020,10 @@ test.describe('Market Orders', () => {
       seedTrader(mocks, wallet, CHAIN_ID, { balances: { [WETH]: 0n } })
 
       await swapPage.goto({ chainId: CHAIN_ID })
+
+      // See `waitForBothCurrenciesResolved`'s doc comment for why this needs to happen before
+      // picking a new sell token below.
+      await swapPage.waitForBothCurrenciesResolved()
 
       // Typed before switching the sell token to ETH, not after — see [CS-68]'s note on
       // `useSetupTradeAmountsFromUrl`'s 1-unit auto-fill racing the real typed amount when a token
@@ -1002,11 +1054,11 @@ test.describe('Market Orders', () => {
       wrapTx.confirmMined()
 
       // ETH decreases and WETH increases by the same wrapped amount.
-      await expect(swapPage.sellBalance).toHaveAttribute('title', '0.5 ETH', { timeout: 15_000 })
-      await expect(swapPage.buyBalance).toHaveAttribute('title', '0.5 WETH', { timeout: 15_000 })
+      await expect(swapPage.sellBalance).toHaveAttribute('title', '0.5 ETH')
+      await expect(swapPage.buyBalance).toHaveAttribute('title', '0.5 WETH')
     })
 
-    test('[CS-104] Unwrap WETH → ETH via swap form @smoke', async ({ swapPage, wallet, mocks, context }) => {
+    test('[CS-104] Unwrap WETH → ETH via swap form', async ({ swapPage, wallet, mocks, context }) => {
       const INITIAL_WETH_BALANCE = parseUnits('1', 18)
       const INITIAL_ETH_BALANCE = parseUnits('1', 18)
       const UNWRAP_AMOUNT = parseUnits('0.5', 18)
@@ -1033,6 +1085,9 @@ test.describe('Market Orders', () => {
 
       // WETH is already the default sell token on Sepolia (see known quirks), so only the buy side
       // needs switching — typed before switching, not after, same auto-fill race as [CS-68]/[CS-103].
+      // See `waitForBothCurrenciesResolved`'s doc comment for why this needs to happen before
+      // picking a new buy token below.
+      await swapPage.waitForBothCurrenciesResolved()
       await swapPage.enterSellAmount('0.5')
       await swapPage.tokens.openOutput()
       await swapPage.tokens.searchAndPick('ETH')
@@ -1053,8 +1108,8 @@ test.describe('Market Orders', () => {
 
       // WETH decreases and ETH increases by the same unwrapped amount — 1:1, no slippage or
       // protocol fee, since this flow never goes through a quote at all.
-      await expect(swapPage.sellBalance).toHaveAttribute('title', '0.5 WETH', { timeout: 15_000 })
-      await expect(swapPage.buyBalance).toHaveAttribute('title', '1.5 ETH', { timeout: 15_000 })
+      await expect(swapPage.sellBalance).toHaveAttribute('title', '0.5 WETH')
+      await expect(swapPage.buyBalance).toHaveAttribute('title', '1.5 ETH')
     })
 
     test('[CS-111] Cancel market order: off-chain soft cancellation (EOA) @smoke', async ({
@@ -1087,7 +1142,7 @@ test.describe('Market Orders', () => {
       // default 5s.
       await accountModal.open()
       await accountModal.activitiesList.scrollIntoViewIfNeeded()
-      await expect(accountModal.activitiesList).toContainText('Open', { timeout: 15_000 })
+      await expect(accountModal.activitiesList).toContainText('Open')
 
       const cancelLink = accountModal.activitiesList.getByText('Cancel order', { exact: true })
       await expect(cancelLink).toBeVisible()
@@ -1113,15 +1168,15 @@ test.describe('Market Orders', () => {
       // `PENDING_ORDERS_BUFFER` yet, so the UI shows the transient "Cancelling..." state first
       // (`isCancelling: apiStatus === 'pending' && order.invalidated`, `OrdersFromApiUpdater.ts`).
       mocks.orders.markCancelled(orderId)
-      await expect(accountModal.activitiesList).toContainText('Cancelling...', { timeout: 45_000 })
+      await expect(accountModal.activitiesList).toContainText('Cancelling...')
 
       // Once enough real time has passed since `creationDate`, `isOrderCancelled` flips true and the
       // order settles into its final "Cancelled" state — genuinely time-dependent, hence the long
       // timeout rather than a flaw in the mock.
-      await expect(accountModal.activitiesList).toContainText('Cancelled', { timeout: 60_000 })
+      await expect(accountModal.activitiesList).toContainText('Cancelled')
     })
 
-    test('[CS-118] Progress bar: regular order happy path — steps 1 → 2 → 3 → 4', async ({
+    test('[CS-118] Progress bar: regular order happy path — steps 1 → 2 → 3 → 4 @smoke', async ({
       swapPage,
       wallet,
       confirmModal,
@@ -1149,8 +1204,13 @@ test.describe('Market Orders', () => {
       await swapPage.goto({ chainId: CHAIN_ID })
 
       // Typed before selecting tokens, not after — dodges the auto-fill race documented at [CS-59].
+      // The retype after `selectTokens` is the same belt-and-suspenders fix [CS-59] needed: it
+      // removes any dependency on winning that race in the first place, rather than trying to
+      // catch the exact moment it's safe to proceed (see [CS-59]'s comment for why a `waitForQuote()`
+      // in between doesn't reliably do that).
       await swapPage.enterSellAmount('1000')
       await selectTokens(swapPage, 'USDC', 'WETH')
+      await swapPage.enterSellAmount('1000')
       await swapPage.waitForQuote()
 
       await mocks.orders.expectOrderToBePosted({
@@ -1171,41 +1231,32 @@ test.describe('Market Orders', () => {
       // (`StepsWrapper`), so `SolvingStep`'s own body text ("best price wins") is what distinguishes
       // this step as the active one, same as [CS-59]. `MINIMUM_STEP_DISPLAY_TIME` holds step 1 on
       // screen for at least 5s before advancing here, hence the longer timeout.
-      await expect(swapPage.orderProgressBarModal).toContainText('best price wins', { timeout: 15_000 })
+      await expect(swapPage.orderProgressBarModal).toContainText('best price wins')
 
       // Step 3 (EXECUTING) — solver picked a winner, submitting the trade on-chain. `ExecutingStep`
       // overrides that step's own title to "Best price found!" while active.
       mocks.orders.markExecuting(orderId)
-      await expect(swapPage.orderProgressBarModal).toContainText('Best price found!', { timeout: 15_000 })
+      await expect(swapPage.orderProgressBarModal).toContainText('Best price found!')
 
       // Settle the order now that it's posted and confirmed.
       mocks.orders.fulfillOrder(orderId, mocks.balances, CHAIN_ID, INITIAL_USDC_BALANCE, 0n)
 
       // Step 4 (FINISHED, backend TRADED) — trade settled, filled confirmation shown.
-      await expect(swapPage.orderProgressBarModal).toContainText('Transaction completed!', { timeout: 15_000 })
+      await expect(swapPage.confirmationSuccessHeading).toContainText('Swap complete')
 
       // `FinishedStep`'s "You sold"/"Received" rows render the order's actual executed amounts, not
       // the originally quoted ones — cross-check them against what `fulfill()` actually settled the
       // order at, same as [CS-59].
-      //
-      // These amounts come from a *separate*, slower-polled order-details endpoint than the one
-      // driving "Transaction completed!" (the faster competition `/status` poll), so the row can
-      // still be showing the pre-fulfillment "0" for a moment right after the text appears — poll
-      // instead of a one-shot read to ride out that gap.
       const soldAmountRow = swapPage.orderProgressBarModal.locator(`[data-testid="${TEST_IDS.orderSoldAmount}"]`)
       const receivedAmountRow = swapPage.orderProgressBarModal.locator(
         `[data-testid="${TEST_IDS.orderReceivedAmount}"]`,
       )
       const postedOrder = mocks.orders.getOrder(orderId)
-      await expect
-        .poll(() => readTitledAmount(soldAmountRow), { timeout: 15_000 })
-        .toBe(BigInt(postedOrder?.sellAmount ?? 0))
-      await expect
-        .poll(() => readTitledAmount(receivedAmountRow), { timeout: 15_000 })
-        .toBe(BigInt(postedOrder?.buyAmount ?? 0))
+      expect(await readTitledAmount(soldAmountRow)).toBe(BigInt(postedOrder?.sellAmount ?? 0))
+      expect(await readTitledAmount(receivedAmountRow)).toBe(BigInt(postedOrder?.buyAmount ?? 0))
     })
 
-    test('[CS-127] Swap form: protocol fee applied at 0.02% (2 bps) for standard token pair @smoke', async ({
+    test('[CS-127] Swap form: protocol fee applied at 0.02% (2 bps) for standard token pair', async ({
       setupTestConditions,
       swapPage,
       mocks,
@@ -1264,10 +1315,9 @@ test.describe('Market Orders', () => {
       const readRowAmount = (testId: string): Promise<bigint> =>
         readTitledAmount(swapPage.page.locator(`[data-testid="${testId}"]`))
 
-      // See [CS-128]'s comment on the identical read: four separately-awaited reads risk a
-      // re-render (the form's own default-amount probe quote settling into the typed one) landing
-      // in between two of them, tearing the snapshot and skewing the ratio. Re-reading all four
-      // together on every poll attempt rides out that race.
+      // Four separately-awaited reads risk a re-render (the form's own default-amount probe quote
+      // settling into the typed one) landing in between two of them, tearing the snapshot and
+      // skewing the ratio. Re-reading all four together on every poll attempt rides out that race.
       let beforeCosts = 0n
       let protocolFee = 0n
       let networkCosts = 0n
@@ -1290,18 +1340,12 @@ test.describe('Market Orders', () => {
       expect(toAmount).toBe(beforeCosts - networkCosts - protocolFee)
     })
 
-    test('[CS-128] Swap form: protocol fee applied at 0.003% (0.3 bps) for correlated assets (stables/RWAs) @smoke', async ({
+    test('[CS-128] Swap form: no fee for correlated assets (stables/RWAs)', async ({
       setupTestConditions,
       swapPage,
       wallet,
       mocks,
     }) => {
-      const STANDARD_TIER_RATIO = 0.0002 // The non-correlated 2 bps tier from [CS-127], for the ~6.67× comparison below.
-
-      // Same mechanism as [CS-127] (`protocolFeeBps` is a top-level quote field, applied identically
-      // regardless of which tokens are picked — correlation-based tier selection is a backend/solver
-      // decision this frontend just renders), just a different bps value and, for the USDC→USDT leg
-      // below, a buy side with real 6 decimals instead of 18.
       function mockCorrelatedQuote(sellDecimals: number, buyDecimals: number): void {
         mocks.cowApi.set('quote', (req) => {
           const defaults = req.defaults as { quote: Record<string, unknown> }
@@ -1315,13 +1359,13 @@ test.describe('Market Orders', () => {
                 : sellAmount * 10n ** BigInt(-decimalsDelta)
           return {
             ...defaults,
-            protocolFeeBps: '0.3',
+            protocolFeeBps: '0',
             quote: { ...defaults.quote, feeAmount: '0', buyAmount: buyAmount.toString() },
           }
         })
       }
 
-      async function checkProtocolFeeTier(opts: {
+      async function checkNoFee(opts: {
         sellSymbol: string
         buySymbol: string
         sellAddress: string
@@ -1333,10 +1377,6 @@ test.describe('Market Orders', () => {
 
         mockCorrelatedQuote(sellDecimals, buyDecimals)
 
-        // `setupTestConditions`'s own `balances`/`allowances` option resolves decimals via
-        // `support/tokens.ts`, which already reports 18 decimals correctly for this deployment's
-        // USDC (see known quirks) — seeded directly by address/decimals here instead, same pattern
-        // as [CS-59]'s `seedTrader` use.
         seedTrader(mocks, wallet, CHAIN_ID, {
           balances: { [sellAddress]: parseUnits('1000', sellDecimals), [buyAddress]: 0n },
           allowances: { [sellAddress]: parseUnits('1000', sellDecimals) },
@@ -1350,55 +1390,27 @@ test.describe('Market Orders', () => {
           sellAmount: '1000',
         })
 
+        if (!(await swapPage.tradeDetailsFeeRow.isVisible())) await swapPage.tradeDetailsToggle.click()
+        await expect(swapPage.tradeDetailsFeeRow).toContainText('FREE')
+
         await swapPage.receiveAmountTooltipTrigger.hover()
 
-        const protocolFeeCell = swapPage.page.locator(`[data-testid="${TEST_IDS.protocolFee}"]`)
-        await expect(protocolFeeCell).toBeVisible()
+        const tooltipRow = (testId: string): Locator => swapPage.page.locator(`[data-testid="${testId}"]`)
 
-        // The surplus/buy token, with a leading "-" — same rendering as [CS-127].
-        await expect(protocolFeeCell).toContainText('-')
-        const protocolFeeTitle = await protocolFeeCell.locator('[title]').getAttribute('title')
-        expect(protocolFeeTitle).toMatch(new RegExp(` ${buySymbol}$`))
-
-        const readRowAmount = (testId: string): Promise<bigint> =>
-          readTitledAmount(swapPage.page.locator(`[data-testid="${testId}"]`), buyDecimals)
-
-        // The tooltip briefly shows a stale quote (the form's own default-amount probe, fetched
-        // before the typed "1000" settles) — `waitForQuote()` only waits for the loading flag to
-        // clear once, not for these four rows to all reflect the *same* render. Reading them as
-        // four separately-awaited calls risks a re-render landing in between two of them, tearing
-        // the snapshot (e.g. `beforeCosts` from the stale quote, `protocolFee` from the fresh one)
-        // and skewing the ratio below by orders of magnitude. Re-reading all four together on every
-        // poll attempt, instead of trusting a single one-shot batch, rides out that race the same
-        // way the recipient-checkbox retry in `[CC-17]` rides out its own settling-debounce race.
-        let beforeCosts = 0n
-        let protocolFee = 0n
-        let networkCosts = 0n
-        let toAmount = 0n
+        await expect(tooltipRow(TEST_IDS.beforeCosts)).toBeVisible()
+        await expect(tooltipRow(TEST_IDS.protocolFee)).toHaveCount(0)
+        await expect(tooltipRow(TEST_IDS.networkCosts)).toContainText('Free')
 
         await expect
           .poll(async () => {
-            beforeCosts = await readRowAmount(TEST_IDS.beforeCosts)
-            protocolFee = await readRowAmount(TEST_IDS.protocolFee)
-            networkCosts = await readRowAmount(TEST_IDS.networkCosts)
-            toAmount = await readRowAmount(TEST_IDS.receiveAmountTotal)
-            return Number(protocolFee) / Number(beforeCosts)
+            const beforeCosts = await readTitledAmount(tooltipRow(TEST_IDS.beforeCosts), buyDecimals)
+            const toAmount = await readTitledAmount(tooltipRow(TEST_IDS.receiveAmountTotal), buyDecimals)
+            return beforeCosts > 0n && toAmount === beforeCosts
           })
-          .toBeCloseTo(0.00003, 6)
-
-        expect(protocolFee).toBeGreaterThan(0n)
-        expect(networkCosts).toBe(0n)
-
-        // Protocol fee ≈ Before costs × 0.00003 (0.3 bps) — ~6.67× smaller than [CS-127]'s 2 bps tier
-        // on equivalent volume.
-        const ratio = Number(protocolFee) / Number(beforeCosts)
-        expect(STANDARD_TIER_RATIO / ratio).toBeCloseTo(6.667, 1)
-
-        // The core relationship: To = Before costs − Network costs − Protocol fee.
-        expect(toAmount).toBe(beforeCosts - networkCosts - protocolFee)
+          .toBe(true)
       }
 
-      await checkProtocolFeeTier({
+      await checkNoFee({
         sellSymbol: 'USDC',
         buySymbol: 'USDT',
         sellAddress: USDC,
@@ -1407,7 +1419,7 @@ test.describe('Market Orders', () => {
         buyDecimals: 6,
       })
 
-      await checkProtocolFeeTier({
+      await checkNoFee({
         sellSymbol: 'DAI',
         buySymbol: 'USDC',
         sellAddress: DAI,

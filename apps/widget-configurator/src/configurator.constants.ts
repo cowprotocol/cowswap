@@ -2,6 +2,7 @@ import {
   COW_CDN,
   SupportedLocale,
   LOCALE_DISPLAY_NAMES,
+  SOLANA_TOKEN_LIST_URL,
   SUPPORTED_LOCALES,
   DEFAULT_DEADLINE_FROM_NOW,
 } from '@cowprotocol/common-const'
@@ -102,12 +103,6 @@ export const DEFAULT_STATE = {
 export const DEFAULT_TOKEN_LISTS: TokenListItem[] = [
   { url: `${COW_CDN}/tokens/CowSwap.json`, enabled: true, enabledForSell: false, enabledForBuy: false },
   { url: `${COW_CDN}/token-lists/CoinGecko.1.json`, enabled: true, enabledForSell: false, enabledForBuy: false },
-  {
-    url: 'https://wispy-bird-88a7.uniswap.workers.dev/?url=http://stablecoin.cmc.eth.link',
-    enabled: false,
-    enabledForSell: false,
-    enabledForBuy: false,
-  },
   { url: 'https://www.gemini.com/uniswap/manifest.json', enabled: false, enabledForSell: false, enabledForBuy: false },
   { url: 'https://messari.io/tokenlist/messari-verified', enabled: false, enabledForSell: false, enabledForBuy: false },
   {
@@ -117,7 +112,11 @@ export const DEFAULT_TOKEN_LISTS: TokenListItem[] = [
     enabledForBuy: false,
   },
   { url: 'https://app.tryroll.com/tokens.json', enabled: false, enabledForSell: false, enabledForBuy: false },
-  { url: 'https://ipfs.io/ipns/tokens.uniswap.org', enabled: false, enabledForSell: false, enabledForBuy: false },
+  // The widget reads `tokenLists` as "show only these", so leaving Solana's out means Solana has no
+  // list at all. On an EVM chain the widget imports it as a widget-specific list and shows the entry
+  // in its list settings, but `parseTokenInfo` drops every token whose chainId is not the active
+  // one, so no Solana token reaches an EVM token selector.
+  { url: SOLANA_TOKEN_LIST_URL, enabled: true, enabledForSell: false, enabledForBuy: false },
 ]
 
 export const DEFAULT_CUSTOM_TOKENS: TokenInfo[] = [
@@ -161,6 +160,7 @@ export const DEFAULT_CONFIGURATOR_FORM_VALUES: ConfiguratorFormValues = {
   currentTradeType: TRADE_MODES[0],
   chainId: SupportedChainId.MAINNET,
   disableCrossChainSwap: false,
+  enableSolana: false,
 
   // Tokens:
 
@@ -170,6 +170,7 @@ export const DEFAULT_CONFIGURATOR_FORM_VALUES: ConfiguratorFormValues = {
   buyTokenAmount: DEFAULT_STATE.buyAmount,
   tokenListUrls: DEFAULT_TOKEN_LISTS,
   customTokens: [],
+  prioritizedTokensText: {},
 
   // Theme Colors:
 
@@ -187,11 +188,14 @@ export const DEFAULT_CONFIGURATOR_FORM_VALUES: ConfiguratorFormValues = {
 
   disableProgressBar: false,
   disablePostTradeTips: false,
+  disablePricePercentageShortcuts: false,
   disableTokenImport: false,
   disableSwitchingTokens: false,
   hideRecentTokens: false,
   hideFavoriteTokens: false,
   hideBridgeInfo: false,
+  hideWaitAndSave: false,
+  hideWrapBanner: false,
   hideOrdersTable: false,
   disableWindowOpen: false,
   disableTradeWhenPriceImpactIsUnknown: false,

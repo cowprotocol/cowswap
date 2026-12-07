@@ -2,22 +2,53 @@ import { MAX_VALID_TO_EPOCH } from '@cowprotocol/common-utils'
 
 import ms from 'ms.macro'
 
+import type { WaitAndSaveBatchData } from 'modules/appData'
+
 import { getIsFastQuote } from './getIsFastQuote'
 
 import { TradeQuoteState } from '../state/tradeQuoteAtom'
 
 const MAX_EXPIRATION_TIME = ms`1min`
 
+/** Max seconds added to Wait & Save `validTo` for UID uniqueness after soft cancel. */
+const WAIT_AND_SAVE_VALID_TO_ENTROPY_SECONDS = 30
+
+export interface GetOrderValidToOptions {
+  /** Floor for Wait & Save `validTo` as seconds from corrected server now. Ignored without batch data. */
+  minDeadlineSeconds?: number
+}
+
 /**
- * Calculate the validTo timestamp for the order
+ * Calculate the validTo timestamp for the order.
+ * Wait for CoWs signs the orderbook `nextBatchValidTo` (optionally floored via `minDeadlineSeconds`).
+ * That value is already after `nextBatch` and includes min validity, so the local `deadline`
+ * does not extend it.
  */
-export function getOrderValidTo(deadline: number, state: TradeQuoteState): number {
+export function getOrderValidTo(
+  deadline: number,
+  state: TradeQuoteState,
+  waitAndSaveBatchData?: WaitAndSaveBatchData,
+  options?: GetOrderValidToOptions,
+): number {
   const timeOffset = getQuoteTimeOffset(state)
 
   if (timeOffset === undefined) return 0
 
+  // Identical Wait for CoWs params rebuild the same UID and the API throws a DuplicatedOrder error.
+  // Adding an arbitrary amount of seconds to the validTo makes the order unique:
   const now = Date.now() / 1000
-  const validTo = Math.floor(deadline + now - timeOffset)
+  const serverNowSec = Math.floor(now - timeOffset)
+  const waitAndSaveEntropy = serverNowSec % WAIT_AND_SAVE_VALID_TO_ENTROPY_SECONDS
+
+  const validTo = waitAndSaveBatchData
+    ? Math.floor(
+        getWaitAndSaveExpiryEpochSec(
+          waitAndSaveBatchData.nextBatchValidTo,
+          serverNowSec,
+          options?.minDeadlineSeconds ?? 0,
+        ) + waitAndSaveEntropy,
+      )
+    : Math.floor(deadline + serverNowSec)
 
   // Should not be greater than what the contract supports
   return Math.min(validTo, MAX_VALID_TO_EPOCH)
@@ -39,6 +70,15 @@ export function getQuoteTimeOffset(state: TradeQuoteState): number | undefined {
   const expectedValidTo = localQuoteTimestamp + validFor
 
   return expectedValidTo - quoteValidTo
+}
+
+/** `nextBatchValidTo`, or `serverNowSec + minDeadlineSeconds` when that floor is later. */
+export function getWaitAndSaveExpiryEpochSec(
+  nextBatchValidTo: number,
+  serverNowSec: number,
+  minDeadlineSeconds = 0,
+): number {
+  return Math.max(nextBatchValidTo, serverNowSec + minDeadlineSeconds)
 }
 
 /**

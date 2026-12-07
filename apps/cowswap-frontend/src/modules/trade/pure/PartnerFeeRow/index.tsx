@@ -20,6 +20,8 @@ interface PartnerFeeRowProps {
   volumeFeeTooltip: VolumeFeeTooltip
   isLast?: boolean
   loading?: boolean
+  detailRowStyle?: boolean
+  testId?: string
 }
 
 export function PartnerFeeRow({
@@ -30,13 +32,15 @@ export function PartnerFeeRow({
   volumeFeeTooltip,
   isLast = false,
   loading = false,
+  detailRowStyle = false,
+  testId,
 }: PartnerFeeRowProps): ReactNode {
   const feeAsPercent = partnerFeeBps ? formatPercent(bpsToPercent(partnerFeeBps)) : null
   const minPartnerFeeAmount = FractionUtils.amountToAtLeastOneWei(partnerFeeAmount)
   const { t } = useLingui()
 
   if (!partnerFeeAmount || !partnerFeeBps || partnerFeeAmount.equalTo(0)) {
-    return <FreeFeeRow withTimelineDot={false} loading={loading} />
+    return <FreeFeeRow withTimelineDot={false} loading={loading} detailRowStyle={detailRowStyle} testId={testId} />
   }
 
   const label = volumeFeeTooltip.label
@@ -65,6 +69,8 @@ export function PartnerFeeRow({
       }
       isLast={isLast}
       loading={loading}
+      detailRowStyle={detailRowStyle}
+      testId={testId}
     />
   )
 }

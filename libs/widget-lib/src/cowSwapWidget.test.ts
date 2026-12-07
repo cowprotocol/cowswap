@@ -4,7 +4,7 @@
 
 import { CowSwapWidgetHandler, createCowSwapWidget } from './cowSwapWidget'
 import { WIDGET_IFRAME_SANDBOX, WIDGET_IFRAME_SANDBOX_WITHOUT_POPUPS } from './cowSwapWidget.constants'
-import { CowSwapWidgetParams, TradeType, WidgetMethodsEmit } from './types'
+import { CowSwapWidgetParams, TradeType, WidgetMethodsEmit, WidgetMethodsListen } from './types'
 import { buildWidgetUrl } from './urlUtils'
 import { widgetIframeTransport } from './widgetIframeTransport'
 
@@ -376,6 +376,131 @@ describe('createCowSwapWidget', () => {
     const { updateParams } = createWidget()
 
     expect(() => updateParams({ appCode: '   ' } as CowSwapWidgetParams)).toThrow('Required param `appCode` is missing')
+  })
+})
+
+describe('createCowSwapWidget baseUrl origin', () => {
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+  })
+
+  it('rejects reloading the iframe on another origin, keeping the loaded widget', () => {
+    const handler = createWidget('https://swap.cow.fi')
+    const iframe = handler.iframe
+    const srcBefore = iframe.src
+
+    expect(() =>
+      handler.updateParams({
+        appCode: 'test-app',
+        baseUrl: 'https://other.example',
+        disableWindowOpen: true,
+        standaloneMode: false,
+      }),
+    ).toThrow('Changing `baseUrl` to another origin requires creating a new widget')
+
+    expect(iframe.src).toBe(srcBefore)
+    expect(iframe.getAttribute('sandbox')).toBe(WIDGET_IFRAME_SANDBOX)
+  })
+})
+
+describe('createCowSwapWidget closeAllModals', () => {
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+    jest.restoreAllMocks()
+  })
+
+  it('asks the widget to close its modals', () => {
+    const { iframe, closeAllModals } = createWidget()
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+
+    closeAllModals()
+
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      iframe.contentWindow,
+      WidgetMethodsListen.CLOSE_ALL_MODALS,
+      undefined,
+      new URL(iframe.src).origin,
+    )
+  })
+})
+
+describe('createCowSwapWidget Solana opt-in', () => {
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+    jest.restoreAllMocks()
+  })
+
+  it('reloads the iframe with the Solana flag when enableSolana is turned on via updateParams', () => {
+    const handler = createWidget()
+    const iframe = handler.iframe
+
+    expect(iframe.src).not.toContain('solanaEnabled')
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 1,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+
+    expect(iframe.src).toContain('solanaEnabled=true')
+  })
+
+  it('keeps the iframe when enableSolana is unchanged on updateParams', () => {
+    const handler = createWidget(undefined, { enableSolana: true })
+    const iframe = handler.iframe
+    const srcBefore = iframe.src
+
+    expect(srcBefore).toContain('solanaEnabled=true')
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 100,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe(srcBefore)
+  })
+
+  it('carries params that arrive while the reload is still parked on about:blank', () => {
+    const handler = createWidget()
+    const iframe = handler.iframe
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 1,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 100,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+
+    expect(iframe.src).toContain('solanaEnabled=true')
+    expect(iframe.src).toContain('/100/')
   })
 })
 

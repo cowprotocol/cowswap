@@ -3,60 +3,53 @@ import { useCallback } from 'react'
 import { CHAIN_INFO } from '@cowprotocol/common-const'
 import { isSameChainFamily } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
-import { useDisconnectWallet, useOpenWalletConnectionModal, useWalletInfo } from '@cowprotocol/wallet'
+import {
+  canSameWalletCoverNamespace,
+  getReownChainNamespace,
+  useDisconnectWallet,
+  useOpenWalletConnectionModal,
+  useWalletInfo,
+} from '@cowprotocol/wallet'
 
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-
-import { useCloseModal } from 'legacy/state/application/hooks'
-import { ApplicationModal } from 'legacy/state/application/reducer'
 
 import { useConfirmationRequest } from './useConfirmationRequest'
 import { useLegacySetChainIdToUrl } from './useLegacySetChainIdToUrl'
 
 export enum CrossChainFamilySwitchState {
-  WALLET_NOT_CONNECTED = 'WALLET_NOT_CONNECTED',
-  NOT_CROSSING_CHAIN = 'NOT_CROSSING_CHAIN',
+  NOT_NEEDED = 'NOT_NEEDED',
   NOT_CONFIRMED = 'NOT_CONFIRMED',
   DISCONNECT_FAILED = 'DISCONNECT_FAILED',
   FINISHED = 'FINISHED',
 }
 
 /**
- * Handles switching to a network that belongs to a different chain family than the
- * currently connected wallet (EVM ↔ non-EVM, e.g. Ethereum → Solana).
+ * Takes over a switch to a network in the other chain family (EVM ↔ Solana) when the connected
+ * wallet cannot sign there — Rabby has no Solana connector, Squads has no EVM one. Those cannot be
+ * carried across, so the switch confirms the user's intent, disconnects, and opens the connection
+ * modal for a wallet that fits the target network.
  *
- * These families use different wallets, so we can't hot-swap the chain. Instead we
- * confirm the user's intent, disconnect the current wallet and open the connection
- * modal so they can connect a wallet compatible with the target network.
- *
- * Returns a function that resolves to `true` when it took over the switch (target
- * crosses the family boundary while a wallet is connected — whether the user then
- * confirmed or cancelled), and `false` when the caller should perform a regular
- * same-family network switch.
+ * A wallet that covers both families is left alone: `NOT_NEEDED` sends the caller down the seamless
+ * path, where the same wallet is connected to the target namespace without disconnecting anything.
  */
-export function useCrossChainFamilySwitch(): (
-  chainId: SupportedChainId,
-  skipClose?: boolean,
-) => Promise<CrossChainFamilySwitchState> {
+export function useCrossChainFamilySwitch(): (targetChainId: SupportedChainId) => Promise<CrossChainFamilySwitchState> {
   const { chainId: currentChainId, account } = useWalletInfo()
-  const closeModal = useCloseModal(ApplicationModal.NETWORK_SELECTOR)
   const setChainIdToUrl = useLegacySetChainIdToUrl()
   const disconnectWallet = useDisconnectWallet()
   const openWalletConnectionModal = useOpenWalletConnectionModal()
   const triggerConfirmation = useConfirmationRequest({})
 
   return useCallback(
-    async (targetChainId: SupportedChainId, skipClose?: boolean) => {
-      const isWalletConnected = !!account
-      const crossingChainFamily = !isSameChainFamily(currentChainId, targetChainId)
-
-      if (!crossingChainFamily) {
-        return CrossChainFamilySwitchState.NOT_CROSSING_CHAIN
+    async (targetChainId: SupportedChainId) => {
+      if (!account || isSameChainFamily(currentChainId, targetChainId)) {
+        return CrossChainFamilySwitchState.NOT_NEEDED
       }
 
-      if (!isWalletConnected) {
-        return CrossChainFamilySwitchState.WALLET_NOT_CONNECTED
+      const targetNamespace = getReownChainNamespace(targetChainId)
+
+      if (!targetNamespace || canSameWalletCoverNamespace(targetNamespace)) {
+        return CrossChainFamilySwitchState.NOT_NEEDED
       }
 
       const sourceChainLabel = CHAIN_INFO[currentChainId].label
@@ -66,15 +59,19 @@ export function useCrossChainFamilySwitch(): (
         confirmWord: t`confirm`,
         title: t`Switching network type`,
         description: (
-          <span>
-            <Trans>
-              You're switching from {sourceChainLabel} to {targetChainLabel}.
-            </Trans>
-            <br />
-            <Trans>This requires connecting a different wallet.</Trans>
-            <br />
-            <Trans>Your current wallet will be disconnected.</Trans>
-          </span>
+          <>
+            <p>
+              <Trans>
+                You're switching from {sourceChainLabel} to {targetChainLabel}.
+              </Trans>
+            </p>
+            <p>
+              <Trans>
+                Your current wallet can't sign on {targetChainLabel}, so it will be disconnected and you can connect one
+                that can.
+              </Trans>
+            </p>
+          </>
         ),
         action: t`switch network type`,
         callToAction: t`Connect wallet`,
@@ -98,20 +95,8 @@ export function useCrossChainFamilySwitch(): (
       setChainIdToUrl(targetChainId)
       openWalletConnectionModal()
 
-      if (!skipClose) {
-        closeModal()
-      }
-
       return CrossChainFamilySwitchState.FINISHED
     },
-    [
-      account,
-      currentChainId,
-      triggerConfirmation,
-      disconnectWallet,
-      openWalletConnectionModal,
-      setChainIdToUrl,
-      closeModal,
-    ],
+    [account, currentChainId, triggerConfirmation, disconnectWallet, openWalletConnectionModal, setChainIdToUrl],
   )
 }

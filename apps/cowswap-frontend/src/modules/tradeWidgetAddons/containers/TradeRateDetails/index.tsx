@@ -13,6 +13,8 @@ import {
   useShouldPayGas,
   useGetReceiveAmountInfo,
   useGetSwapReceiveAmountInfo,
+  useSolanaTxCost,
+  TxCostRow,
 } from 'modules/trade'
 import { useTradeQuote } from 'modules/tradeQuote'
 import { useIsSlippageModified, useShouldShowSlippageProminent, useTradeSlippage } from 'modules/tradeSlippage'
@@ -36,6 +38,8 @@ interface TradeRateDetailsProps {
   quoteExpiration?: string | null
   accordionContent?: ReactNode
   feeWrapper?: (feeElement: ReactNode, isOpen: boolean) => ReactNode
+  trackProtocolFee?: boolean
+  protocolFeeWaived?: boolean
 }
 
 export function TradeRateDetails({
@@ -47,6 +51,8 @@ export function TradeRateDetails({
   quoteExpiration,
   accordionContent,
   feeWrapper,
+  trackProtocolFee = false,
+  protocolFeeWaived = false,
 }: TradeRateDetailsProps): ReactNode {
   const [isFeeDetailsOpen, setFeeDetailsOpen] = useState(false)
 
@@ -61,8 +67,11 @@ export function TradeRateDetails({
   const { error: quoteError } = useTradeQuote()
 
   const networkFeeAmount = useNetworkFeeAmount()
+  const solanaTxCost = useSolanaTxCost()
 
   const networkFeeAmountUsd = useUsdAmount(networkFeeAmount).value
+  const solanaTxCostUsd = useUsdAmount(solanaTxCost?.amount).value
+  const solanaOwnerDepositUsd = useUsdAmount(solanaTxCost?.ownerDeposit).value
 
   const toggleAccordion = useCallback(() => {
     setFeeDetailsOpen((prev) => !prev)
@@ -97,6 +106,8 @@ export function TradeRateDetails({
         receiveAmountInfo={receiveAmountInfo}
         networkCostsSuffix={shouldPayGas ? <NetworkCostsSuffix /> : null}
         networkCostsTooltipSuffix={<NetworkCostsTooltipSuffix />}
+        trackProtocolFee={trackProtocolFee}
+        protocolFeeWaived={protocolFeeWaived}
       />
       {slippageRow} {/* Always show slippage inside accordion */}
       {isRewardsRowEnabled && <AffiliateTraderRewardsRow />}
@@ -119,10 +130,21 @@ export function TradeRateDetails({
         {accordionContent || defaultExpandedContent}
       </TradeTotalCostsDetails>
 
-      {/* Show slippage outside accordion when prominent and accordion is closed (to avoid duplication) */}
-      {shouldShowSlippageProminent && !isFeeDetailsOpen && (
-        <div style={{ padding: '0 6px', marginTop: '-5px' }}>{slippageRow}</div>
+      {/* Paid from the wallet rather than taken out of the trade, so it sits outside the costs accordion */}
+      {solanaTxCost && (
+        <TxCostRow
+          txCost={solanaTxCost.amount}
+          txCostUsd={solanaTxCostUsd}
+          isSponsored={solanaTxCost.isSponsored}
+          ownerDeposit={solanaTxCost.ownerDeposit}
+          ownerDepositUsd={solanaOwnerDepositUsd}
+          isFeePaidByVaultMember={solanaTxCost.isFeePaidByVaultMember}
+          detailRowStyle
+        />
       )}
+
+      {/* Show slippage outside accordion when prominent and accordion is closed (to avoid duplication) */}
+      {shouldShowSlippageProminent && !isFeeDetailsOpen && slippageRow}
     </>
   )
 }

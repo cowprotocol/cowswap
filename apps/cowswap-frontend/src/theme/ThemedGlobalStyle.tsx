@@ -1,4 +1,4 @@
-import { baseGlobalStyles, Media, ThemeColorVars, UI } from '@cowprotocol/ui'
+import { baseGlobalStyles, Media, ThemeColorVars, ThemeColorVarsOverride, UI } from '@cowprotocol/ui'
 
 import { createGlobalStyle } from 'styled-components/macro'
 
@@ -36,7 +36,7 @@ export const ThemedGlobalStyle = createGlobalStyle`
       'liga' off,
       'kern' on;
 
-    /* Lock <html> too so Base UI sees the page as already locked and skips scrollbar-gutter. */
+    /* Keep the lock on <body>; making <html> an overflow container shifts sticky mobile controls. */
     &.noScroll {
       overflow: hidden;
     }
@@ -53,6 +53,15 @@ export const ThemedGlobalStyle = createGlobalStyle`
     }
   }
 
+  // Match AppKit overlay dim to dialog/drawer backdrops (inherits into w3m-modal shadow DOM).
+  w3m-modal {
+    --apkt-tokens-theme-overlay: color-mix(
+      in srgb,
+      var(${UI.MODAL_BACKDROP}) var(${UI.MODAL_BACKDROP_OPACITY}),
+      transparent
+    );
+  }
+
   // Walletconnect V2 mobile override
   body #wcm-modal.wcm-overlay {
     ${Media.upToSmall()} {
@@ -67,4 +76,8 @@ export const ThemedGlobalStyle = createGlobalStyle`
       }
     }
   }
+`
+
+export const CustomThemeColorVars = createGlobalStyle`
+  ${ThemeColorVarsOverride}
 `

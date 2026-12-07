@@ -53,22 +53,26 @@ export const swapStatusIcons: Record<SwapAndBridgeStatus, ReactNode> = {
 export const bridgeStatusIcons = commonStatusIcons
 
 // Title text used for different swap states
-export const swapStatusTitlePrefixes: Record<SwapAndBridgeStatus, MessageDescriptor> = {
-  [SwapAndBridgeStatus.DONE]: msg`Swapped on`,
-  [SwapAndBridgeStatus.PENDING]: msg`Swapping on`,
-  [SwapAndBridgeStatus.FAILED]: msg`Swap failed`,
-  [SwapAndBridgeStatus.REFUND_COMPLETE]: msg`Swap refunded`,
-  [SwapAndBridgeStatus.DEFAULT]: msg`Swap on`,
+export const swapStatusTitlePrefixes: Record<
+  SwapAndBridgeStatus.DONE | SwapAndBridgeStatus.PENDING | SwapAndBridgeStatus.DEFAULT,
+  MessageDescriptor
+> = {
+  [SwapAndBridgeStatus.DONE]: msg({ message: 'Swapped on', comment: 'Followed by the protocol name' }),
+  [SwapAndBridgeStatus.PENDING]: msg({ message: 'Swapping on', comment: 'Followed by the protocol name' }),
+  [SwapAndBridgeStatus.DEFAULT]: msg({ message: 'Swap on', comment: 'Followed by the protocol name' }),
 }
 
 // Reusable text for different states
-export const bridgeFailedTitle: MessageDescriptor = msg`Bridge failed on`
+export const bridgeFailedTitle: MessageDescriptor = msg({
+  message: 'Bridge failed on',
+  comment: 'Followed by the bridge provider name',
+})
 
 // Title text used for different bridge states
 export const bridgeStatusTitlePrefixes: Record<SwapAndBridgeStatus, MessageDescriptor> = {
-  [SwapAndBridgeStatus.DONE]: msg`Bridged via`,
-  [SwapAndBridgeStatus.PENDING]: msg`Bridging via`,
+  [SwapAndBridgeStatus.DONE]: msg({ message: 'Bridged via', comment: 'Followed by the bridge provider name' }),
+  [SwapAndBridgeStatus.PENDING]: msg({ message: 'Bridging via', comment: 'Followed by the bridge provider name' }),
   [SwapAndBridgeStatus.FAILED]: bridgeFailedTitle,
   [SwapAndBridgeStatus.REFUND_COMPLETE]: bridgeFailedTitle,
-  [SwapAndBridgeStatus.DEFAULT]: msg`Bridge via`,
+  [SwapAndBridgeStatus.DEFAULT]: msg({ message: 'Bridge via', comment: 'Followed by the bridge provider name' }),
 }
