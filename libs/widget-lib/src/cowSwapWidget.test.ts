@@ -504,6 +504,80 @@ describe('createCowSwapWidget Solana opt-in', () => {
   })
 })
 
+describe('createCowSwapWidget rpcUrls', () => {
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+    jest.restoreAllMocks()
+  })
+
+  it('reloads the iframe with the new rpcUrls when they change on updateParams', () => {
+    const handler = createWidget(undefined, { standaloneMode: false })
+    const iframe = handler.iframe
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 1,
+      tradeType: TradeType.SWAP,
+      standaloneMode: false,
+      rpcUrls: { 1: 'https://eth.example.com' },
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+
+    expect(new URL(iframe.src.replace('/#/', '/')).searchParams.get('rpcUrls')).toBe('{"1":"https://eth.example.com"}')
+  })
+
+  it.each([
+    [
+      'replaced',
+      (rpcUrls: Record<number, string>): void => void (rpcUrls[1] = 'https://eth-2.example.com'),
+      '{"1":"https://eth-2.example.com","100":"https://gnosis.example.com"}',
+    ],
+    [
+      'removed',
+      (rpcUrls: Record<number, string>): void => void delete rpcUrls[1],
+      '{"100":"https://gnosis.example.com"}',
+    ],
+  ])('reloads the iframe when an entry of a reused rpcUrls map is %s', (_, mutate, expectedRpcUrls) => {
+    const rpcUrls: Record<number, string> = { 1: 'https://eth.example.com', 100: 'https://gnosis.example.com' }
+    const params = { appCode: 'test-app', chainId: 1, tradeType: TradeType.SWAP, standaloneMode: false, rpcUrls }
+    const handler = createWidget(undefined, params)
+    const iframe = handler.iframe
+
+    mutate(rpcUrls)
+    handler.updateParams(params)
+
+    expect(iframe.src).toBe('about:blank')
+
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+
+    expect(new URL(iframe.src.replace('/#/', '/')).searchParams.get('rpcUrls')).toBe(expectedRpcUrls)
+  })
+
+  it('keeps the iframe when updateParams passes equal rpcUrls in a new object', () => {
+    const handler = createWidget(undefined, { standaloneMode: false, rpcUrls: { 1: 'https://eth.example.com' } })
+    const iframe = handler.iframe
+    const srcBefore = iframe.src
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 100,
+      tradeType: TradeType.SWAP,
+      standaloneMode: false,
+      rpcUrls: { 1: 'https://eth.example.com' },
+    })
+
+    expect(iframe.src).toBe(srcBefore)
+  })
+})
+
 describe('createCowSwapWidget param validation', () => {
   afterEach(() => {
     widgetHandlers.splice(0).forEach((handler) => handler.destroy())
@@ -539,6 +613,18 @@ describe('createCowSwapWidget param validation', () => {
     ).toThrow('`disableWindowOpen: true` requires `standaloneMode: false`')
 
     expect(container.querySelector('iframe')).toBeNull()
+  })
+
+  it('throws when rpcUrls are set outside dapp mode', () => {
+    expect(() => createWidget(undefined, { rpcUrls: { 1: 'https://eth.example.com' } })).toThrow(
+      '`rpcUrls` requires `standaloneMode: false`',
+    )
+  })
+
+  it('throws when an rpcUrls entry is not https', () => {
+    expect(() => createWidget(undefined, { standaloneMode: false, rpcUrls: { 1: 'http://eth.example.com' } })).toThrow(
+      '`rpcUrls[1]` must be an https URL',
+    )
   })
 
   it('throws when updateParams enables disableWindowOpen outside dapp mode', () => {

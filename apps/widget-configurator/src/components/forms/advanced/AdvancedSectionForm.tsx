@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 
-import { ADVANCED_BASE_URL_PRESETS_OPTIONS } from './AdvancedSectionForm.constants'
+import { CHAIN_INFO } from '@cowprotocol/common-const'
+
+import { ADVANCED_BASE_URL_PRESETS_OPTIONS, RPC_URL_HELPER_TEXT } from './AdvancedSectionForm.constants'
+import { isHttpsUrl } from './AdvancedSectionForm.utils'
 
 import { WIDGET_HOOKS_OPTIONS } from '../../../configurator.constants'
 import { useAsyncJsonError } from '../../../hooks/useAsyncJsonError'
@@ -16,6 +19,7 @@ import type { SidebarSectionFormProps } from '../forms.types'
 
 export function AdvancedSectionForm({ values, onChange }: SidebarSectionFormProps): ReactNode {
   const rawParamsJsonError = useAsyncJsonError(values.rawParamsJson)
+  const rpcUrl = values.rpcUrlsText[values.chainId] ?? ''
 
   return (
     <>
@@ -33,6 +37,18 @@ export function AdvancedSectionForm({ values, onChange }: SidebarSectionFormProp
         onChange={onChange}
         placeholder={CONFIGURATOR_DEFAULT_WIDGET_BASE_URL}
         InputLabelProps={{ shrink: true }}
+      />
+
+      <TextInput
+        name="rpcUrlsText"
+        label={`RPC URL (${CHAIN_INFO[values.chainId]?.label ?? values.chainId})`}
+        value={rpcUrl}
+        disabled={values.widgetMode !== 'dapp'}
+        error={!!rpcUrl && !isHttpsUrl(rpcUrl)}
+        helperText={RPC_URL_HELPER_TEXT}
+        placeholder="https://"
+        InputLabelProps={{ shrink: true }}
+        onChange={(_, url) => onChange('rpcUrlsText', { ...values.rpcUrlsText, [values.chainId]: url ?? '' })}
       />
 
       <SelectInput

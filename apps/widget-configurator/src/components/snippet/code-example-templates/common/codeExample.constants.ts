@@ -55,6 +55,7 @@ export const COMMENTS_BY_PARAM_NAME: Partial<Record<keyof CowSwapWidgetParams, s
   // Advanced:
 
   baseUrl: 'URL of the CoW Swap app inside the widget iframe (defaults to production if omitted in embed code)',
+  rpcUrls: 'Your own RPC per chain (https only, dapp mode only). Chains left out keep the CoW Swap RPCs',
 }
 
 export const COMMENTS_BY_PARAM_NAME_TYPESCRIPT: Record<string, string> = {

@@ -572,6 +572,13 @@ export interface CowSwapWidgetParams {
   standaloneMode?: boolean
 
   /**
+   * RPC URL per chain, replacing CoW Swap's own RPC for the chains listed. Chains left out keep CoW Swap's RPCs.
+   * `https` URLs only. Requires `standaloneMode: false`.
+   * Changing it reloads the widget iframe.
+   */
+  rpcUrls?: Partial<Record<TargetChainId, string>>
+
+  /**
    * The theme of the widget UI.
    */
   theme?: CowSwapTheme | CowSwapWidgetPalette

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ConnectorAlreadyConnectedError, useConnection } from 'wagmi'
 
+import { HAS_WIDGET_RPC_URLS } from '@cowprotocol/common-const'
 import { isInjectedWidget, logWallet, normalizeError } from '@cowprotocol/common-utils'
 
 import { ConnectorController, OptionsController } from '@reown/appkit-controllers'
@@ -73,7 +74,7 @@ export function WidgetStandaloneModeUpdater({ standaloneMode }: WidgetStandalone
   }, [setAppWalletContext, standaloneMode])
 
   useEffect(() => {
-    if (!isInjectedWidget() || isSafeApp) return
+    if (!isWidgetSession() || isSafeApp) return
 
     // Widget defaults to standalone when `standaloneMode` is omitted.
     syncInjectedWalletDiscovery(standaloneMode !== false)
@@ -126,7 +127,7 @@ export function WidgetStandaloneModeUpdater({ standaloneMode }: WidgetStandalone
    * In standalone mode never connect to widget connector
    */
   useEffect(() => {
-    if (!isInjectedWidget()) return
+    if (!isWidgetSession()) return
     if (!connector) return
     // Do not disconnect Safe App
     if (isSafeApp && isSafeConnector) return
@@ -177,6 +178,12 @@ async function connectWidgetConnector(): Promise<void> {
  * In `libs/wallet/src/wagmi/config.ts`, we set `enableEIP6963: !isWidget`. However, if widget is being used in
  * standalone mode, we need to re-enable EIP-6963 so browser wallets are discoverable.
  */
+// Integrator RPCs are fixed at load, but the embedding page can later navigate the iframe off the widget route,
+// so mode enforcement must outlive `isInjectedWidget()` while they are active.
+function isWidgetSession(): boolean {
+  return isInjectedWidget() || HAS_WIDGET_RPC_URLS
+}
+
 function syncInjectedWalletDiscovery(enableEIP6963: boolean): void {
   OptionsController.setEIP6963Enabled(enableEIP6963)
 

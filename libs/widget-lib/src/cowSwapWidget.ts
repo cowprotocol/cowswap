@@ -293,6 +293,20 @@ function assertSameIframeOrigin(params: CowSwapWidgetParams, iframeOrigin: strin
   }
 }
 
+function assertValidRpcUrls({ rpcUrls, standaloneMode }: CowSwapWidgetParams): void {
+  if (!rpcUrls || Object.keys(rpcUrls).length === 0) return
+
+  if (standaloneMode !== false) {
+    throw new Error('`rpcUrls` requires `standaloneMode: false`')
+  }
+
+  for (const [chainId, url] of Object.entries(rpcUrls)) {
+    if (!isHttpsUrl(url)) {
+      throw new Error(`\`rpcUrls[${chainId}]\` must be an https URL`)
+    }
+  }
+}
+
 /**
  * Creates an iframe element for the CoW Swap Widget based on provided parameters and settings.
  * @param params - Parameters for the widget.
@@ -356,6 +370,14 @@ function interceptDeepLinks(iframeOrigin: string, iframeWindow: Window): WindowL
   )
 }
 
+function isHttpsUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 function listenToReady(contentWindow: Window, iframeOrigin: string, onReady: () => void): WindowListener {
   let isReady = false
 
@@ -394,13 +416,17 @@ function requiresIframeReload(
 ): boolean {
   if (iframe.getAttribute('sandbox') !== getIframeSandbox(nextParams)) return true
 
-  // `updateParams` only posts the new params to a bundle that already decided its wallet adapters
-  // from the URL, so a change to the Solana opt-in is only honoured by reloading the iframe.
-  return isSolanaEnabledForWidget(prevParams) !== isSolanaEnabledForWidget(nextParams)
+  // `updateParams` only posts the new params to a bundle that already decided its wallet adapters and RPC
+  // transports from the URL, so a change to the Solana opt-in or to `rpcUrls` is only honoured by reloading the iframe.
+  return (
+    isSolanaEnabledForWidget(prevParams) !== isSolanaEnabledForWidget(nextParams) ||
+    JSON.stringify(prevParams.rpcUrls ?? {}) !== JSON.stringify(nextParams.rpcUrls ?? {})
+  )
 }
 
 function resolveWidgetParams(params: CowSwapWidgetParams): CowSwapWidgetParams {
-  const currentParams = { ...DEFAULT_WIDGET_PARAMS, ...params }
+  // `rpcUrls` is copied so an integrator mutating its own map is still seen as a change by `requiresIframeReload`.
+  const currentParams = { ...DEFAULT_WIDGET_PARAMS, ...params, rpcUrls: params.rpcUrls && { ...params.rpcUrls } }
 
   if (typeof currentParams.appCode !== 'string' || currentParams.appCode.trim().length === 0) {
     throw new Error('Required param `appCode` is missing')
@@ -409,6 +435,8 @@ function resolveWidgetParams(params: CowSwapWidgetParams): CowSwapWidgetParams {
   if (currentParams.disableWindowOpen && currentParams.standaloneMode !== false) {
     throw new Error('`disableWindowOpen: true` requires `standaloneMode: false`')
   }
+
+  assertValidRpcUrls(currentParams)
 
   return currentParams
 }
