@@ -1,4 +1,4 @@
-import { WAIT_AND_SAVE_NEAR_EXPIRY_THRESHOLD_SECONDS } from '@cowprotocol/common-const'
+import { WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS } from '@cowprotocol/common-const'
 import { MAX_VALID_TO_EPOCH } from '@cowprotocol/common-utils'
 import { CrossChainQuoteAndPost } from '@cowprotocol/sdk-bridging'
 
@@ -15,6 +15,23 @@ interface QuoteDeadlineParams {
 
 // 2024-04-16T10:54:01.334Z
 const NOW_TIME = 1713264841334
+const BATCH_INTERVAL_SECONDS = 300
+const MIN_ORDER_VALIDITY_SECONDS = 60
+
+function waitAndSaveAnchor(
+  serverNowSec: number,
+  secondsUntilNextBatch: number,
+): {
+  nextBatch: number
+  nextBatchValidTo: number
+} {
+  const nextBatch = serverNowSec + secondsUntilNextBatch
+
+  return {
+    nextBatch,
+    nextBatchValidTo: nextBatch + BATCH_INTERVAL_SECONDS + MIN_ORDER_VALIDITY_SECONDS,
+  }
+}
 
 const getQuoteState = ({
   validFor,
@@ -135,122 +152,79 @@ describe('Quote deadline utils', () => {
       expect(getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams))).toEqual(MAX_VALID_TO_EPOCH)
     })
 
-    it('When Wait & Save batch data is set, ValidTo is nextBatchValidTo plus wall-clock entropy', () => {
+    it('When Wait & Save batch data is set, ValidTo is nextBatchValidTo plus the auction margin and entropy', () => {
       const deadline = 120 // 2 minutes
-      const nextBatch = Math.floor(NOW_TIME / 1000) + 240 // batch in 4 minutes
-      const nextBatchValidTo = nextBatch + 180
-      const localQuoteTimestamp = Math.floor(NOW_TIME / 1000)
+      const serverNowSec = Math.floor(NOW_TIME / 1000)
+      const anchor = waitAndSaveAnchor(serverNowSec, 240)
+      const localQuoteTimestamp = serverNowSec
       const quoteDeadlineParams = {
         validFor: deadline,
         quoteValidTo: localQuoteTimestamp + deadline,
         localQuoteTimestamp,
       }
-      const serverNowSec = Math.floor(NOW_TIME / 1000)
       const waitAndSaveEntropy = serverNowSec % 30
-      const anchor = { nextBatch, nextBatchValidTo, intervalSeconds: 300 }
       const quoteState = getQuoteState(quoteDeadlineParams)
 
-      expect(nextBatchValidTo).toBeGreaterThan(nextBatch)
-      expect(nextBatchValidTo - serverNowSec).toBeGreaterThanOrEqual(WAIT_AND_SAVE_NEAR_EXPIRY_THRESHOLD_SECONDS)
-      expect(getOrderValidTo(deadline, quoteState, anchor)).toEqual(nextBatchValidTo + waitAndSaveEntropy)
-      expect(getOrderValidTo(deadline + 10_000, quoteState, anchor)).toEqual(nextBatchValidTo + waitAndSaveEntropy)
-    })
-
-    it('When nextBatchValidTo is inside the near-miss window, ValidTo covers the following batch', () => {
-      const deadline = 120
-      const intervalSeconds = 300
-      const serverNowSec = Math.floor(NOW_TIME / 1000)
-      const nextBatchValidTo = serverNowSec + WAIT_AND_SAVE_NEAR_EXPIRY_THRESHOLD_SECONDS - 1
-      const localQuoteTimestamp = serverNowSec
-      const quoteDeadlineParams = {
-        validFor: deadline,
-        quoteValidTo: localQuoteTimestamp + deadline,
-        localQuoteTimestamp,
-      }
-      const waitAndSaveEntropy = serverNowSec % 30
-
-      expect(
-        getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), {
-          nextBatch: serverNowSec,
-          nextBatchValidTo,
-          intervalSeconds,
-        }),
-      ).toEqual(nextBatchValidTo + intervalSeconds + waitAndSaveEntropy)
-    })
-
-    it('When nextBatchValidTo is exactly the near-miss threshold away, ValidTo stays on that batch', () => {
-      const deadline = 120
-      const serverNowSec = Math.floor(NOW_TIME / 1000)
-      const nextBatchValidTo = serverNowSec + WAIT_AND_SAVE_NEAR_EXPIRY_THRESHOLD_SECONDS
-      const localQuoteTimestamp = serverNowSec
-      const quoteDeadlineParams = {
-        validFor: deadline,
-        quoteValidTo: localQuoteTimestamp + deadline,
-        localQuoteTimestamp,
-      }
-
-      expect(
-        getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), {
-          nextBatch: serverNowSec,
-          nextBatchValidTo,
-          intervalSeconds: 300,
-        }),
-      ).toEqual(nextBatchValidTo + (serverNowSec % 30))
+      expect(getOrderValidTo(deadline, quoteState, anchor)).toEqual(
+        anchor.nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS + waitAndSaveEntropy,
+      )
+      expect(getOrderValidTo(deadline + 10_000, quoteState, anchor)).toEqual(
+        anchor.nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS + waitAndSaveEntropy,
+      )
     })
 
     it('When Wait & Save eth-flow min deadline is set, ValidTo is floored at server now plus that duration', () => {
       const deadline = 120
       const minDeadlineSeconds = 900
-      const nextBatch = Math.floor(NOW_TIME / 1000) + 240
-      const nextBatchValidTo = nextBatch + 180
-      const localQuoteTimestamp = Math.floor(NOW_TIME / 1000)
+      const serverNowSec = Math.floor(NOW_TIME / 1000)
+      const anchor = waitAndSaveAnchor(serverNowSec, 240)
+      const localQuoteTimestamp = serverNowSec
       const quoteDeadlineParams = {
         validFor: deadline,
         quoteValidTo: localQuoteTimestamp + deadline,
         localQuoteTimestamp,
       }
-      const serverNowSec = Math.floor(NOW_TIME / 1000)
       const waitAndSaveEntropy = serverNowSec % 30
-      const anchor = { nextBatch, nextBatchValidTo, intervalSeconds: 300 }
 
-      expect(nextBatchValidTo - serverNowSec).toBeGreaterThanOrEqual(WAIT_AND_SAVE_NEAR_EXPIRY_THRESHOLD_SECONDS)
-      expect(nextBatchValidTo).toBeLessThan(serverNowSec + minDeadlineSeconds)
+      expect(anchor.nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS).toBeLessThan(
+        serverNowSec + minDeadlineSeconds,
+      )
       expect(getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), anchor, { minDeadlineSeconds })).toEqual(
         serverNowSec + minDeadlineSeconds + waitAndSaveEntropy,
       )
     })
 
-    it('When Wait & Save eth-flow min deadline is below nextBatchValidTo, ValidTo keeps the batch value', () => {
+    it('When Wait & Save eth-flow min deadline is below the margined batch expiry, ValidTo keeps that expiry', () => {
       const deadline = 120
       const minDeadlineSeconds = 900
-      const nextBatch = Math.floor(NOW_TIME / 1000) + 1_200
-      const nextBatchValidTo = nextBatch + 180
-      const localQuoteTimestamp = Math.floor(NOW_TIME / 1000)
+      const serverNowSec = Math.floor(NOW_TIME / 1000)
+      const anchor = waitAndSaveAnchor(serverNowSec, 1_200)
+      const localQuoteTimestamp = serverNowSec
       const quoteDeadlineParams = {
         validFor: deadline,
         quoteValidTo: localQuoteTimestamp + deadline,
         localQuoteTimestamp,
       }
-      const serverNowSec = Math.floor(NOW_TIME / 1000)
       const waitAndSaveEntropy = serverNowSec % 30
-      const anchor = { nextBatch, nextBatchValidTo, intervalSeconds: 300 }
 
-      expect(nextBatchValidTo).toBeGreaterThan(serverNowSec + minDeadlineSeconds)
+      expect(anchor.nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS).toBeGreaterThan(
+        serverNowSec + minDeadlineSeconds,
+      )
       expect(getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), anchor, { minDeadlineSeconds })).toEqual(
-        nextBatchValidTo + waitAndSaveEntropy,
+        anchor.nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS + waitAndSaveEntropy,
       )
     })
 
     it('When nextBatch is set, ValidTo differs across wall-clock seconds', () => {
       const deadline = 120
-      const nextBatch = Math.floor(NOW_TIME / 1000) + 240
-      const localQuoteTimestamp = Math.floor(NOW_TIME / 1000)
+      const serverNowSec = Math.floor(NOW_TIME / 1000)
+      const localQuoteTimestamp = serverNowSec
       const quoteDeadlineParams = {
         validFor: deadline,
         quoteValidTo: localQuoteTimestamp + deadline,
         localQuoteTimestamp,
       }
-      const anchor = { nextBatch, nextBatchValidTo: nextBatch + 180, intervalSeconds: 300 }
+      const anchor = waitAndSaveAnchor(serverNowSec, 240)
 
       const first = getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), anchor)
       Date.now = jest.fn(() => NOW_TIME + 1000)
@@ -262,14 +236,14 @@ describe('Quote deadline utils', () => {
 
     it('When nextBatch is set, ValidTo entropy wraps within 30 seconds', () => {
       const deadline = 120
-      const nextBatch = Math.floor(NOW_TIME / 1000) + 240
-      const localQuoteTimestamp = Math.floor(NOW_TIME / 1000)
+      const serverNowSec = Math.floor(NOW_TIME / 1000)
+      const localQuoteTimestamp = serverNowSec
       const quoteDeadlineParams = {
         validFor: deadline,
         quoteValidTo: localQuoteTimestamp + deadline,
         localQuoteTimestamp,
       }
-      const anchor = { nextBatch, nextBatchValidTo: nextBatch + 180, intervalSeconds: 300 }
+      const anchor = waitAndSaveAnchor(serverNowSec, 240)
 
       const first = getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), anchor)
       Date.now = jest.fn(() => NOW_TIME + 30_000)

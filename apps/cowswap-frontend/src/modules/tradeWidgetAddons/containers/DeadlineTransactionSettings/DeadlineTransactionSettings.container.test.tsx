@@ -5,6 +5,7 @@ import { ReactNode } from 'react'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 
+import { WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS } from '@cowprotocol/common-const'
 import { useCountdown } from '@cowprotocol/common-hooks'
 import { formatApproximateBatchCountdown } from '@cowprotocol/common-utils'
 
@@ -122,7 +123,7 @@ describe('DeadlineTransactionSettings countdowns', () => {
     jest.restoreAllMocks()
   })
 
-  it('counts down to nextBatchValidTo and shows that expiry without changing the saved deadline', () => {
+  it('counts down to nextBatchValidTo plus the auction margin without changing the saved deadline', () => {
     const setDeadline = jest.fn()
     jest.spyOn(Date, 'now').mockReturnValue((NEXT_BATCH_VALID_TO - 420) * 1000)
 
@@ -135,9 +136,9 @@ describe('DeadlineTransactionSettings countdowns', () => {
       setDeadline,
     )
 
-    expect(settings.targetEpochSec).toBe(NEXT_BATCH_VALID_TO)
+    expect(settings.targetEpochSec).toBe(NEXT_BATCH_VALID_TO + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS)
     expect(settings.disabled).toBe(true)
-    expect(settings.value).toBe('~7 min')
+    expect(settings.value).toBe('~8 min')
     expect(settings.unit).toBeUndefined()
     expect(setDeadline).not.toHaveBeenCalled()
     expect(useCountdownMock.mock.calls.at(-1)?.[0].format).toBe(formatApproximateBatchCountdown)
@@ -156,18 +157,6 @@ describe('DeadlineTransactionSettings countdowns', () => {
     expect(settings.targetEpochSec).toBe(nowSec + 900)
     expect(settings.disabled).toBe(true)
     expect(settings.value).toBe('~15 min')
-  })
-
-  it('rolls the countdown forward one batch when nextBatchValidTo is under 30 seconds away', () => {
-    jest.spyOn(Date, 'now').mockReturnValue((NEXT_BATCH_VALID_TO - 20) * 1000)
-
-    const settings = renderSettings({
-      isWaitAndSaveAvailable: true,
-      isWaitAndSaveEnabled: true,
-    })
-
-    expect(settings.targetEpochSec).toBe(NEXT_BATCH_VALID_TO + SCHEDULE.intervalSeconds)
-    expect(settings.value).toBe('~6 min')
   })
 
   it('disables swap expiration when the toggle is on even if the batch expiry is still loading', () => {

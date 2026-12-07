@@ -1,4 +1,4 @@
-import { WAIT_AND_SAVE_NEAR_EXPIRY_THRESHOLD_SECONDS } from '@cowprotocol/common-const'
+import { WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS } from '@cowprotocol/common-const'
 import { MAX_VALID_TO_EPOCH } from '@cowprotocol/common-utils'
 
 import ms from 'ms.macro'
@@ -21,7 +21,7 @@ export interface GetOrderValidToOptions {
 
 /**
  * Calculate the validTo timestamp for the order.
- * Wait for CoWs signs `nextBatchValidTo`, or one batch later when that expiry is about to lapse
+ * Wait for CoWs signs `nextBatchValidTo` plus the auction-build margin
  * (optionally floored via `minDeadlineSeconds`).
  * That value is already after `nextBatch` and includes min validity, so the local `deadline`
  * does not extend it.
@@ -72,20 +72,15 @@ export function getQuoteTimeOffset(state: TradeQuoteState): number | undefined {
 }
 
 /**
- * `nextBatchValidTo`, plus one `intervalSeconds` when that expiry is inside the near-miss window.
+ * `nextBatchValidTo` plus the auction-build margin.
  * `serverNowSec + minDeadlineSeconds` wins when that floor is later.
  */
 export function getWaitAndSaveExpiryEpochSec(
-  batchSchedule: Pick<WaitAndSaveBatchData, 'nextBatchValidTo' | 'intervalSeconds'>,
+  batchSchedule: Pick<WaitAndSaveBatchData, 'nextBatchValidTo'>,
   serverNowSec: number,
   minDeadlineSeconds = 0,
 ): number {
-  const { nextBatchValidTo, intervalSeconds } = batchSchedule
-  const secondsUntilValidTo = nextBatchValidTo - serverNowSec
-  const batchValidTo =
-    secondsUntilValidTo < WAIT_AND_SAVE_NEAR_EXPIRY_THRESHOLD_SECONDS
-      ? nextBatchValidTo + intervalSeconds
-      : nextBatchValidTo
+  const batchValidTo = batchSchedule.nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS
 
   return Math.max(batchValidTo, serverNowSec + minDeadlineSeconds)
 }
