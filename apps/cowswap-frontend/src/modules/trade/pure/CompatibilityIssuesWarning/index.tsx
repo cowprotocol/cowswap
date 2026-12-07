@@ -30,7 +30,7 @@ export const CompatibilityIssuesWarning = memo((props: CompatibilityIssuesWarnin
         currencies={currenciesPair}
         showDetailsText={msg`Read more about unsupported wallets`}
         detailsText={
-          <SimpleStyledText>
+          <SimpleStyledText $spacing="wide">
             <Trans>
               <p>CoW Swap requires offline signatures, which is currently not supported by some wallets.</p>
               <p>

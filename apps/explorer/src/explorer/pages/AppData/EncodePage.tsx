@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { AppDataInfo, stringifyDeterministic } from '@cowprotocol/cow-sdk'
+import { SimpleStyledText } from '@cowprotocol/ui'
 
 import Form, { FormValidation } from '@rjsf/core'
 import { JSONSchema7 } from 'json-schema'
@@ -172,30 +173,32 @@ const EncodePage: React.FC<EncodeProps> = ({ tabData, setTabData /* handleTabCha
   return (
     <>
       <div className="info-header box">
-        <p>
-          The{' '}
-          <a
-            href="https://github.com/cowprotocol/contracts/blob/main/src/contracts/libraries/GPv2Order.sol#L18"
-            target="_blank"
-            rel="noreferrer"
-          >
-            AppData hex
-          </a>
-          is an optional field part of CoW Protocol orders. It allows users/dapps/wallets to attach meta-information to
-          orders. This is useful for giving context to your orders, like crediting the order to a specific UI, adding
-          affiliate information, or even signalling your order should be treated in a special way.
-        </p>
-        <p>This field is the hexadecimal digest of a JSON file.</p>
-        <p>
-          The JSON file follows a
-          <a target="_blank" href="https://json-schema.org" rel="noreferrer">
-            JSON schema
-          </a>
-          defined on app-data
-          <a target="_blank" href="https://www.npmjs.com/package/@cowprotocol/sdk-app-data" rel="noreferrer">
-            repo.
-          </a>
-        </p>
+        <SimpleStyledText $spacing="wide">
+          <p>
+            The{' '}
+            <a
+              href="https://github.com/cowprotocol/contracts/blob/main/src/contracts/libraries/GPv2Order.sol#L18"
+              target="_blank"
+              rel="noreferrer"
+            >
+              AppData hex
+            </a>
+            is an optional field part of CoW Protocol orders. It allows users/dapps/wallets to attach meta-information
+            to orders. This is useful for giving context to your orders, like crediting the order to a specific UI,
+            adding affiliate information, or even signalling your order should be treated in a special way.
+          </p>
+          <p>This field is the hexadecimal digest of a JSON file.</p>
+          <p>
+            The JSON file follows a
+            <a target="_blank" href="https://json-schema.org" rel="noreferrer">
+              JSON schema
+            </a>
+            defined on app-data
+            <a target="_blank" href="https://www.npmjs.com/package/@cowprotocol/sdk-app-data" rel="noreferrer">
+              repo.
+            </a>
+          </p>
+        </SimpleStyledText>
       </div>
       <div className="form-container">
         <Form

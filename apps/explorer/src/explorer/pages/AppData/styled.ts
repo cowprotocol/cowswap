@@ -91,7 +91,6 @@ export const Wrapper = styled(WrapperTemplate)`
 
     p {
       line-height: 1.5;
-      margin: 0;
     }
   }
 
@@ -307,6 +306,7 @@ export const Wrapper = styled(WrapperTemplate)`
     }
     .field-description {
       font-size: 1.3rem;
+      margin: 16px 0;
     }
     .error-detail {
       padding: 0;
