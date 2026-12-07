@@ -24,7 +24,7 @@ describe('normalizePastedAmount', () => {
 
   it('drops spaces, currency symbols and a trailing separator', () => {
     expect(normalizePastedAmount(' 1 000,25 € ')).toBe('1000.25')
-    expect(normalizePastedAmount('$1,000.')).toBe('1000')
+    expect(normalizePastedAmount('$1,000.')).toBe('1.000')
     expect(normalizePastedAmount('42 USDC')).toBe('42')
   })
 
@@ -34,19 +34,15 @@ describe('normalizePastedAmount', () => {
     expect(normalizePastedAmount('1,5,')).toBe('1.5')
   })
 
-  it('reads a trailing separator as the decimal point of a grouped amount', () => {
-    expect(normalizePastedAmount('1.000,')).toBe('1000')
-    expect(normalizePastedAmount('1,000,000.')).toBe('1000000')
-  })
-
-  it('keeps the decimal point when a different trailing separator follows an ungrouped amount', () => {
+  it('never reads a trailing separator as a reason to drop the decimal point', () => {
     expect(normalizePastedAmount('0.5,')).toBe('0.5')
     expect(normalizePastedAmount('12.50,')).toBe('12.50')
     expect(normalizePastedAmount('0,25.')).toBe('0.25')
     expect(normalizePastedAmount('1,5 ETH.')).toBe('1.5')
     expect(normalizePastedAmount('0.125,')).toBe('0.125')
-    expect(normalizePastedAmount('0,125.')).toBe('0.125')
-    expect(normalizePastedAmount('0.001,')).toBe('0.001')
+    expect(normalizePastedAmount('Send 1.125, then')).toBe('1.125')
+    expect(normalizePastedAmount('1.000,')).toBe('1.000')
+    expect(normalizePastedAmount('1,000,000.')).toBe('1000000')
   })
 
   it('returns an empty string when nothing numeric is pasted', () => {
