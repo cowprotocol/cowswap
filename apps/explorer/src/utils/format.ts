@@ -1,6 +1,12 @@
 import { hexToBytes, hexToString, type Hex } from 'viem'
 
-import { formatSmart, safeTokenName, TokenErc20 } from '@gnosis.pm/dex-js'
+import {
+  DECIMALS_SYMBOL,
+  DEFAULT_DECIMALS_SYMBOL,
+  formatSmart as dexFormatSmart,
+  safeTokenName,
+  TokenErc20,
+} from '@gnosis.pm/dex-js'
 import BigNumber from 'bignumber.js'
 import { DEFAULT_DECIMALS, MINIMUM_ATOM_VALUE, ONE_BIG_NUMBER, ONE_HUNDRED_BIG_NUMBER, TEN_BIG_NUMBER } from 'const'
 import { FormatAmountPrecision } from 'utils'
@@ -17,13 +23,30 @@ export {
   adjustPrecision,
   formatAmountFull,
   formatPrice,
-  formatSmart,
   parseAmount,
   safeFilledToken,
   safeTokenName,
 } from '@gnosis.pm/dex-js'
 
 // TODO: Move utils to dex-utils
+
+interface FormatSmartParams {
+  amount: string
+  precision: number
+  decimals?: number
+  smallLimit?: string
+  thousandSeparator?: boolean
+  isLocaleAware?: boolean
+}
+
+export function formatSmart(params: FormatSmartParams): string {
+  // dex-js trims the zeros left after cutting decimals but keeps the separator: 1234.00001 => "1,234."
+  // It is typed as string but returns null for an empty or NaN amount, which is passed through as before.
+  const formatted = dexFormatSmart(params)
+  const decimalsSymbol = params.isLocaleAware === false ? DEFAULT_DECIMALS_SYMBOL : DECIMALS_SYMBOL
+
+  return formatted?.endsWith(decimalsSymbol) ? formatted.slice(0, -decimalsSymbol.length) : formatted
+}
 
 export function makeMultipleOf(mult = 5, value?: number | string | null): number {
   const cache = {}

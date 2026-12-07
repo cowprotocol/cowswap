@@ -1,8 +1,10 @@
 import { ReactNode, useMemo } from 'react'
 
-import { ThemeProvider as StyledComponentsThemeProvider, useTheme } from 'styled-components/macro'
-import { CustomThemeColorVars } from 'theme'
+import { DefaultTheme, ThemeProvider as StyledComponentsThemeProvider, useTheme } from 'styled-components/macro'
+import { CustomThemeColorVars, getCowswapTheme } from 'theme'
 import { VICE_THEME, VICE_THEME_PALETTE } from 'theme/viceTheme.constants'
+
+import { isGraffitiTheme } from 'modules/graffitiWall'
 
 import { useAppTheme } from '../../hooks/useAppTheme'
 
@@ -19,17 +21,31 @@ interface CustomThemeProviderProps {
 export function CustomThemeProvider({ children }: CustomThemeProviderProps): ReactNode {
   const appTheme = useAppTheme()
   const baseTheme = useTheme()
-  const hasPalette = appTheme === VICE_THEME
 
-  const theme = useMemo(
-    () => (hasPalette ? { ...baseTheme, ...VICE_THEME_PALETTE, customTheme: VICE_THEME } : baseTheme),
-    [hasPalette, baseTheme],
-  )
+  const theme = useMemo(() => resolveTheme(baseTheme, appTheme), [baseTheme, appTheme])
+  const hasOverride = theme !== baseTheme
 
   return (
     <StyledComponentsThemeProvider theme={theme}>
-      {hasPalette && <CustomThemeColorVars />}
+      {hasOverride && <CustomThemeColorVars />}
       {children}
     </StyledComponentsThemeProvider>
   )
+}
+
+/**
+ * The graffiti wall is dark in both colour schemes (see `WALL_BASE_COLOR` in graffitiWallTheme.styled),
+ * so a light scheme takes the dark theme while it is on: light surfaces and text would sit on the
+ * dark wall otherwise.
+ */
+function resolveTheme(baseTheme: DefaultTheme, appTheme: ReturnType<typeof useAppTheme>): DefaultTheme {
+  if (appTheme === VICE_THEME) {
+    return { ...baseTheme, ...VICE_THEME_PALETTE, customTheme: VICE_THEME }
+  }
+
+  if (isGraffitiTheme(appTheme) && !baseTheme.darkMode) {
+    return { ...baseTheme, ...getCowswapTheme(true), customTheme: appTheme }
+  }
+
+  return baseTheme
 }

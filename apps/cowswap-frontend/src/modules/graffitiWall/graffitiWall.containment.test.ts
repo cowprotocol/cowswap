@@ -19,6 +19,8 @@ const ALLOWED_OUTSIDE_THE_FEATURE = [
   'apps/cowswap-frontend/src/modules/application/containers/AppContainer/CowSpeechBubble/CowSpeechBubble.types.ts',
   'apps/cowswap-frontend/src/modules/application/containers/AppContainer/CowSpeechBubble/CowSpeechBubbleGraffitiWallBanner.tsx',
   'apps/cowswap-frontend/src/modules/application/containers/AppMenu/index.tsx',
+  'apps/cowswap-frontend/src/modules/application/containers/CustomThemeProvider/CustomThemeProvider.container.test.tsx',
+  'apps/cowswap-frontend/src/modules/application/containers/CustomThemeProvider/CustomThemeProvider.container.tsx',
   'apps/cowswap-frontend/src/modules/application/hooks/useAppTheme.ts',
   'libs/common-hooks/src/useFeatureFlags.ts',
   'libs/ui/src/types.ts',

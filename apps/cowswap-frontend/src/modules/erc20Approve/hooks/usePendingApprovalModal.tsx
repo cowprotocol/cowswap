@@ -60,7 +60,7 @@ export function usePendingApprovalModal(params?: PendingApprovalModalParams): {
         onDismiss={onDismissCallback}
         title={Title}
         description={t`Approving token`}
-        operationLabel={t`token approval`}
+        operation="approval"
         isPendingInProgress={showPendingState}
       />
     )

@@ -65,6 +65,53 @@ describe('beforeSend', () => {
     expect(beforeSend(event, {})).toBe(event)
   })
 
+  it('ignores LaunchDarkly XHR failures identified by the request URL', () => {
+    const event = buildEvent({
+      exception: {
+        values: [
+          {
+            type: 'NetworkError',
+            value:
+              "Failed to execute 'send' on 'XMLHttpRequest': Failed to load 'https://events.launchdarkly.com/events/bulk/x'.",
+            stacktrace: { frames: [{ filename: 'https://swap.cow.fi/static/index-abc.js' }] },
+          },
+        ],
+      },
+    })
+
+    expect(beforeSend(event, {})).toBeNull()
+  })
+
+  it('ignores minified sync XHR network errors raised from an instrumented listener', () => {
+    const event = buildEvent({
+      exception: {
+        values: [
+          {
+            type: 'NetworkError',
+            value: ' A network error occurred.',
+            mechanism: { type: 'instrument', handled: false },
+            stacktrace: { frames: [{ filename: 'https://swap.cow.fi/static/index-abc.js' }] },
+          },
+        ],
+      },
+    })
+
+    expect(beforeSend(event, {})).toBeNull()
+  })
+
+  it('ignores user rejections anywhere in the exception chain', () => {
+    const event = buildEvent({
+      exception: {
+        values: [
+          { type: 'UserRejectedRequestError', value: 'User rejected the request.' },
+          { type: 'TransactionExecutionError', value: 'User rejected the request.' },
+        ],
+      },
+    })
+
+    expect(beforeSend(event, {})).toBeNull()
+  })
+
   it('ignores errors based on extra serialized code', () => {
     const event = buildEvent({
       extra: { __serialized__: { code: -32000, message: 'header not found' } },
