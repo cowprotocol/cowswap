@@ -96,6 +96,7 @@ const IdRow = styled.div`
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  margin-top: 16px;
 `
 
 interface ChunkLoadErrorProps {
