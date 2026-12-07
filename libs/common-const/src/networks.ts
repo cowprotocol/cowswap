@@ -58,6 +58,16 @@ export const RPC_URLS: Record<TargetChainId, HttpsString> = (
   {} as Record<TargetChainId, HttpsString>,
 )
 
+export function isHttpsUrl(url: unknown): url is HttpsString {
+  if (typeof url !== 'string') return false
+
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 function getRpcUrl(chainId: TargetChainId): HttpsString {
   const envKey = `REACT_APP_NETWORK_URL_${chainId}`
   const rpcUrl = WIDGET_RPC_URLS[chainId] || RPC_URL_ENVS[chainId]
@@ -98,14 +108,4 @@ function getWidgetRpcUrls(): Partial<Record<TargetChainId, HttpsString>> {
     }
     return acc
   }, {})
-}
-
-function isHttpsUrl(url: unknown): url is HttpsString {
-  if (typeof url !== 'string') return false
-
-  try {
-    return new URL(url).protocol === 'https:'
-  } catch {
-    return false
-  }
 }

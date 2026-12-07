@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 
-import { CHAIN_INFO } from '@cowprotocol/common-const'
+import { CHAIN_INFO, isHttpsUrl } from '@cowprotocol/common-const'
 
 import { ADVANCED_BASE_URL_PRESETS_OPTIONS, RPC_URL_HELPER_TEXT } from './AdvancedSectionForm.constants'
-import { isHttpsUrl } from './AdvancedSectionForm.utils'
 
 import { WIDGET_HOOKS_OPTIONS } from '../../../configurator.constants'
 import { useAsyncJsonError } from '../../../hooks/useAsyncJsonError'

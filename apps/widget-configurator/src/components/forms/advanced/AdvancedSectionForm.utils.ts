@@ -1,3 +1,4 @@
+import { isHttpsUrl } from '@cowprotocol/common-const'
 import type { SupportedChainId } from '@cowprotocol/cow-sdk'
 import type { CowSwapWidgetParams } from '@cowprotocol/widget-lib'
 
@@ -14,12 +15,4 @@ export function getRpcUrlsParam(
     .filter(([, url]) => isHttpsUrl(url))
 
   return entries.length ? (Object.fromEntries(entries) as CowSwapWidgetParams['rpcUrls']) : undefined
-}
-
-export function isHttpsUrl(url: string): boolean {
-  try {
-    return new URL(url).protocol === 'https:'
-  } catch {
-    return false
-  }
 }
