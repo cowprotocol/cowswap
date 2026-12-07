@@ -6,6 +6,7 @@ export interface WaitAndSaveBatchData {
   nextBatch: number
   /** Earliest signed `validTo` that still clears the next canonical batch, including a skipped one and accounting for min validity. */
   nextBatchValidTo: number
+  intervalSeconds: number
 }
 
 /**
@@ -25,5 +26,6 @@ export function useWaitAndSaveBatchData(): WaitAndSaveBatchData | undefined {
   return {
     nextBatch: schedule.nextBatch,
     nextBatchValidTo: schedule.nextBatchValidTo,
+    intervalSeconds: schedule.intervalSeconds,
   }
 }

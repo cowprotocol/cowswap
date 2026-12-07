@@ -1,4 +1,4 @@
-import { WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS } from '@cowprotocol/common-const'
+import { WAIT_AND_SAVE_NEAR_EXPIRY_THRESHOLD_SECONDS } from '@cowprotocol/common-const'
 import { MAX_VALID_TO_EPOCH } from '@cowprotocol/common-utils'
 
 import ms from 'ms.macro'
@@ -21,7 +21,8 @@ export interface GetOrderValidToOptions {
 
 /**
  * Calculate the validTo timestamp for the order.
- * Wait for CoWs signs `nextBatchValidTo` plus a fixed margin (optionally floored via `minDeadlineSeconds`).
+ * Wait for CoWs signs `nextBatchValidTo`, or one batch later when that expiry is about to lapse
+ * (optionally floored via `minDeadlineSeconds`).
  * That value is already after `nextBatch` and includes min validity, so the local `deadline`
  * does not extend it.
  */
@@ -43,11 +44,8 @@ export function getOrderValidTo(
 
   const validTo = waitAndSaveBatchData
     ? Math.floor(
-        getWaitAndSaveExpiryEpochSec(
-          waitAndSaveBatchData.nextBatchValidTo,
-          serverNowSec,
-          options?.minDeadlineSeconds ?? 0,
-        ) + waitAndSaveEntropy,
+        getWaitAndSaveExpiryEpochSec(waitAndSaveBatchData, serverNowSec, options?.minDeadlineSeconds ?? 0) +
+          waitAndSaveEntropy,
       )
     : Math.floor(deadline + serverNowSec)
 
@@ -73,13 +71,23 @@ export function getQuoteTimeOffset(state: TradeQuoteState): number | undefined {
   return expectedValidTo - quoteValidTo
 }
 
-/** `nextBatchValidTo` plus the signing margin, or `serverNowSec + minDeadlineSeconds` when that floor is later. */
+/**
+ * `nextBatchValidTo`, plus one `intervalSeconds` when that expiry is inside the near-miss window.
+ * `serverNowSec + minDeadlineSeconds` wins when that floor is later.
+ */
 export function getWaitAndSaveExpiryEpochSec(
-  nextBatchValidTo: number,
+  batchSchedule: Pick<WaitAndSaveBatchData, 'nextBatchValidTo' | 'intervalSeconds'>,
   serverNowSec: number,
   minDeadlineSeconds = 0,
 ): number {
-  return Math.max(nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS, serverNowSec + minDeadlineSeconds)
+  const { nextBatchValidTo, intervalSeconds } = batchSchedule
+  const secondsUntilValidTo = nextBatchValidTo - serverNowSec
+  const batchValidTo =
+    secondsUntilValidTo < WAIT_AND_SAVE_NEAR_EXPIRY_THRESHOLD_SECONDS
+      ? nextBatchValidTo + intervalSeconds
+      : nextBatchValidTo
+
+  return Math.max(batchValidTo, serverNowSec + minDeadlineSeconds)
 }
 
 /**
