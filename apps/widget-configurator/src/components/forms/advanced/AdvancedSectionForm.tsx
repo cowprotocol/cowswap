@@ -9,6 +9,7 @@ import { WIDGET_HOOKS_OPTIONS } from '../../../configurator.constants'
 import { useAsyncJsonError } from '../../../hooks/useAsyncJsonError'
 import { CONFIGURATOR_DEFAULT_WIDGET_BASE_URL } from '../../../utils/base-url/baseUrl'
 import { SDK_VERSION_OPTIONS } from '../../../utils/widget-sdk-versions/widget-sdk-versions.constants'
+import { BaseTextInput } from '../../ui/inputs/BaseTextInput/BaseTextInput.component'
 import { JsonInput } from '../../ui/inputs/JsonInput/JsonInput.component'
 import { PresetsButtons } from '../../ui/inputs/PresetsButtons/PresetsButtons.component'
 import { MultiSelectInput } from '../../ui/inputs/Select/multi/MultiSelectInput.component'
@@ -39,16 +40,21 @@ export function AdvancedSectionForm({ values, onChange }: SidebarSectionFormProp
         InputLabelProps={{ shrink: true }}
       />
 
-      <TextInput
+      {/* Applied on blur: every keystroke past `https://x` is a valid URL and would reload the widget iframe. */}
+      <BaseTextInput
+        key={`${values.chainId}:${rpcUrl}`}
         name="rpcUrlsText"
         label={`RPC URL (${CHAIN_INFO[values.chainId]?.label ?? values.chainId})`}
-        value={rpcUrl}
+        defaultValue={rpcUrl}
         disabled={values.widgetMode !== 'dapp'}
         error={!!rpcUrl && !isHttpsUrl(rpcUrl)}
         helperText={RPC_URL_HELPER_TEXT}
         placeholder="https://"
         InputLabelProps={{ shrink: true }}
-        onChange={(_, url) => onChange('rpcUrlsText', { ...values.rpcUrlsText, [values.chainId]: url ?? '' })}
+        onBlur={(event) => {
+          const url = event.target.value.trim()
+          if (url !== rpcUrl) onChange('rpcUrlsText', { ...values.rpcUrlsText, [values.chainId]: url })
+        }}
       />
 
       <SelectInput
