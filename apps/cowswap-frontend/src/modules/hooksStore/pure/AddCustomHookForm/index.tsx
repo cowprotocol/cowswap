@@ -9,6 +9,7 @@ import {
   InlineBanner,
   Loader,
   SearchInput,
+  SimpleStyledText,
   StatusColorVariant,
 } from '@cowprotocol/ui'
 
@@ -210,17 +211,19 @@ export function AddCustomHookForm({ addHookDapp, children, isPreHook, walletType
                   title={t`Add the app at your own risk`}
                   onChange={() => setWarningAccepted((state) => !state)}
                 >
-                  <p>
-                    <Trans>
-                      Adding this app/hook grants it access to your wallet actions and trading information. Ensure you
-                      understand the implications.
-                    </Trans>
-                    <br />
-                    <br />
-                    <strong>
-                      <Trans>Always review wallet requests carefully before approving.</Trans>
-                    </strong>
-                  </p>
+                  <SimpleStyledText>
+                    <p>
+                      <Trans>
+                        Adding this app/hook grants it access to your wallet actions and trading information. Ensure you
+                        understand the implications.
+                      </Trans>
+                    </p>
+                    <p>
+                      <strong>
+                        <Trans>Always review wallet requests carefully before approving.</Trans>
+                      </strong>
+                    </p>
+                  </SimpleStyledText>
                 </ExternalSourceAlert>
                 <ButtonPrimary disabled={!isWarningAccepted} onClick={addHookDappCallback}>
                   <Trans>Add custom hook</Trans>
