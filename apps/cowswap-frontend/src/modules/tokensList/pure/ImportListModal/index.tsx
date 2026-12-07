@@ -56,7 +56,7 @@ export function ImportListModal(props: ImportListModalProps): ReactNode {
             title={t`Import at your own risk`}
             onChange={() => setIsAccepted((state) => !state)}
           >
-            <SimpleStyledText>
+            <SimpleStyledText $spacing="wide">
               <Trans>
                 <p>
                   By adding this list you are implicitly trusting that the data is correct. Anyone can create a list,

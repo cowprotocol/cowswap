@@ -211,7 +211,7 @@ export function AddCustomHookForm({ addHookDapp, children, isPreHook, walletType
                   title={t`Add the app at your own risk`}
                   onChange={() => setWarningAccepted((state) => !state)}
                 >
-                  <SimpleStyledText>
+                  <SimpleStyledText $spacing="wide">
                     <p>
                       <Trans>
                         Adding this app/hook grants it access to your wallet actions and trading information. Ensure you

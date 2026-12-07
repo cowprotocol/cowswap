@@ -19,7 +19,7 @@ import UnsupportedCurrencyFooterMod, {
 } from './UnsupportedCurrencyFooter'
 
 const DEFAULT_DETAILS_TEXT: React.ReactNode = (
-  <SimpleStyledText>
+  <SimpleStyledText $spacing="wide">
     <p>
       <Trans>
         CoW Swap does not support all tokens. Some tokens implement similar, but logically different ERC20 contract
@@ -38,7 +38,7 @@ const DEFAULT_DETAILS_TEXT: React.ReactNode = (
   </SimpleStyledText>
 )
 const SOLANA_DEFAULT_DETAILS_TEXT: React.ReactNode = (
-  <SimpleStyledText>
+  <SimpleStyledText $spacing="wide">
     <p>
       <Trans>
         CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not

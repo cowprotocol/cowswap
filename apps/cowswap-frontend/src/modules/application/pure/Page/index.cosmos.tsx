@@ -4,7 +4,7 @@ import styled from 'styled-components/macro'
 
 import { Content, Page, Title, SectionTitle } from '.'
 
-const SampleCopy = styled(SimpleStyledText)`
+const SampleCopy = styled(SimpleStyledText).attrs({ $spacing: 'wide' as const })`
   line-height: 1.6;
 `
 

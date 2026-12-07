@@ -45,7 +45,7 @@ const Wrapper = styled(Page)`
   }
 `
 
-const Description = styled(SimpleStyledText)`
+const Description = styled(SimpleStyledText).attrs({ $spacing: 'wide' as const })`
   line-height: 1.6;
 `
 

@@ -69,7 +69,7 @@ const NoConnectionContainer = styled.div`
   text-align: center;
 `
 
-const NoConnectionDesc = styled(SimpleStyledText)`
+const NoConnectionDesc = styled(SimpleStyledText).attrs({ $spacing: 'wide' as const })`
   text-align: left;
 `
 

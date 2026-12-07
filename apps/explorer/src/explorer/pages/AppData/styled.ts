@@ -11,7 +11,7 @@ export const StyledExplorerTabs = styled(ExplorerTabs)`
   margin: 1.6rem auto 0;
 `
 
-export const HiddenContent = styled(SimpleStyledText)`
+export const HiddenContent = styled(SimpleStyledText).attrs({ $spacing: 'wide' as const })`
   padding: 0 1rem;
   border-radius: 0.5rem;
   font-size: 1.3rem;

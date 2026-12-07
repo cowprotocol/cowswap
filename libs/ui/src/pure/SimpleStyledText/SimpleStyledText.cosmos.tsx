@@ -12,6 +12,12 @@ const SimpleStyledTextFixtures = {
       <p>Second paragraph with more content to show spacing between blocks.</p>
     </SimpleStyledText>
   ),
+  'SimpleStyledText wide spacing': (
+    <SimpleStyledText $spacing="wide">
+      <p>First paragraph.</p>
+      <p>Second paragraph with the wider gap between blocks.</p>
+    </SimpleStyledText>
+  ),
 }
 
 export default SimpleStyledTextFixtures
