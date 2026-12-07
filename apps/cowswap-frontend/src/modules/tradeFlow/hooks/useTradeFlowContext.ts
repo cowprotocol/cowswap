@@ -2,6 +2,8 @@ import { useAtomValue } from 'jotai'
 
 import { useConfig, useWalletClient } from 'wagmi'
 
+import { MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS } from '@cowprotocol/common-const'
+import { getIsNativeToken } from '@cowprotocol/common-utils'
 import { OrderClass } from '@cowprotocol/cow-sdk'
 import type { Token } from '@cowprotocol/currency'
 import { isSafeWalletAtom, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
@@ -95,7 +97,11 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
   } = derivedTradeState || {}
 
   const waitAndSaveBatchData = useWaitAndSaveBatchData()
-  const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData)
+  const isNativeSell = !!sellToken && getIsNativeToken(sellToken)
+  const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData, {
+    minDeadlineSeconds:
+      isNativeSell && waitAndSaveBatchData ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : undefined,
+  })
   const waitAndSaveNextBatch = waitAndSaveBatchData?.nextBatch
   const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
   const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)

@@ -96,7 +96,7 @@ export function MultipleOrdersCancellationModal(props: Props): ReactNode {
             other: 'Cancelling # orders',
           })}
           description={t`Canceling your order`}
-          operationLabel={t`cancellation`}
+          operation="cancellation"
         />
       </Modal>
     )

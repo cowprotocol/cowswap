@@ -29,7 +29,7 @@ export function buildLlmsTxt(assets: RwaAsset[], appUrl: string): string {
     '2. Pick a network. The widget follows the network of the connected wallet, so picking another network asks the wallet to switch.',
     '3. Pick a stock token. Each token of the asset on the network shows its quote per share for a $1,000 order, including network costs and fees. The best quote is selected by default. Picking a token in the "Stock tokens" table of the page selects it in the widget too.',
     '4. Connect a wallet with the button above the widget. The widget has no connect button of its own.',
-    '5. Trade in the Swap tab for a market order, or in the Limit tab for a limit order. A buy starts at 1,000 USDC for the token, a sell at 1 token for USDC. Amounts can be edited in the widget.',
+    "5. Trade in the Swap tab for a market order, or in the Limit tab for a limit order. A buy starts at 1,000 of the chain's USD stable (USDC, or USDG on Robinhood) for the token, a sell at 1 token for that stable. Amounts can be edited in the widget.",
     '',
     '## Pages',
     '',
