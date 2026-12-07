@@ -2,7 +2,7 @@ import { ReactNode, useCallback } from 'react'
 
 import imgCowNoConnectionSrc from '@cowprotocol/assets/cow-swap/cow-no-connection.png'
 import { DISCORD_LINK } from '@cowprotocol/common-const'
-import { AutoRow, ButtonPrimary, ExternalLink, MEDIA_WIDTHS } from '@cowprotocol/ui'
+import { AutoRow, ButtonPrimary, ExternalLink, MEDIA_WIDTHS, SimpleStyledText } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -69,12 +69,8 @@ const NoConnectionContainer = styled.div`
   text-align: center;
 `
 
-const NoConnectionDesc = styled.div`
+const NoConnectionDesc = styled(SimpleStyledText)`
   text-align: left;
-
-  p + p {
-    margin-top: 16px;
-  }
 `
 
 const NoConnectionImg = styled.img`
