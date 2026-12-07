@@ -175,15 +175,17 @@ async function connectWidgetConnector(): Promise<void> {
 }
 
 /**
- * In `libs/wallet/src/wagmi/config.ts`, we set `enableEIP6963: !isWidget`. However, if widget is being used in
- * standalone mode, we need to re-enable EIP-6963 so browser wallets are discoverable.
+ * Integrator RPCs stay active after the embedding page navigates the iframe off the widget route,
+ * so they keep the widget wallet restrictions in force.
  */
-// Integrator RPCs are fixed at load, but the embedding page can later navigate the iframe off the widget route,
-// so mode enforcement must outlive `isInjectedWidget()` while they are active.
 function isWidgetSession(): boolean {
   return isInjectedWidget() || HAS_WIDGET_RPC_URLS
 }
 
+/**
+ * In `libs/wallet/src/wagmi/config.ts`, we set `enableEIP6963: !isWidget`. However, if widget is being used in
+ * standalone mode, we need to re-enable EIP-6963 so browser wallets are discoverable.
+ */
 function syncInjectedWalletDiscovery(enableEIP6963: boolean): void {
   OptionsController.setEIP6963Enabled(enableEIP6963)
 
