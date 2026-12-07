@@ -15,6 +15,7 @@ import {
   transformErrors,
   uiSchema,
 } from './config'
+import { HiddenContent } from './styled'
 
 import { AppDataWrapper } from '../../../components/common/AppDataWrapper'
 import { RowWithCopyButton } from '../../../components/common/RowWithCopyButton'
@@ -218,7 +219,7 @@ const EncodePage: React.FC<EncodeProps> = ({ tabData, setTabData /* handleTabCha
           uiSchema={uiSchema}
         />
         <AppDataWrapper>
-          <div className="hidden-content">
+          <HiddenContent>
             <h2>
               <span role="img" aria-label="Nail polish emoji">
                 💅
@@ -319,7 +320,7 @@ const EncodePage: React.FC<EncodeProps> = ({ tabData, setTabData /* handleTabCha
                 />
               </>
             )}
-          </div>
+          </HiddenContent>
         </AppDataWrapper>
       </div>
     </>
