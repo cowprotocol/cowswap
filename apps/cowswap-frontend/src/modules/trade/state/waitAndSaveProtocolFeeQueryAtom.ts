@@ -18,7 +18,7 @@ import {
   PROTOCOL_FEE_BPS_CACHE_TTL_MS,
   protocolFeeBpsCacheAtom,
 } from './protocolFeeBpsCacheAtom'
-import { waitAndSaveEnabledAtom } from './waitAndSaveEnabledAtom'
+import { isWaitAndSaveAvailableAtom, waitAndSaveEnabledAtom } from './waitAndSaveEnabledAtom'
 
 import { fetchWaitAndSaveProtocolFeeBps } from '../services/fetchWaitAndSaveProtocolFeeBps'
 import {
@@ -171,6 +171,7 @@ function waitAndSaveProtocolFeeQueryOptions(get: Getter): {
     ],
     enabled: shouldFetchWaitAndSaveProtocolFeeBps({
       isEnabled: get(waitAndSaveEnabledAtom),
+      isAvailable: get(isWaitAndSaveAvailableAtom),
       canQuote: get(captchaCanQuoteAtom),
       key,
       cache: get(protocolFeeBpsCacheAtom),

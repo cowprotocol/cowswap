@@ -1,3 +1,6 @@
+import { useAtom, useSetAtom } from 'jotai'
+import { useEffect, useLayoutEffect } from 'react'
+
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import { useIsTxBundlingSupported, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
@@ -12,6 +15,8 @@ import { useIsSafeApprovalBundle } from 'common/hooks/useIsSafeApprovalBundle'
 import { useAmountsToSignFromQuote } from './useAmountsToSignFromQuote'
 import { useIsCurrentTradeBridging } from './useIsCurrentTradeBridging'
 import { useIsEoaEthFlow } from './useIsEoaEthFlow'
+
+import { isWaitAndSaveAvailableAtom, waitAndSaveEnabledAtom } from '../state/waitAndSaveEnabledAtom'
 
 /**
  * Whether Wait & Save may be offered: feature flag on, not Solana, not a deprecated network,
@@ -29,8 +34,10 @@ export function useIsWaitAndSaveAvailable(): boolean {
   const isProviderNetworkDeprecated = useIsProviderNetworkDeprecated()
   const isBridging = useIsCurrentTradeBridging()
   const willPostPresign = useWillPostPresign()
+  const setIsAvailable = useSetAtom(isWaitAndSaveAvailableAtom)
+  const [isEnabled, setEnabled] = useAtom(waitAndSaveEnabledAtom)
 
-  return Boolean(
+  const isAvailable = Boolean(
     isWaitForCowsEnabled &&
       !hideWaitAndSave &&
       !isSolanaChain(chainId) &&
@@ -38,6 +45,18 @@ export function useIsWaitAndSaveAvailable(): boolean {
       !isBridging &&
       !willPostPresign,
   )
+
+  useLayoutEffect(() => {
+    setIsAvailable(isAvailable)
+  }, [isAvailable, setIsAvailable])
+
+  useEffect(() => {
+    if (!isAvailable && isEnabled) {
+      setEnabled(false)
+    }
+  }, [isAvailable, isEnabled, setEnabled])
+
+  return isAvailable
 }
 
 /** Whether the order about to be posted uses `SigningScheme.PRESIGN`. */
