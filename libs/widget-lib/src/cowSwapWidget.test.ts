@@ -509,6 +509,7 @@ describe('createCowSwapWidget rpcUrls', () => {
     widgetHandlers.splice(0).forEach((handler) => handler.destroy())
     document.body.innerHTML = ''
     jest.restoreAllMocks()
+    jest.useRealTimers()
   })
 
   it('reloads the iframe with the new rpcUrls when they change on updateParams', () => {
@@ -559,6 +560,28 @@ describe('createCowSwapWidget rpcUrls', () => {
     postMessageSpy.mockRestore()
 
     expect(new URL(iframe.src.replace('/#/', '/')).searchParams.get('rpcUrls')).toBe(expectedRpcUrls)
+  })
+
+  it('reloads with the latest rpcUrls when retrying after a loading error', () => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => void 0)
+    jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+    const handler = createWidget(undefined, { standaloneMode: false })
+    const iframe = handler.iframe
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 1,
+      tradeType: TradeType.SWAP,
+      standaloneMode: false,
+      rpcUrls: { 1: 'https://eth.example.com' },
+    })
+    iframe.dispatchEvent(new Event('load'))
+    iframe.dispatchEvent(new Event('error'))
+    iframe.parentElement?.querySelector<HTMLButtonElement>('.cow-widget-loading-error button')?.click()
+    jest.advanceTimersByTime(100)
+
+    expect(new URL(iframe.src.replace('/#/', '/')).searchParams.get('rpcUrls')).toBe('{"1":"https://eth.example.com"}')
   })
 
   it('keeps the iframe when updateParams passes equal rpcUrls in a new object', () => {
@@ -619,6 +642,13 @@ describe('createCowSwapWidget param validation', () => {
     expect(() => createWidget(undefined, { rpcUrls: { 1: 'https://eth.example.com' } })).toThrow(
       '`rpcUrls` requires `standaloneMode: false`',
     )
+  })
+
+  it.each([
+    ['in dapp mode', { standaloneMode: false }],
+    ['in standalone mode', {}],
+  ])('treats an undefined rpcUrls entry as no override %s', (_, modeParams) => {
+    expect(() => createWidget(undefined, { ...modeParams, rpcUrls: { 1: undefined } })).not.toThrow()
   })
 
   it('throws when an rpcUrls entry is not https', () => {

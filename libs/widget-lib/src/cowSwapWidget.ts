@@ -164,7 +164,14 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     // 10. Listen for Safe SDK messages from the iframe only when explicitly enabled by the host.
     iframeSafeSdkBridge = createIframeSafeSdkBridge(enableSafeSdkBridge, window, iframeWindow, iframeOrigin)
 
-    const loadingContext = widgetIframeLoading(container, iframe, setup, destroy, props.onLoadingError)
+    const loadingContext = widgetIframeLoading(
+      container,
+      iframe,
+      () => buildWidgetUrl(currentParams),
+      setup,
+      destroy,
+      props.onLoadingError,
+    )
 
     cancelWidgetLoading = loadingContext.cancelWidgetLoading
     const onWidgetReady = loadingContext.onWidgetReady
@@ -293,14 +300,15 @@ function assertSameIframeOrigin(params: CowSwapWidgetParams, iframeOrigin: strin
   }
 }
 
-function assertValidRpcUrls({ rpcUrls, standaloneMode }: CowSwapWidgetParams): void {
-  if (!rpcUrls || Object.keys(rpcUrls).length === 0) return
+function assertValidRpcUrls({ rpcUrls = {}, standaloneMode }: CowSwapWidgetParams): void {
+  const entries = Object.entries(rpcUrls).filter(([, url]) => url !== undefined)
+  if (entries.length === 0) return
 
   if (standaloneMode !== false) {
     throw new Error('`rpcUrls` requires `standaloneMode: false`')
   }
 
-  for (const [chainId, url] of Object.entries(rpcUrls)) {
+  for (const [chainId, url] of entries) {
     if (!isHttpsUrl(url)) {
       throw new Error(`\`rpcUrls[${chainId}]\` must be an https URL`)
     }

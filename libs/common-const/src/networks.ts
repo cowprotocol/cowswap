@@ -103,7 +103,7 @@ function getWidgetRpcUrls(): Partial<Record<TargetChainId, HttpsString>> {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
 
   return Object.entries(parsed).reduce<Partial<Record<TargetChainId, HttpsString>>>((acc, [chainId, url]) => {
-    if (chainId in RPC_URL_ENVS && isHttpsUrl(url)) {
+    if (Object.hasOwn(RPC_URL_ENVS, chainId) && isHttpsUrl(url)) {
       acc[Number(chainId) as TargetChainId] = url
     }
     return acc

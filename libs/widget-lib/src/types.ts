@@ -574,7 +574,8 @@ export interface CowSwapWidgetParams {
   /**
    * RPC URL per chain, replacing CoW Swap's own RPC for the chains listed. Chains left out keep CoW Swap's RPCs.
    * `https` URLs only. Requires `standaloneMode: false`.
-   * When a URL fails, wagmi reads (balances included) fall back to Reown's RPC (`rpc.walletconnect.org`).
+   * When a URL fails, wagmi reads (balances included) fall back to Reown's RPC (`rpc.walletconnect.org`),
+   * except on Ink, Plasma and Robinhood, which Reown's RPC doesn't currently serve (2026-12).
    * Changing it reloads the widget iframe.
    */
   rpcUrls?: Partial<Record<TargetChainId, string>>

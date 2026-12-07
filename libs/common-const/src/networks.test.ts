@@ -58,6 +58,14 @@ describe('RPC_URLS widget override', () => {
     expect(Object.values(networks.RPC_URLS)).not.toContain('https://unknown.example')
   })
 
+  it.each(['constructor', '__proto__'])('ignores the inherited key %s as a chain id', (key) => {
+    const hash = `${WIDGET_HASH}&rpcUrls=${encodeURIComponent(`{"${key}":"${ETH_RPC}"}`)}`
+
+    const networks = loadNetworks({ framed: true, hash })
+
+    expect(networks.HAS_WIDGET_RPC_URLS).toBe(false)
+  })
+
   it('ignores a malformed rpcUrls param', () => {
     const networks = loadNetworks({ framed: true, hash: `${WIDGET_HASH}&rpcUrls=%7Bnot-json` })
 
