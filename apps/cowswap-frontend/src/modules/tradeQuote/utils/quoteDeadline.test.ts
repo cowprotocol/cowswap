@@ -1,3 +1,4 @@
+import { WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS } from '@cowprotocol/common-const'
 import { MAX_VALID_TO_EPOCH } from '@cowprotocol/common-utils'
 import { CrossChainQuoteAndPost } from '@cowprotocol/sdk-bridging'
 
@@ -151,8 +152,32 @@ describe('Quote deadline utils', () => {
 
       expect(nextBatchValidTo).toBeGreaterThan(nextBatch)
       expect(nextBatchValidTo).toBeLessThan(serverNowSec + deadline + 10_000)
-      expect(getOrderValidTo(deadline, quoteState, anchor)).toEqual(nextBatchValidTo + waitAndSaveEntropy)
-      expect(getOrderValidTo(deadline + 10_000, quoteState, anchor)).toEqual(nextBatchValidTo + waitAndSaveEntropy)
+      expect(getOrderValidTo(deadline, quoteState, anchor)).toEqual(
+        nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS + waitAndSaveEntropy,
+      )
+      expect(getOrderValidTo(deadline + 10_000, quoteState, anchor)).toEqual(
+        nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS + waitAndSaveEntropy,
+      )
+    })
+
+    it('When Wait & Save entropy is zero, ValidTo still includes the signing margin', () => {
+      const serverNowMs = 1_713_264_840_000
+      Date.now = jest.fn(() => serverNowMs)
+
+      const deadline = 120
+      const serverNowSec = serverNowMs / 1000
+      const nextBatch = serverNowSec + 240
+      const nextBatchValidTo = nextBatch + 180
+      const quoteDeadlineParams = {
+        validFor: deadline,
+        quoteValidTo: serverNowSec + deadline,
+        localQuoteTimestamp: serverNowSec,
+      }
+
+      expect(serverNowSec % 30).toBe(0)
+      expect(getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), { nextBatch, nextBatchValidTo })).toEqual(
+        nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS,
+      )
     })
 
     it('When Wait & Save eth-flow min deadline is set, ValidTo is floored at server now plus that duration', () => {
@@ -170,13 +195,13 @@ describe('Quote deadline utils', () => {
       const waitAndSaveEntropy = serverNowSec % 30
       const anchor = { nextBatch, nextBatchValidTo }
 
-      expect(nextBatchValidTo).toBeLessThan(serverNowSec + minDeadlineSeconds)
+      expect(nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS).toBeLessThan(serverNowSec + minDeadlineSeconds)
       expect(getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), anchor, { minDeadlineSeconds })).toEqual(
         serverNowSec + minDeadlineSeconds + waitAndSaveEntropy,
       )
     })
 
-    it('When Wait & Save eth-flow min deadline is below nextBatchValidTo, ValidTo keeps the batch value', () => {
+    it('When Wait & Save eth-flow min deadline is below nextBatchValidTo, ValidTo keeps the batch value plus the margin', () => {
       const deadline = 120
       const minDeadlineSeconds = 900
       const nextBatch = Math.floor(NOW_TIME / 1000) + 1_200
@@ -191,9 +216,11 @@ describe('Quote deadline utils', () => {
       const waitAndSaveEntropy = serverNowSec % 30
       const anchor = { nextBatch, nextBatchValidTo }
 
-      expect(nextBatchValidTo).toBeGreaterThan(serverNowSec + minDeadlineSeconds)
+      expect(nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS).toBeGreaterThan(
+        serverNowSec + minDeadlineSeconds,
+      )
       expect(getOrderValidTo(deadline, getQuoteState(quoteDeadlineParams), anchor, { minDeadlineSeconds })).toEqual(
-        nextBatchValidTo + waitAndSaveEntropy,
+        nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS + waitAndSaveEntropy,
       )
     })
 

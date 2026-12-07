@@ -1,3 +1,4 @@
+import { WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS } from '@cowprotocol/common-const'
 import { MAX_VALID_TO_EPOCH } from '@cowprotocol/common-utils'
 
 import ms from 'ms.macro'
@@ -6,7 +7,7 @@ import type { WaitAndSaveBatchData } from 'modules/appData'
 
 import { getIsFastQuote } from './getIsFastQuote'
 
-import { TradeQuoteState } from '../state/tradeQuoteAtom'
+import type { TradeQuoteState } from '../state/tradeQuoteAtom'
 
 const MAX_EXPIRATION_TIME = ms`1min`
 
@@ -20,7 +21,7 @@ export interface GetOrderValidToOptions {
 
 /**
  * Calculate the validTo timestamp for the order.
- * Wait for CoWs signs the orderbook `nextBatchValidTo` (optionally floored via `minDeadlineSeconds`).
+ * Wait for CoWs signs `nextBatchValidTo` plus a fixed margin (optionally floored via `minDeadlineSeconds`).
  * That value is already after `nextBatch` and includes min validity, so the local `deadline`
  * does not extend it.
  */
@@ -72,13 +73,13 @@ export function getQuoteTimeOffset(state: TradeQuoteState): number | undefined {
   return expectedValidTo - quoteValidTo
 }
 
-/** `nextBatchValidTo`, or `serverNowSec + minDeadlineSeconds` when that floor is later. */
+/** `nextBatchValidTo` plus the signing margin, or `serverNowSec + minDeadlineSeconds` when that floor is later. */
 export function getWaitAndSaveExpiryEpochSec(
   nextBatchValidTo: number,
   serverNowSec: number,
   minDeadlineSeconds = 0,
 ): number {
-  return Math.max(nextBatchValidTo, serverNowSec + minDeadlineSeconds)
+  return Math.max(nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS, serverNowSec + minDeadlineSeconds)
 }
 
 /**
