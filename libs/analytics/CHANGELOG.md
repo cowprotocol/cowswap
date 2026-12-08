@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/analytics-v3.21.2...analytics-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/types@5.0.0
+
 ## [3.21.2](https://github.com/cowprotocol/cowswap/compare/analytics-v3.21.1...analytics-v3.21.2) (2026-12-01)
 
 ### Patch Changes

@@ -1,5 +1,36 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.4...wallet-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(wallet): switch between EVM and Solana without reconnecting (#8732)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- fix(rwa): load the widget on the trade network and keep it on the app's wallet connection (#8717)
+
+- fix(sentry): drop wallet/LaunchDarkly/rejection noise and sample SSE transport errors (#8744)
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/ens@4.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/iframe-transport@2.3.18
+
 ## [3.23.4](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.3...wallet-v3.23.4) (2026-12-01)
 
 ### Patch Changes

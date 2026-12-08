@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.4...ens-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+
 ## [3.13.4](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.3...ens-v3.13.4) (2026-12-01)
 
 ### Patch Changes

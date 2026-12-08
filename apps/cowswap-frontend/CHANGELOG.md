@@ -1,5 +1,86 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.42.1...cowswap-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: disable canonicalBatchSchedule query if isWaitForCowsEnabled is off (#8754)
+
+- feat: make the deadline at least 15 minutes when wait and save is on for eth flow (#8755)
+
+- feat: keep 2-columns visible on slightly narrower viewports (#8153)
+
+- feat: add Robinhood to RWA chains (#8741)
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(wallet): switch between EVM and Solana without reconnecting (#8732)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+- feat: Get next canonical batch time from backend API (#8670)
+
+- feat: Calculate savings from quote data when possible (#8737)
+
+- feat(captcha): handle captcha/quote rate limiting (#8716)
+
+- feat(captcha): show captcha modal outside of trade form (#8745)
+
+- feat(sentry): tag order errors with orderUid, quoteId and appCode (#8743)
+
+### Patch Changes
+
+- fix(limit-orders): keep the estimated price of partially fillable orders exact (#8722)
+
+- fix(price-chart): keep latest data visible on resize (#8727)
+
+- fix(i18n): improve internationalization pt1 (#8757)
+
+- fix: sync feature flags atom (#8758)
+
+- fix(limit-orders): show the Solana account deposit (#8749)
+
+- fix(sentry): drop wallet/LaunchDarkly/rejection noise and sample SSE transport errors (#8744)
+
+- fix(rwa): widget unlock screens, open orders counter and navigation, hide widget toasts (#8711)
+
+- fix(graffiti): opaque trade card and dark theme in light mode (#8742)
+
+- fix(widget): show Close on the order submitted screen when the orders table is hidden (#8723)
+
+- fix(captcha): prevent warnings by detecting when cf widget reloads itself (#8739)
+
+- fix(rwa): small RWA UI fixes (#8740)
+
+- fix: fix package versions after merge conflicts (#8762)
+
+- fix(solana): sign versioned transactions so Trust Wallet can place orders (#8693)
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/wallet@4.0.0
+  - @cowprotocol/widget-lib@5.0.0
+  - @cowprotocol/balances-and-allowances@4.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/ens@4.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/multicall@4.0.0
+  - @cowprotocol/permit-utils@4.0.0
+  - @cowprotocol/tokens@4.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/snackbars@2.3.26
+  - @cowprotocol/iframe-transport@2.3.18
+  - @cowprotocol/hook-dapp-lib@2.5.6
+
 ## [3.42.1](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.42.0...cowswap-v3.42.1) (2026-12-01)
 
 ### Patch Changes
