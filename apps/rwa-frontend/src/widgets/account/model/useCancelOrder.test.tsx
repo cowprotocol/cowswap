@@ -170,6 +170,32 @@ describe('useCancelOrder', () => {
     expect(invalidateQueries).not.toHaveBeenCalled()
   })
 
+  it('replaces a failed cancellation as soon as it is tried again', async () => {
+    cancelOrderMock.mockRejectedValueOnce(new Error('Order not found'))
+    const { result } = renderCancelOrder()
+
+    await act(() => result.current.cancel(ORDER, 'hard'))
+
+    expect(result.current.state).toEqual({ status: 'failed', type: 'hard', error: 'Order not found' })
+
+    let rejectSecond: (err: unknown) => void = () => undefined
+    cancelOrderMock.mockReturnValueOnce(new Promise((_resolve, reject) => (rejectSecond = reject)))
+
+    let cancelling: Promise<void> = Promise.resolve()
+    await act(async () => {
+      cancelling = result.current.cancel(ORDER, 'hard')
+    })
+
+    expect(result.current.state).toEqual({ status: 'signing', type: 'hard' })
+
+    await act(async () => {
+      rejectSecond(new Error('Still failing'))
+      await cancelling
+    })
+
+    expect(result.current.state).toEqual({ status: 'failed', type: 'hard', error: 'Still failing' })
+  })
+
   it('forgets the cancellation when the user rejects it in the wallet', async () => {
     cancelOrderMock.mockRejectedValue(new UserRejectedRequestError(new Error('User rejected')))
     const { result, invalidateQueries } = renderCancelOrder()

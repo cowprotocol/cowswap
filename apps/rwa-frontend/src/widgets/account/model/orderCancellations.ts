@@ -16,3 +16,9 @@ export const setOrderCancellationAtom = atom(null, (get, set, uid: string, cance
 
   set(orderCancellationsAtom, cancellation ? { ...rest, [uid]: cancellation } : rest)
 })
+
+export const forgetFailedOrderCancellationAtom = atom(null, (get, set, uid: string) => {
+  if (get(orderCancellationsAtom)[uid]?.status !== 'failed') return
+
+  set(setOrderCancellationAtom, uid, null)
+})
