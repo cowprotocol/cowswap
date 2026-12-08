@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { isSupportedChainId } from '@cowprotocol/common-utils'
 import { useAreThereTokensWithSameSymbol } from '@cowprotocol/tokens'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
@@ -29,10 +30,12 @@ let timeoutId: NodeJS.Timeout | null = null
  * @see useOnCurrencySelection.ts
  */
 export function useResetStateWithSymbolDuplication(state: TradeRawState | null): void {
-  const { chainId } = useWalletInfo()
+  const { chainId: walletChainId } = useWalletInfo()
   const checkTokensWithSameSymbol = useAreThereTokensWithSameSymbol()
   const navigate = useTradeNavigate()
   const { inputCurrencyId, outputCurrencyId } = state || {}
+  const stateChainId = state?.chainId ?? undefined
+  const chainId = isSupportedChainId(stateChainId) ? stateChainId : walletChainId
 
   useEffect(() => {
     const defaultState = getDefaultTradeRawState(chainId)
