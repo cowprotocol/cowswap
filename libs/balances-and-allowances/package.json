@@ -24,8 +24,8 @@
     }
   },
   "dependencies": {
-    "@cowprotocol/cow-sdk": "9.3.7",
-    "@cowprotocol/sdk-trading-solana": "2.2.2",
+    "@cowprotocol/cow-sdk": "10.0.0",
+    "@cowprotocol/sdk-trading-solana": "3.0.1",
     "@cowprotocol/common-const": "workspace:*",
     "@cowprotocol/common-hooks": "workspace:*",
     "@cowprotocol/common-utils": "workspace:*",

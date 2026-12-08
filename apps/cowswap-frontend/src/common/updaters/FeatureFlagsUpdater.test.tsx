@@ -127,6 +127,26 @@ describe('FeatureFlagsUpdater', () => {
     expect(store.get(featureFlagsStatusAtom)).toBe('unavailable')
   })
 
+  it('forwards local or E2E flag overrides when LaunchDarkly is absent', () => {
+    const store = createStore()
+    const flags = { isWaitForCowsEnabled: true }
+    useFeatureFlagsMock.mockReturnValue(flags)
+
+    render(
+      <Provider store={store}>
+        <FeatureFlagsUpdater />
+      </Provider>,
+    )
+
+    expect(store.get(featureFlagsAtom)).toBe(flags)
+    expect(store.get(featureFlagsStatusAtom)).toBe('loading')
+
+    act(() => jest.advanceTimersByTime(5_000))
+
+    expect(store.get(featureFlagsAtom)).toBe(flags)
+    expect(store.get(featureFlagsStatusAtom)).toBe('unavailable')
+  })
+
   it('accepts a later successful LaunchDarkly initialization', () => {
     const store = createStore()
     const view = render(

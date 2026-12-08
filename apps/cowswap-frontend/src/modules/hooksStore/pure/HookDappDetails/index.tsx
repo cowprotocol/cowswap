@@ -42,11 +42,13 @@ export function HookDappDetails({ dapp, onSelect, walletType }: HookDappDetailsP
         return t`No wallet compatibility information available.`
       }
 
-      const supportedTypes = walletCompatibility.map((type) => supportedWallets[type]).filter(Boolean)
-      const joinedSupportedTypes = supportedTypes.join(` ` + t`and` + ` `)
-      const compatibleWith = supportedTypes.length > 1 ? t`both ${joinedSupportedTypes}` : supportedTypes[0]
+      const [compatibleWith, alsoCompatibleWith] = walletCompatibility
+        .map((type) => supportedWallets[type])
+        .filter(Boolean)
 
-      return t`This hook is compatible with ${compatibleWith}.`
+      return alsoCompatibleWith
+        ? t`This hook is compatible with both ${compatibleWith} and ${alsoCompatibleWith}.`
+        : t`This hook is compatible with ${compatibleWith}.`
     }
 
     const isInternal = type === HookDappType.INTERNAL
@@ -59,8 +61,8 @@ export function HookDappDetails({ dapp, onSelect, walletType }: HookDappDetailsP
         label: t`Type`,
         value: typeLabel,
         tooltip: isInternal
-          ? t`${typeLabel} hooks are integrated code and part of the CoW Swap codebase.`
-          : t`${typeLabel} hooks are externally hosted code which needs to be independently verified by the user.`,
+          ? t`Native hooks are integrated code and part of the CoW Swap codebase.`
+          : t`External hooks are externally hosted code which needs to be independently verified by the user.`,
       },
       {
         label: t`Wallet support`,

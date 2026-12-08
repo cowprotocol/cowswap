@@ -14,6 +14,7 @@ import {
 import { IframeCowEventEmitter } from './IframeCowEventEmitter'
 import { IframeSafeSdkBridge } from './IframeSafeSdkBridge'
 import { logWidget } from './logger'
+import { isSolanaEnabledForWidget } from './solanaAccess'
 import { isCowSwapWidgetPalette } from './themeUtils'
 import {
   CowSwapWidgetParams,
@@ -199,7 +200,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     updateParams: (newParams: CowSwapWidgetParams) => {
       if (!iframeWindow) return
       const nextParams = resolveWidgetParams(newParams)
-      const shouldReloadIframe = requiresIframeReload(iframe, nextParams)
+      const shouldReloadIframe = requiresIframeReload(iframe, currentParams, nextParams)
 
       if (shouldReloadIframe) assertSameIframeOrigin(nextParams, iframeOrigin)
 
@@ -207,7 +208,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
       applyContainerStyles(container, currentParams, lastDynamicHeight)
       if (shouldReloadIframe) {
-        reloadIframe(iframe, currentParams)
+        reloadIframe(iframe, () => currentParams)
       } else {
         updateParams(iframeWindow, iframeOrigin, currentParams, provider)
       }
@@ -372,26 +373,30 @@ function listenToReady(contentWindow: Window, iframeOrigin: string, onReady: () 
   )
 }
 
-function reloadIframe(iframe: HTMLIFrameElement, params: CowSwapWidgetParams): void {
-  const sandbox = getIframeSandbox(params)
-
-  const nextSrc = buildWidgetUrl(params)
-
+function reloadIframe(iframe: HTMLIFrameElement, getParams: () => CowSwapWidgetParams): void {
   iframe.addEventListener(
     'load',
     () => {
-      iframe.src = nextSrc
+      // Read the params at `load` time: an `updateParams` landing while the iframe is parked on
+      // `about:blank` only reaches the widget through the URL this listener builds.
+      iframe.src = buildWidgetUrl(getParams())
     },
     { once: true },
   )
-  iframe.setAttribute('sandbox', sandbox)
+  iframe.setAttribute('sandbox', getIframeSandbox(getParams()))
   iframe.src = 'about:blank'
 }
 
-function requiresIframeReload(iframe: HTMLIFrameElement, params: CowSwapWidgetParams): boolean {
-  const sandbox = getIframeSandbox(params)
+function requiresIframeReload(
+  iframe: HTMLIFrameElement,
+  prevParams: CowSwapWidgetParams,
+  nextParams: CowSwapWidgetParams,
+): boolean {
+  if (iframe.getAttribute('sandbox') !== getIframeSandbox(nextParams)) return true
 
-  return iframe.getAttribute('sandbox') !== sandbox
+  // `updateParams` only posts the new params to a bundle that already decided its wallet adapters
+  // from the URL, so a change to the Solana opt-in is only honoured by reloading the iframe.
+  return isSolanaEnabledForWidget(prevParams) !== isSolanaEnabledForWidget(nextParams)
 }
 
 function resolveWidgetParams(params: CowSwapWidgetParams): CowSwapWidgetParams {

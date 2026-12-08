@@ -13,7 +13,7 @@ import { useFeatureFlags } from './useFeatureFlags'
  * bridge feature flags are enabled.
  */
 export function useAvailableTargetChains(): TargetChainId[] {
-  const { isBtcBridgeEnabled, isSolBridgeEnabled, isRobinhoodEnabled } = useFeatureFlags()
+  const { isBtcBridgeEnabled, isSolBridgeEnabled } = useFeatureFlags()
 
   return useMemo(() => {
     const chainsToSkip: TargetChainId[] = []
@@ -26,10 +26,6 @@ export function useAvailableTargetChains(): TargetChainId[] {
       chainsToSkip.push(SupportedChainId.SOLANA)
     }
 
-    if (!isRobinhoodEnabled) {
-      chainsToSkip.push(SupportedChainId.ROBINHOOD)
-    }
-
     return getAvailableDestinationChains(chainsToSkip)
-  }, [isBtcBridgeEnabled, isSolBridgeEnabled, isRobinhoodEnabled])
+  }, [isBtcBridgeEnabled, isSolBridgeEnabled])
 }

@@ -2,6 +2,8 @@ import { useAtomValue } from 'jotai'
 
 import { useConfig, useWalletClient } from 'wagmi'
 
+import { MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS } from '@cowprotocol/common-const'
+import { getIsNativeToken } from '@cowprotocol/common-utils'
 import { OrderClass } from '@cowprotocol/cow-sdk'
 import type { Token } from '@cowprotocol/currency'
 import { isSafeWalletAtom, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
@@ -13,7 +15,7 @@ import useSWR from 'swr'
 import { AppDispatch } from 'legacy/state'
 import { useCloseModals } from 'legacy/state/application/hooks'
 
-import { useAppData, useAppDataHooks, useWaitAndSaveValidFrom } from 'modules/appData'
+import { useAppData, useAppDataHooks, useWaitAndSaveBatchData } from 'modules/appData'
 import { useBridgeQuoteAmounts } from 'modules/bridge'
 import { useGetAmountToSignApprove } from 'modules/erc20Approve'
 import { useGeneratePermitHook, useGetCachedPermit, usePermitInfo } from 'modules/permit'
@@ -89,8 +91,13 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
     orderKind,
   } = derivedTradeState || {}
 
-  const waitAndSaveValidFrom = useWaitAndSaveValidFrom()
-  const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveValidFrom)
+  const waitAndSaveBatchData = useWaitAndSaveBatchData()
+  const isNativeSell = !!sellToken && getIsNativeToken(sellToken)
+  const validTo = getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData, {
+    minDeadlineSeconds:
+      isNativeSell && waitAndSaveBatchData ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : undefined,
+  })
+  const waitAndSaveNextBatch = waitAndSaveBatchData?.nextBatch
 
   const settlementChainId = settlementContract.chainId
 
@@ -136,6 +143,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
             tradeConfirmActions,
             typedHooks,
             validTo,
+            waitAndSaveNextBatch,
             orderKind,
             uiOrderType,
             bridgeQuoteAmounts,
@@ -172,6 +180,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
         tradeConfirmActions,
         typedHooks,
         validTo,
+        waitAndSaveNextBatch,
         orderKind,
         uiOrderType,
         bridgeQuoteAmounts,
@@ -227,6 +236,7 @@ export function useTradeFlowContext({ deadline }: TradeFlowParams): TradeFlowCon
             sellToken: sellToken as Token,
             buyToken: buyToken as Token,
             validTo,
+            waitAndSaveNextBatch,
             recipient: recipientAddress || recipient || account,
             recipientAddressOrName: recipient || null,
             allowsOffchainSigning,

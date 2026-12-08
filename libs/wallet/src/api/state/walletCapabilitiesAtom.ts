@@ -11,6 +11,7 @@ import ms from 'ms.macro'
 import { wagmiConfig } from '../../wagmi/config'
 import { isSafeAppAtom, isSafeViaWcAtom } from '../../wagmi/state/walletMetadata.atoms'
 import { walletInfoAtom } from '../state'
+import { isUnsupportedMethodError } from '../utils/isUnsupportedMethodError'
 
 export type WalletCapabilities = GetCapabilitiesReturnType[number]
 
@@ -48,6 +49,8 @@ export const walletCapabilitiesAtom = atom(async (get): Promise<WalletCapabiliti
 
     if (error instanceof TimeoutError) {
       logWallet.warn(error.message)
+    } else if (isUnsupportedMethodError(error)) {
+      logWallet.warn('Wallet does not support wallet_getCapabilities', error.message)
     } else {
       logWallet.error(new Error('Failed to fetch wallet capabilities', { cause: error }), undefined, {
         account,

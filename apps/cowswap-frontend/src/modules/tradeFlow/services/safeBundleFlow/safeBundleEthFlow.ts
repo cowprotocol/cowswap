@@ -1,5 +1,5 @@
 import { WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
-import { captureError, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
+import { captureError, getOrderSentryTags, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
 import { SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Percent } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
@@ -10,6 +10,7 @@ import { tradingSdk } from 'tradingSdk/tradingSdk'
 import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 import { mapUnsignedOrderToOrder, type PostOrderParams, wrapErrorInOperatorError } from 'legacy/utils/trade'
+import { withWaitAndSaveNextBatch } from 'legacy/utils/withWaitAndSaveNextBatch'
 
 import { removePermitHookFromAppData } from 'modules/appData'
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
@@ -80,6 +81,8 @@ export async function safeBundleEthFlow(
   const tradeAmounts = { inputAmount, outputAmount }
 
   tradeConfirmActions.onSign(tradeAmounts)
+
+  let orderUid: string | undefined
   try {
     const txs: MetaTransactionData[] = []
 
@@ -136,6 +139,7 @@ export async function safeBundleEthFlow(
           callbacks.closeModals()
         }),
     )
+    orderUid = orderId
 
     const order = mapUnsignedOrderToOrder({
       unsignedOrder,
@@ -161,11 +165,14 @@ export async function safeBundleEthFlow(
       {
         id: orderId,
         chainId: context.chainId,
-        order: {
-          ...order,
-          // Initially as hidden, until we get a confirmation from the wallet it succeeded
-          isHidden: true,
-        },
+        order: withWaitAndSaveNextBatch(
+          {
+            ...order,
+            // Initially as hidden, until we get a confirmation from the wallet it succeeded
+            isHidden: true,
+          },
+          orderParams.waitAndSaveNextBatch,
+        ),
         isSafeWallet,
       },
       callbacks.dispatch,
@@ -227,7 +234,12 @@ export async function safeBundleEthFlow(
     logTradeFlow(LOG_PREFIX, 'STEP 9: error', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId as SupportedChainId)
 
-    captureError(error, ERROR_TYPES.ON_SWAP, { swapErrorMessage })
+    captureError(
+      error,
+      ERROR_TYPES.ON_SWAP,
+      { swapErrorMessage },
+      getOrderSentryTags({ orderUid, quoteId: orderParams.quoteId }),
+    )
     analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
 
     tradeConfirmActions.onError(swapErrorMessage)

@@ -3,8 +3,13 @@ export * from './types'
 export * from './const/common'
 export * from './state/tradeTypeAtom'
 export { waitAndSaveEnabledAtom } from './state/waitAndSaveEnabledAtom'
-export { cowBatchValidFromAtom } from './state/cowBatchValidFromAtom'
-export { useIsWaitAndSaveAvailable } from './hooks/useIsWaitAndSaveAvailable'
+export {
+  canonicalBatchScheduleQueryAtom,
+  canonicalBatchScheduleAtom,
+  canonicalBatchNextBatchAtom,
+  canonicalBatchIntervalSecondsAtom,
+  isCanonicalBatchScheduleErrorAtom,
+} from './state/canonicalBatchScheduleAtom'
 export * from './state/derivedTradeStateAtom'
 export * from './state/isWrapOrUnwrapAtom'
 export * from './state/isEoaEthFlowAtom'
@@ -32,6 +37,7 @@ export { CloseModalsOnWidgetRequestUpdater } from './updaters/CloseModalsOnWidge
 export * from './containers/TradeConfirmModal'
 export * from './containers/TradeWidgetLinks'
 export * from './containers/TradeFeesAndCosts'
+export * from './containers/SolanaAccountRentRow'
 export * from './containers/TradeTotalCostsDetails'
 export * from './containers/TradeBasicConfirmDetails'
 export * from './pure/TradeConfirmation'
@@ -84,6 +90,7 @@ export * from './hooks/useIsCustomRecipientDisabled'
 export * from './hooks/useIsSolanaSponsoredTrade'
 export * from './hooks/useWalletAcceptsForeignFeePayer'
 export * from './hooks/useSolanaTxCost'
+export * from './hooks/useSolanaAccountRent'
 export * from './hooks/usePriorityTokenAddresses'
 export * from './hooks/useGetReceiveAmountInfo'
 export * from './hooks/useGetSwapReceiveAmountInfo'
@@ -120,6 +127,7 @@ export { sendSolanaTransaction } from './services/solanaSend/sendSolanaTransacti
 export { buildSolanaTransaction } from './services/solanaSend/buildSolanaTransaction'
 export type { BuildSolanaTransactionParams, BuiltSolanaTransaction } from './services/solanaSend/buildSolanaTransaction'
 export { signSolanaTransaction } from './services/solanaSend/signSolanaTransaction'
+export { isTrustWalletSwallowedRejection } from './services/solanaSend/mapTrustWalletSigningError'
 export { estimateSolanaSigningDeadline } from './services/solanaSend/estimateSolanaSigningDeadline'
 export type { SolanaSigningDeadline } from './services/solanaSend/estimateSolanaSigningDeadline'
 export { SOLANA_MAX_APPROVE_AMOUNT } from './services/solanaApprove/const'
@@ -144,3 +152,5 @@ export { PricePercentageShortcuts } from './pure/PricePercentageShortcuts/PriceP
 export type { PricePercentageShortcutsProps } from './pure/PricePercentageShortcuts/PricePercentageShortcuts.pure'
 export { getPercentageRate, isValidPricePercentageParam, PRICE_PERCENTAGE_PRESETS } from './utils/percentageRate.utils'
 export { getTakeProfitOrder, getTakeProfitNavigation } from './utils/takeProfit.utils'
+// Imports modules/erc20Approve, which imports this barrel. Keep it last so that cycle resolves after the other exports.
+export { useIsWaitAndSaveAvailable } from './hooks/useIsWaitAndSaveAvailable'

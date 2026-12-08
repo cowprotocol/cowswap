@@ -2,7 +2,7 @@ import { formatAmountWithPrecision } from '@cowprotocol/common-utils'
 import { OrderKind, SupportedChainId, type OrderParameters } from '@cowprotocol/cow-sdk'
 import { Percent, Token } from '@cowprotocol/currency'
 
-import { getProtocolFeeDisplayAmount } from './getProtocolFeeDisplayAmount'
+import { getProtocolFeeAmountForBps, getProtocolFeeDisplayAmount } from './getProtocolFeeDisplayAmount'
 import { getReceiveAmountInfo } from './getReceiveAmountInfo'
 
 import type { ReceiveAmountInfo } from '../types'
@@ -66,5 +66,17 @@ describe('getProtocolFeeDisplayAmount', () => {
     )
 
     expect(getProtocolFeeDisplayAmount(info)?.equalTo(0)).toBe(true)
+  })
+
+  it('prices a missing rate from a rate seen while Wait & Save was off', () => {
+    const info = buildReceiveAmountInfo(
+      { kind: OrderKind.SELL, sellAmount: '100000000000000000000', buyAmount: '16000000' },
+      0,
+    )
+
+    const amount = getProtocolFeeAmountForBps(info, PROTOCOL_FEE_BPS)
+
+    expect(amount?.currency).toBe(BUY_TOKEN)
+    expect(amount?.greaterThan(0)).toBe(true)
   })
 })

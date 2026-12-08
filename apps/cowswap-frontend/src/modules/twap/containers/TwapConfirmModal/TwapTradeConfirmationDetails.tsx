@@ -95,9 +95,7 @@ export function TwapTradeConfirmationDetails({
           ...confirmModalConfig,
           networkCostsSuffix: <NetworkCostsSuffix />,
           networkCostsTooltipSuffix: (
-            <>
-              <br />
-              <br />
+            <p>
               {allowsOffchainSigning ? (
                 <Trans>
                   TWAP orders are placed on-chain, so you will pay a separate gas cost for the order placement
@@ -109,7 +107,7 @@ export function TwapTradeConfirmationDetails({
                   placement on-chain.
                 </Trans>
               )}
-            </>
+            </p>
           ),
         }}
       />

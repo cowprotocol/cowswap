@@ -23,7 +23,7 @@ Optional: Give background information for changes you've made, that might be dif
 
 # Self-checks
 
-- [ ] I have read [CONTRIBUTING.md](../CONTRIBUTING.md)
+- [ ] I have read [CONTRIBUTING.md](https://github.com/cowprotocol/cowswap/blob/develop/CONTRIBUTING.md)
 - [ ] I have manually tested changes on Vercel preview deployment
 - [ ] I have done self-review and (or) AI review
 - [ ] I have addressed all comments from @coderabbitai

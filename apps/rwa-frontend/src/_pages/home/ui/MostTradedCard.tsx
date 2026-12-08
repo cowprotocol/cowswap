@@ -3,9 +3,13 @@ import type { ReactNode } from 'react'
 import styles from './MarketOverview.module.css'
 import { OverviewAssetRows } from './OverviewAssetRows'
 
+import { TOTAL_VOLUME_HINT } from '../lib/marketDataHint'
+
 import type { RwaMarketOverviewItem } from '@/entities/asset'
 
 import { formatCompactUsd } from '@/shared/lib/format'
+import { InfoIcon } from '@/shared/ui/icons'
+import { Tooltip } from '@/shared/ui/tooltip'
 
 interface MostTradedCardProps {
   /** `undefined` while loading */
@@ -17,9 +21,16 @@ export function MostTradedCard({ items, degraded }: MostTradedCardProps): ReactN
   return (
     <section className={styles.card} aria-labelledby="most-traded-title">
       <header className={styles.cardHeader}>
-        <h2 id="most-traded-title" className={styles.cardTitle}>
-          Most traded
-        </h2>
+        <span className={styles.cardTitleGroup}>
+          <h2 id="most-traded-title" className={styles.cardTitle}>
+            Most traded
+          </h2>
+          <Tooltip className={styles.info} content={TOTAL_VOLUME_HINT}>
+            <span role="img" aria-label="About total volume">
+              <InfoIcon />
+            </span>
+          </Tooltip>
+        </span>
       </header>
       <p className={styles.cardSubtitle}>24h total volume · DEX volume chart · All networks</p>
       <OverviewAssetRows
