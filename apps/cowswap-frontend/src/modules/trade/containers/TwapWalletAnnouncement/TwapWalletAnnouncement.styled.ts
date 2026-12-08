@@ -1,17 +1,7 @@
 import { font, UI } from '@cowprotocol/ui'
 
 import { Link } from 'react-router'
-import styled, { css, keyframes } from 'styled-components/macro'
-
-const badgeBump = keyframes`40% { transform: scale(1.18); }`
-const wordHop = keyframes`45% { transform: translateY(-3px); color: var(${UI.COLOR_SUCCESS}); }`
-const buttonLift = keyframes`40% { transform: translateY(-2px); }`
-const arrowNudge = keyframes`50% { transform: translateX(3px); }`
-const glint = keyframes`
-  from { transform: rotate(0turn); opacity: 1; }
-  85% { opacity: 1; }
-  to { transform: rotate(1turn); opacity: 0; }
-`
+import styled, { css } from 'styled-components/macro'
 
 export const Banner = styled.aside`
   display: flex;
@@ -49,22 +39,10 @@ export const Badge = styled.span`
   letter-spacing: 0.2px;
   color: var(${UI.COLOR_PAPER});
   background: var(${UI.COLOR_SUCCESS});
-
-  @media (prefers-reduced-motion: no-preference) {
-    ${Banner}[data-wave] & {
-      animation: ${badgeBump} 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-  }
 `
 
 export const Word = styled.span`
   display: inline-block;
-
-  @media (prefers-reduced-motion: no-preference) {
-    ${Banner}[data-wave] & {
-      animation: ${wordHop} 500ms cubic-bezier(0.3, 0.7, 0.4, 1) calc(120ms + var(--word) * 70ms);
-    }
-  }
 `
 
 export const Message = styled.span`
@@ -126,6 +104,7 @@ export const TryLink = styled(Link)`
 
   svg {
     display: block;
+    translate: calc(var(--nudge-progress, 0) * var(--nudge-distance, 3px));
     transition: transform 200ms;
   }
 
@@ -137,16 +116,8 @@ export const TryLink = styled(Link)`
 
   @media (prefers-reduced-motion: no-preference) {
     &:hover svg {
+      --nudge-distance: 1px;
       transform: translateX(2px);
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    ${Banner}[data-wave] & {
-      animation: ${buttonLift} 500ms cubic-bezier(0.34, 1.56, 0.64, 1) 800ms;
-      svg {
-        animation: ${arrowNudge} 600ms ease-in-out 1.8s 2;
-      }
     }
   }
 `
@@ -163,25 +134,13 @@ export const Glint = styled.span`
     linear-gradient(#000 0 0);
   mask-composite: exclude;
 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    translate: -50% -50%;
-    width: 150%;
-    aspect-ratio: 1;
-    opacity: 0;
-    background: conic-gradient(transparent 0 60%, var(${UI.COLOR_SUCCESS}) 82%, transparent 98%);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    ${Banner}[data-wave] & {
-      &::before {
-        animation: ${glint} 1.2s linear 1s;
-      }
-    }
-  }
+  opacity: 0;
+  background: conic-gradient(
+    from var(--glint-angle, 0deg),
+    transparent 0 60%,
+    var(${UI.COLOR_SUCCESS}) 82%,
+    transparent 98%
+  );
 `
 
 export const Dismiss = styled.button`

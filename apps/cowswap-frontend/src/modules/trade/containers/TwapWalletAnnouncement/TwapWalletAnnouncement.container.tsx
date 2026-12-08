@@ -1,21 +1,25 @@
 import { useAtom, useStore } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
-import { type CSSProperties, Fragment, type ReactNode, type RefObject, useEffect, useRef } from 'react'
+import { Fragment, type ReactNode, type RefObject, useEffect, useRef } from 'react'
 
 import { useIsWindowVisible, useReducedMotionPreference } from '@cowprotocol/common-hooks'
 
 import { useLingui } from '@lingui/react/macro'
-import { X } from 'react-feather'
+import { ArrowRight, X } from 'react-feather'
 
 import { BANNER_IDS } from 'common/constants/banners'
-import { Routes } from 'common/constants/routes'
+import { Routes, type RoutesValues } from 'common/constants/routes'
 import { parameterizeTradeRoute, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
+import { wait } from 'common/utils/wait'
 
 import * as styledEl from './TwapWalletAnnouncement.styled'
+import { playAnnouncementWave } from './TwapWalletAnnouncement.utils'
 
 import { useCanShowTwapPromotion } from '../../hooks/useCanShowTwapPromotion'
 import { useGetTradeUrlParams } from '../../hooks/useGetTradeUrlParams'
 import { twapAnnouncementPhaseAtom } from '../../state/twapAnnouncementPhase.atoms'
+
+import type { AnimationPlaybackControls } from 'framer-motion'
 
 const dismissedAtom = atomWithStorage(BANNER_IDS.TWAP_ALL_WALLETS, false, undefined, { getOnInit: true })
 
@@ -28,7 +32,7 @@ export function TwapWalletAnnouncement(): ReactNode {
   const onTwap = route === Routes.ADVANCED_ORDERS
 
   const show = !dismissed && canShow && (onTwap || route === Routes.SWAP || route === Routes.LIMIT_ORDERS)
-  const banner = useAnnouncementWave(show)
+  const banner = useAnnouncementWave(show ? route : undefined)
 
   if (!show) return null
 
@@ -46,26 +50,14 @@ export function TwapWalletAnnouncement(): ReactNode {
         {onTwap && (
           <>
             {' '}
-            <span>{waveWords(t`No Safe needed.`, twapLink.description.split(' ').length)}</span>
+            <span>{waveWords(t`No Safe needed.`)}</span>
           </>
         )}
       </styledEl.Message>
       {!onTwap && (
         <styledEl.TryLink to={parameterizeTradeRoute(getTradeUrlParams(twapLink), twapLink.route, true)}>
           {twapLink.label}
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
+          <ArrowRight size={12} strokeWidth={2.6} aria-hidden="true" />
           <styledEl.Glint aria-hidden="true" />
         </styledEl.TryLink>
       )}
@@ -76,7 +68,7 @@ export function TwapWalletAnnouncement(): ReactNode {
   )
 }
 
-function useAnnouncementWave(show: boolean): RefObject<HTMLElement | null> {
+function useAnnouncementWave(route: RoutesValues | undefined): RefObject<HTMLElement | null> {
   const banner = useRef<HTMLElement>(null)
   const store = useStore()
   const visible = useIsWindowVisible()
@@ -84,43 +76,40 @@ function useAnnouncementWave(show: boolean): RefObject<HTMLElement | null> {
 
   useEffect(() => {
     const element = banner.current
-    if (!element?.getAnimations || !show || !visible || reduced || store.get(twapAnnouncementPhaseAtom) !== 'unseen')
-      return
+    if (!element || !route || !visible || reduced || store.get(twapAnnouncementPhaseAtom) !== 'unseen') return
 
-    let started = false
-    let mounted = true
+    let active = true
+    let playback: AnimationPlaybackControls | undefined
     store.set(twapAnnouncementPhaseAtom, 'animating')
-    const timer = window.setTimeout(
-      () => {
-        started = true
-        element.dataset.wave = ''
-        const animations = element.getAnimations({ subtree: true })
-        void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
-          if (mounted) {
-            delete element.dataset.wave
-            store.set(twapAnnouncementPhaseAtom, 'seen')
-          }
-        })
-      },
-      performance.now() < 6000 ? 2000 : 400,
-    )
+
+    function finish(): void {
+      if (!active) return
+      active = false
+      store.set(twapAnnouncementPhaseAtom, playback ? 'seen' : 'unseen')
+    }
+
+    void Promise.all([import('framer-motion'), wait(performance.now() < 6000 ? 2000 : 400)])
+      .then(async ([motion]) => {
+        if (!active) return
+        playback = playAnnouncementWave(element, motion)
+        await playback
+      })
+      .then(finish, finish)
 
     return () => {
-      mounted = false
-      window.clearTimeout(timer)
-      delete element.dataset.wave
-      store.set(twapAnnouncementPhaseAtom, started ? 'seen' : 'unseen')
+      if (active) playback?.complete()
+      finish()
     }
-  }, [show, visible, reduced, store])
+  }, [route, visible, reduced, store])
 
   return banner
 }
 
-function waveWords(text: string, offset = 0): ReactNode {
+function waveWords(text: string): ReactNode {
   return text.split(' ').map((word, i) => (
     <Fragment key={i}>
       {i > 0 && ' '}
-      <styledEl.Word style={{ '--word': offset + i } as CSSProperties}>{word}</styledEl.Word>
+      <styledEl.Word>{word}</styledEl.Word>
     </Fragment>
   ))
 }
