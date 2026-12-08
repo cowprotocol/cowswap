@@ -1,5 +1,7 @@
 import React from 'react'
 
+import { Media } from '@cowprotocol/ui'
+
 import styled from 'styled-components/macro'
 
 import ShimmerBar from '../../../explorer/components/common/ShimmerBar'
@@ -11,24 +13,34 @@ export interface DetailRowProps {
   children: React.ReactNode
   isLoading?: boolean
   stack?: boolean
+  isNested?: boolean
 }
 
-export function DetailRow({ label, tooltipText, children, isLoading, stack }: DetailRowProps): React.ReactNode {
+export function DetailRow({
+  label,
+  tooltipText,
+  children,
+  isLoading,
+  stack,
+  isNested,
+}: DetailRowProps): React.ReactNode {
   return (
     <tr>
-      <FirstColumnTh>
+      <FirstColumnTh $isNested={isNested}>
         <div>
           {tooltipText && <HelpTooltip tooltip={tooltipText} />} {label}
         </div>
       </FirstColumnTh>
       <td>
-        <TdContent $stack={stack}>{isLoading ? <ShimmerBar height={1.6} /> : (children ?? '-')}</TdContent>
+        <TdContent $stack={stack} $isNested={isNested}>
+          {isLoading ? <ShimmerBar height={1.6} /> : (children ?? '-')}
+        </TdContent>
       </td>
     </tr>
   )
 }
 
-const FirstColumnTh = styled.th`
+const FirstColumnTh = styled.th<{ $isNested?: boolean }>`
   width: 0;
   min-width: 120px;
 
@@ -36,12 +48,17 @@ const FirstColumnTh = styled.th`
     display: flex;
     flex-direction: row;
     white-space: nowrap;
+    padding-left: ${({ $isNested }) => ($isNested ? '1.6rem' : '0')};
   }
 `
 
-const TdContent = styled.div<{ $stack?: boolean }>`
+const TdContent = styled.div<{ $stack?: boolean; $isNested?: boolean }>`
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   flex-direction: ${({ $stack }) => ($stack ? 'column' : 'row')};
+
+  ${Media.upToSmall()} {
+    padding-left: ${({ $isNested }) => ($isNested ? '1.6rem' : '0')};
+  }
 `
