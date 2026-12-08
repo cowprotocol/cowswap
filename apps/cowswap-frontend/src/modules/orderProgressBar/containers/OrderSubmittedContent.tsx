@@ -1,4 +1,3 @@
-import { useAtomValue } from 'jotai'
 import { ReactNode, useMemo } from 'react'
 
 import { Command } from '@cowprotocol/types'
@@ -6,34 +5,30 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useOrder } from 'legacy/state/orders/hooks'
 
-import {
-  useIsWaitAndSaveAvailable,
-  useNavigateToNewOrderCallback,
-  useTradeConfirmState,
-  waitAndSaveEnabledAtom,
-} from 'modules/trade'
+import { useNavigateToNewOrderCallback, useTradeConfirmState } from 'modules/trade'
 
 import { OrderProgressBarStepName } from '../constants'
 import { useOrderProgressBarProps } from '../hooks/useOrderProgressBarProps'
 import { useWaitAndSaveConfirmation } from '../hooks/useWaitAndSaveConfirmation'
 import { TransactionSubmittedContent } from '../pure/TransactionSubmittedContent'
+import { isWaitAndSaveOrder } from '../utils/isWaitAndSaveOrder.utils'
 import { isSolverCompetitionPending } from '../utils/solverCompetitionPending.utils'
 import { toWaitAndSaveVolumeFeeAmount, toWaitAndSaveVolumeFeeFiatAmount } from '../utils/toWaitAndSaveVolumeFeeAmount'
 
 interface OrderSubmittedContentProps {
+  orderId?: string
   onDismiss: Command
   successTitle?: ReactNode
 }
 
-export function OrderSubmittedContent({ onDismiss, successTitle }: OrderSubmittedContentProps): ReactNode {
+export function OrderSubmittedContent({ orderId, onDismiss, successTitle }: OrderSubmittedContentProps): ReactNode {
   const { chainId } = useWalletInfo()
   const { transactionHash } = useTradeConfirmState()
-  const order = useOrder({ chainId, id: transactionHash || undefined })
+  const id = orderId ?? transactionHash ?? undefined
+  const order = useOrder({ chainId, id })
   const volumeFeeAmount = useMemo(() => toWaitAndSaveVolumeFeeAmount(order), [order])
   const volumeFeeFiatAmount = useMemo(() => toWaitAndSaveVolumeFeeFiatAmount(order), [order])
-  const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
-  const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
-  const showWaitAndSaveOutcome = isWaitAndSaveAvailable && isWaitAndSaveEnabled
+  const showWaitAndSaveOutcome = isWaitAndSaveOrder(order)
 
   const { props: orderProgressBarProps, activityDerivedState } = useOrderProgressBarProps(chainId, order)
   const isConfirmationScreen =
@@ -76,7 +71,7 @@ export function OrderSubmittedContent({ onDismiss, successTitle }: OrderSubmitte
   return (
     <TransactionSubmittedContent
       chainId={chainId}
-      hash={transactionHash || undefined}
+      hash={id}
       onDismiss={onDismiss}
       activityDerivedState={activityDerivedState}
       orderProgressBarProps={{

@@ -6,12 +6,12 @@ import { useOrderIdForSurplusModal, useRemoveOrderFromSurplusQueue } from 'entit
 
 import { useOrder } from 'legacy/state/orders/hooks'
 
-import { useTradeConfirmState, useNavigateToNewOrderCallback } from 'modules/trade'
+import { useTradeConfirmState } from 'modules/trade'
 
 import { CowModal } from 'common/pure/Modal'
 
 import { useOrderProgressBarProps } from '../../hooks/useOrderProgressBarProps'
-import { TransactionSubmittedContent } from '../../pure/TransactionSubmittedContent'
+import { OrderSubmittedContent } from '../OrderSubmittedContent'
 
 export function SurplusModalSetup(): ReactNode {
   const orderId = useOrderIdForSurplusModal()
@@ -20,7 +20,7 @@ export function SurplusModalSetup(): ReactNode {
   const { chainId } = useWalletInfo()
   const order = useOrder({ id: orderId, chainId })
 
-  const { props: progressBarProps, activityDerivedState } = useOrderProgressBarProps(chainId, order)
+  const { props: progressBarProps } = useOrderProgressBarProps(chainId, order)
   const { isProgressBarSetup } = progressBarProps
 
   const { isOpen: isConfirmationModalOpen, transactionHash } = useTradeConfirmState()
@@ -28,8 +28,6 @@ export function SurplusModalSetup(): ReactNode {
   const onDismiss = useCallback(() => {
     orderId && removeOrderId(orderId)
   }, [orderId, removeOrderId])
-
-  const navigateToNewOrderCallback = useNavigateToNewOrderCallback()
 
   const isOpen =
     !!orderId &&
@@ -58,14 +56,7 @@ export function SurplusModalSetup(): ReactNode {
 
   return (
     <CowModal isOpen={isOpen} onDismiss={onDismiss} maxHeight={90} maxWidth={470}>
-      <TransactionSubmittedContent
-        onDismiss={onDismiss}
-        chainId={chainId}
-        hash={orderId}
-        activityDerivedState={activityDerivedState}
-        orderProgressBarProps={progressBarProps}
-        navigateToNewOrderCallback={navigateToNewOrderCallback}
-      />
+      <OrderSubmittedContent onDismiss={onDismiss} orderId={orderId} />
     </CowModal>
   )
 }
