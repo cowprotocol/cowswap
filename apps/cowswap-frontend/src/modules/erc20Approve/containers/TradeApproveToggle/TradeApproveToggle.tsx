@@ -12,12 +12,14 @@ type TradeApproveToggleProps = {
   updateModalState: () => void
   /** Break expanded controls out of TradeRows horizontal padding (trade forms only). */
   wideDetails?: boolean
+  isCollapsible?: boolean
 }
 
 export function TradeApproveToggle({
   amountToApprove,
   updateModalState,
   wideDetails = false,
+  isCollapsible = true,
 }: TradeApproveToggleProps): ReactNode {
   const isPartialApproveSelectedByUser = useIsPartialApproveSelectedByUser()
   const setIsPartialApproveSelectedByUser = useSetIsPartialApproveSelectedByUser()
@@ -30,6 +32,17 @@ export function TradeApproveToggle({
 
   if (isInfiniteApproveDisabled) return null
 
+  const toggle = (
+    <Toggle
+      isPartialApproveSelected={isPartialApproveSelectedByUser}
+      selectPartialApprove={setIsPartialApproveSelectedByUser}
+      amountToApprove={amountToApprove}
+      changeApproveAmount={updateModalState}
+    />
+  )
+
+  if (!isCollapsible) return toggle
+
   return (
     <ApprovalAmountRow
       isOpen={isOpen}
@@ -38,12 +51,7 @@ export function TradeApproveToggle({
       amountToApprove={amountToApprove}
       wideDetails={wideDetails}
     >
-      <Toggle
-        isPartialApproveSelected={isPartialApproveSelectedByUser}
-        selectPartialApprove={setIsPartialApproveSelectedByUser}
-        amountToApprove={amountToApprove}
-        changeApproveAmount={updateModalState}
-      />
+      {toggle}
     </ApprovalAmountRow>
   )
 }
