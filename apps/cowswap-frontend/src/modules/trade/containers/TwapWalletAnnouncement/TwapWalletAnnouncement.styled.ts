@@ -193,8 +193,6 @@ export const Dismiss = styled.button`
   border-radius: 50%;
   background: transparent;
   opacity: 0.65;
-  ${font('FONT_LARGE', 'regular')}
-  line-height: 1;
 
   &:hover,
   &:focus-visible {

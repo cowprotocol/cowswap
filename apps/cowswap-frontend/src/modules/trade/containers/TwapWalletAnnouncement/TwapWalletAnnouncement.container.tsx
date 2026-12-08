@@ -5,6 +5,7 @@ import { type CSSProperties, Fragment, type ReactNode, type RefObject, useEffect
 import { useIsWindowVisible, useReducedMotionPreference } from '@cowprotocol/common-hooks'
 
 import { useLingui } from '@lingui/react/macro'
+import { X } from 'react-feather'
 
 import { BANNER_IDS } from 'common/constants/banners'
 import { Routes } from 'common/constants/routes'
@@ -69,7 +70,7 @@ export function TwapWalletAnnouncement(): ReactNode {
         </styledEl.TryLink>
       )}
       <styledEl.Dismiss type="button" aria-label={t`Dismiss TWAP announcement`} onClick={() => setDismissed(true)}>
-        <span aria-hidden="true">×</span>
+        <X size={18} aria-hidden="true" />
       </styledEl.Dismiss>
     </styledEl.Banner>
   )
