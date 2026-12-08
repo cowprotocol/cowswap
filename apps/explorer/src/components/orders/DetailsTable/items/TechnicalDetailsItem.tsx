@@ -120,7 +120,7 @@ function getSolverField({ content, isMissing, hasMultipleFills }: SolverSummary)
     label: 'Solved by',
     content: (
       <SummaryEntry>
-        <Muted>Solved by</Muted>
+        <Muted>Solved by:</Muted>
         {content}
       </SummaryEntry>
     ),
@@ -182,5 +182,9 @@ const ToggleButton = styled.button`
 
   &:hover {
     text-decoration: underline;
+  }
+
+  &:focus:not(:focus-visible) {
+    outline: none;
   }
 `
