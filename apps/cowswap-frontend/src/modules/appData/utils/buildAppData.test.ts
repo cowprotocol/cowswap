@@ -13,10 +13,7 @@ function build(orderClass: AppDataOrderClass, enableWaitForCow?: boolean): Promi
 }
 
 function enableWaitForCowOf(metadata: AppDataInfo['doc']['metadata']): boolean | undefined {
-  if (!('enableWaitForCow' in metadata)) return undefined
-
-  const value = (metadata as { enableWaitForCow?: unknown }).enableWaitForCow
-  return typeof value === 'boolean' ? value : undefined
+  return metadata.enableWaitForCow
 }
 
 describe('buildAppData() enableWaitForCow', () => {

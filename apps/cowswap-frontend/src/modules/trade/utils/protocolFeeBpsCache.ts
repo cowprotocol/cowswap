@@ -69,6 +69,10 @@ export function parseProtocolFeeBps(raw: unknown): number | undefined {
   return protocolFeeBps
 }
 
+export function quoteEnablesWaitForCow(quote: TradeQuoteState['quote']): boolean {
+  return quote?.quoteResults.appDataInfo.doc.metadata.enableWaitForCow === true
+}
+
 export function rememberProtocolFeeBps(
   current: Record<string, ProtocolFeeBpsCacheEntry>,
   key: string,
@@ -122,14 +126,6 @@ function protocolFeeBpsField(quoteResponse: object): unknown {
   if (!('protocolFeeBps' in quoteResponse)) return undefined
 
   return quoteResponse.protocolFeeBps
-}
-
-function quoteEnablesWaitForCow(quote: NonNullable<TradeQuoteState['quote']>): boolean {
-  const metadata = quote.quoteResults.appDataInfo.doc.metadata
-
-  if (!('enableWaitForCow' in metadata)) return false
-
-  return (metadata as { enableWaitForCow?: unknown }).enableWaitForCow === true
 }
 
 function quoteMatchesTradeChains(

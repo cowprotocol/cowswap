@@ -32,10 +32,7 @@ export type BuildAppDataParams = {
   partnerFee?: AppDataPartnerFee
   replacedOrderUid?: string
   userConsent?: UserConsentsMetadata
-  /**
-   * Wait for CoWs marker. Pending the official app-data schema.
-   * Pass `false` for a market opt-out and leave unset for limit and TWAP.
-   */
+  /** Pass `false` for a market opt-out. Leave unset for limit and TWAP so the key is omitted. */
   enableWaitForCow?: boolean
 }
 
@@ -63,8 +60,6 @@ export async function buildAppData({
   const orderClass = { orderClass: orderClassName }
   const replacedOrder = replacedOrderUid ? { uid: replacedOrderUid } : undefined
 
-  // Not in the published schema (additionalProperties: false). generateAppDataDoc still keeps the key,
-  // and market opt-out must send false so deepmerge cannot retain a quote's true.
   const doc = await metadataApiSDK.generateAppDataDoc({
     appCode,
     environment,
