@@ -1,5 +1,6 @@
 import { ReactNode, useCallback, useEffect } from 'react'
 
+import { Dialog } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useOrderIdForSurplusModal, useRemoveOrderFromSurplusQueue } from 'entities/surplusModal'
@@ -7,8 +8,6 @@ import { useOrderIdForSurplusModal, useRemoveOrderFromSurplusQueue } from 'entit
 import { useOrder } from 'legacy/state/orders/hooks'
 
 import { useTradeConfirmState } from 'modules/trade'
-
-import { CowModal } from 'common/pure/Modal'
 
 import { useOrderProgressBarProps } from '../../hooks/useOrderProgressBarProps'
 import { OrderSubmittedContent } from '../OrderSubmittedContent'
@@ -28,6 +27,13 @@ export function SurplusModalSetup(): ReactNode {
   const onDismiss = useCallback(() => {
     orderId && removeOrderId(orderId)
   }, [orderId, removeOrderId])
+
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) onDismiss()
+    },
+    [onDismiss],
+  )
 
   const isOpen =
     !!orderId &&
@@ -55,8 +61,8 @@ export function SurplusModalSetup(): ReactNode {
   }
 
   return (
-    <CowModal isOpen={isOpen} onDismiss={onDismiss} maxHeight={90} maxWidth={470}>
+    <Dialog isOpen={isOpen} onOpenChange={handleOpenChange} maxWidth="470px" maxHeight="90vh">
       <OrderSubmittedContent onDismiss={onDismiss} orderId={orderId} />
-    </CowModal>
+    </Dialog>
   )
 }

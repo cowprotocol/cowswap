@@ -33,14 +33,15 @@ export const Viewport = styled(BaseDialog.Viewport)`
   pointer-events: none;
 `
 
-export const Popup = styled(BaseDialog.Popup)<{ $variant: DialogVariant }>`
+export const Popup = styled(BaseDialog.Popup)<{ $variant: DialogVariant; $maxWidth?: string; $maxHeight?: string }>`
   box-sizing: border-box;
   pointer-events: auto;
   display: flex;
   flex-direction: column;
   width: calc(100% - 32px);
-  max-height: calc(100dvh - 32px);
-  max-width: ${(props) => (props.$variant === 'narrow' ? `${MEDIA_WIDTHS.upToExtraSmall}px` : '900px')};
+  max-height: ${(props) => props.$maxHeight ?? 'calc(100dvh - 32px)'};
+  max-width: ${(props) =>
+    props.$maxWidth ?? (props.$variant === 'narrow' ? `${MEDIA_WIDTHS.upToExtraSmall}px` : '900px')};
   overflow: hidden;
   border-radius: var(${UI.BORDER_RADIUS_NORMAL});
   background: var(${UI.COLOR_PAPER});
