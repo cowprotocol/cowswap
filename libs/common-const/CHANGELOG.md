@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.26.1...common-const-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: make the deadline at least 15 minutes when wait and save is on for eth flow (#8755)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+- feat: Get next canonical batch time from backend API (#8670)
+
+### Patch Changes
+
+- fix(rwa): keep the trade side and token on refresh; fall back for broken token logos (#8724)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/types@5.0.0
+
 ## [3.26.1](https://github.com/cowprotocol/cowswap/compare/common-const-v3.26.0...common-const-v3.26.1) (2026-12-01)
 
 ### Patch Changes

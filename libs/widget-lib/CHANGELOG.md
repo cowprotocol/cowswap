@@ -1,5 +1,23 @@
 # Changelog
 
+## [5.0.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.18.1...widget-lib-v5.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/iframe-transport@2.3.18
+
 ## [4.18.1](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.18.0...widget-lib-v4.18.1) (2026-12-01)
 
 ### Patch Changes

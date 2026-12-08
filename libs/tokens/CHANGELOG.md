@@ -1,5 +1,26 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/tokens-v3.22.1...tokens-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/types@5.0.0
+
 ## [3.22.1](https://github.com/cowprotocol/cowswap/compare/tokens-v3.22.0...tokens-v3.22.1) (2026-12-01)
 
 ### Patch Changes

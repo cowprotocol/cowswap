@@ -1,5 +1,34 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.24.1...common-utils-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+- feat: Get next canonical batch time from backend API (#8670)
+
+- feat: Calculate savings from quote data when possible (#8737)
+
+- feat(captcha): handle captcha/quote rate limiting (#8716)
+
+- feat(captcha): show captcha modal outside of trade form (#8745)
+
+- feat(sentry): tag order errors with orderUid, quoteId and appCode (#8743)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/types@5.0.0
+
 ## [3.24.1](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.24.0...common-utils-v3.24.1) (2026-12-01)
 
 ### Patch Changes
