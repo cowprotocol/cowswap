@@ -411,15 +411,17 @@ describe('CaptchaWidget', () => {
       expect(screen.getByTestId('turnstile').style.position).toBe('')
     })
 
-    it('keeps Turnstile in the trade form slot while the modal shows an error', () => {
+    it('moves Turnstile from the trade form into the modal after an error, visible', () => {
       const slot = document.createElement('div')
       document.body.appendChild(slot)
 
       renderRateLimited(slot)
       fireEvent.click(screen.getByTestId('error'))
 
-      expect(modal()).not.toBeNull()
-      expect(slot.contains(screen.getByTestId('turnstile'))).toBe(true)
+      const turnstile = screen.getByTestId('turnstile')
+      expect(modal()?.contains(turnstile)).toBe(true)
+      expect(turnstile.style.position).toBe('')
+      expect(turnstile.hasAttribute('inert')).toBe(false)
       slot.remove()
     })
 

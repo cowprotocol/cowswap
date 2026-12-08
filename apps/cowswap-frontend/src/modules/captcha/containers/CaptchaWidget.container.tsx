@@ -147,8 +147,9 @@ export function CaptchaWidget(): ReactNode {
   }
 
   // After an error, Turnstile shows its failure screen until it retries, often again and again (a browser extension
-  // can break its frame). Quotes already go out without a JWT by then, so the trade form hides it. The modal keeps it.
-  const isHiddenAfterError = !!slot && !!captchaError
+  // can break its frame). Quotes already go out without a JWT by then, so the trade form hides it. The modal shows it.
+  const target = (isModalOpen ? modalTarget : null) ?? slot
+  const isHiddenAfterError = !!slot && target === slot && !!captchaError
 
   const turnstile = (
     <Turnstile
@@ -257,7 +258,6 @@ export function CaptchaWidget(): ReactNode {
     />
   )
 
-  const target = slot ?? (isModalOpen ? modalTarget : null)
   const placedTurnstile = target ? (
     createPortal(turnstile, target)
   ) : (
