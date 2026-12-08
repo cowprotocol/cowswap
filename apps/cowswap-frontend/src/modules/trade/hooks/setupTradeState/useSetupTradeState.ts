@@ -228,6 +228,8 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
 
     const defaultState = getDefaultTradeRawState(currentChainId)
 
+    if (lockChainId) rememberedUrlStateRef.current = null
+
     // While network change in progress and only chainId is changed, then do nothing
     if (rememberedUrlStateRef.current && onlyChainIdIsChanged) {
       return
