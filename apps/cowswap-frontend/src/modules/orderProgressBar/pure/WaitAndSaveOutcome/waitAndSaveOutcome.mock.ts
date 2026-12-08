@@ -2,19 +2,19 @@ import type { WaitAndSaveOutcomeProps } from './WaitAndSaveOutcome.pure'
 
 const SAMPLE_VOLUME_FEE_SAVED_FIAT = '$0.30'
 
-export const WAIT_AND_SAVE_WITH_COW_DEMO: Extract<WaitAndSaveOutcomeProps, { variant: 'withCow' }> = {
+export const WAIT_AND_SAVE_WITH_COW: Extract<WaitAndSaveOutcomeProps, { variant: 'withCow' }> = {
   variant: 'withCow',
   gainAmount: '48,213.0542',
   tokenSymbol: 'RAI',
 }
 
-export const WAIT_AND_SAVE_WITH_COW_LONG_SYMBOL_DEMO: Extract<WaitAndSaveOutcomeProps, { variant: 'withCow' }> = {
+export const WAIT_AND_SAVE_WITH_COW_LONG_SYMBOL: Extract<WaitAndSaveOutcomeProps, { variant: 'withCow' }> = {
   variant: 'withCow',
   gainAmount: '14.6161',
   tokenSymbol: 'B-80BAL-20WETH',
 }
 
-export const WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT_DEMO: Extract<
+export const WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT: Extract<
   WaitAndSaveOutcomeProps,
   { variant: 'withWaivedFeeAndCow' }
 > = {
@@ -27,7 +27,7 @@ export const WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT_DEMO: Extract<
   volumeFeeSavedTitle: '0.000082303459341297 WETH',
 }
 
-export const WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_TOKEN_DEMO: Extract<
+export const WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_TOKEN: Extract<
   WaitAndSaveOutcomeProps,
   { variant: 'withWaivedFeeAndCow' }
 > = {
@@ -37,7 +37,7 @@ export const WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_TOKEN_DEMO: Extract<
   volumeFeeSaved: SAMPLE_VOLUME_FEE_SAVED_FIAT,
 }
 
-export const WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_LONG_SYMBOL_DEMO: Extract<
+export const WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_LONG_SYMBOL: Extract<
   WaitAndSaveOutcomeProps,
   { variant: 'withWaivedFeeAndCow' }
 > = {
@@ -47,17 +47,13 @@ export const WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_LONG_SYMBOL_DEMO: Extract<
   volumeFeeSaved: SAMPLE_VOLUME_FEE_SAVED_FIAT,
 }
 
-export const WAIT_AND_SAVE_WITH_WAIVED_FEE_DEMO: Extract<WaitAndSaveOutcomeProps, { variant: 'withWaivedFee' }> = {
+export const WAIT_AND_SAVE_WITH_WAIVED_FEE: Extract<WaitAndSaveOutcomeProps, { variant: 'withWaivedFee' }> = {
   variant: 'withWaivedFee',
   volumeFeeSavedFiat: SAMPLE_VOLUME_FEE_SAVED_FIAT,
 }
 
-export const WAIT_AND_SAVE_WITH_WAIVED_FEE_LONG_SYMBOL_DEMO: Extract<
-  WaitAndSaveOutcomeProps,
-  { variant: 'withWaivedFee' }
-> = {
-  variant: 'withWaivedFee',
-  volumeFeeSavedFiat: '14.6161 B-80BAL-20WETH',
-}
-
-export const WAIT_AND_SAVE_OUTCOME_DEMO = WAIT_AND_SAVE_WITH_COW_DEMO
+export const WAIT_AND_SAVE_WITH_WAIVED_FEE_LONG_SYMBOL: Extract<WaitAndSaveOutcomeProps, { variant: 'withWaivedFee' }> =
+  {
+    variant: 'withWaivedFee',
+    volumeFeeSavedFiat: '14.6161 B-80BAL-20WETH',
+  }

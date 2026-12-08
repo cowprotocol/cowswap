@@ -8,14 +8,14 @@ import { DemoContainer } from 'cosmos.decorator'
 import { BaseTradeConfirmation, CowParticipationFooter } from 'modules/trade'
 
 import {
-  WAIT_AND_SAVE_WITH_COW_DEMO,
-  WAIT_AND_SAVE_WITH_COW_LONG_SYMBOL_DEMO,
-  WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT_DEMO,
-  WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_LONG_SYMBOL_DEMO,
-  WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_TOKEN_DEMO,
-  WAIT_AND_SAVE_WITH_WAIVED_FEE_DEMO,
-  WAIT_AND_SAVE_WITH_WAIVED_FEE_LONG_SYMBOL_DEMO,
-} from './waitAndSaveOutcome.demo'
+  WAIT_AND_SAVE_WITH_COW,
+  WAIT_AND_SAVE_WITH_COW_LONG_SYMBOL,
+  WAIT_AND_SAVE_WITH_WAIVED_FEE,
+  WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT,
+  WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_LONG_SYMBOL,
+  WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_TOKEN,
+  WAIT_AND_SAVE_WITH_WAIVED_FEE_LONG_SYMBOL,
+} from './waitAndSaveOutcome.mock'
 import { WaitAndSaveOutcome, WaitAndSaveOutcomeProps } from './WaitAndSaveOutcome.pure'
 
 const sellAmount = tryParseCurrencyAmount('1000', USDC_MAINNET)
@@ -68,31 +68,27 @@ function OutcomeCard(props: WaitAndSaveOutcomeProps): ReactNode {
 }
 
 const Fixtures = {
-  withWaivedFeeAndCowFiat: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT_DEMO} />,
-  withWaivedFeeAndCowToken: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_TOKEN_DEMO} />,
-  withWaivedFeeAndCowLongSymbol: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_LONG_SYMBOL_DEMO} />,
-  withWaivedFee: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE_DEMO} />,
-  withWaivedFeeLongSymbol: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE_LONG_SYMBOL_DEMO} />,
-  withCow: <OutcomeCard {...WAIT_AND_SAVE_WITH_COW_DEMO} />,
-  withCowLongSymbol: <OutcomeCard {...WAIT_AND_SAVE_WITH_COW_LONG_SYMBOL_DEMO} />,
+  withWaivedFeeAndCowFiat: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT} />,
+  withWaivedFeeAndCowToken: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_TOKEN} />,
+  withWaivedFeeAndCowLongSymbol: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_LONG_SYMBOL} />,
+  withWaivedFee: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE} />,
+  withWaivedFeeLongSymbol: <OutcomeCard {...WAIT_AND_SAVE_WITH_WAIVED_FEE_LONG_SYMBOL} />,
+  withCow: <OutcomeCard {...WAIT_AND_SAVE_WITH_COW} />,
+  withCowLongSymbol: <OutcomeCard {...WAIT_AND_SAVE_WITH_COW_LONG_SYMBOL} />,
 
   swapCompleteWithWaivedFeeAndCowFiat: (
-    <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT_DEMO} showCowFooter />
+    <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT} showCowFooter />
   ),
   swapCompleteWithWaivedFeeAndCowToken: (
-    <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_TOKEN_DEMO} showCowFooter />
+    <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_TOKEN} showCowFooter />
   ),
   swapCompleteWithWaivedFeeAndCowLongSymbol: (
-    <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_LONG_SYMBOL_DEMO} showCowFooter />
+    <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_LONG_SYMBOL} showCowFooter />
   ),
-  swapCompleteWithWaivedFee: <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE_DEMO} />,
-  swapCompleteWithWaivedFeeLongSymbol: (
-    <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE_LONG_SYMBOL_DEMO} />
-  ),
-  swapCompleteWithCow: <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_COW_DEMO} showCowFooter />,
-  swapCompleteWithCowLongSymbol: (
-    <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_COW_LONG_SYMBOL_DEMO} showCowFooter />
-  ),
+  swapCompleteWithWaivedFee: <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE} />,
+  swapCompleteWithWaivedFeeLongSymbol: <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_WAIVED_FEE_LONG_SYMBOL} />,
+  swapCompleteWithCow: <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_COW} showCowFooter />,
+  swapCompleteWithCowLongSymbol: <ComposedConfirmation outcome={WAIT_AND_SAVE_WITH_COW_LONG_SYMBOL} showCowFooter />,
 }
 
 export default Fixtures
