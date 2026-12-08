@@ -34,12 +34,12 @@ export function getPaddedDeadlineParts(timeIntervalSeconds: number): PaddedDeadl
   const seconds = Math.floor(remainingMs / oneS)
 
   const unitLabels = {
-    y: t`y`,
-    mo: t`mo`,
-    d: t`d`,
-    h: t`h`,
-    m: t`m`,
-    s: t`s`,
+    y: t({ message: 'y', comment: 'Short for years, written right after the number' }),
+    mo: t({ message: 'mo', comment: 'Short for months, written right after the number' }),
+    d: t({ message: 'd', comment: 'Short for days, written right after the number' }),
+    h: t({ message: 'h', comment: 'Short for hours, written right after the number' }),
+    m: t({ message: 'm', comment: 'Short for minutes, written right after the number' }),
+    s: t({ message: 's', comment: 'Short for seconds, written right after the number' }),
   } as const satisfies Record<PaddedDeadlineUnit, string>
 
   const parts: Omit<PaddedDeadlinePart, 'isSignificant'>[] = [

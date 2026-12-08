@@ -8,7 +8,7 @@ import { LuCandlestickChart, LuTrendingUp } from 'react-icons/lu'
 
 import * as styledEl from './PriceChartControls.styled'
 
-import { TIME_RANGES } from '../config/priceChart.constants'
+import { TIME_RANGE_LABELS, TIME_RANGES } from '../config/priceChart.constants'
 
 import type { ChartType, TimeRange } from '../lib/priceChart.types'
 
@@ -32,7 +32,8 @@ export function PriceChartControls({
   onPeriodChange,
   period,
 }: PriceChartControlsProps): ReactNode {
-  const { t } = useLingui()
+  const { i18n, t } = useLingui()
+  const periodLabel = i18n._(TIME_RANGE_LABELS[period])
 
   return (
     <styledEl.FooterControls>
@@ -40,14 +41,14 @@ export function PriceChartControls({
       {compact ? (
         <styledEl.PeriodMenu>
           <ContextMenu>
-            <styledEl.PeriodMenuButton aria-label={t`Price chart period: ${period}`}>
-              {period}
+            <styledEl.PeriodMenuButton aria-label={t`Price chart period: ${periodLabel}`}>
+              {periodLabel}
               <ChevronDown size={16} aria-hidden="true" />
             </styledEl.PeriodMenuButton>
             <ContextMenuList>
               {TIME_RANGES.map((item) => (
                 <ContextMenuItem key={item} onSelect={() => onPeriodChange(item)}>
-                  {item}
+                  {i18n._(TIME_RANGE_LABELS[item])}
                 </ContextMenuItem>
               ))}
             </ContextMenuList>
@@ -63,7 +64,7 @@ export function PriceChartControls({
               onClick={() => onPeriodChange(item)}
               type="button"
             >
-              {item}
+              {i18n._(TIME_RANGE_LABELS[item])}
             </styledEl.SegmentedControlButton>
           ))}
         </styledEl.Controls>

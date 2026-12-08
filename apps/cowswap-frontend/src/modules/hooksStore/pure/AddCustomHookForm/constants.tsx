@@ -1,4 +1,4 @@
-import { msg } from '@lingui/core/macro'
+import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 
 export const ERROR_MESSAGES = {
@@ -59,14 +59,26 @@ export const ERROR_MESSAGES = {
     <p>
       <Trans>Hook position mismatch:</Trans>
       <br />
-      <Trans>
-        This app/hook can only be used as a <strong>{hookType}-hook</strong>
-      </Trans>
-      <br />
-      and cannot be added as a {hookType === 'pre' ? 'post' : 'pre'}-hook.
+      {hookType === 'pre' ? (
+        <Trans>
+          This app/hook can only be used as a <strong>pre-hook</strong>
+          <br />
+          and cannot be added as a post-hook.
+        </Trans>
+      ) : (
+        <Trans>
+          This app/hook can only be used as a <strong>post-hook</strong>
+          <br />
+          and cannot be added as a pre-hook.
+        </Trans>
+      )}
     </p>
   ),
-  MISSING_REQUIRED_FIELDS: (fields: string[]) => `Missing required fields in manifest: ${fields.join(', ')}`,
+  MISSING_REQUIRED_FIELDS: (fields: string[]) => {
+    const fieldList = fields.join(', ')
+
+    return t`Missing required fields in manifest: ${fieldList}`
+  },
   MANIFEST_NOT_FOUND: msg`Invalid URL: No manifest.json file found. Please check the URL and try again.`,
   INVALID_URL_FORMAT: (error: Error) => (
     <>
