@@ -145,6 +145,7 @@ describe('protocolFeeBpsCache', () => {
     expect(
       shouldFetchWaitAndSaveProtocolFeeBps({
         isEnabled: true,
+        isAvailable: true,
         canQuote: true,
         key,
         cache: {},
@@ -157,6 +158,7 @@ describe('protocolFeeBpsCache', () => {
     expect(
       shouldFetchWaitAndSaveProtocolFeeBps({
         isEnabled: true,
+        isAvailable: true,
         canQuote: true,
         key,
         cache: { [key]: { protocolFeeBps: 2, requestedAt: now } },
@@ -169,6 +171,7 @@ describe('protocolFeeBpsCache', () => {
     expect(
       shouldFetchWaitAndSaveProtocolFeeBps({
         isEnabled: true,
+        isAvailable: true,
         canQuote: true,
         key,
         cache: { [key]: { protocolFeeBps: 2, requestedAt: now - PROTOCOL_FEE_BPS_CACHE_TTL_MS } },
@@ -181,6 +184,7 @@ describe('protocolFeeBpsCache', () => {
     expect(
       shouldFetchWaitAndSaveProtocolFeeBps({
         isEnabled: true,
+        isAvailable: true,
         canQuote: true,
         key,
         cache: {},
@@ -191,12 +195,28 @@ describe('protocolFeeBpsCache', () => {
     ).toBe(false)
   })
 
+  it('does not fetch when Wait & Save is enabled but unavailable', () => {
+    expect(
+      shouldFetchWaitAndSaveProtocolFeeBps({
+        isEnabled: true,
+        isAvailable: false,
+        canQuote: true,
+        key,
+        cache: {},
+        attempts: {},
+        hasQuoteParams: true,
+        now: 1_000_000,
+      }),
+    ).toBe(false)
+  })
+
   it('blocks a fresh no-rate attempt and allows fetch after the attempt expires', () => {
     const now = 1_000_000
 
     expect(
       shouldFetchWaitAndSaveProtocolFeeBps({
         isEnabled: true,
+        isAvailable: true,
         canQuote: true,
         key,
         cache: {},
@@ -209,6 +229,7 @@ describe('protocolFeeBpsCache', () => {
     expect(
       shouldFetchWaitAndSaveProtocolFeeBps({
         isEnabled: true,
+        isAvailable: true,
         canQuote: true,
         key,
         cache: {},

@@ -2,7 +2,7 @@
 export * from './types'
 export * from './const/common'
 export * from './state/tradeTypeAtom'
-export { waitAndSaveEnabledAtom } from './state/waitAndSaveEnabledAtom'
+export { waitAndSaveEnabledAtom, isWaitAndSaveAvailableAtom } from './state/waitAndSaveEnabledAtom'
 export {
   canonicalBatchScheduleQueryAtom,
   canonicalBatchScheduleAtom,

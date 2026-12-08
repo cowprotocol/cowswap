@@ -22,36 +22,41 @@ describe('displayTime', () => {
   // Test cases for expanded units format (expandedUnits = true)
   test('should format time correctly with expanded units', () => {
     // Less than a minute
-    expect(displayTime(ms('5s'), true)).toBe('5 secs')
-    expect(displayTime(ms('30s'), true)).toBe('30 secs')
-    expect(displayTime(ms('59s'), true)).toBe('59 secs')
+    expect(displayTime(ms('5s'), true)).toBe('5 sec')
+    expect(displayTime(ms('30s'), true)).toBe('30 sec')
+    expect(displayTime(ms('59s'), true)).toBe('59 sec')
 
     // Exactly one minute
     expect(displayTime(ms('1m'), true)).toBe('1 min')
 
     // Minutes and seconds
-    expect(displayTime(ms('1m') + ms('5s'), true)).toBe('1 min 5 secs')
-    expect(displayTime(ms('2m') + ms('30s'), true)).toBe('2 mins 30 secs')
-    expect(displayTime(125000, true)).toBe('2 mins 5 secs')
-    expect(displayTime(ms('59m') + ms('59s'), true)).toBe('59 mins 59 secs')
+    expect(displayTime(ms('1m') + ms('5s'), true)).toBe('1 min 5 sec')
+    expect(displayTime(ms('2m') + ms('30s'), true)).toBe('2 min 30 sec')
+    expect(displayTime(125000, true)).toBe('2 min 5 sec')
+    expect(displayTime(ms('59m') + ms('59s'), true)).toBe('59 min 59 sec')
 
     // Exactly one hour
     expect(displayTime(ms('1h'), true)).toBe('1 hr')
 
     // Hours, minutes, and seconds (aligned with new floor logic)
-    expect(displayTime(ms('1h') + ms('5m'), true)).toBe('1 hr 5 mins')
-    expect(displayTime(ms('1h') + ms('30m'), true)).toBe('1 hr 30 mins')
-    expect(displayTime(ms('2h'), true)).toBe('2 hrs')
-    expect(displayTime(ms('5h'), true)).toBe('5 hrs')
+    expect(displayTime(ms('1h') + ms('5m'), true)).toBe('1 hr 5 min')
+    expect(displayTime(ms('1h') + ms('30m'), true)).toBe('1 hr 30 min')
+    expect(displayTime(ms('2h'), true)).toBe('2 hr')
+    expect(displayTime(ms('5h'), true)).toBe('5 hr')
 
     // Coworker's example
-    expect(displayTime(11720000, true)).toBe('3 hrs 15 mins 20 secs')
+    expect(displayTime(11720000, true)).toBe('3 hr 15 min 20 sec')
   })
 
   test('should handle edge cases with expanded units', () => {
-    expect(displayTime(0, true)).toBe('0 secs')
-    expect(displayTime(999, true)).toBe('0 secs')
-    expect(displayTime(59999, true)).toBe('59 secs')
-    expect(displayTime(3599999, true)).toBe('59 mins 59 secs')
+    expect(displayTime(0, true)).toBe('0 sec')
+    expect(displayTime(999, true)).toBe('0 sec')
+    expect(displayTime(59999, true)).toBe('59 sec')
+    expect(displayTime(3599999, true)).toBe('59 min 59 sec')
+  })
+
+  test('should format units in the given language', () => {
+    expect(displayTime(ms('1d') + ms('5h'), false, 'fr-FR')).toBe('1j 5h')
+    expect(displayTime(ms('2m') + ms('30s'), true, 'fr-FR').replace(/\s/g, ' ')).toBe('2 min 30 s')
   })
 })

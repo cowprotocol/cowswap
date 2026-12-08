@@ -85,6 +85,7 @@ export function rememberProtocolFeeBps(
 
 export function shouldFetchWaitAndSaveProtocolFeeBps(input: {
   isEnabled: boolean
+  isAvailable: boolean
   canQuote: boolean
   key: string | undefined
   cache: Record<string, ProtocolFeeBpsCacheEntry>
@@ -92,7 +93,7 @@ export function shouldFetchWaitAndSaveProtocolFeeBps(input: {
   hasQuoteParams: boolean
   now: number
 }): boolean {
-  if (!input.isEnabled || !input.canQuote || !input.key || !input.hasQuoteParams) return false
+  if (!input.isEnabled || !input.isAvailable || !input.canQuote || !input.key || !input.hasQuoteParams) return false
   if (freshProtocolFeeBps(input.cache[input.key], input.now) !== undefined) return false
   if (freshAttempt(input.attempts[input.key], input.now)) return false
 

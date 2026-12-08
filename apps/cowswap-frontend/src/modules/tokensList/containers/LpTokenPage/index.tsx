@@ -40,7 +40,7 @@ export function LpTokenPage({ poolAddress, onBack, onDismiss, onSelectToken }: L
   return (
     <Wrapper>
       <Modal.Header onBack={onBack} onClose={onDismiss}>
-        Pool description
+        <Trans>Pool description</Trans>
       </Modal.Header>
       {token && (
         <TokenWrapper>

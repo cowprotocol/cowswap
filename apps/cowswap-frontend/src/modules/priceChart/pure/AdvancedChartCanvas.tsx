@@ -15,7 +15,11 @@ import { usePriceChartAdvancedTheme } from '../hooks/usePriceChartAdvancedTheme'
 import { formatPriceChartValue, logPriceChart } from '../lib/priceChart.utils'
 import { loadChartLayout, saveChartLayout } from '../lib/priceChartAdvancedLayout.utils'
 import { loadAdvancedChartWidget } from '../lib/priceChartAdvancedWidget.service'
-import { getThemeOverrides, removeChartWidget } from '../lib/priceChartAdvancedWidget.utils'
+import {
+  getThemeOverrides,
+  getTradingViewLocaleOptions,
+  removeChartWidget,
+} from '../lib/priceChartAdvancedWidget.utils'
 
 import type { PriceChartReferenceLine } from '../lib/priceChart.types'
 import type { PriceChartDatafeedController } from '../lib/priceChartAdvancedDatafeed.service'
@@ -93,6 +97,7 @@ export function AdvancedChartCanvas({
         },
         datafeed,
         loading_screen: { backgroundColor: currentTheme.paper, foregroundColor: currentTheme.primary },
+        ...getTradingViewLocaleOptions(locale),
         overrides,
         settings_overrides: overrides,
         saved_data: loadChartLayout(overrides),
