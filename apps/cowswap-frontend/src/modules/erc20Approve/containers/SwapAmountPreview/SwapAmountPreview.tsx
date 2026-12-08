@@ -25,6 +25,11 @@ const CapitalizedFirst = styled.span`
   text-transform: capitalize;
 `
 
+interface AmountOnChainProps {
+  amount: Nullish<CurrencyAmount<Currency>>
+  chainName: string | undefined
+}
+
 interface SwapAmountPreviewProps {
   // Optional overrides — use the amounts of the specific order being previewed
   // (e.g. on the Account modal's Edit partial approval) instead of the global
@@ -59,12 +64,18 @@ export function SwapAmountPreview({
   return (
     <Wrapper>
       <TokenLogo size={16} token={inputToken} />
-      <TokenAmount amount={inputCurrencyAmount} /> <Trans>on</Trans>{' '}
-      <CapitalizedFirst>{srcNetworkName}</CapitalizedFirst>
+      <AmountOnChain amount={inputCurrencyAmount} chainName={srcNetworkName} />
       {' → '}
       <TokenLogo size={16} token={outputToken} />
-      <TokenAmount amount={outputCurrencyAmount} /> <Trans>on</Trans>{' '}
-      <CapitalizedFirst>{dstNetworkName}</CapitalizedFirst>
+      <AmountOnChain amount={outputCurrencyAmount} chainName={dstNetworkName} />
     </Wrapper>
+  )
+}
+
+function AmountOnChain({ amount, chainName }: AmountOnChainProps): ReactNode {
+  return (
+    <Trans>
+      <TokenAmount amount={amount} /> on <CapitalizedFirst>{chainName}</CapitalizedFirst>
+    </Trans>
   )
 }
