@@ -1,6 +1,9 @@
+import { createStore, Provider } from 'jotai'
+import { ReactNode, createElement } from 'react'
+
 import { useIsTxBundlingSupported, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 
 import { ApproveRequiredReason, useIsApprovalOrPermitRequired } from 'modules/erc20Approve'
 
@@ -11,6 +14,8 @@ import { useAmountsToSignFromQuote } from './useAmountsToSignFromQuote'
 import { useIsCurrentTradeBridging } from './useIsCurrentTradeBridging'
 import { useIsEoaEthFlow } from './useIsEoaEthFlow'
 import { useIsWaitAndSaveAvailable } from './useIsWaitAndSaveAvailable'
+
+import { isWaitAndSaveAvailableAtom, waitAndSaveEnabledAtom } from '../state/waitAndSaveEnabledAtom'
 
 jest.mock('@cowprotocol/common-hooks', () => ({ useFeatureFlags: () => ({ isWaitForCowsEnabled: true }) }))
 jest.mock('@cowprotocol/wallet', () => ({
@@ -146,5 +151,28 @@ describe('useIsWaitAndSaveAvailable', () => {
     })
 
     expect(renderHook(() => useIsWaitAndSaveAvailable()).result.current).toBe(false)
+  })
+
+  it('publishes availability and clears a sticky enabled toggle when becoming unavailable', () => {
+    const store = createStore()
+    store.set(waitAndSaveEnabledAtom, true)
+
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode => createElement(Provider, { store }, children)
+
+    const { rerender, result } = renderHook(() => useIsWaitAndSaveAvailable(), { wrapper })
+
+    expect(result.current).toBe(true)
+    expect(store.get(isWaitAndSaveAvailableAtom)).toBe(true)
+    expect(store.get(waitAndSaveEnabledAtom)).toBe(true)
+
+    mockUseIsCurrentTradeBridging.mockReturnValue(true)
+
+    act(() => {
+      rerender()
+    })
+
+    expect(result.current).toBe(false)
+    expect(store.get(isWaitAndSaveAvailableAtom)).toBe(false)
+    expect(store.get(waitAndSaveEnabledAtom)).toBe(false)
   })
 })

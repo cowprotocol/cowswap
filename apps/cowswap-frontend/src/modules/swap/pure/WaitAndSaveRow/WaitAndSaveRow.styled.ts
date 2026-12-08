@@ -128,9 +128,8 @@ export const NoVolumeFee = styled.span<{ $active: boolean }>`
   color: ${({ $active }) => ($active ? `var(${UI.COLOR_SUCCESS_TEXT})` : `var(${UI.COLOR_TEXT_SECONDARY})`)};
 `
 
-export const BatchTimeSkeleton = styled.span`
+const textSkeleton = css`
   display: inline-block;
-  width: 3.5em;
   height: 1em;
   vertical-align: -0.15em;
   border-radius: 4px;
@@ -147,6 +146,16 @@ export const BatchTimeSkeleton = styled.span`
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+`
+
+export const BatchTimeSkeleton = styled.span`
+  ${textSkeleton}
+  width: 3.5em;
+`
+
+export const SaveAmountSkeleton = styled.span`
+  ${textSkeleton}
+  width: 2.75em;
 `
 
 export const ScheduleError = styled.span`

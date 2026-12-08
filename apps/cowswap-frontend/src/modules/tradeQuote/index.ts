@@ -1,5 +1,7 @@
 export * from './updaters/TradeQuoteUpdater'
 export * from './state/tradeQuoteAtom'
+export { tradeQuoteInputAtom } from './state/tradeQuoteInputAtom'
+export { tradeQuoteParamsAtom } from './state/tradeQuoteParamsAtom'
 export { applyUnpricedHookGasToOrderParams } from './utils/applyUnpricedHookGasToOrderParams'
 export { getEoaTwapQuotePreHooks } from './utils/getEoaTwapQuotePreHooks'
 export * from './hooks/useTradeQuote'
