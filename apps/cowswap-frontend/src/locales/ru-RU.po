@@ -8,7 +8,7 @@ msgstr ""
 "Language: ru\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-08 07:36\n"
+"PO-Revision-Date: 2026-12-08 17:08\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
 "Plural-Forms: nplurals=4; plural=((n%10==1 && n%100!=11) ? 0 : ((n%10 >= 2 && n%10 <=4 && (n%100 < 12 || n%100 > 14)) ? 1 : ((n%10 == 0 || (n%10 >= 5 && n%10 <=9)) || (n%100 >= 11 && n%100 <= 14)) ? 2 : 3));\n"
@@ -354,8 +354,8 @@ msgid "{totalParts, plural, one {# part} few {# parts} many {# parts} other {# p
 msgstr "{totalParts, plural, one {# часть} few {# части} many {# частей} other {# части}}"
 
 #: apps/cowswap-frontend/src/modules/accountProxy/pure/FAQContent/FAQContent.pure.tsx
-msgid "is a helper contract that improves the user experience within CoW Swap for features like"
-msgstr "является вспомогательным контрактом, улучшающим пользовательский опыт в CoW Swap для таких функций, как"
+#~ msgid "is a helper contract that improves the user experience within CoW Swap for features like"
+#~ msgstr "is a helper contract that improves the user experience within CoW Swap for features like"
 
 #: apps/cowswap-frontend/src/common/pure/BridgeReceiveAmountInfo/index.tsx
 #: apps/cowswap-frontend/src/common/pure/ReceiveAmountInfo/index.tsx
@@ -375,6 +375,11 @@ msgstr "Покупка"
 #: apps/cowswap-frontend/src/common/pure/CancellationModal/ModalTopContent.tsx
 msgid "Are you sure you want to cancel order <0>{shortId}</0>?"
 msgstr "Вы уверены, что хотите отменить ордер <0>{shortId}</0>?"
+
+#. Shown under a large percentage, e.g. +3.2%
+#: apps/cowswap-frontend/src/common/pure/CoWAmmBannerContent/PoolInfo/index.tsx
+msgid "higher APR available for your {poolName} pool:"
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookListsTabs/index.tsx
 msgid "My Custom Hooks ({customHooksCount})"
@@ -442,8 +447,8 @@ msgid "↺ reset and re-sign"
 msgstr "↺ сбросить и переподписать"
 
 #: apps/cowswap-frontend/src/modules/injectedWidget/pure/WidgetParamsErrorsScreen/index.tsx
-msgid "The are some errors with CoW Swap widget configuration"
-msgstr "Обнаружены ошибки в конфигурации виджета CoW Swap"
+#~ msgid "The are some errors with CoW Swap widget configuration"
+#~ msgstr "The are some errors with CoW Swap widget configuration"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Row/WarningTooltip/WarningTooltip.pure.tsx
 msgid "If the balance remains insufficient at creation time, this order portion will not be created. Add more <0><1/></0> before that time."
@@ -679,8 +684,8 @@ msgid "Refund completed!"
 msgstr "Возврат завершен!"
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/RateInput/HeadingText.tsx
-msgid "When"
-msgstr "Когда"
+#~ msgid "When"
+#~ msgstr "When"
 
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 msgid "Minimum trade size for xStocks tokens is ${XSTOCK_MIN_TRADE_SIZE_USD}"
@@ -1022,8 +1027,8 @@ msgstr "К получению (до вычета комиссий)"
 #~ msgstr "The recipient address you inputted had the chain prefix <0>{chainPrefixWarning}</0>, which is not the expected for the network you are in."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/InitialStep.tsx
-msgid "On CoW Swap, orders placed at the same time are"
-msgstr "В CoW Swap ордера, размещенные одновременно,"
+#~ msgid "On CoW Swap, orders placed at the same time are"
+#~ msgstr "On CoW Swap, orders placed at the same time are"
 
 #: apps/cowswap-frontend/src/modules/orders/containers/BridgingSuccessNotification/index.tsx
 msgid "for a total of"
@@ -1291,8 +1296,8 @@ msgid "Pre Hooks"
 msgstr "Пред-хуки"
 
 #: apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx
-msgid "To let Cow Swap automatically select the slippage tolerance, toggle the \"Auto\" option."
-msgstr "Для автоматического выбора проскальзывания активируйте режим «Авто»."
+#~ msgid "To let Cow Swap automatically select the slippage tolerance, toggle the \"Auto\" option."
+#~ msgstr "To let Cow Swap automatically select the slippage tolerance, toggle the \"Auto\" option."
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerQrModal.tsx
 msgid "White"
@@ -1686,8 +1691,8 @@ msgid "Refer"
 msgstr "Пригласить"
 
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
-msgid "The transaction could not be sent because the deadline has passed. Please check that your transaction deadline is not too low."
-msgstr "Не удалось отправить транзакцию: истек срок действия. Убедитесь, что срок действия транзакции не слишком короткий."
+#~ msgid "The transaction could not be sent because the deadline has passed. Please check that your transaction deadline is not too low."
+#~ msgstr "The transaction could not be sent because the deadline has passed. Please check that your transaction deadline is not too low."
 
 #: apps/cowswap-frontend/src/legacy/components/Tokens/TokensTable.tsx
 msgid "Actions"
@@ -1711,6 +1716,7 @@ msgstr "TWAP-ордера теперь работают и с обычными �
 msgid "Copy contract"
 msgstr "Копировать контракт"
 
+#. Shown under a large number, e.g. 12+
 #: apps/cowswap-frontend/src/common/pure/CoWAmmBannerContent/index.tsx
 msgid "pools available to get yield on your assets!"
 msgstr "доступные пулы, чтобы получить доходность на ваших активах!"
@@ -1781,8 +1787,8 @@ msgstr "Время интервала слишком длинное"
 #~ msgstr "year"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/InitialStep.tsx
-msgid "to save on costs!"
-msgstr "чтобы сэкономить деньги!"
+#~ msgid "to save on costs!"
+#~ msgstr "to save on costs!"
 
 #: apps/cowswap-frontend/src/modules/yield/containers/TradeButtons/yieldTradeButtonsMap.tsx
 msgid "Swaps not supported"
@@ -1848,8 +1854,8 @@ msgid "Bought"
 msgstr "Приобретено"
 
 #: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/elements.tsx
-msgid "any token into CoW AMM pools to start benefiting from attractive APRs."
-msgstr "любой токен в пулы AMM CoW для того, чтобы начать пользоваться привлекательными APR."
+#~ msgid "any token into CoW AMM pools to start benefiting from attractive APRs."
+#~ msgstr "any token into CoW AMM pools to start benefiting from attractive APRs."
 
 #: apps/cowswap-frontend/src/modules/application/containers/App/menuConsts.tsx
 msgid "Solvers"
@@ -1968,6 +1974,10 @@ msgctxt "Price chart period"
 msgid "1M"
 msgstr ""
 
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
+msgid "There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to resolve."
+msgstr ""
+
 #: apps/cowswap-frontend/src/pages/Account/Balances.tsx
 #: apps/cowswap-frontend/src/pages/Account/Balances.tsx
 #: apps/cowswap-frontend/src/pages/Account/Balances.tsx
@@ -2069,8 +2079,8 @@ msgstr "Позволяет устанавливать частичные одо�
 #~ msgstr "fee"
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/SellNativeWarningBanner/index.tsx
-msgid "Switch to {wrappedNativeSymbol}"
-msgstr "Переключиться на {wrappedNativeSymbol}"
+#~ msgid "Switch to {wrappedNativeSymbol}"
+#~ msgstr "Switch to {wrappedNativeSymbol}"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/LoadMore/Section/LoadMoreOrdersSection.tsx
 msgid "Found {totalOpenOrders, plural, one {# open order} few {# open orders} many {# open orders} other {# open orders}} in the {limit} most recent ones."
@@ -2494,8 +2504,8 @@ msgid "this order"
 msgstr "этот ордер"
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/SellNativeWarningBanner/index.tsx
-msgid "or"
-msgstr "или"
+#~ msgid "or"
+#~ msgstr "or"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWarnings/warnings/SmallPartTimeWarning.tsx
 msgid "A minimum of <0>{time}</0> between parts is required. Decrease the number of parts or increase the total duration."
@@ -3085,6 +3095,10 @@ msgstr "Не удалось загрузить стену с сервера {api
 msgid "Clear selection"
 msgstr "Очистить выделенное"
 
+#: apps/cowswap-frontend/src/modules/erc20Approve/containers/SwapAmountPreview/SwapAmountPreview.tsx
+msgid "<0/> on <1>{chainName}</1>"
+msgstr ""
+
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 #~ msgid "accepted"
 #~ msgstr "accepted"
@@ -3159,8 +3173,8 @@ msgstr "Ваш Safe не подключен к подписчику.<0/>Чтоб
 #: apps/cowswap-frontend/src/modules/bridge/pure/RouteTitle/index.tsx
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/SwapAmountPreview/SwapAmountPreview.tsx
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/SwapAmountPreview/SwapAmountPreview.tsx
-msgid "on"
-msgstr "на"
+#~ msgid "on"
+#~ msgstr "on"
 
 #: apps/cowswap-frontend/src/modules/limitOrders/containers/LimitOrdersWidget/index.tsx
 msgid "Receive at least"
@@ -3192,8 +3206,8 @@ msgid "Filled orders"
 msgstr "Исполненные ордера"
 
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
-msgid "This transaction will not succeed either due to price movement or fee on transfer. Try increasing your slippage tolerance."
-msgstr "Транзакция не пройдет из-за изменения цены или комиссии за перевод. Попробуйте увеличить допустимое　проскальзывание."
+#~ msgid "This transaction will not succeed either due to price movement or fee on transfer. Try increasing your slippage tolerance."
+#~ msgstr "This transaction will not succeed either due to price movement or fee on transfer. Try increasing your slippage tolerance."
 
 #: apps/cowswap-frontend/src/pages/graffiti/StartOverlay.pure.tsx
 msgid "🎁 Claim {TOKEN_SYMBOL} tokens"
@@ -3229,8 +3243,8 @@ msgid "View on bridge explorer"
 msgstr "Просмотреть в Explorer бриджа"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
-msgid "or send us an email at"
-msgstr "или отправьте нам письмо на"
+#~ msgid "or send us an email at"
+#~ msgstr "or send us an email at"
 
 #: apps/cowswap-frontend/src/modules/bridge/pure/ProxyAccountBanner/index.tsx
 #~ msgid "CoW Swap uses a dedicated {ACCOUNT_PROXY_LABEL}, controlled only by you, to ensure smooooth bridging. Confirm the recipient address above is <0/>"
@@ -3593,8 +3607,8 @@ msgid "Cancelling transaction"
 msgstr "Отмена транзакции"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
-msgid "so we can investigate the problem."
-msgstr "чтобы мы могли исследовать проблему."
+#~ msgid "so we can investigate the problem."
+#~ msgstr "so we can investigate the problem."
 
 #: apps/cowswap-frontend/src/common/containers/CookieConsentBanner/CookieConsentBanner.container.tsx
 msgid "Cookie policy"
@@ -3641,8 +3655,8 @@ msgid "You'll return to the TWAP form with your values preserved and a fresh quo
 msgstr "Вы вернетесь к форме TWAP: введенные данные сохранятся, а котировка обновится. Этот ордер не будет отправлен."
 
 #: apps/cowswap-frontend/src/modules/accountProxy/pure/FAQContent/FAQContent.pure.tsx
-msgid "CoW Hooks"
-msgstr "CoW Hooks"
+#~ msgid "CoW Hooks"
+#~ msgstr "CoW Hooks"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/TradeNumberInput/index.tsx
 msgid "up"
@@ -3781,8 +3795,8 @@ msgid "There’s no separate gain to show."
 msgstr "Отдельная выгода отсутствует."
 
 #: apps/cowswap-frontend/src/common/pure/CoWAmmBannerContent/PoolInfo/index.tsx
-msgid "available for your {poolName} pool"
-msgstr "доступно для вашего пула {poolName}"
+#~ msgid "available for your {poolName} pool"
+#~ msgstr "available for your {poolName} pool"
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappDetails/index.tsx
 msgid "Native"
@@ -3923,6 +3937,10 @@ msgstr "Покинуть настройки"
 #~ msgid "Copy tx hash"
 #~ msgstr "Copy tx hash"
 
+#: apps/cowswap-frontend/src/modules/injectedWidget/pure/WidgetParamsErrorsScreen/index.tsx
+msgid "There are some errors with CoW Swap widget configuration"
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
 #~ msgid "Save <0>$2.50<1> · Joins batch in <2/></1></0>"
 #~ msgstr "Save <0>$2.50<1> · Joins batch in <2/></1></0>"
@@ -4044,6 +4062,11 @@ msgstr "Обзор свапа"
 msgid "Your Safe needs a modification"
 msgstr "Ваш Safe нуждается в модификации"
 
+#: apps/cowswap-frontend/src/modules/bridge/pure/BridgeActivitySummary/BridgeSummaryHeader.tsx
+#: apps/cowswap-frontend/src/modules/bridge/pure/RouteTitle/index.tsx
+msgid "<0/> on {chainName}"
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/OrderTypeField.tsx
 #~ msgid "{orderType} {orderKind} order"
 #~ msgstr "{orderType} {orderKind} order"
@@ -4112,8 +4135,8 @@ msgid "Trade alert settings"
 msgstr "Настройки уведомлений о сделках"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
-msgid "There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
-msgstr "Проблема в сети (например, скачок стоимости газа) задерживает ваш ордер. Вы можете дождаться решения проблемы {cancellationModal}"
+#~ msgid "There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
+#~ msgstr "There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
@@ -4121,8 +4144,8 @@ msgid "Confirmed"
 msgstr "Подтверждено"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
-msgid "place a new order"
-msgstr "разместите новый ордер"
+#~ msgid "place a new order"
+#~ msgstr "place a new order"
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderCodeInfo.tsx
 msgid "Not found"
@@ -4200,9 +4223,13 @@ msgstr "Это {cancellationType} отмена"
 msgid "Signing window expired"
 msgstr "Время подписания транзакции истекло"
 
+#: apps/cowswap-frontend/src/pages/Account/LockedGnoVesting/index.tsx
+msgid "<0>COW vesting from the GNO lock</0> is vested linearly over four years, starting on {vestingStartDate}."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/accountProxy/pure/FAQContent/FAQContent.pure.tsx
-msgid "Since {accountProxyLabelString} is not an upgradeable smart-contract, it can be versioned and there are"
-msgstr "Поскольку {accountProxyLabelString} не является обновляемым смарт-контрактом, он может иметь несколько версий, и существуют"
+#~ msgid "Since {accountProxyLabelString} is not an upgradeable smart-contract, it can be versioned and there are"
+#~ msgstr "Since {accountProxyLabelString} is not an upgradeable smart-contract, it can be versioned and there are"
 
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
 msgid "Total Supply for Market Cap"
@@ -4233,6 +4260,10 @@ msgstr "меньше"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/OrderTypeField.tsx
 #~ msgid "Market"
 #~ msgstr "Market"
+
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
+msgid "Uh oh! The market price has moved outside of your slippage tolerance. You can wait for prices to change or <0>cancel the order</0>"
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderModalUnsupported.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderModal/AffiliateTradeCodeForm.tsx
@@ -4448,6 +4479,10 @@ msgstr "Операция обёртывания не удалась."
 msgid "Account Proxy"
 msgstr "Прокси-аккаунт"
 
+#: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/SellNativeWarningBanner/index.tsx
+msgid "<0>Switch to {wrappedNativeSymbol}</0> or <1>Wrap {nativeSymbol} to {wrappedNativeSymbol} first</1>"
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/constants.ts
 #~ msgid "Executing', description: 'The winner of the competition is now executing your order on-chain."
 #~ msgstr "Executing', description: 'The winner of the competition is now executing your order on-chain."
@@ -4542,8 +4577,8 @@ msgid "Rewards end"
 msgstr "Конец начислений"
 
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
-msgid "The input token cannot be transferred. There may be an issue with the input token."
-msgstr "Не удалось перевести продаваемый токен. Возможно, с ним возникла проблема."
+#~ msgid "The input token cannot be transferred. There may be an issue with the input token."
+#~ msgstr "The input token cannot be transferred. There may be an issue with the input token."
 
 #: apps/cowswap-frontend/src/modules/wallet/containers/WalletStatusButton/WalletStatusButton.container.tsx
 msgid "{pendingCount} Pending"
@@ -4554,8 +4589,8 @@ msgid "All"
 msgstr "Все"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/InitialStep.tsx
-msgid "batched together"
-msgstr "объединены в пакеты"
+#~ msgid "batched together"
+#~ msgstr "batched together"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 #~ msgid "hour"
@@ -4691,6 +4726,10 @@ msgstr "Обернуть <0/>, обменять и отправить в бри�
 msgid "{buyTokenPart} for at most {sellTokenPart}"
 msgstr "{buyTokenPart} максимум за {sellTokenPart}"
 
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
+msgid "There may be a network issue that is delaying your order. You can wait for the issue to resolve or <0>cancel the order</0>"
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/AppliedHookItem/index.tsx
 msgid "The Tenderly simulation failed. Please review your transaction."
 msgstr "Симуляция в Tenderly не удалась. Пожалуйста, проверьте свою транзакцию."
@@ -4784,6 +4823,10 @@ msgstr ""
 #: apps/cowswap-frontend/src/modules/accountProxy/containers/ProxyRecipient/index.tsx
 #~ msgid "Provided proxy address does not match {ACCOUNT_PROXY_LABEL} address!, recipient={recipient}, proxyAddress={proxyAddress}"
 #~ msgstr "Provided proxy address does not match {ACCOUNT_PROXY_LABEL} address!, recipient={recipient}, proxyAddress={proxyAddress}"
+
+#: apps/cowswap-frontend/src/modules/accountProxy/pure/FAQContent/FAQContent.pure.tsx
+msgid "Since {accountProxyLabelString} is not an upgradeable smart-contract, it can be versioned and there are {versionsCount} versions of {accountProxyLabelString}:"
+msgstr ""
 
 #: apps/cowswap-frontend/src/pages/Account/index.tsx
 msgid "Account overview"
@@ -5321,6 +5364,10 @@ msgstr "вы отдельно оплатите газ за размещение 
 msgid "CoW Swap is live on {availableChainsText}. Switch the network toggle in the nav bar for quick, cheap transactions."
 msgstr "CoW Swap работает в {availableChainsText}. Переключите сеть в навигационной панели для быстрых и дешевых транзакций."
 
+#: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/elements.tsx
+msgid "Convert your <0/> LP tokens into CoW AMM pools and earn up to <1>+{apyDiffFormatted}%</1> more yield compared to <2/>. Or, swap any token into CoW AMM pools to start benefiting from attractive APRs."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmDetails.tsx
 #~ msgid "Buy amount per part (1/{numOfParts})"
 #~ msgstr "Buy amount per part (1/{numOfParts})"
@@ -5453,10 +5500,9 @@ msgstr "Закрыть"
 msgid "Up to {MAX_SOLANA_BATCH_CANCEL_ORDERS} orders can be cancelled together"
 msgstr "Можно отменить до {MAX_SOLANA_BATCH_CANCEL_ORDERS} ордеров одновременно"
 
-#. placeholder {0}: reason ? `: "${reason}"` : ''
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
-msgid "Unknown error{0}. Try increasing your slippage tolerance. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
-msgstr "Неизвестная ошибка{0}. Попробуйте увеличить допустимое проскальзывание. Обратите внимание: токены с комиссией за перевод и ребейз-токены несовместимы с Uniswap V3."
+#~ msgid "Unknown error{0}. Try increasing your slippage tolerance. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
+#~ msgstr "Unknown error{0}. Try increasing your slippage tolerance. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
 
 #: apps/cowswap-frontend/src/legacy/state/cowToken/hooks.ts
 #: apps/cowswap-frontend/src/pages/Account/LockedGnoVesting/hooks.ts
@@ -5788,8 +5834,8 @@ msgid "Booooost APR!"
 msgstr "Бу-у-у-у-уст APR!"
 
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
-msgid "The output token cannot be transferred. There may be an issue with the output token. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
-msgstr "Не удалось перевести получаемый токен. Возможно, с ним возникла проблема. Обратите внимание: токены с комиссией за перевод и ребейз-токены несовместимы с Uniswap V3."
+#~ msgid "The output token cannot be transferred. There may be an issue with the output token. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
+#~ msgstr "The output token cannot be transferred. There may be an issue with the output token. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
 
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartStatus.tsx
 msgid "Failed to load price history for {assetSymbol}"
@@ -5949,8 +5995,8 @@ msgid "Maximum tokens you'll sell."
 msgstr "Максимум токенов к продаже."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
-msgid "There may be a network issue that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
-msgstr "Исполнение ордера задерживается из-за неполадок в сети. Вы можете подождать, пока проблема решится или {cancellationModal}»"
+#~ msgid "There may be a network issue that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
+#~ msgstr "There may be a network issue that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
 
 #: apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx
 #~ msgid "With Wait for CoWs, your swap expires with the next batch. Swap expiration does not apply."
@@ -5958,12 +6004,16 @@ msgstr "Исполнение ордера задерживается из-за �
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
-msgid " or <0/>"
-msgstr " или <0/>"
+#~ msgid " or <0/>"
+#~ msgstr " or <0/>"
 
 #: apps/cowswap-frontend/src/common/containers/GraffitiThemeSettings/GraffitiThemeSettings.container.tsx
 #~ msgid "Paints CoW Swap with the live graffiti wall while you are on Solana. Turning it off restores the standard look. The wall page itself keeps the theme."
 #~ msgstr "Paints CoW Swap with the live graffiti wall while you are on Solana. Turning it off restores the standard look. The wall page itself keeps the theme."
+
+#: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/elements.tsx
+msgid "Swap any token into CoW AMM pools to start benefiting from attractive APRs."
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 #~ msgid "ENS recipient not supported for Swap and Bridge — use address instead."
@@ -6041,8 +6091,8 @@ msgid "Recoverable value"
 msgstr "Доступно к восстановлению"
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/RateInput/HeadingText.tsx
-msgid "is worth"
-msgstr "стоит"
+#~ msgid "is worth"
+#~ msgstr "is worth"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/SetupFallbackHandlerWarning/index.tsx
 #~ msgid "The transaction could not be sent"
@@ -6134,12 +6184,17 @@ msgstr "Встроенный dApp хука запросил изменение �
 #~ msgstr "and saved "
 
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
-msgid "This transaction will not succeed due to price movement. Try increasing your slippage tolerance. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
-msgstr "Транзакция не пройдет из-за изменения цены. Попробуйте увеличить допустимое проскальзывание. Обратите внимание: токены с комиссией за перевод и ребейз-токены несовместимы с Uniswap V3."
+#~ msgid "This transaction will not succeed due to price movement. Try increasing your slippage tolerance. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
+#~ msgstr "This transaction will not succeed due to price movement. Try increasing your slippage tolerance. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
 
 #: apps/cowswap-frontend/src/modules/notifications/containers/NotificationSettings.tsx
 #~ msgid "Swap and bridge and TWAP for EOA orders notifications aren't supported yet."
 #~ msgstr "Swap and bridge and TWAP for EOA orders notifications aren't supported yet."
+
+#: apps/cowswap-frontend/src/common/containers/MultipleOrdersCancellationModal/index.tsx
+#: apps/cowswap-frontend/src/common/pure/CancellationModal/index.tsx
+msgid "Cancelling your order"
+msgstr ""
 
 #: apps/cowswap-frontend/src/legacy/components/Tokens/TokenApproveActionCell.tsx
 msgid "Approve all"
@@ -6500,8 +6555,8 @@ msgid "Delegate"
 msgstr "Делегировать"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
-msgid "cancel the order"
-msgstr "отменить ордер"
+#~ msgid "cancel the order"
+#~ msgstr "cancel the order"
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliatePartner/AffiliatePartnerCodeErrorMessage.tsx
 msgid "Signature request rejected."
@@ -6688,8 +6743,8 @@ msgstr "Продвинутый график"
 #~ msgstr "Are you sure you want to cancel {ordersCount} orders?"
 
 #: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/elements.tsx
-msgid "Convert your <0/> LP tokens into CoW AMM pools and earn up to <1>+{apyDiffFormatted}%</1> more yield compared to <2/>. Or, swap"
-msgstr "Конвертируйте свои LP-токены <0/> в пулы CoW AMM и получайте до <1>+{apyDiffFormatted}%</1> больше доходности по сравнению с <2/>. Или обменяйте"
+#~ msgid "Convert your <0/> LP tokens into CoW AMM pools and earn up to <1>+{apyDiffFormatted}%</1> more yield compared to <2/>. Or, swap"
+#~ msgstr "Convert your <0/> LP tokens into CoW AMM pools and earn up to <1>+{apyDiffFormatted}%</1> more yield compared to <2/>. Or, swap"
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappIframeReview/index.tsx
 #~ msgid "Only confirm if you trust this dapp and recognize the target contract and calldata below."
@@ -6867,8 +6922,8 @@ msgstr "Поиск сети"
 #~ msgstr "Updates daily at 02:00 UTC"
 
 #: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ChunkLoadError.tsx
-msgid "CowSwap no connection"
-msgstr "Нет соединения с CowSwap"
+#~ msgid "CowSwap no connection"
+#~ msgstr "CowSwap no connection"
 
 #: apps/cowswap-frontend/src/modules/application/containers/AppContainer/CowSpeechBubble/CowSpeechBubbleHiringBanner.tsx
 msgid "View jobs (opens in a new tab)"
@@ -7152,9 +7207,13 @@ msgstr "Минуты"
 msgid "Show technical details"
 msgstr "Показать технические детали"
 
+#: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ErrorWithStackTrace.tsx
+msgid "CoW Swap Error"
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/SellNativeWarningBanner/index.tsx
-msgid "Wrap {nativeSymbol} to {wrappedNativeSymbol} first"
-msgstr "Обернуть {nativeSymbol} в {wrappedNativeSymbol}"
+#~ msgid "Wrap {nativeSymbol} to {wrappedNativeSymbol} first"
+#~ msgstr "Wrap {nativeSymbol} to {wrappedNativeSymbol} first"
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderActivityTable.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderActivityTableRow.tsx
@@ -7496,6 +7555,10 @@ msgstr "Сервис недоступен"
 #~ msgid "Parts are placed every <0/>"
 #~ msgstr "Parts are placed every <0/>"
 
+#: apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx
+msgid "To let CoW Swap automatically select the slippage tolerance, toggle the \"Auto\" option."
+msgstr ""
+
 #: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ChunkLoadError.tsx
 msgid "Sorry, we were unable to load the requested page."
 msgstr "К сожалению, нам не удалось загрузить запрашиваемую страницу."
@@ -7787,6 +7850,10 @@ msgstr "Создаем ссылку для подключения…"
 #~ msgid "Transaction {errorType}"
 #~ msgstr "Transaction {errorType}"
 
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/InitialStep.tsx
+msgid "On CoW Swap, orders placed at the same time are <0>batched together</0> to save on costs!"
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
 msgid "With Wait & save, your swap is automatically set to expire in <0/>."
 msgstr "В режиме «Подождать и сэкономить» срок действия свопа автоматически устанавливается на <0/>."
@@ -7834,8 +7901,8 @@ msgid "CoW Swap will try to lower this cost where possible."
 msgstr "CoW Swap постарается снизить эту стоимость, где это возможно."
 
 #: apps/cowswap-frontend/src/modules/accountProxy/pure/FAQContent/FAQContent.pure.tsx
-msgid "versions of"
-msgstr "версии"
+#~ msgid "versions of"
+#~ msgstr "versions of"
 
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/ChangeApproveAmountModal/ChangeApproveAmountModalPure.tsx
 msgid "Edit partial approval"
@@ -7872,8 +7939,8 @@ msgstr "Отменить ордер {shortId}"
 #~ msgstr "IPFS and IPNS token lists are no longer supported. Use an https list URL."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
-msgid "without worry."
-msgstr "не беспокоясь."
+#~ msgid "without worry."
+#~ msgstr "without worry."
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/BundleTxWrapBanner/index.tsx
 #~ msgid "For your convenience, CoW Swap will bundle all the necessary actions for this trade into a single transaction. This includes the {nativeCurrencySymbol} wrapping and, if needed, {wrappedCurrencySymbol} approval. Even if the trade fails, your wrapping and approval will be done!"
@@ -8030,6 +8097,10 @@ msgstr "Пересоздать"
 msgid "Received"
 msgstr "Получено"
 
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
+msgid "There may be a network issue that is delaying your order. You can wait for the issue to resolve."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/hooksStore/containers/HookRegistryList/index.tsx
 msgid "No hooks available."
 msgstr "Хуки недоступны."
@@ -8097,6 +8168,10 @@ msgstr "Уменьшить значение"
 msgid "Balance"
 msgstr "Баланс"
 
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
+msgid "There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to resolve or <0>cancel the order</0>"
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/tokensList/pure/ChainPanel/index.tsx
 msgid "No networks match {chainQuery}."
 msgstr "Нет сетей, соответствующих {chainQuery}."
@@ -8110,8 +8185,8 @@ msgid "Swap at most {inputAmountValue} {inputSymbol} for {outputAmountValue} {ou
 msgstr "Обменять максимум {inputAmountValue} {inputSymbol} на {outputAmountValue} {outputSymbol}"
 
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
-msgid "The Uniswap invariant x*y=k was not satisfied by the swap. This usually means one of the tokens you are swapping incorporates custom behavior on transfer."
-msgstr "Инвариант Uniswap x*y=k не был соблюден при обмене. Обычно это означает, что один из обмениваемых токенов использует нестандартную логику при переводе."
+#~ msgid "The Uniswap invariant x*y=k was not satisfied by the swap. This usually means one of the tokens you are swapping incorporates custom behavior on transfer."
+#~ msgstr "The Uniswap invariant x*y=k was not satisfied by the swap. This usually means one of the tokens you are swapping incorporates custom behavior on transfer."
 
 #: apps/cowswap-frontend/src/modules/twap/containers/EoaTwapSigningPendingContent/EoaTwapSigningPendingContent.tsx
 #~ msgid "Transaction rejected"
@@ -8285,6 +8360,10 @@ msgstr ""
 #~ msgid "Earn <0>{rewardAmount}</0> per <1>{triggerVolume}</1> of eligible volume over {timeCapDays} days. Rewards are paid out weekly to your Ethereum wallet."
 #~ msgstr "Earn <0>{rewardAmount}</0> per <1>{triggerVolume}</1> of eligible volume over {timeCapDays} days. Rewards are paid out weekly to your Ethereum wallet."
 
+#: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ChunkLoadError.tsx
+msgid "CoW Swap no connection"
+msgstr ""
+
 #. Short for minutes, written right after the number
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 #: apps/cowswap-frontend/src/modules/twap/utils/getPaddedDeadlineParts.utils.ts
@@ -8416,6 +8495,10 @@ msgstr "Требуется HTTPS. Пожалуйста, используйте <
 msgid "Transaction in progress. See below for live status updates."
 msgstr "Транзакция в процессе. Обновления статуса в реальном времени ниже."
 
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
+msgid "Uh oh! The market price has moved outside of your slippage tolerance. You can wait for prices to change."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderFillsAt/OrderFillsAt.pure.tsx
 msgid "Please sign order"
 msgstr "Пожалуйста, подпишите ордер"
@@ -8521,6 +8604,10 @@ msgstr "Уведомления"
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/common.tsx
 msgid "Loading captcha"
 msgstr "Загрузка капчи"
+
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
+msgid "Unlike on other exchanges, you won't be charged for this! Feel free to <0>place a new order</0> without worry."
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/index.tsx
 msgid "Trading mode"
@@ -8634,6 +8721,10 @@ msgstr "Некорректная цена. Попробуйте увеличит
 #: apps/cowswap-frontend/src/modules/priceChart/hooks/useOpenLimitOrderChartLines.ts
 msgid "Limit · Buy {formattedBuyAmount} {buySymbol}"
 msgstr "Лимитный орден на покупку {formattedBuyAmount} {buySymbol}"
+
+#: apps/cowswap-frontend/src/modules/accountProxy/pure/FAQContent/FAQContent.pure.tsx
+msgid "<0>{accountProxyLabelString} (also known as CoW Shed)</0> is a helper contract that improves the user experience within CoW Swap for features like <1>CoW Hooks</1>."
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerStats.tsx
 msgid "Volume referred"
@@ -9457,8 +9548,8 @@ msgstr "Недостаточно ликвидности для выбранно�
 
 #: apps/cowswap-frontend/src/common/containers/MultipleOrdersCancellationModal/index.tsx
 #: apps/cowswap-frontend/src/common/pure/CancellationModal/index.tsx
-msgid "Canceling your order"
-msgstr "Отмена ордера"
+#~ msgid "Canceling your order"
+#~ msgstr "Canceling your order"
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderCodeInfo.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderCodeInfo.tsx
@@ -9597,8 +9688,8 @@ msgid "Pending pre-signature"
 msgstr "Ожидание предварительной подписи"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
-msgid "If your orders often expire, consider increasing your slippage or contact us on"
-msgstr "Если ваши ордера часто истекают, попробуйте увеличить проскальзывание или свяжитесь с нами в"
+#~ msgid "If your orders often expire, consider increasing your slippage or contact us on"
+#~ msgstr "If your orders often expire, consider increasing your slippage or contact us on"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
 msgid "The good news"
@@ -9826,8 +9917,8 @@ msgid "About CoW Swap"
 msgstr "О CoW Swap"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
-msgid "Unlike on other exchanges, you won't be charged for this! Feel free to"
-msgstr "В отличие от других бирж, с вас не спишут комиссию! Вы можете свободно"
+#~ msgid "Unlike on other exchanges, you won't be charged for this! Feel free to"
+#~ msgstr "Unlike on other exchanges, you won't be charged for this! Feel free to"
 
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/ClaimGnoHookApp/index.tsx
 msgid "Error loading the claimable amount"
@@ -9996,6 +10087,10 @@ msgstr "Операция выполняется!"
 #~ msgid "Wait & save · +{gainAmount}"
 #~ msgstr "Wait & save · +{gainAmount}"
 
+#: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
+msgid "If your orders often expire, consider increasing your slippage or contact us on <0>Discord</0> or send us an email at <1>help@cow.fi</1> so we can investigate the problem."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 msgid "Request is being rate limited"
 msgstr "Превышен лимит запросов"
@@ -10140,8 +10235,8 @@ msgstr "T текст"
 #~ msgstr "Light mode"
 
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
-msgid "The output token cannot be transferred. There may be an issue with the output token."
-msgstr "Не удалось перевести получаемый токен. Возможно, с ним возникла проблема."
+#~ msgid "The output token cannot be transferred. There may be an issue with the output token."
+#~ msgstr "The output token cannot be transferred. There may be an issue with the output token."
 
 #: apps/cowswap-frontend/src/modules/notifications/containers/NotificationSettings.tsx
 #~ msgid "Swap and bridge, TWAP for EOA orders aren't supported yet."
@@ -10221,6 +10316,10 @@ msgstr "Обзор лимитного ордера"
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/ActivityDetails.tsx
 #~ msgid "at most"
 #~ msgstr "at most"
+
+#: apps/cowswap-frontend/src/modules/limitOrders/pure/RateInput/HeadingText.tsx
+msgid "When <0>1<1/><2/></0> is worth <3/>"
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderActivityTableRow.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ContextMenu/OrderContextMenu.pure.tsx
@@ -10608,8 +10707,8 @@ msgid "Status"
 msgstr "Статус"
 
 #: apps/cowswap-frontend/src/common/pure/CoWAmmBannerContent/PoolInfo/index.tsx
-msgid "higher"
-msgstr "выше"
+#~ msgid "higher"
+#~ msgstr "higher"
 
 #: libs/common-utils/src/formatCowBatchCountdown.ts
 msgid "{minutes, plural, one {# min} few {# min} many {# min} other {# min}}"
@@ -10729,7 +10828,6 @@ msgstr "По этому коду доступно"
 #: apps/cowswap-frontend/src/modules/ethFlow/pure/EthFlowModalContent/configs.ts
 #: apps/cowswap-frontend/src/modules/trade/hooks/useGetConfirmButtonLabel.ts
 #: apps/cowswap-frontend/src/modules/yield/containers/TradeButtons/index.tsx
-#: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/elements.tsx
 #: libs/common-const/src/common.ts
 msgid "Swap"
 msgstr "Свап"
@@ -11090,8 +11188,8 @@ msgstr "Включить тему с граффити"
 #~ msgstr "CowSwap 404 not found"
 
 #: apps/cowswap-frontend/src/modules/accountProxy/pure/FAQContent/FAQContent.pure.tsx
-msgid "(also known as CoW Shed)"
-msgstr "(также известный как CoW Shed)"
+#~ msgid "(also known as CoW Shed)"
+#~ msgstr "(also known as CoW Shed)"
 
 #: apps/cowswap-frontend/src/pages/graffiti/ClaimScreens.pure.tsx
 msgid "try again"
@@ -11124,8 +11222,8 @@ msgid "Lower overall network costs"
 msgstr "Снижение общих сетевых расходов"
 
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
-msgid "An error occurred when trying to execute this swap. You may need to increase your slippage tolerance. If that does not work, there may be an incompatibility with the token you are trading. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
-msgstr "Произошла ошибка при исполнении свапа. Попробуйте увеличить допустимое проскальзывание. Если это не решит проблему, возможно, возникла несовместимость с торгуемым токеном. Обратите внимание: токены с комиссией за перевод и ребейз-токены несовместимы с Uniswap V3."
+#~ msgid "An error occurred when trying to execute this swap. You may need to increase your slippage tolerance. If that does not work, there may be an incompatibility with the token you are trading. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
+#~ msgstr "An error occurred when trying to execute this swap. You may need to increase your slippage tolerance. If that does not work, there may be an incompatibility with the token you are trading. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Row/WarningTooltip/WarningTooltip.pure.tsx
 #~ msgid "If the balance remains insufficient at creation time, this order portion will not be created. Add more"
@@ -11372,8 +11470,8 @@ msgstr "Подтвердите бриджинг"
 #~ msgstr "Approve and {defaultText}"
 
 #: apps/cowswap-frontend/src/pages/Account/LockedGnoVesting/index.tsx
-msgid "<0>COW vesting from the GNO lock</0> is vested linearly over four years, starting on"
-msgstr "<0>Вестинг COW за блокировку GNO</0> начисляется линейно в течение четырех лет, начиная с"
+#~ msgid "<0>COW vesting from the GNO lock</0> is vested linearly over four years, starting on"
+#~ msgstr "<0>COW vesting from the GNO lock</0> is vested linearly over four years, starting on"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
@@ -11442,8 +11540,8 @@ msgid "TWAP orders are placed on-chain, so you will pay a separate gas cost for 
 msgstr "TWAP-ордера размещаются ончейн, поэтому вы оплатите отдельную комиссию за газ за транзакцию размещения ордера."
 
 #: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ErrorWithStackTrace.tsx
-msgid "CowSwap Error"
-msgstr "Ошибка CowSwap"
+#~ msgid "CowSwap Error"
+#~ msgstr "CowSwap Error"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/containers/AdvancedOrdersWidget/index.tsx
 msgid "Customize your order size, expiration, and number of parts"
@@ -11530,8 +11628,8 @@ msgstr "2/2 Подпишите транзакцию"
 #~ msgstr "yield over average"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
-msgid "Uh oh! The market price has moved outside of your slippage tolerance. You can wait for prices to change{cancellationModal}"
-msgstr "Ой! Рыночная цена вышла за пределы вашего допустимого проскальзывания. Вы можете дождаться изменения цен {cancellationModal}"
+#~ msgid "Uh oh! The market price has moved outside of your slippage tolerance. You can wait for prices to change{cancellationModal}"
+#~ msgstr "Uh oh! The market price has moved outside of your slippage tolerance. You can wait for prices to change{cancellationModal}"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/LoadMore/Section/LoadMoreOrdersSection.tsx
 #~ msgid "Found {totalOpenOrders} open orders in the {limit} most recent ones."
