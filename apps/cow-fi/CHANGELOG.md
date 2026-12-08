@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.20.0](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.19.4...cow-fi-v2.20.0) (2026-12-08)
+
+### Minor Changes
+
+- feat: keep 2-columns visible on slightly narrower viewports (#8153)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/wallet@4.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/widget-react@3.3.10
+
 ## [2.19.4](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.19.3...cow-fi-v2.19.4) (2026-12-01)
 
 ### Patch Changes

@@ -1,5 +1,43 @@
 # @cowprotocol/rwa-frontend
 
+## [1.0.0](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v0.2.2...rwa-frontend-v1.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: add tootlip to Most traded card (#8752)
+
+- feat: add Robinhood to RWA chains (#8741)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+- feat: add Anthropic to RWA JSON (#8734)
+
+- feat(rwa): add reset filters option to the portfolio table (#8710)
+
+### Patch Changes
+
+- fix(rwa): link portfolio tokens, open orders on CoW Explorer, fix order menu (#8715)
+
+- fix(rwa): load the widget on the trade network and keep it on the app's wallet connection (#8717)
+
+- fix(rwa): widget unlock screens, open orders counter and navigation, hide widget toasts (#8711)
+
+- fix(rwa): small RWA UI fixes (#8740)
+
+- fix(rwa): keep the trade side and token on refresh; fall back for broken token logos (#8724)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/widget-lib@5.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/widget-react@3.3.10
+
 ## [0.2.2](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v0.2.1...rwa-frontend-v0.2.2) (2026-12-01)
 
 ### Patch Changes

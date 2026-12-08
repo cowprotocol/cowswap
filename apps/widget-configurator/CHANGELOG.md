@@ -1,5 +1,30 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v3.24.1...widget-configurator-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/widget-lib@5.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/widget-react@3.3.10
+
 ## [3.24.1](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v3.24.0...widget-configurator-v3.24.1) (2026-12-01)
 
 ### Patch Changes

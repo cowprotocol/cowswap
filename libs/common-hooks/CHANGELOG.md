@@ -1,5 +1,26 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.23.1...common-hooks-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: add Robinhood to RWA chains (#8741)
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/types@5.0.0
+
 ## [3.23.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.23.0...common-hooks-v3.23.1) (2026-12-01)
 
 ### Patch Changes
