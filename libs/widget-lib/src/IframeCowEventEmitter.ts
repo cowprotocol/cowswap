@@ -15,7 +15,7 @@ export class IframeCowEventEmitter {
 
   constructor(
     private contentWindow: Window,
-    iframeOrigin: string,
+    iframeOrigin: string | (() => string),
     iframeWindow: Window,
     listeners: CowWidgetEventListeners = [],
   ) {

@@ -168,15 +168,14 @@ export function InjectedWidgetUpdater(): ReactNode {
     })
 
     const parent = window.parent !== window.self ? window.parent : null
-    const frameId = window.requestAnimationFrame(() => {
-      if (!parent || isReadySentRef.current) return
 
+    // Posted once, outside the cleanup: an effect re-run used to cancel the frame before READY was delivered.
+    if (parent && !isReadySentRef.current) {
       isReadySentRef.current = true
       widgetIframeTransport.postMessageToWindow(parent, WidgetMethodsEmit.READY, void 0, parentOrigin)
-    })
+    }
 
     return () => {
-      window.cancelAnimationFrame(frameId)
       widgetIframeTransport.stopListeningWindowListener(window, updateParamsListener)
       widgetIframeTransport.stopListeningWindowListener(window, updateAppDataListener)
     }
