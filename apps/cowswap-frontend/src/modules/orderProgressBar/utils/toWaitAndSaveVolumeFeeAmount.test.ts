@@ -18,14 +18,14 @@ function order(
 
 describe('toWaitAndSaveVolumeFeeAmount', () => {
   it('prices a sell order fee in the buy token', () => {
-    const amount = toWaitAndSaveVolumeFeeAmount(order(OrderKind.SELL, { numerator: '1', denominator: '2' }))
+    const amount = toWaitAndSaveVolumeFeeAmount(order(OrderKind.SELL, { token: { numerator: '1', denominator: '2' } }))
 
     expect(amount?.currency).toBe(BUY)
     expect(amount?.equalTo(CurrencyAmount.fromFractionalAmount(BUY, 1n, 2n))).toBe(true)
   })
 
   it('prices a buy order fee in the sell token', () => {
-    const amount = toWaitAndSaveVolumeFeeAmount(order(OrderKind.BUY, { numerator: '3', denominator: '1' }))
+    const amount = toWaitAndSaveVolumeFeeAmount(order(OrderKind.BUY, { token: { numerator: '3', denominator: '1' } }))
 
     expect(amount?.currency).toBe(SELL)
     expect(amount?.equalTo(CurrencyAmount.fromRawAmount(SELL, 3n))).toBe(true)
@@ -34,7 +34,9 @@ describe('toWaitAndSaveVolumeFeeAmount', () => {
   it('returns undefined when the snapshot is missing or not a fraction', () => {
     expect(toWaitAndSaveVolumeFeeAmount(undefined)).toBeUndefined()
     expect(toWaitAndSaveVolumeFeeAmount(order(OrderKind.SELL))).toBeUndefined()
-    expect(toWaitAndSaveVolumeFeeAmount(order(OrderKind.SELL, { numerator: 'nope', denominator: '1' }))).toBeUndefined()
+    expect(
+      toWaitAndSaveVolumeFeeAmount(order(OrderKind.SELL, { token: { numerator: 'nope', denominator: '1' } })),
+    ).toBeUndefined()
   })
 })
 
@@ -42,8 +44,7 @@ describe('toWaitAndSaveVolumeFeeFiatAmount', () => {
   it('rebuilds the snapshotted USDC amount', () => {
     const amount = toWaitAndSaveVolumeFeeFiatAmount(
       order(OrderKind.SELL, {
-        numerator: '1',
-        denominator: '1',
+        token: { numerator: '1', denominator: '1' },
         fiat: { numerator: '3', denominator: '2' },
       }),
     )
@@ -54,7 +55,7 @@ describe('toWaitAndSaveVolumeFeeFiatAmount', () => {
 
   it('returns undefined when fiat was not snapshotted', () => {
     expect(
-      toWaitAndSaveVolumeFeeFiatAmount(order(OrderKind.SELL, { numerator: '1', denominator: '1' })),
+      toWaitAndSaveVolumeFeeFiatAmount(order(OrderKind.SELL, { token: { numerator: '1', denominator: '1' } })),
     ).toBeUndefined()
     expect(toWaitAndSaveVolumeFeeFiatAmount(undefined)).toBeUndefined()
   })

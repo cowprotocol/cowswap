@@ -9,7 +9,7 @@ describe('toWaitAndSaveVolumeFee', () => {
   it('keeps a sub-atom fee as a fraction', () => {
     const amount = CurrencyAmount.fromFractionalAmount(TOKEN, 1n, 2n)
 
-    expect(toWaitAndSaveVolumeFee(amount)).toEqual({ numerator: '1', denominator: '2' })
+    expect(toWaitAndSaveVolumeFee(amount)).toEqual({ token: { numerator: '1', denominator: '2' } })
   })
 
   it('stores the form fiat amount when pricing is ready', () => {
@@ -17,8 +17,7 @@ describe('toWaitAndSaveVolumeFee', () => {
     const fiat = CurrencyAmount.fromFractionalAmount(USDC, 3n, 2n)
 
     expect(toWaitAndSaveVolumeFee(amount, fiat)).toEqual({
-      numerator: '10',
-      denominator: '1',
+      token: { numerator: '10', denominator: '1' },
       fiat: { numerator: '3', denominator: '2' },
     })
   })
@@ -26,10 +25,9 @@ describe('toWaitAndSaveVolumeFee', () => {
   it('omits fiat when the USD amount is missing or zero', () => {
     const amount = CurrencyAmount.fromRawAmount(TOKEN, 10n)
 
-    expect(toWaitAndSaveVolumeFee(amount, null)).toEqual({ numerator: '10', denominator: '1' })
+    expect(toWaitAndSaveVolumeFee(amount, null)).toEqual({ token: { numerator: '10', denominator: '1' } })
     expect(toWaitAndSaveVolumeFee(amount, CurrencyAmount.fromRawAmount(USDC, 0n))).toEqual({
-      numerator: '10',
-      denominator: '1',
+      token: { numerator: '10', denominator: '1' },
     })
   })
 

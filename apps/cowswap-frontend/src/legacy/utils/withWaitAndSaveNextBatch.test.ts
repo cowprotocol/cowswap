@@ -2,7 +2,7 @@ import { withWaitAndSaveNextBatch } from './withWaitAndSaveNextBatch'
 
 import type { WaitAndSaveVolumeFee } from '../state/orders/actions'
 
-const VOLUME_FEE: WaitAndSaveVolumeFee = { numerator: '1', denominator: '2' }
+const VOLUME_FEE: WaitAndSaveVolumeFee = { token: { numerator: '1', denominator: '2' } }
 
 describe('withWaitAndSaveNextBatch', () => {
   const order: { id: string; waitAndSaveNextBatch?: number; waitAndSaveVolumeFee?: WaitAndSaveVolumeFee } = {
@@ -33,8 +33,7 @@ describe('withWaitAndSaveNextBatch', () => {
 
   it('stamps a volume fee that includes the form fiat amount', () => {
     const fee: WaitAndSaveVolumeFee = {
-      numerator: '1',
-      denominator: '2',
+      token: { numerator: '1', denominator: '2' },
       fiat: { numerator: '3', denominator: '4' },
     }
 
@@ -47,12 +46,11 @@ describe('withWaitAndSaveNextBatch', () => {
   it('leaves the order unchanged when Wait & Save did not produce a schedule or a fee', () => {
     expect(withWaitAndSaveNextBatch(order, undefined)).toBe(order)
     expect(withWaitAndSaveNextBatch(order, Number.NaN)).toBe(order)
-    expect(withWaitAndSaveNextBatch(order, undefined, { numerator: '1.2', denominator: '2' })).toBe(order)
-    expect(withWaitAndSaveNextBatch(order, undefined, { numerator: '1', denominator: '0' })).toBe(order)
+    expect(withWaitAndSaveNextBatch(order, undefined, { token: { numerator: '1.2', denominator: '2' } })).toBe(order)
+    expect(withWaitAndSaveNextBatch(order, undefined, { token: { numerator: '1', denominator: '0' } })).toBe(order)
     expect(
       withWaitAndSaveNextBatch(order, undefined, {
-        numerator: '1',
-        denominator: '2',
+        token: { numerator: '1', denominator: '2' },
         fiat: { numerator: '3', denominator: '0' },
       }),
     ).toBe(order)

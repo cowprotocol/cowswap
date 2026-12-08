@@ -54,8 +54,7 @@ describe('swapFlow - Send analytics payload', () => {
   })
 
   const VOLUME_FEE: WaitAndSaveVolumeFee = {
-    numerator: '1',
-    denominator: '2',
+    token: { numerator: '1', denominator: '2' },
     fiat: { numerator: '3', denominator: '4' },
   }
 

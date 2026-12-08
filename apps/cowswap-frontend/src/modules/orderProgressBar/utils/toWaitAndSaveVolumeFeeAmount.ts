@@ -15,7 +15,7 @@ export function toWaitAndSaveVolumeFeeAmount(
   const currency = isSellOrder(order.kind) ? order.outputToken : order.inputToken
 
   try {
-    return CurrencyAmount.fromFractionalAmount(currency, fee.numerator, fee.denominator)
+    return CurrencyAmount.fromFractionalAmount(currency, fee.token.numerator, fee.token.denominator)
   } catch {
     return undefined
   }

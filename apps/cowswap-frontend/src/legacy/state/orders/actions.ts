@@ -1,5 +1,5 @@
 import { EnrichedOrder, OrderClass, OrderCreation, SupportedChainId as ChainId, UID } from '@cowprotocol/cow-sdk'
-import { Currency, CurrencyAmount, Token } from '@cowprotocol/currency'
+import { Currency, CurrencyAmount, type SerializedFraction, Token } from '@cowprotocol/currency'
 import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
 import { createAction } from '@reduxjs/toolkit'
@@ -184,10 +184,9 @@ export interface UpdatePresignGnosisSafeTxParams {
 
 /** Waived volume fee snapshotted from the trade form. A fraction keeps a sub-atom fee above zero. */
 export interface WaitAndSaveVolumeFee {
-  numerator: string
-  denominator: string
+  token: SerializedFraction
   /** Form USD amount when pricing was ready. Currency is chain USDC. */
-  fiat?: { numerator: string; denominator: string }
+  fiat?: SerializedFraction
 }
 
 export const addOrUpdateOrders = createAction<AddOrUpdateOrdersParams>('order/addOrUpdateOrders')

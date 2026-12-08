@@ -1,10 +1,10 @@
-import type { Currency, CurrencyAmount } from '@cowprotocol/currency'
+import type { Currency, CurrencyAmount, SerializedFraction } from '@cowprotocol/currency'
 
 import type { WaitAndSaveVolumeFee } from '../state/orders/actions'
 
 export function isWaitAndSaveVolumeFee(fee: WaitAndSaveVolumeFee | undefined): fee is WaitAndSaveVolumeFee {
-  if (!fee || !isPositiveFraction(fee.numerator, fee.denominator)) return false
-  if (fee.fiat && !isPositiveFraction(fee.fiat.numerator, fee.fiat.denominator)) return false
+  if (!fee || !isPositiveFraction(fee.token)) return false
+  if (fee.fiat && !isPositiveFraction(fee.fiat)) return false
 
   return true
 }
@@ -15,10 +15,12 @@ export function toWaitAndSaveVolumeFee(
 ): WaitAndSaveVolumeFee | undefined {
   if (!amount || !amount.greaterThan(0)) return undefined
 
-  const fiat = toFiatFraction(fiatAmount)
+  const token = toSerializedFraction(amount)
+  if (!token) return undefined
+
+  const fiat = toSerializedFraction(fiatAmount)
   const fee: WaitAndSaveVolumeFee = {
-    numerator: amount.numerator.toString(),
-    denominator: amount.denominator.toString(),
+    token,
     ...(fiat ? { fiat } : {}),
   }
 
@@ -29,19 +31,20 @@ function isDecimalUint(value: string): boolean {
   return /^\d+$/.test(value)
 }
 
-function isPositiveFraction(numerator: string, denominator: string): boolean {
-  return isDecimalUint(numerator) && isDecimalUint(denominator) && denominator !== '0' && numerator !== '0'
+function isPositiveFraction(fraction: SerializedFraction): boolean {
+  return (
+    isDecimalUint(fraction.numerator) &&
+    isDecimalUint(fraction.denominator) &&
+    fraction.denominator !== '0' &&
+    fraction.numerator !== '0'
+  )
 }
 
-function toFiatFraction(
-  amount: CurrencyAmount<Currency> | null | undefined,
-): { numerator: string; denominator: string } | undefined {
+function toSerializedFraction(amount: CurrencyAmount<Currency> | null | undefined): SerializedFraction | undefined {
   if (!amount || !amount.greaterThan(0)) return undefined
 
-  const fiat = {
-    numerator: amount.numerator.toString(),
-    denominator: amount.denominator.toString(),
-  }
+  const { numerator, denominator } = amount.toJSON()
+  const fraction = { numerator, denominator }
 
-  return isPositiveFraction(fiat.numerator, fiat.denominator) ? fiat : undefined
+  return isPositiveFraction(fraction) ? fraction : undefined
 }
