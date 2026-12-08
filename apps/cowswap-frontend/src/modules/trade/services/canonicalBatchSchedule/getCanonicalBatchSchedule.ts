@@ -1,41 +1,36 @@
-import { backendEnv, normalizeError } from '@cowprotocol/common-utils'
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { backendEnv } from '@cowprotocol/common-utils'
+import { CanonicalBatchSchedule as OrderBookCanonicalBatchSchedule, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { orderBookApi } from 'cowSdk'
-import { z } from 'zod'
 
-const CANONICAL_BATCH_SCHEDULE_PATH = '/api/v1/canonical_batch_schedule'
+/**
+ * Countdown and `validTo` use these fields. `secondsUntilNextBatch` is the server clock at fetch time.
+ */
+export type CanonicalBatchSchedule = Pick<
+  OrderBookCanonicalBatchSchedule,
+  'intervalSeconds' | 'nextBatch' | 'nextBatchValidTo'
+>
 
-/** Hung `fetch` never rejects, so this bounds the request. */
+/** Hung `fetch` never rejects, so this bounds the request the orderbook client cannot abort. */
 export const CANONICAL_BATCH_SCHEDULE_REQUEST_TIMEOUT_MS = 10_000
-
-const unixSecondsSchema = z.number().finite()
-
-/** Orderbook fields we keep; extra JSON keys such as `secondsUntilNextBatch` are stripped. */
-const canonicalBatchScheduleSchema = z.object({
-  nextBatch: unixSecondsSchema,
-  /** Earliest signed `validTo` that still clears the next canonical batch, including a skipped one and accounting for min validity. */
-  nextBatchValidTo: unixSecondsSchema,
-  intervalSeconds: z.number().finite().positive(),
-})
-
-/** Canonical batch used as the countdown and as the `validTo` anchor. */
-export type CanonicalBatchSchedule = z.infer<typeof canonicalBatchScheduleSchema>
 
 export async function fetchCanonicalBatchSchedule(
   chainId: SupportedChainId,
   signal?: AbortSignal,
 ): Promise<CanonicalBatchSchedule> {
   const timeoutSignal = AbortSignal.timeout(CANONICAL_BATCH_SCHEDULE_REQUEST_TIMEOUT_MS)
-  const response = await fetch(`${getOrderBookBaseUrl(chainId)}${CANONICAL_BATCH_SCHEDULE_PATH}`, {
-    signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
-  })
+  const abortSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
+  // OrderBookApi has no abort hook, so a cancelled query still leaves its HTTP request running.
+  const schedule = await rejectWhenAborted(
+    orderBookApi.getCanonicalBatchSchedule({ chainId, env: backendEnv }),
+    abortSignal,
+  )
 
-  if (!response.ok) {
-    throw new Error(`canonical_batch_schedule failed with ${response.status}`)
+  return {
+    intervalSeconds: schedule.intervalSeconds,
+    nextBatch: schedule.nextBatch,
+    nextBatchValidTo: schedule.nextBatchValidTo,
   }
-
-  return mapCanonicalBatchSchedule(await response.json())
 }
 
 /**
@@ -63,25 +58,27 @@ export function getOptimisticCanonicalBatchSchedule(
   }
 }
 
-export function mapCanonicalBatchSchedule(response: unknown): CanonicalBatchSchedule {
-  const parsed = canonicalBatchScheduleSchema.safeParse(response)
-
-  if (!parsed.success) {
-    throw normalizeError(new Error('canonical_batch_schedule response is invalid'))
+function rejectWhenAborted<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    return Promise.reject(signal.reason)
   }
 
-  return parsed.data
-}
+  return new Promise((resolve, reject) => {
+    const onAbort = (): void => {
+      reject(signal.reason)
+    }
 
-/** `getApiBaseUrls` is private; `getOrderLink` resolves the same base, including custom base URLs. */
-function getOrderBookBaseUrl(chainId: SupportedChainId): string {
-  const orderLink = orderBookApi.getOrderLink('', { chainId, env: backendEnv })
-  const ordersPath = '/api/v1/orders/'
-  const ordersPathIndex = orderLink.lastIndexOf(ordersPath)
+    signal.addEventListener('abort', onAbort, { once: true })
 
-  if (ordersPathIndex <= 0 || !orderLink.startsWith('http')) {
-    throw normalizeError(new Error(`canonical_batch_schedule has no orderbook URL for chain ${chainId}`))
-  }
-
-  return orderLink.slice(0, ordersPathIndex)
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort)
+        resolve(value)
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', onAbort)
+        reject(error)
+      },
+    )
+  })
 }

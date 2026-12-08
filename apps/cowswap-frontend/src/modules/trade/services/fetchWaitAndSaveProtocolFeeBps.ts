@@ -25,10 +25,7 @@ export async function fetchWaitAndSaveProtocolFeeBps(
 }
 
 function appDataDocWithWaitForCowOff(doc: AppDataInfo['doc']): AppDataInfo['doc'] {
-  // `enableWaitForCow` is not in the published app-data schema. An off quote has to send false.
-  const metadata = { ...doc.metadata, enableWaitForCow: false } as AppDataInfo['doc']['metadata']
-
-  return { ...doc, metadata }
+  return { ...doc, metadata: { ...doc.metadata, enableWaitForCow: false } }
 }
 
 function quoteResponseProtocolFeeBps(quoteResponse: object): unknown {

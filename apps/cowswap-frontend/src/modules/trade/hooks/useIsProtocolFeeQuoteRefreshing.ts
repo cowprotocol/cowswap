@@ -1,4 +1,6 @@
-import { useTradeQuote, type TradeQuoteState } from 'modules/tradeQuote'
+import { useTradeQuote } from 'modules/tradeQuote'
+
+import { quoteEnablesWaitForCow } from '../utils/protocolFeeBpsCache'
 
 interface ProtocolFeeQuoteRefreshingInput {
   isLoading: boolean
@@ -27,13 +29,4 @@ export function useIsProtocolFeeQuoteRefreshing(track: boolean, protocolFeeWaive
     track,
     protocolFeeWaived,
   })
-}
-
-function quoteEnablesWaitForCow(quote: TradeQuoteState['quote']): boolean {
-  const metadata = quote?.quoteResults.appDataInfo.doc.metadata
-
-  // `enableWaitForCow` is not in the published app-data schema; the quote document is what echoes it.
-  if (!metadata || !('enableWaitForCow' in metadata)) return false
-
-  return (metadata as { enableWaitForCow?: unknown }).enableWaitForCow === true
 }
