@@ -1,5 +1,31 @@
 # Changelog
 
+## [5.0.0](https://github.com/cowprotocol/cowswap/compare/explorer-v4.21.2...explorer-v5.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: keep 2-columns visible on slightly narrower viewports (#8153)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- fix(explorer): drop the trailing decimal separator from rounded amounts (#8721)
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/hook-dapp-lib@2.5.6
+
 ## [4.21.2](https://github.com/cowprotocol/cowswap/compare/explorer-v4.21.1...explorer-v4.21.2) (2026-12-01)
 
 ### Patch Changes

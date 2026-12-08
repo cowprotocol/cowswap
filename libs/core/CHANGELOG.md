@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/core-v3.16.4...core-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+
 ## [3.16.4](https://github.com/cowprotocol/cowswap/compare/core-v3.16.3...core-v3.16.4) (2026-12-01)
 
 ### Patch Changes
