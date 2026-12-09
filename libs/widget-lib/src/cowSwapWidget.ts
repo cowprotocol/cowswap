@@ -207,9 +207,8 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     updateParams: (newParams: CowSwapWidgetParams) => {
       if (!iframeWindow) return
       const nextParams = resolveWidgetParams(newParams)
+      assertSameIframeOrigin(nextParams, iframeOrigin)
       const shouldReloadIframe = requiresIframeReload(iframe, currentParams, nextParams)
-
-      if (shouldReloadIframe) assertSameIframeOrigin(nextParams, iframeOrigin)
 
       currentParams = nextParams
 

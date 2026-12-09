@@ -383,6 +383,8 @@ describe('createCowSwapWidget baseUrl origin', () => {
   afterEach(() => {
     widgetHandlers.splice(0).forEach((handler) => handler.destroy())
     document.body.innerHTML = ''
+    jest.restoreAllMocks()
+    jest.useRealTimers()
   })
 
   it('rejects reloading the iframe on another origin, keeping the loaded widget', () => {
@@ -401,6 +403,28 @@ describe('createCowSwapWidget baseUrl origin', () => {
 
     expect(iframe.src).toBe(srcBefore)
     expect(iframe.getAttribute('sandbox')).toBe(WIDGET_IFRAME_SANDBOX)
+  })
+
+  it('rejects another origin without a reload too, so retrying after a loading error stays on the trusted origin', () => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => void 0)
+    const handler = createWidget('https://swap.cow.fi')
+    const iframe = handler.iframe
+
+    expect(() =>
+      handler.updateParams({
+        appCode: 'test-app',
+        baseUrl: 'https://other.example',
+        chainId: 1,
+        tradeType: TradeType.SWAP,
+      }),
+    ).toThrow('Changing `baseUrl` to another origin requires creating a new widget')
+
+    iframe.dispatchEvent(new Event('error'))
+    iframe.parentElement?.querySelector<HTMLButtonElement>('.cow-widget-loading-error button')?.click()
+    jest.advanceTimersByTime(100)
+
+    expect(new URL(iframe.src).origin).toBe('https://swap.cow.fi')
   })
 })
 
