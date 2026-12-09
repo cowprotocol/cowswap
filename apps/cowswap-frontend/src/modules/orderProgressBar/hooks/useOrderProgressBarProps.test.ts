@@ -25,6 +25,7 @@ jest.mock('api/cowProtocol/api', () => ({
 const mockedGetOrderCompetitionStatus = jest.mocked(getOrderCompetitionStatus)
 
 const OPEN_STATUS = 'open' as OrderProgressBarState['backendApiStatus']
+const SCHEDULED_STATUS = 'scheduled' as OrderProgressBarState['backendApiStatus']
 const EXECUTING_STATUS = 'executing' as OrderProgressBarState['backendApiStatus']
 
 describe('getProgressBarStepName', () => {
@@ -70,6 +71,33 @@ describe('getProgressBarStepName', () => {
     })
 
     expect(result).toBe(OrderProgressBarStepName.SOLVING)
+  })
+
+  it('returns to initial when backend is still scheduled after an unfillable recovery', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousStepName: OrderProgressBarStepName.UNFILLABLE,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.INITIAL)
+  })
+
+  it('stays on initial while scheduled and the previous step was still the wait screen', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousStepName: OrderProgressBarStepName.INITIAL,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.INITIAL)
+  })
+
+  it('does not return to initial when scheduled after the auction step has already started', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousStepName: OrderProgressBarStepName.SOLVING,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.DELAYED)
   })
 
   it('still transitions to executing when the backend reports progress', () => {

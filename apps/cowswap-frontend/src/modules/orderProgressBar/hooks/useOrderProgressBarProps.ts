@@ -67,6 +67,12 @@ export function getEnsLookupAddress(
 
 const MINIMUM_STEP_DISPLAY_TIME = ms`5s`
 
+// Scheduled and still before the auction: the wait screen, or a pre-batch unfillable blip.
+const PRE_AUCTION_STEP_NAMES: OrderProgressBarStepName[] = [
+  OrderProgressBarStepName.INITIAL,
+  OrderProgressBarStepName.UNFILLABLE,
+]
+
 // Steps that should be shown immediately, bypassing the minimum step-display debounce
 const IMMEDIATE_STEP_NAMES: OrderProgressBarStepName[] = [
   OrderProgressBarStepName.FINISHED,
@@ -353,9 +359,15 @@ export function getProgressBarStepName(
     // out of market order
     return OrderProgressBarStepName.UNFILLABLE
   } else if (
-    (backendApiStatus == null ||
-      backendApiStatus === CompetitionOrderStatus.type.OPEN ||
-      backendApiStatus === CompetitionOrderStatus.type.SCHEDULED) &&
+    backendApiStatus === CompetitionOrderStatus.type.SCHEDULED &&
+    (!previousStepName || PRE_AUCTION_STEP_NAMES.includes(previousStepName))
+  ) {
+    // Auction has not started. Stay on initial so Wait & Save keeps the batch countdown mounted.
+    // Unfillable recovery must not promote this to solving: there is no ACTIVE timer, and
+    // CircularCountdown then freezes at 1.
+    return OrderProgressBarStepName.INITIAL
+  } else if (
+    (backendApiStatus == null || backendApiStatus === CompetitionOrderStatus.type.OPEN) &&
     previousStepName === OrderProgressBarStepName.UNFILLABLE
   ) {
     // Order just recovered from being unfillable but backend has not progressed yet.
