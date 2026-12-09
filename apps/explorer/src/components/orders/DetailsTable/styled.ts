@@ -1,8 +1,10 @@
 import { Color, Media, UI } from '@cowprotocol/ui'
 
+import { PiRobotFill } from 'react-icons/pi'
 import styled from 'styled-components/macro'
 
 import { LinkWithPrefixNetwork } from '../../common/LinkWithPrefixNetwork'
+import { SimpleTable } from '../../common/SimpleTable'
 
 export const Wrapper = styled.div`
   display: flex;
@@ -106,6 +108,11 @@ export const SolverBadgeFallback = styled.div`
   font-weight: ${({ theme }): string => theme.fontBold};
 `
 
+export const SolverBadgeUnknownIcon = styled(PiRobotFill)`
+  width: 62%;
+  height: 62%;
+`
+
 export const SolverBadgeName = styled.span`
   color: ${Color.explorer_orange1};
   font-weight: ${({ theme }): string => theme.fontMedium};
@@ -118,5 +125,13 @@ export const TextLink = styled(LinkWithPrefixNetwork)`
 
   &:hover {
     text-decoration: underline;
+  }
+`
+
+export const DetailsSimpleTable = styled(SimpleTable)`
+  ${Media.upToMedium()} {
+    tbody tr:last-of-type {
+      border-bottom: 1px solid ${Color.explorer_tableRowBorder};
+    }
   }
 `

@@ -1,8 +1,10 @@
 import { formatAmountWithPrecision } from '@cowprotocol/common-utils'
 import { OrderKind, SupportedChainId, type OrderParameters } from '@cowprotocol/cow-sdk'
-import { Percent, Token } from '@cowprotocol/currency'
+import { Fraction, Percent, Token } from '@cowprotocol/currency'
 
-import { getProtocolFeeDisplayAmount } from './getProtocolFeeDisplayAmount'
+import { PROTOCOL_FEE_SCALE } from 'common/constants/common'
+
+import { getProtocolFeeAmountForBps, getProtocolFeeDisplayAmount } from './getProtocolFeeDisplayAmount'
 import { getReceiveAmountInfo } from './getReceiveAmountInfo'
 
 import type { ReceiveAmountInfo } from '../types'
@@ -66,5 +68,55 @@ describe('getProtocolFeeDisplayAmount', () => {
     )
 
     expect(getProtocolFeeDisplayAmount(info)?.equalTo(0)).toBe(true)
+  })
+
+  it('prices a missing rate from a rate seen while Wait & Save was off', () => {
+    const info = buildReceiveAmountInfo(
+      { kind: OrderKind.SELL, sellAmount: '100000000000000000000', buyAmount: '16000000' },
+      0,
+    )
+
+    const amount = getProtocolFeeAmountForBps(info, PROTOCOL_FEE_BPS)
+
+    expect(amount?.currency).toBe(BUY_TOKEN)
+    expect(amount?.greaterThan(0)).toBe(true)
+  })
+
+  it('prices a fractional sell rate from the buy amount', () => {
+    const info = buildReceiveAmountInfo(
+      { kind: OrderKind.SELL, sellAmount: '100000000000000000000', buyAmount: '100000000' },
+      0,
+    )
+    const bpsScaled = Math.round(0.3 * PROTOCOL_FEE_SCALE)
+    const expected = info.afterNetworkCosts.buyAmount.multiply(
+      new Fraction(bpsScaled, 10_000 * PROTOCOL_FEE_SCALE - bpsScaled),
+    )
+
+    expect(getProtocolFeeAmountForBps(info, 0.3)?.equalTo(expected)).toBe(true)
+  })
+
+  it('prices a buy rate from the sell amount after network costs', () => {
+    const info = buildReceiveAmountInfo(
+      { kind: OrderKind.BUY, sellAmount: '1000000000000000000', buyAmount: '16000000', feeAmount: '1000000000000000' },
+      0,
+    )
+    const bpsScaled = PROTOCOL_FEE_BPS * PROTOCOL_FEE_SCALE
+    const base = info.beforeNetworkCosts.sellAmount.add(info.costs.networkFee.amountInSellCurrency)
+    const expected = base.multiply(new Fraction(bpsScaled, 10_000 * PROTOCOL_FEE_SCALE + bpsScaled))
+
+    expect(info.afterNetworkCosts.sellAmount.equalTo(base)).toBe(true)
+    expect(getProtocolFeeAmountForBps(info, PROTOCOL_FEE_BPS)?.equalTo(expected)).toBe(true)
+  })
+
+  it('prices a sub-atom fee from a cached rate', () => {
+    const info = buildReceiveAmountInfo(
+      { kind: OrderKind.SELL, sellAmount: '100000000000000000000', buyAmount: '1600' },
+      0,
+    )
+
+    const amount = getProtocolFeeAmountForBps(info, PROTOCOL_FEE_BPS)
+
+    expect(amount?.greaterThan(0)).toBe(true)
+    expect(formatAmountWithPrecision(amount, 6)).toBe('< 0.000001')
   })
 })

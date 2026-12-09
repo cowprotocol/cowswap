@@ -12,6 +12,7 @@ import {
 import { isSupportedAddress, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount } from '@cowprotocol/currency'
 import { TEST_IDS } from '@cowprotocol/test-ids'
+import { Command } from '@cowprotocol/types'
 import { Confetti, ExternalLink } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -30,6 +31,7 @@ import { getIsCustomRecipient } from 'utils/orderUtils/getIsCustomRecipient'
 
 import * as styledEl from './styled'
 
+import { TakeProfitPrompt } from '../../containers/TakeProfitPrompt/TakeProfitPrompt.container'
 import {
   getTwitterShareUrl,
   getTwitterShareUrlForAuction,
@@ -41,6 +43,7 @@ import { OrderProgressBarProps, OrderProgressBarStepName } from '../../types'
 import { ConfirmationOutcomeSlot } from '../ConfirmationOutcomeSlot/ConfirmationOutcomeSlot.pure'
 import { SolverAuctionResult } from '../SolverAuctionResult/SolverAuctionResult.pure'
 import { SolverCompetitionExpand } from '../SolverCompetitionExpand/SolverCompetitionExpand.pure'
+import { isWaitAndSaveOutcomeWithCow } from '../WaitAndSaveOutcome/isWaitAndSaveOutcomeWithCow.utils'
 import { WaitAndSaveOutcome } from '../WaitAndSaveOutcome/WaitAndSaveOutcome.pure'
 
 export interface FinishedSuccessHeadingProps {
@@ -67,6 +70,7 @@ interface FinishedStepProps {
   totalSolvers?: number
   randomBenefit: string
   debugForceShowSurplus?: boolean
+  onDismiss?: Command
   solverCompetitionPending?: boolean
   waitAndSave?: OrderProgressBarProps['waitAndSave']
 }
@@ -88,6 +92,7 @@ export function FinishedStep({
   totalSolvers,
   randomBenefit,
   debugForceShowSurplus,
+  onDismiss,
   solverCompetitionPending = false,
   waitAndSave,
 }: FinishedStepProps): ReactNode {
@@ -96,7 +101,8 @@ export function FinishedStep({
   const cancellationFailed = stepName === 'cancellationFailed'
   const { showSurplus } = surplusData || {}
   const shouldShowSurplus = Boolean(debugForceShowSurplus || showSurplus)
-  const showWaitAndSaveCard = Boolean(waitAndSave?.outcome)
+  const waitAndSaveOutcome = waitAndSave?.outcome
+  const showComparisonOutcome = Boolean(waitAndSaveOutcome && isWaitAndSaveOutcomeWithCow(waitAndSaveOutcome))
   const isSell = Boolean(order && isSellOrder(order.kind))
   const surplusTooltip = isSell
     ? t`The extra amount you received compared to your limit price.`
@@ -106,11 +112,11 @@ export function FinishedStep({
     () =>
       getFinishedSurplusSecondaryAmount(
         surplusData,
-        shouldShowSurplus && !showWaitAndSaveCard,
+        shouldShowSurplus && !showComparisonOutcome,
         surplusTooltip,
         surplusPrefix,
       ),
-    [surplusData, shouldShowSurplus, showWaitAndSaveCard, surplusTooltip, surplusPrefix],
+    [surplusData, shouldShowSurplus, showComparisonOutcome, surplusTooltip, surplusPrefix],
   )
 
   const showConfetti = useWithConfetti({
@@ -121,7 +127,7 @@ export function FinishedStep({
 
   const soldLabel = t`You sold`
   const receivedLabel = t`You received`
-  const celebrateWin = shouldShowSurplus || showWaitAndSaveCard
+  const celebrateWin = shouldShowSurplus || showComparisonOutcome
   const tokenPair = useFinishedTokenPair(order, soldLabel, receivedLabel, surplusSecondaryAmount, waitAndSave)
 
   const competitionPending = waitAndSave?.pending === true
@@ -129,7 +135,7 @@ export function FinishedStep({
   const outcomeLoading = solverCompetitionPending || competitionPending || surplusPending
   const solversList = competitionPending ? [] : (solvers ?? [])
   const hasSolvers = solversList.length > 0
-  const showExpandedAuction = hasSolvers && !shouldShowSurplus && !showWaitAndSaveCard
+  const showExpandedAuction = hasSolvers && !shouldShowSurplus && !showComparisonOutcome
   const showCollapsedSolvers = !outcomeLoading && hasSolvers && !showExpandedAuction
   const showShare = !outcomeLoading && (!disablePostTradeTips || celebrateWin)
   const shareContent = getFinishedShareContent({
@@ -151,9 +157,13 @@ export function FinishedStep({
       {cancellationFailed ? <CancellationFailedBanner /> : null}
 
       <BaseTradeConfirmation tokenPair={tokenPair}>
-        {waitAndSave?.outcome ? <WaitAndSaveOutcome {...waitAndSave.outcome} /> : null}
+        {stepName === OrderProgressBarStepName.FINISHED ? (
+          <TakeProfitPrompt order={order} onDismiss={onDismiss} />
+        ) : null}
 
-        {outcomeLoading || !showWaitAndSaveCard ? (
+        {waitAndSaveOutcome ? <WaitAndSaveOutcome {...waitAndSaveOutcome} /> : null}
+
+        {outcomeLoading || !showComparisonOutcome ? (
           <ConfirmationOutcomeSlot loading={outcomeLoading}>
             {showExpandedAuction ? (
               <SolverAuctionResult
@@ -315,10 +325,15 @@ function getFinishedShareContent({
 }: Pick<FinishedStepProps, 'surplusData' | 'order' | 'solvers' | 'randomBenefit' | 'waitAndSave'> & {
   shouldShowSurplus: boolean
 }): FinishedShareButtonProps {
-  if (waitAndSave?.outcome) {
+  if (waitAndSave?.outcome && isWaitAndSaveOutcomeWithCow(waitAndSave.outcome)) {
+    const gain =
+      waitAndSave.outcome.variant === 'withCow'
+        ? `${waitAndSave.outcome.gainAmount} ${waitAndSave.outcome.tokenSymbol}`
+        : waitAndSave.outcome.priceImprovement
+
     return {
       kind: FinishedShareKind.WAIT_AND_SAVE,
-      twitterUrl: getTwitterShareUrlForWaitAndSave(waitAndSave.outcome.gainAmount, waitAndSave.outcome.tokenSymbol),
+      twitterUrl: getTwitterShareUrlForWaitAndSave(gain),
     }
   }
   if (shouldShowSurplus) {
@@ -385,8 +400,11 @@ function useFinishedTokenPair(
     }
 
     const pair = buildFinishedTokenPair(order, soldLabel, receivedLabel, surplusSecondaryAmount)
+    const showCowFooter = Boolean(
+      pair && waitAndSave?.strip && (!waitAndSave.outcome || isWaitAndSaveOutcomeWithCow(waitAndSave.outcome)),
+    )
 
-    if (!pair || !waitAndSave?.strip) {
+    if (!showCowFooter || !waitAndSave?.strip) {
       return pair
     }
 

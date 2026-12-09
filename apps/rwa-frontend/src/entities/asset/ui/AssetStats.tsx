@@ -1,12 +1,16 @@
+'use client'
+
 import type { ReactNode } from 'react'
 
 import styles from './AssetStats.module.css'
 
+import { formatUsMarketSession, getTimeZoneCity } from '../lib/formatUsMarketSession'
 import { getMinutesToUsMarketChange, isUsMarketOpen } from '../lib/usMarketStatus'
 
 import type { RwaAsset, RwaMarketData, RwaMarketKind, RwaTradingTime } from '../model/types'
 
 import { formatDuration, formatPercent, formatUsd } from '@/shared/lib/format'
+import { useIsHydrated } from '@/shared/lib/hydrated'
 import { InfoIcon } from '@/shared/ui/icons'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -20,6 +24,7 @@ interface AssetStatsProps {
 
 export function AssetStats({ asset, market, marketKind, provider }: AssetStatsProps): ReactNode {
   const change = market?.change24h
+  const isHydrated = useIsHydrated()
   const changeClassName = change ? (change > 0 ? styles.positive : styles.negative) : ''
 
   return (
@@ -35,8 +40,8 @@ export function AssetStats({ asset, market, marketKind, provider }: AssetStatsPr
           </Tooltip>
         </span>
       </div>
-      {/* Rendered once market data loads, so a prerendered page doesn't hydrate with the build time status */}
-      {market && asset.allowedTradingTime && <MarketStatus tradingTime={asset.allowedTradingTime} />}
+      {/* Rendered after hydration, so a page from the ISR cache doesn't show the status of its render time */}
+      {market && isHydrated && asset.allowedTradingTime && <MarketStatus tradingTime={asset.allowedTradingTime} />}
     </div>
   )
 }
@@ -57,11 +62,29 @@ function MarketStatus({ tradingTime }: { tradingTime: RwaTradingTime }): ReactNo
   const now = new Date()
   const open = isUsMarketOpen(tradingTime, now)
   const minutesToChange = getMinutesToUsMarketChange(tradingTime, now)
+  const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const localSession = formatUsMarketSession(tradingTime, now, localTimeZone)
+  const exchangeCity = getTimeZoneCity(tradingTime.timeZone)
+  const isExchangeTimeZone = localTimeZone === tradingTime.timeZone
 
   return (
     <Tooltip
       className={styles.status}
-      content={`US regular session · ${tradingTime.start.replace(' UTC', '')} – ${tradingTime.end} · Mon – Fri`}
+      content={
+        localSession && (
+          <>
+            US regular session, {localSession.city} time:
+            <ul className={styles.sessionList}>
+              <li>
+                {localSession.regular}
+                {!isExchangeTimeZone && ` (${tradingTime.start} – ${tradingTime.end} ${exchangeCity})`}, Mon–Fri in{' '}
+                {exchangeCity}, except US market holidays
+              </li>
+              <li>{localSession.earlyClose} on early-close days</li>
+            </ul>
+          </>
+        )
+      }
     >
       <span className={open ? styles.statusOpen : styles.statusClosed}>US market {open ? 'open' : 'closed'}</span>
       {minutesToChange !== null && (

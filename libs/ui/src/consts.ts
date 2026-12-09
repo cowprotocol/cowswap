@@ -36,13 +36,15 @@ export const Media = {
   upToExtraSmall: (useMediaPrefix = true) =>
     getMediaQuery(`(max-width: ${MEDIA_WIDTHS.upToExtraSmall}px)`, useMediaPrefix),
   upToSmall: (useMediaPrefix = true) => getMediaQuery(`(max-width: ${MEDIA_WIDTHS.upToSmall}px)`, useMediaPrefix),
-  MediumAndUp: (useMediaPrefix = true) => getMediaQuery(`(min-width: ${MEDIA_WIDTHS.upToSmall + 1}px)`, useMediaPrefix),
+  SmallAndUp: (useMediaPrefix = true) => getMediaQuery(`(min-width: ${MEDIA_WIDTHS.upToSmall + 1}px)`, useMediaPrefix),
   isMediumOnly: (useMediaPrefix = true) =>
     getMediaQuery(
       `(min-width: ${MEDIA_WIDTHS.upToSmall + 1}px) and (max-width: ${MEDIA_WIDTHS.upToMedium}px)`,
       useMediaPrefix,
     ),
   upToMedium: (useMediaPrefix = true) => getMediaQuery(`(max-width: ${MEDIA_WIDTHS.upToMedium}px)`, useMediaPrefix),
+  MediumAndUp: (useMediaPrefix = true) =>
+    getMediaQuery(`(min-width: ${MEDIA_WIDTHS.upToMedium + 1}px)`, useMediaPrefix),
   isLargeOnly: (useMediaPrefix = true) =>
     getMediaQuery(
       `(min-width: ${MEDIA_WIDTHS.upToMedium + 1}px) and (max-width: ${MEDIA_WIDTHS.upToLarge}px)`,
@@ -82,6 +84,8 @@ export const FONT_SIZING = {
   FONT_MEDIUM: [16, 22],
   FONT_LARGE: [18, 24],
   FONT_LARGER: [20, 28],
+  FONT_LARGEST: [24, 28],
+  FONT_TITLE: [28, 32],
 } as const satisfies Record<string, readonly [fontSize: number, lineHeight: number]>
 
 export type FontSizingName = keyof typeof FONT_SIZING

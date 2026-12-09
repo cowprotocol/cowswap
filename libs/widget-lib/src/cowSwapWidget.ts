@@ -14,6 +14,7 @@ import {
 import { IframeCowEventEmitter } from './IframeCowEventEmitter'
 import { IframeSafeSdkBridge } from './IframeSafeSdkBridge'
 import { logWidget } from './logger'
+import { isSolanaEnabledForWidget } from './solanaAccess'
 import { isCowSwapWidgetPalette } from './themeUtils'
 import {
   CowSwapWidgetParams,
@@ -36,6 +37,7 @@ const noopHandler: CowSwapWidgetHandler = {
   updateParams: () => void 0,
   updateListeners: () => void 0,
   updateProvider: () => void 0,
+  closeAllModals: () => void 0,
   destroy: () => void 0,
 }
 
@@ -47,6 +49,8 @@ export interface CowSwapWidgetHandler {
   updateParams: (params: CowSwapWidgetParams) => void
   updateListeners: (newListeners?: CowWidgetEventListeners) => void
   updateProvider: (newProvider?: EthereumProvider) => void
+  /** Closes the modals and drawers open in the widget, e.g. the orders table, so it shows the trade form */
+  closeAllModals: () => void
   destroy: () => void
 }
 
@@ -160,7 +164,14 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     // 10. Listen for Safe SDK messages from the iframe only when explicitly enabled by the host.
     iframeSafeSdkBridge = createIframeSafeSdkBridge(enableSafeSdkBridge, window, iframeWindow, iframeOrigin)
 
-    const loadingContext = widgetIframeLoading(container, iframe, setup, destroy, props.onLoadingError)
+    const loadingContext = widgetIframeLoading(
+      container,
+      iframe,
+      () => buildWidgetUrl(currentParams),
+      setup,
+      destroy,
+      props.onLoadingError,
+    )
 
     cancelWidgetLoading = loadingContext.cancelWidgetLoading
     const onWidgetReady = loadingContext.onWidgetReady
@@ -195,11 +206,15 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     iframe,
     updateParams: (newParams: CowSwapWidgetParams) => {
       if (!iframeWindow) return
-      currentParams = resolveWidgetParams(newParams)
+      const nextParams = resolveWidgetParams(newParams)
+      assertSameIframeOrigin(nextParams, iframeOrigin)
+      const shouldReloadIframe = requiresIframeReload(iframe, currentParams, nextParams)
+
+      currentParams = nextParams
 
       applyContainerStyles(container, currentParams, lastDynamicHeight)
-      if (requiresIframeReload(iframe, currentParams)) {
-        reloadIframe(iframe, currentParams)
+      if (shouldReloadIframe) {
+        reloadIframe(iframe, () => currentParams)
       } else {
         updateParams(iframeWindow, iframeOrigin, currentParams, provider)
       }
@@ -212,6 +227,16 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
       provider = newProvider
       iframeRpcProviderBridge = updateProvider(iframeWindow, iframeOrigin, iframeRpcProviderBridge, newProvider)
+    },
+    closeAllModals: () => {
+      if (!iframeWindow) return
+
+      widgetIframeTransport.postMessageToWindow(
+        iframeWindow,
+        WidgetMethodsListen.CLOSE_ALL_MODALS,
+        void 0,
+        iframeOrigin,
+      )
     },
 
     destroy,
@@ -262,6 +287,31 @@ function applyContainerStyles(container: HTMLElement, params: CowSwapWidgetParam
   })
 
   if (lastDynamicHeight) container.style.setProperty(DYNAMIC_HEIGHT_CSS_VAR, lastDynamicHeight)
+}
+
+/**
+ * Every message to and from the widget is bound to the origin it was created with,
+ * so reloading the iframe on another origin would leave the widget unable to talk to the page.
+ */
+function assertSameIframeOrigin(params: CowSwapWidgetParams, iframeOrigin: string): void {
+  if (new URL(buildWidgetUrl(params)).origin !== iframeOrigin) {
+    throw new Error('Changing `baseUrl` to another origin requires creating a new widget')
+  }
+}
+
+function assertValidRpcUrls({ rpcUrls = {}, standaloneMode }: CowSwapWidgetParams): void {
+  const entries = Object.entries(rpcUrls).filter(([, url]) => url !== undefined)
+  if (entries.length === 0) return
+
+  if (standaloneMode !== false) {
+    throw new Error('`rpcUrls` requires `standaloneMode: false`')
+  }
+
+  for (const [chainId, url] of entries) {
+    if (!isHttpsUrl(url)) {
+      throw new Error(`\`rpcUrls[${chainId}]\` must be an https URL`)
+    }
+  }
 }
 
 /**
@@ -327,6 +377,17 @@ function interceptDeepLinks(iframeOrigin: string, iframeWindow: Window): WindowL
   )
 }
 
+function isHttpsUrl(url: string): boolean {
+  // `new URL` also parses `https:host`, which a page resolves as a path relative to itself.
+  if (!/^https:\/\//i.test(url)) return false
+
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 function listenToReady(contentWindow: Window, iframeOrigin: string, onReady: () => void): WindowListener {
   let isReady = false
 
@@ -344,30 +405,38 @@ function listenToReady(contentWindow: Window, iframeOrigin: string, onReady: () 
   )
 }
 
-function reloadIframe(iframe: HTMLIFrameElement, params: CowSwapWidgetParams): void {
-  const sandbox = getIframeSandbox(params)
-
-  const nextSrc = buildWidgetUrl(params)
-
+function reloadIframe(iframe: HTMLIFrameElement, getParams: () => CowSwapWidgetParams): void {
   iframe.addEventListener(
     'load',
     () => {
-      iframe.src = nextSrc
+      // Read the params at `load` time: an `updateParams` landing while the iframe is parked on
+      // `about:blank` only reaches the widget through the URL this listener builds.
+      iframe.src = buildWidgetUrl(getParams())
     },
     { once: true },
   )
-  iframe.setAttribute('sandbox', sandbox)
+  iframe.setAttribute('sandbox', getIframeSandbox(getParams()))
   iframe.src = 'about:blank'
 }
 
-function requiresIframeReload(iframe: HTMLIFrameElement, params: CowSwapWidgetParams): boolean {
-  const sandbox = getIframeSandbox(params)
+function requiresIframeReload(
+  iframe: HTMLIFrameElement,
+  prevParams: CowSwapWidgetParams,
+  nextParams: CowSwapWidgetParams,
+): boolean {
+  if (iframe.getAttribute('sandbox') !== getIframeSandbox(nextParams)) return true
 
-  return iframe.getAttribute('sandbox') !== sandbox
+  // `updateParams` only posts the new params to a bundle that already decided its wallet adapters and RPC
+  // transports from the URL, so a change to the Solana opt-in or to `rpcUrls` is only honoured by reloading the iframe.
+  return (
+    isSolanaEnabledForWidget(prevParams) !== isSolanaEnabledForWidget(nextParams) ||
+    JSON.stringify(prevParams.rpcUrls ?? {}) !== JSON.stringify(nextParams.rpcUrls ?? {})
+  )
 }
 
 function resolveWidgetParams(params: CowSwapWidgetParams): CowSwapWidgetParams {
-  const currentParams = { ...DEFAULT_WIDGET_PARAMS, ...params }
+  // `rpcUrls` is copied so an integrator mutating its own map is still seen as a change by `requiresIframeReload`.
+  const currentParams = { ...DEFAULT_WIDGET_PARAMS, ...params, rpcUrls: params.rpcUrls && { ...params.rpcUrls } }
 
   if (typeof currentParams.appCode !== 'string' || currentParams.appCode.trim().length === 0) {
     throw new Error('Required param `appCode` is missing')
@@ -376,6 +445,8 @@ function resolveWidgetParams(params: CowSwapWidgetParams): CowSwapWidgetParams {
   if (currentParams.disableWindowOpen && currentParams.standaloneMode !== false) {
     throw new Error('`disableWindowOpen: true` requires `standaloneMode: false`')
   }
+
+  assertValidRpcUrls(currentParams)
 
   return currentParams
 }

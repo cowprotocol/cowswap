@@ -27,19 +27,21 @@ export function InitialStep({ children, isBridgingTrade, hideSteps = false }: In
           currentStep={0}
           extraContent={
             <Description>
-              <Trans>On CoW Swap, orders placed at the same time are</Trans>{' '}
-              <styledEl.Link
-                href="https://cow.fi/learn/understanding-batch-auctions"
-                target="_blank"
-                data-click-event={toCowSwapGtmEvent({
-                  category: CowSwapAnalyticsCategory.PROGRESS_BAR,
-                  action: 'Click Learn More',
-                  label: 'Initial',
-                })}
-              >
-                <Trans>batched together</Trans>
-              </styledEl.Link>{' '}
-              <Trans>to save on costs!</Trans>
+              <Trans>
+                On CoW Swap, orders placed at the same time are{' '}
+                <styledEl.Link
+                  href="https://cow.fi/learn/understanding-batch-auctions"
+                  target="_blank"
+                  data-click-event={toCowSwapGtmEvent({
+                    category: CowSwapAnalyticsCategory.PROGRESS_BAR,
+                    action: 'Click Learn More',
+                    label: 'Initial',
+                  })}
+                >
+                  batched together
+                </styledEl.Link>{' '}
+                to save on costs!
+              </Trans>
             </Description>
           }
         />

@@ -5,6 +5,8 @@ import { TradingSdk } from '@cowprotocol/cow-sdk'
 
 import { cancelOrder } from './cancelOrder'
 
+import { getPageBackendEnv } from '@/shared/config'
+
 jest.mock('wagmi/actions', () => ({
   getConnection: jest.fn(),
   getPublicClient: jest.fn(),
@@ -16,12 +18,18 @@ jest.mock('@cowprotocol/sdk-viem-adapter', () => ({ ViemAdapter: jest.fn() }))
 
 jest.mock('@cowprotocol/cow-sdk', () => ({ TradingSdk: jest.fn() }))
 
+jest.mock('@/shared/config', () => ({
+  APP_CODE: 'CoW RWA',
+  getPageBackendEnv: jest.fn(() => 'prod'),
+}))
+
 const config = {} as Config
 const ORDER_UID = '0xuid'
 const TX_HASH = '0xhash'
 
 const getConnectionMock = getConnection as jest.Mock
 const switchChainMock = switchChain as jest.Mock
+const getPageBackendEnvMock = getPageBackendEnv as jest.Mock
 const offChainCancelOrder = jest.fn()
 const onChainCancelOrder = jest.fn()
 
@@ -32,6 +40,7 @@ describe('cancelOrder', () => {
     ;(getWalletClient as jest.Mock).mockResolvedValue({})
     offChainCancelOrder.mockResolvedValue(true)
     onChainCancelOrder.mockResolvedValue(TX_HASH)
+    getPageBackendEnvMock.mockReturnValue('prod')
     ;(TradingSdk as jest.Mock).mockImplementation(() => ({ offChainCancelOrder, onChainCancelOrder }))
   })
 
@@ -40,18 +49,20 @@ describe('cancelOrder', () => {
   it('signs an off-chain cancellation for a soft cancel', async () => {
     await expect(cancelOrder({ config, chainId: 1, orderUid: ORDER_UID, type: 'soft' })).resolves.toBe(null)
 
-    expect(TradingSdk).toHaveBeenCalledWith({ chainId: 1, appCode: 'CoW RWA' }, {}, expect.anything())
+    expect(TradingSdk).toHaveBeenCalledWith({ chainId: 1, appCode: 'CoW RWA', env: 'prod' }, {}, expect.anything())
     expect(offChainCancelOrder).toHaveBeenCalledWith({ orderUid: ORDER_UID })
     expect(onChainCancelOrder).not.toHaveBeenCalled()
     expect(switchChainMock).not.toHaveBeenCalled()
   })
 
-  it('sends a transaction for a hard cancel, on the order network', async () => {
+  it('sends a transaction for a hard cancel, on the order network and its order book', async () => {
     getConnectionMock.mockReturnValue({ chainId: 42161 })
+    getPageBackendEnvMock.mockReturnValue('staging')
 
     await expect(cancelOrder({ config, chainId: 1, orderUid: ORDER_UID, type: 'hard' })).resolves.toBe(TX_HASH)
 
     expect(switchChainMock).toHaveBeenCalledWith(config, { chainId: 1 })
+    expect(TradingSdk).toHaveBeenCalledWith({ chainId: 1, appCode: 'CoW RWA', env: 'staging' }, {}, expect.anything())
     expect(onChainCancelOrder).toHaveBeenCalledWith({ orderUid: ORDER_UID })
     expect(offChainCancelOrder).not.toHaveBeenCalled()
   })

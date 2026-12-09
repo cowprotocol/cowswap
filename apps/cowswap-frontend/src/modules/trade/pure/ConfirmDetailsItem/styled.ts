@@ -26,16 +26,16 @@ export const Row = styled(StyledRowBetween)`
   justify-content: space-between;
 `
 
-export const Content = styled.div<{ highlighted?: boolean; contentTextColor?: string }>`
+export const Content = styled.div<{ $highlighted?: boolean; $contentTextColor?: string }>`
   display: flex;
   flex-flow: row wrap;
   align-items: center;
   justify-content: flex-end;
   margin: 0 0 0 auto;
   flex: 1 1 auto;
-  font-weight: ${({ highlighted }) => (highlighted ? 700 : 500)};
+  font-weight: ${({ $highlighted }) => ($highlighted ? 700 : 500)};
   font-size: 13px;
-  color: ${({ contentTextColor }) => contentTextColor};
+  color: ${({ $contentTextColor }) => $contentTextColor};
 
   ${Media.upToSmall()} {
     margin: 0;

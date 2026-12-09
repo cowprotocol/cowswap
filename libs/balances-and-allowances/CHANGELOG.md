@@ -1,5 +1,173 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.22.1...balances-and-allowances-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- fix(sentry): drop wallet/LaunchDarkly/rejection noise and sample SSE transport errors (#8744)
+
+- fix: fix package versions after merge conflicts (#8762)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/wallet@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/tokens@4.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.22.1](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.22.0...balances-and-allowances-v3.22.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/tokens@3.22.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/wallet@3.23.4
+
+## [3.22.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.21.0...balances-and-allowances-v3.22.0) (2026-11-30)
+
+### Minor Changes
+
+- feat(solana): return order rent when an order is cancelled (#8692)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/tokens@3.22.0
+  - @cowprotocol/wallet@3.23.3
+  - @cowprotocol/core@3.16.3
+
+## [3.21.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.20.1...balances-and-allowances-v3.21.0) (2026-11-25)
+
+### Minor Changes
+
+- feat(solana): set the compute budget on sponsored creation transactions (#8615)
+
+- feat(solana): return order rent when an order is cancelled (#8692)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-hooks@3.22.2
+  - @cowprotocol/tokens@3.21.0
+  - @cowprotocol/common-const@3.26.0
+  - @cowprotocol/core@3.16.2
+  - @cowprotocol/wallet@3.23.2
+
+## [3.20.1](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.20.0...balances-and-allowances-v3.20.1) (2026-11-19)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.25.0
+  - @cowprotocol/wallet@3.23.1
+  - @cowprotocol/common-hooks@3.22.1
+  - @cowprotocol/common-utils@3.23.1
+  - @cowprotocol/core@3.16.1
+  - @cowprotocol/tokens@3.20.1
+
+## [3.20.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.19.5...balances-and-allowances-v3.20.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- fix(solana): derive limit order token accounts with the mint's token program (#8659)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.24.0
+  - @cowprotocol/common-hooks@3.22.0
+  - @cowprotocol/common-utils@3.23.0
+  - @cowprotocol/core@3.16.0
+  - @cowprotocol/currency@1.11.0
+  - @cowprotocol/tokens@3.20.0
+  - @cowprotocol/types@4.16.0
+  - @cowprotocol/wallet@3.23.0
+
+## [3.19.5](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.19.4...balances-and-allowances-v3.19.5) (2026-11-16)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.23.0
+  - @cowprotocol/common-hooks@3.21.1
+  - @cowprotocol/common-utils@3.22.4
+  - @cowprotocol/core@3.15.4
+  - @cowprotocol/tokens@3.19.4
+  - @cowprotocol/wallet@3.22.2
+
+## [3.19.4](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.19.3...balances-and-allowances-v3.19.4) (2026-11-13)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/tokens@3.19.3
+  - @cowprotocol/wallet@3.22.1
+
+## [3.19.3](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.19.2...balances-and-allowances-v3.19.3) (2026-11-13)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.22.0
+  - @cowprotocol/common-hooks@3.21.0
+  - @cowprotocol/wallet@3.22.0
+  - @cowprotocol/common-utils@3.22.3
+  - @cowprotocol/core@3.15.3
+  - @cowprotocol/tokens@3.19.2
+
+## [3.19.2](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.19.1...balances-and-allowances-v3.19.2) (2026-11-13)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.21.0
+  - @cowprotocol/wallet@3.21.2
+  - @cowprotocol/common-hooks@3.20.1
+  - @cowprotocol/common-utils@3.22.2
+  - @cowprotocol/core@3.15.2
+  - @cowprotocol/tokens@3.19.1
+
+## [3.19.1](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.19.0...balances-and-allowances-v3.19.1) (2026-11-11)
+
+### Patch Changes
+
+- fix(solana): support trading from multisig vaults (#8449)
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.20.0
+  - @cowprotocol/wallet@3.21.1
+  - @cowprotocol/tokens@3.19.0
+  - @cowprotocol/common-const@3.20.0
+  - @cowprotocol/types@4.15.1
+  - @cowprotocol/common-utils@3.22.1
+  - @cowprotocol/core@3.15.1
+
 ## [3.19.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.18.5...balances-and-allowances-v3.19.0) (2026-11-10)
 
 ### Minor Changes

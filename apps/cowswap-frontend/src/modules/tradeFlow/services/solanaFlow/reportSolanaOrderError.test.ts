@@ -30,6 +30,7 @@ function report(params: Partial<ReportSolanaOrderErrorParams> = {}): boolean {
     followsFailure: false,
     isSponsored: false,
     isRejection: false,
+    isSwallowedRejection: false,
     isWindowExpiryFailure: false,
     swapErrorMessage: 'Something went wrong',
     ...params,
@@ -76,6 +77,13 @@ describe('reportSolanaOrderError', () => {
     expect(captureErrorMock).not.toHaveBeenCalled()
   })
 
+  // A wallet that ends the prompt without saying why is shown to the user as a rejection, but it
+  // may just as well be unable to sign at all — the one case the team has no other way to see.
+  it('reports a rejection the wallet never explained', () => {
+    expect(report({ isRejection: true, isSwallowedRejection: true })).toBe(true)
+    expect(lastCall()[4]).toEqual(['SolanaOrder', 'wallet-no-signature'])
+  })
+
   it('does not report a signing window that ran out', () => {
     expect(report({ isWindowExpiryFailure: true })).toBe(false)
     expect(captureErrorMock).not.toHaveBeenCalled()
@@ -96,6 +104,14 @@ describe('reportSolanaOrderError', () => {
     report({ error })
 
     expect(lastCall()[3].reason).toBe('order-book')
+  })
+
+  // Reported rather than swallowed: it is low volume and worth counting, and the reason keeps every
+  // wallet wording of it in one issue.
+  it('classifies a SquadsX extension that is not a proposer on the Squad', () => {
+    report({ error: new Error('this extension is not an active proposer on the selected multisig') })
+
+    expect(lastCall()[3].reason).toBe('squads-setup')
   })
 
   it('classifies a failure that carries program logs', () => {

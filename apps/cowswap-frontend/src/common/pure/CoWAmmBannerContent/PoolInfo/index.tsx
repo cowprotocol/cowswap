@@ -52,8 +52,7 @@ export function PoolInfo({ token, tokensByAddress, isTokenSelectorView, isDarkMo
           : undefined
       }
     >
-      {/* Split to avoid applying macros to acronyms/brands like APR */}
-      <Trans>higher</Trans> APR <Trans>available for your {poolName} pool</Trans>:
+      <Trans comment="Shown under a large percentage, e.g. +3.2%">higher APR available for your {poolName} pool:</Trans>
       <i>
         <div>
           <TokenLogo token={token0} /> <TokenLogo token={token1} />

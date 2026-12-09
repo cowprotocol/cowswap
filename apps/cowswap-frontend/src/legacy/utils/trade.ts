@@ -25,19 +25,19 @@ import { Currency, CurrencyAmount, Token } from '@cowprotocol/currency'
 import { t } from '@lingui/core/macro'
 import { orderBookApi } from 'cowSdk'
 
-import { ChangeOrderStatusParams, Order, OrderStatus } from 'legacy/state/orders/actions'
+import { ChangeOrderStatusParams, Order, OrderStatus, WaitAndSaveVolumeFee } from 'legacy/state/orders/actions'
 
 import { AppDataInfo } from 'modules/appData'
 
 import { getIsOrderBookTypedError } from 'api/cowProtocol'
 import { ApiErrorObject, OperatorError } from 'api/cowProtocol/errors/OperatorError'
 
-export type MapUnsignedOrderToOrderParams = {
+export interface MapUnsignedOrderToOrderParams {
   unsignedOrder: UnsignedOrder
   additionalParams: UnsignedOrderAdditionalParams
 }
 
-export type PostOrderParams = {
+export interface PostOrderParams {
   account: string
   chainId: ChainId
   signer: WalletClient
@@ -58,14 +58,16 @@ export type PostOrderParams = {
   partiallyFillable: boolean
   quoteId?: number
   isSafeWallet: boolean
+  waitAndSaveNextBatch?: number
+  waitAndSaveVolumeFee?: WaitAndSaveVolumeFee
 }
 
-export type SignOrderParams = {
+export interface SignOrderParams {
   quoteId: number | undefined
   order: UnsignedOrder
 }
 
-export type UnsignedOrderAdditionalParams = Omit<PostOrderParams, 'signer' | 'validTo'> & {
+export interface UnsignedOrderAdditionalParams extends Omit<PostOrderParams, 'signer' | 'validTo'> {
   orderId: string
   signature: string
   signingScheme: SigningScheme
@@ -73,7 +75,7 @@ export type UnsignedOrderAdditionalParams = Omit<PostOrderParams, 'signer' | 'va
   orderCreationHash?: string
 }
 
-type OrderCancellationParams = {
+interface OrderCancellationParams {
   orderId: string
   account: string
   chainId: ChainId

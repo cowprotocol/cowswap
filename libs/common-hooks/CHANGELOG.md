@@ -1,5 +1,124 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.23.1...common-hooks-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: add Robinhood to RWA chains (#8741)
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.23.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.23.0...common-hooks-v3.23.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/types@4.16.1
+
+## [3.23.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.2...common-hooks-v3.23.0) (2026-11-30)
+
+### Minor Changes
+
+- feat: use milk glass animation/countdown for Wait & Save too (#8667)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+
+## [3.22.2](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.1...common-hooks-v3.22.2) (2026-11-25)
+
+### Patch Changes
+
+- fix(cow-fi): server-render pages by isolating UTM useSearchParams (#8548)
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-const@3.26.0
+
+## [3.22.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.0...common-hooks-v3.22.1) (2026-11-19)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.25.0
+  - @cowprotocol/common-utils@3.23.1
+
+## [3.22.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.21.1...common-hooks-v3.22.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(graffiti): collaborative graffiti wall (consolidated) (#8560)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.24.0
+  - @cowprotocol/common-utils@3.23.0
+  - @cowprotocol/types@4.16.0
+
+## [3.21.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.21.0...common-hooks-v3.21.1) (2026-11-16)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.23.0
+  - @cowprotocol/common-utils@3.22.4
+
+## [3.21.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.20.1...common-hooks-v3.21.0) (2026-11-13)
+
+### Minor Changes
+
+- feat(graffiti): collaborative graffiti wall (consolidated) (#8560)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.22.0
+  - @cowprotocol/common-utils@3.22.3
+
+## [3.20.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.20.0...common-hooks-v3.20.1) (2026-11-13)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.21.0
+  - @cowprotocol/common-utils@3.22.2
+
+## [3.20.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.19.0...common-hooks-v3.20.0) (2026-11-11)
+
+### Minor Changes
+
+- feat(solana): add an isSolanaPublicLaunched flag that lifts the alpha restrictions (#8556)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.20.0
+  - @cowprotocol/types@4.15.1
+  - @cowprotocol/common-utils@3.22.1
+
 ## [3.19.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.18.0...common-hooks-v3.19.0) (2026-11-10)
 
 ### Minor Changes

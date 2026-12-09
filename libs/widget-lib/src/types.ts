@@ -1,4 +1,4 @@
-import type { EnrichedOrder, SupportedChainId } from '@cowprotocol/cow-sdk'
+import type { EnrichedOrder, SupportedChainId, TargetChainId } from '@cowprotocol/cow-sdk'
 import {
   CowWidgetEventListeners,
   CowWidgetEventPayloadMap,
@@ -142,6 +142,11 @@ export interface TokenSelectorFilter {
   onlyWithBalance?: boolean
 
   /**
+   * Ids of the only networks to list in the selector. In the buy selector, the networks other than the sell token one are bridge targets.
+   */
+  selectableChainIds?: number[]
+
+  /**
    * Shown above the token list, to explain why tokens are missing
    */
   notice?: string
@@ -185,6 +190,7 @@ export enum WidgetMethodsListen {
   PROVIDER_RPC_RESPONSE = 'PROVIDER_RPC_RESPONSE',
   PROVIDER_ON_EVENT = 'PROVIDER_ON_EVENT',
   HOOK_RESULT = 'HOOK_RESULT',
+  CLOSE_ALL_MODALS = 'CLOSE_ALL_MODALS',
 }
 
 /**
@@ -308,8 +314,20 @@ export interface CowSwapWidgetParams {
   targetChainId?: number
 
   /**
+   * Lists Solana among the widget's networks. Requires standalone mode.
+   * `partnerFee` is not charged on Solana trades, so a partner who sets one still earns nothing
+   * there until Solana partner fees ship.
+   * The Solana wallet connector is built from the iframe URL as the widget boots, so changing this
+   * through `updateParams` reloads the iframe and discards whatever the user had in progress.
+   * Defaults to `false`.
+   */
+  enableSolana?: boolean
+
+  /**
    * The token lists (as urls) enabled for the widget.
    * These lists are available to both sell and buy selectors.
+   * Passing any list replaces the built-in defaults rather than adding to them, so a widget that
+   * also sets `enableSolana` needs a Solana list here or its Solana token selectors stay empty.
    */
   tokenLists?: string[]
 
@@ -353,6 +371,14 @@ export interface CowSwapWidgetParams {
    * Control the "Favorite tokens" section displaying in the token selector
    */
   hideFavoriteTokens?: boolean
+
+  /**
+   * Tokens moved up in the token selector list: right after the native token and the tokens the wallet holds,
+   * in this order, even with a zero balance. Only the order changes: no badge and no separate section,
+   * unlike "Favorite tokens".
+   * Keyed by chain id. Addresses missing from the active token lists are skipped (add them with `customTokens`).
+   */
+  prioritizedTokens?: Partial<Record<TargetChainId, string[]>>
 
   /**
    * Swap, Limit or Advanced (Twap).
@@ -417,6 +443,13 @@ export interface CowSwapWidgetParams {
    * Defaults to false.
    */
   disablePriceChart?: boolean
+
+  /**
+   * Hides the post-swap take-profit banner (price percentage shortcuts that open a limit order).
+   * Automatically treated as `true` when Limit is not included in `enabledTradeTypes`.
+   * Defaults to false.
+   */
+  disablePricePercentageShortcuts?: boolean
 
   /**
    * Disable setting custom recipient for all trading widgets (swap,limit,twap)
@@ -537,6 +570,15 @@ export interface CowSwapWidgetParams {
    * Defaults to standalone.
    */
   standaloneMode?: boolean
+
+  /**
+   * RPC URL per chain, replacing CoW Swap's own RPC for the chains listed. Chains left out keep CoW Swap's RPCs.
+   * `https` URLs only. Requires `standaloneMode: false`.
+   * When a URL fails, wagmi reads (balances included) fall back to Reown's RPC (`rpc.walletconnect.org`),
+   * except on Ink, Plasma and Robinhood, which Reown's RPC doesn't currently serve (2026-12).
+   * Changing it reloads the widget iframe.
+   */
+  rpcUrls?: Partial<Record<TargetChainId, string>>
 
   /**
    * The theme of the widget UI.
@@ -731,6 +773,7 @@ export interface WidgetMethodsListenPayloadMap {
   [WidgetMethodsListen.PROVIDER_RPC_RESPONSE]: ProviderRpcResponsePayload
   [WidgetMethodsListen.PROVIDER_ON_EVENT]: ProviderOnEventPayload
   [WidgetMethodsListen.HOOK_RESULT]: WidgetHookResultPayload
+  [WidgetMethodsListen.CLOSE_ALL_MODALS]: void
 }
 
 export type WidgetMethodsListenPayloads = WidgetMethodsListenPayloadMap[WidgetMethodsListen]

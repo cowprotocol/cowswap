@@ -25,6 +25,9 @@ import type { WaitAndSaveOutcomeProps } from '../pure/WaitAndSaveOutcome/WaitAnd
 
 export interface UseWaitAndSaveConfirmationParams extends UseWaitAndSaveSolverCompetitionParams {
   buyToken: Currency | undefined
+  volumeFeeAmount?: CurrencyAmount<Currency>
+  /** Form USD amount snapshotted at placement. Preferred over a live reprice. */
+  volumeFeeFiatAmount?: CurrencyAmount<Currency>
 }
 
 export interface WaitAndSaveConfirmation {
@@ -42,19 +45,28 @@ const IDLE_CONFIRMATION: WaitAndSaveConfirmation = {
 }
 
 export function useWaitAndSaveConfirmation(params: UseWaitAndSaveConfirmationParams): WaitAndSaveConfirmation {
-  const { buyToken, chainId, enabled, orderUid } = params
+  const { buyToken, chainId, enabled, orderUid, volumeFeeAmount, volumeFeeFiatAmount } = params
   const { competition, pending } = useWaitAndSaveSolverCompetition({ chainId, enabled, orderUid })
   const solversInfoByAddress = useSolversInfoByAddress(chainId)
   const derivation = useMemo(() => deriveCompetition(competition, orderUid), [competition, orderUid])
   const gainAmount = useMemo(() => toGainAmount(buyToken, derivation?.positiveGain?.gainAmount), [buyToken, derivation])
   const gainFiat = useUsdAmount(gainAmount).value
+  const liveVolumeFeeFiat = useUsdAmount(volumeFeeFiatAmount ? undefined : volumeFeeAmount).value
+  const volumeFeeFiat = volumeFeeFiatAmount ?? liveVolumeFeeFiat
 
   return useMemo(() => {
     if (!enabled || !orderUid) return IDLE_CONFIRMATION
     if (pending) return { ...IDLE_CONFIRMATION, pending: true }
 
-    return toSettledConfirmation({ buyToken, derivation, gainFiat, solversInfoByAddress })
-  }, [buyToken, derivation, enabled, gainFiat, orderUid, pending, solversInfoByAddress])
+    return toSettledConfirmation({
+      buyToken,
+      derivation,
+      gainFiat,
+      solversInfoByAddress,
+      volumeFeeAmount,
+      volumeFeeFiat,
+    })
+  }, [buyToken, derivation, enabled, gainFiat, orderUid, pending, solversInfoByAddress, volumeFeeAmount, volumeFeeFiat])
 }
 
 function deriveCompetition(
@@ -80,17 +92,25 @@ function toSettledConfirmation(params: {
   derivation: WaitAndSaveCompetitionDerivation | undefined
   gainFiat: CurrencyAmount<Currency> | null
   solversInfoByAddress: Parameters<typeof toDisplayedSolverCompetition>[1]
+  volumeFeeAmount: CurrencyAmount<Currency> | undefined
+  volumeFeeFiat: CurrencyAmount<Currency> | null
 }): WaitAndSaveConfirmation {
-  const { buyToken, derivation, gainFiat, solversInfoByAddress } = params
+  const { buyToken, derivation, gainFiat, solversInfoByAddress, volumeFeeAmount, volumeFeeFiat } = params
   const displayedSolvers = derivation?.solvers.length
     ? toDisplayedSolverCompetition(derivation.solvers, solversInfoByAddress)
     : undefined
+  const outcome = buyToken
+    ? buildWaitAndSaveOutcome({
+        buyToken,
+        fiatAmount: gainFiat,
+        gain: derivation?.positiveGain,
+        volumeFeeAmount,
+        volumeFeeFiatAmount: volumeFeeFiat,
+      })
+    : undefined
 
   return {
-    outcome:
-      buyToken && derivation?.positiveGain
-        ? buildWaitAndSaveOutcome({ buyToken, fiatAmount: gainFiat, gain: derivation.positiveGain })
-        : undefined,
+    outcome,
     pending: false,
     solvers: displayedSolvers?.length ? displayedSolvers : undefined,
     strip: selectWaitAndSaveStrip(derivation),

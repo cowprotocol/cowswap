@@ -1,6 +1,7 @@
 import { Connection, PublicKey, TransactionInstruction } from '@solana/web3.js'
 
 import { buildSolanaTransaction } from './buildSolanaTransaction'
+import { mapTrustWalletSigningError } from './mapTrustWalletSigningError'
 
 import type { Provider as SolanaProvider } from '@reown/appkit-adapter-solana/react'
 
@@ -22,8 +23,8 @@ export async function sendSolanaTransaction(
   owner: PublicKey,
   instructions: TransactionInstruction[],
   attemptsLeft = MAX_SEND_ATTEMPTS,
-): Promise<{ hash: string; lastValidBlockHeight: number }> {
-  const { transaction, lastValidBlockHeight } = await buildSolanaTransaction({
+): Promise<{ hash: string; lastValidBlockHeight: number; blockhash: string }> {
+  const { transaction, lastValidBlockHeight, blockhash } = await buildSolanaTransaction({
     connection,
     instructions,
     feePayer: owner,
@@ -32,8 +33,9 @@ export async function sendSolanaTransaction(
   try {
     const hash = await provider.sendTransaction(transaction, connection)
 
-    return { hash, lastValidBlockHeight }
-  } catch (error) {
+    return { hash, lastValidBlockHeight, blockhash }
+  } catch (err: unknown) {
+    const error = mapTrustWalletSigningError(err)
     if (attemptsLeft <= 1 || !isBlockhashExpiredError(error)) throw error
 
     return sendSolanaTransaction(connection, provider, owner, instructions, attemptsLeft - 1)

@@ -3,7 +3,8 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { type ReactNode, useId, useState } from 'react'
 
-import { useConnection } from 'wagmi'
+import { useIsMutating } from '@tanstack/react-query'
+import { useConnection, useSwitchChain } from 'wagmi'
 
 import {
   isQuoteUnavailable,
@@ -19,7 +20,8 @@ import { getBestQuoteLabel, getCollapsedQuotedTokens, isRankedQuote } from '../l
 import { formatTokenStat } from '../lib/tokenStat'
 import { trackTradeTokenSelect } from '../lib/tradeAnalytics'
 import { tradeTokenKeyAtom } from '../model/tradeSelectionAtoms'
-import { useSelectTradeNetwork, useSelectTradeSide } from '../model/useSelectTradeToken'
+import { useIsWalletOffTradeNetwork, useSelectTradeNetwork, useSelectTradeSide } from '../model/useSelectTradeToken'
+import { SWITCH_CHAIN_MUTATION_KEY } from '../model/useSwitchWalletToTradeNetwork'
 
 import type { QuotedToken } from '../lib/quotedTokens'
 import type { TradeSelection } from '../model/useTradeSelection'
@@ -96,7 +98,6 @@ export function TradeTokenSelector({ asset, selection }: TradeTokenSelectorProps
         <NetworkSelect asset={asset} chainId={chainId} />
       </div>
       <div className={styles.tableHeader}>
-        <span className={styles.tokenTitle}>Stock token</span>
         {!isAutoSelected && (
           <Tooltip className={styles.autoTrigger} content={`Trade the token with the ${bestQuoteLabel.toLowerCase()}`}>
             <button type="button" className={styles.auto} onClick={() => setTokenKey(null)}>
@@ -155,6 +156,7 @@ export function TradeTokenSelector({ asset, selection }: TradeTokenSelectorProps
           <span> to trade this tokenized asset.</span>
         </div>
       )}
+      <SwitchNetworkPrompt chainId={chainId} />
     </div>
   )
 }
@@ -184,6 +186,28 @@ function NetworkSelect({ asset, chainId }: { asset: RwaAsset; chainId: number })
   }
 
   return <Select variant="filled" aria-label="Network" value={chainId} options={options} onChange={onChange} />
+}
+
+function SwitchNetworkPrompt({ chainId }: { chainId: number }): ReactNode {
+  const isWalletOffTradeNetwork = useIsWalletOffTradeNetwork(chainId)
+  const { mutate: switchChain } = useSwitchChain()
+  const isSwitchPending = useIsMutating({ mutationKey: SWITCH_CHAIN_MUTATION_KEY }) > 0
+
+  if (!isWalletOffTradeNetwork) return null
+
+  return (
+    <div className={styles.connectPrompt}>
+      <button
+        type="button"
+        className={styles.switchNetwork}
+        disabled={isSwitchPending}
+        onClick={() => switchChain({ chainId })}
+      >
+        Switch to {getChainLabel(chainId)}
+      </button>
+      <span> to trade these tokens. Your wallet is on another network.</span>
+    </div>
+  )
 }
 
 function TradeTokenOption({

@@ -47,15 +47,15 @@ export function SellNativeWarningBanner() {
         <Trans>Selling {nativeSymbol} is only supported on SWAP orders.</Trans>
       </p>
       <p>
-        <Button onClick={() => navigateOnCurrencySelection(Field.INPUT, wrapped)}>
-          <Trans>Switch to {wrappedNativeSymbol}</Trans>
-        </Button>{' '}
-        <Trans>or</Trans>{' '}
-        <Button onClick={() => navigateOnCurrencySelection(Field.OUTPUT, wrapped, undefined, queryParams)}>
-          <Trans>
+        <Trans>
+          <Button onClick={() => navigateOnCurrencySelection(Field.INPUT, wrapped)}>
+            Switch to {wrappedNativeSymbol}
+          </Button>{' '}
+          or{' '}
+          <Button onClick={() => navigateOnCurrencySelection(Field.OUTPUT, wrapped, undefined, queryParams)}>
             Wrap {nativeSymbol} to {wrappedNativeSymbol} first
-          </Trans>
-        </Button>
+          </Button>
+        </Trans>
       </p>
     </InlineBanner>
   )

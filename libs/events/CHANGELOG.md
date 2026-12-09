@@ -1,5 +1,49 @@
 # Changelog
 
+## [5.0.0](https://github.com/cowprotocol/cowswap/compare/events-v4.19.1...events-v5.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/types@5.0.0
+
+## [4.19.1](https://github.com/cowprotocol/cowswap/compare/events-v4.19.0...events-v4.19.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/types@4.16.1
+
+## [4.19.0](https://github.com/cowprotocol/cowswap/compare/events-v4.18.1...events-v4.19.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/types@4.16.0
+
+## [4.18.1](https://github.com/cowprotocol/cowswap/compare/events-v4.18.0...events-v4.18.1) (2026-11-11)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/types@4.15.1
+
 ## [4.18.0](https://github.com/cowprotocol/cowswap/compare/events-v4.17.2...events-v4.18.0) (2026-11-10)
 
 ### Minor Changes

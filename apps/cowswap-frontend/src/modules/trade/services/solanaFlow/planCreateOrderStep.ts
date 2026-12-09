@@ -1,7 +1,12 @@
 import { bytesToHex } from 'viem'
 
 import type { SwapAdvancedSettings } from '@cowprotocol/cow-sdk'
-import { buildSolanaSwapOrder, SolanaSwapOrder, SolanaSwapOrderQuote } from '@cowprotocol/sdk-trading-solana'
+import {
+  buildSolanaSwapOrder,
+  SolanaOrderIntent,
+  SolanaSwapOrder,
+  SolanaSwapOrderQuote,
+} from '@cowprotocol/sdk-trading-solana'
 
 import { t } from '@lingui/core/macro'
 import { PublicKey, PublicKeyInitData } from '@solana/web3.js'
@@ -37,6 +42,9 @@ export interface PlannedCreateOrderStep {
   buyAmount: bigint
   /** Who the transaction carrying the step must name as fee payer. */
   feePayer: PublicKey
+  /** The intent this step actually signs. Its `buyTokenAccount` is the account the order credits, which
+   * is not the quoted one when a limit order rebuilt the intent against a different receiver. */
+  intent: SolanaOrderIntent
 }
 
 // The PDA carries no address: overriding `validTo` re-derives the uid it is seeded from, so the order
@@ -49,6 +57,11 @@ export function getCreateOrderFundedAccounts(): SolanaFundedAccount[] {
  * Plans a SWAP's `CreateOrder` instruction, correct at whatever price the market implies right now
  * (± slippage) — that's what a swap is. A limit order never goes through this: it needs the user's own
  * price, not the quote's, so it goes through `planCreateLimitOrderStep` instead, which never quotes.
+ *
+ * The step carries whatever the SDK built, not `CreateOrder` alone: a self-paid order is preceded by the
+ * memo naming the quote it came from, which is how an on-chain creation reports its `quoteId`. A
+ * sponsored one gets none — that id travels in the placement request, and the order book refuses a
+ * bundle holding any instruction its template does not name.
  *
  * `validTo` has to reach the instruction, not just the local order: the quoted intent carries the quote's
  * own TTL rather than the user's deadline, so an order built straight from the quote expires at a time the
@@ -67,7 +80,7 @@ export async function planCreateOrderStep({
   sponsor,
   appDataDoc,
 }: PlanCreateOrderStepParams): Promise<PlannedCreateOrderStep> {
-  const { instruction, orderId, signingScheme, intent, feePayer, appDataInfo } = await buildSolanaSwapOrder(
+  const { instructions, orderId, signingScheme, intent, feePayer, appDataInfo } = await buildSolanaSwapOrder(
     { quoteResults, solanaQuote },
     { quoteRequest: { validTo }, appData: appDataDoc },
     { sponsor },
@@ -79,7 +92,7 @@ export async function planCreateOrderStep({
 
   return {
     step: {
-      instructions: [instruction],
+      instructions,
       summary: t`Swap ${sellSymbol} for ${buySymbol}`,
       createdOrderId: orderId,
       fundedAccounts: getCreateOrderFundedAccounts(),
@@ -91,5 +104,6 @@ export async function planCreateOrderStep({
     fullAppData: appDataInfo.fullAppData,
     sellAmount: intent.sellAmount,
     buyAmount: intent.buyAmount,
+    intent,
   }
 }

@@ -1,6 +1,6 @@
 import { maxUint256 } from 'viem'
 
-import { captureError, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
+import { captureError, getOrderSentryTags, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
 import { SigningScheme } from '@cowprotocol/cow-sdk'
 import { UiOrderType } from '@cowprotocol/types'
 import type { MetaTransactionData } from '@safe-global/types-kit'
@@ -66,6 +66,8 @@ export async function safeBundleFlow(
 
   const validTo = calculateLimitOrdersDeadline(settingsState, params.quoteState)
 
+  let orderUid: string | undefined
+
   try {
     // For now, bundling ALWAYS includes 2 steps: approve and presign.
     // In the feature users will be able to sort/add steps as they see fit
@@ -105,6 +107,7 @@ export async function safeBundleFlow(
         },
       ),
     )
+    orderUid = orderId
 
     const order = mapUnsignedOrderToOrder({
       unsignedOrder,
@@ -197,7 +200,12 @@ export async function safeBundleFlow(
     logTradeFlow(LOG_PREFIX, 'STEP 8: ERROR: ', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId)
 
-    captureError(error, ERROR_TYPES.ON_SWAP, { swapErrorMessage })
+    captureError(
+      error,
+      ERROR_TYPES.ON_SWAP,
+      { swapErrorMessage },
+      getOrderSentryTags({ orderUid, quoteId: postOrderParams.quoteId }),
+    )
     analytics.error(error, swapErrorMessage, swapFlowAnalyticsContext)
 
     throw error

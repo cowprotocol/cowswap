@@ -10,7 +10,6 @@ const COW_AMM_CHAINS = {
   [SupportedChainId.POLYGON]: 'polygon',
   [SupportedChainId.AVALANCHE]: 'avalanche',
   [SupportedChainId.BNB]: '',
-  [SupportedChainId.LINEA]: '', // TODO: confirm
   [SupportedChainId.PLASMA]: '', // TODO: confirm
   [SupportedChainId.INK]: '', // TODO: confirm
   [SupportedChainId.ROBINHOOD]: '',
@@ -28,7 +27,6 @@ const UNI_CHAINS = {
   [SupportedChainId.POLYGON]: 'polygon',
   [SupportedChainId.AVALANCHE]: 'avalanche',
   [SupportedChainId.BNB]: 'bnb',
-  [SupportedChainId.LINEA]: '', // TODO: confirm
   [SupportedChainId.PLASMA]: '', // TODO: confirm
   [SupportedChainId.INK]: '',
   [SupportedChainId.ROBINHOOD]: '',
@@ -46,14 +44,11 @@ const SUSHI_CHAINS = {
   [SupportedChainId.POLYGON]: 'polygon',
   [SupportedChainId.AVALANCHE]: 'avalanche',
   [SupportedChainId.BNB]: 'bsc',
-  [SupportedChainId.LINEA]: '', // TODO: confirm. This one is actually supported.
   [SupportedChainId.PLASMA]: '', // TODO: confirm
   [SupportedChainId.INK]: '',
   [SupportedChainId.ROBINHOOD]: '',
   [SupportedChainId.SOLANA]: '', // Doesnt' support
 }
-
-// Reference: https://pancakeswap.finance/info/linea
 
 const PANCAKE_CHAINS = {
   [SupportedChainId.MAINNET]: 'eth',
@@ -64,7 +59,6 @@ const PANCAKE_CHAINS = {
   [SupportedChainId.POLYGON]: '',
   [SupportedChainId.AVALANCHE]: '',
   [SupportedChainId.BNB]: 'bsc',
-  [SupportedChainId.LINEA]: '', // TODO: confirm. This one is actually supported.
   [SupportedChainId.PLASMA]: '', // TODO: confirm
   [SupportedChainId.INK]: '',
   [SupportedChainId.ROBINHOOD]: '',

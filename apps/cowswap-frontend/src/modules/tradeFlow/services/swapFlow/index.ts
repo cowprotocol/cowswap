@@ -7,6 +7,7 @@ import {
   delay,
   ERROR_TYPES,
   getCurrencyAddress,
+  getOrderSentryTags,
   normalizeError,
   reportPermitWithDefaultSigner,
 } from '@cowprotocol/common-utils'
@@ -23,6 +24,7 @@ import { tradingSdk } from 'tradingSdk/tradingSdk'
 import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/trade'
+import { withWaitAndSaveNextBatch } from 'legacy/utils/withWaitAndSaveNextBatch'
 
 import { WidgetHookDeclineError } from 'modules/injectedWidget'
 import { emitPostedOrderEvent } from 'modules/orders'
@@ -32,6 +34,8 @@ import { logTradeFlow } from 'modules/trade/utils/logger'
 import { TradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
 import { assertValidBridgeRecipient } from 'modules/tradeQuote'
 
+import { ApiErrorCodes, OperatorError } from 'api/cowProtocol/errors/OperatorError'
+import { getIsOrderBookTypedError } from 'api/cowProtocol/getIsOrderBookTypedError'
 import { getSwapErrorMessage } from 'common/utils/getSwapErrorMessage'
 
 import { TradeFlowContext } from '../../types/TradeFlowContext'
@@ -87,6 +91,8 @@ export async function swapFlow(
 
   const shouldSignPermit = isSupportedPermitInfo(permitInfo) && !cachedPermit
   const isBridgingOrder = inputAmount.currency.chainId !== outputAmount.currency.chainId
+
+  let orderUid: string | undefined
 
   try {
     logTradeFlow('SWAP FLOW', 'STEP 2: handle permit')
@@ -188,6 +194,7 @@ export async function swapFlow(
           callbacks.closeModals()
         }),
     )
+    orderUid = orderId
 
     let presignTxHash: string | null = null
 
@@ -235,10 +242,14 @@ export async function swapFlow(
       {
         id: orderId,
         chainId: chainId,
-        order: {
-          ...order,
-          isHidden: !input.flags.allowsOffchainSigning,
-        },
+        order: withWaitAndSaveNextBatch(
+          {
+            ...order,
+            isHidden: !input.flags.allowsOffchainSigning,
+          },
+          orderParams.waitAndSaveNextBatch,
+          orderParams.waitAndSaveVolumeFee,
+        ),
         isSafeWallet,
       },
       callbacks.dispatch,
@@ -294,9 +305,35 @@ export async function swapFlow(
         ? BridgeInvalidEip1271SignatureError
         : getSwapErrorMessage(error, chainId)
 
-    captureError(error, ERROR_TYPES.ON_SWAP, { swapErrorMessage })
+    const isDuplicatedOrder = isDuplicatedOrderError(error)
+
+    captureError(
+      error,
+      ERROR_TYPES.ON_SWAP,
+      {
+        swapErrorMessage,
+        validTo: orderParams.validTo,
+      },
+      getOrderSentryTags(
+        { orderUid, quoteId: orderParams.quoteId },
+        isDuplicatedOrder ? { duplicatedOrder: 'true' } : undefined,
+      ),
+      isDuplicatedOrder ? ['duplicated-order'] : undefined,
+    )
     analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
 
     tradeConfirmActions.onError(swapErrorMessage)
   }
+}
+
+function isDuplicatedOrderError(error: Error): boolean {
+  if (error instanceof OperatorError) {
+    return error.type === ApiErrorCodes.DuplicatedOrder
+  }
+
+  if (getIsOrderBookTypedError(error)) {
+    return error.body.errorType === ApiErrorCodes.DuplicatedOrder
+  }
+
+  return false
 }

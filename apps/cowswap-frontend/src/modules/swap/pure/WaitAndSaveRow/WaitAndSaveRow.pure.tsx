@@ -6,15 +6,34 @@ import { TooltipIcon } from '@cowprotocol/ui'
 import { Trans, useLingui } from '@lingui/react/macro'
 import SVG from 'react-inlinesvg'
 
+import { ThreeDots } from 'common/pure/ThreeDots/ThreeDots.pure'
+
 import * as styledEl from './WaitAndSaveRow.styled'
+import { WaitAndSaveTooltipContent } from './WaitAndSaveTooltipContent.pure'
 
 export interface WaitAndSaveRowProps {
   isEnabled: boolean
   toggle: () => void
   joinsBatchInRef: RefObject<HTMLElement | null>
+  hasError: boolean
+  isLoading: boolean
+  isFeeLoading: boolean
+  isFetching: boolean
+  onRetry: () => void
+  saveAmount?: string
 }
 
-export function WaitAndSaveRow({ isEnabled, toggle, joinsBatchInRef }: WaitAndSaveRowProps): ReactNode {
+export function WaitAndSaveRow({
+  isEnabled,
+  toggle,
+  joinsBatchInRef,
+  hasError,
+  isLoading,
+  isFeeLoading,
+  isFetching,
+  onRetry,
+  saveAmount,
+}: WaitAndSaveRowProps): ReactNode {
   const { t } = useLingui()
   const [starSpinKey, setStarSpinKey] = useState(0)
 
@@ -26,44 +45,163 @@ export function WaitAndSaveRow({ isEnabled, toggle, joinsBatchInRef }: WaitAndSa
   }
 
   return (
-    <styledEl.Wrapper>
+    <styledEl.Wrapper $hasError={hasError}>
       <styledEl.Content>
         <styledEl.Icon key={starSpinKey} $animate={starSpinKey > 0} aria-hidden>
           <SVG src={svgStarShineSrc} />
         </styledEl.Icon>
+
         <styledEl.TextColumn>
-          <styledEl.TitleRow>
-            <Trans>Wait & save</Trans>
-            <TooltipIcon
-              type="info"
-              title={t`Wait & save`}
-              content={
-                <Trans>
-                  Join the next batch to save on volume fees and potentially get a better price. Prices may change, and
-                  the countdown isn’t a guaranteed fill time. Price-improvement fees still apply.
-                </Trans>
-              }
-            />
-          </styledEl.TitleRow>
-          <styledEl.DescriptionRow>
-            <styledEl.SaveAmount>
-              <Trans>Save $2.50</Trans>
-            </styledEl.SaveAmount>
-            <styledEl.NextBatch>
-              <Trans>
-                · Joins batch in <span ref={joinsBatchInRef} />
-              </Trans>
-            </styledEl.NextBatch>
-          </styledEl.DescriptionRow>
+          <WaitAndSaveTitle hasError={hasError} isFeeLoading={isFeeLoading} saveAmount={saveAmount} />
+          <WaitAndSaveDescription
+            hasError={hasError}
+            isEnabled={isEnabled}
+            isFetching={isFetching}
+            isLoading={isLoading}
+            joinsBatchInRef={joinsBatchInRef}
+            onRetry={onRetry}
+            saveAmount={saveAmount}
+          />
         </styledEl.TextColumn>
       </styledEl.Content>
-      <styledEl.WaitAndSaveToggle
-        id="wait-and-save-toggle"
-        checked={isEnabled}
-        toggle={handleToggle}
-        variant="success"
-        aria-label={t`Wait & save`}
-      />
+
+      {hasError ? null : (
+        <styledEl.WaitAndSaveToggle
+          id="wait-and-save-toggle"
+          checked={isEnabled}
+          toggle={handleToggle}
+          variant="success"
+          aria-label={t`Wait & save`}
+        />
+      )}
     </styledEl.Wrapper>
+  )
+}
+
+function BatchCountdown({
+  isLoading,
+  joinsBatchInRef,
+}: {
+  isLoading: boolean
+  joinsBatchInRef: RefObject<HTMLElement | null>
+}): ReactNode {
+  if (isLoading) {
+    return <styledEl.BatchTimeSkeleton aria-hidden data-testid="batch-time-skeleton" />
+  }
+
+  return <span ref={joinsBatchInRef} />
+}
+
+function WaitAndSaveDescription({
+  hasError,
+  isEnabled,
+  isFetching,
+  isLoading,
+  joinsBatchInRef,
+  onRetry,
+  saveAmount,
+}: {
+  hasError: boolean
+  isEnabled: boolean
+  isFetching: boolean
+  isLoading: boolean
+  joinsBatchInRef: RefObject<HTMLElement | null>
+  onRetry: () => void
+  saveAmount?: string
+}): ReactNode {
+  return (
+    <styledEl.DescriptionRow>
+      {hasError ? (
+        <styledEl.ScheduleError>
+          {isFetching ? (
+            <Trans>
+              Couldn’t load the next batch{' '}
+              <span className="noBreak">
+                time ·{' '}
+                <styledEl.FetchingBatchTime>
+                  Fetching batch time
+                  <ThreeDots />
+                </styledEl.FetchingBatchTime>
+              </span>
+            </Trans>
+          ) : (
+            <Trans>
+              Couldn’t load the next batch{' '}
+              <span className="noBreak">
+                time ·{' '}
+                <styledEl.RetryButton type="button" onClick={onRetry}>
+                  Try again
+                </styledEl.RetryButton>
+              </span>
+            </Trans>
+          )}
+        </styledEl.ScheduleError>
+      ) : (
+        <styledEl.NextBatch>
+          {saveAmount ? (
+            <Trans>
+              <styledEl.NoVolumeFee $active={isEnabled}>No volume </styledEl.NoVolumeFee>
+              <span className="noBreak">
+                <styledEl.NoVolumeFee $active={isEnabled}>fee</styledEl.NoVolumeFee>
+                {' · '}
+                Joins
+              </span>{' '}
+              batch in <BatchCountdown isLoading={isLoading} joinsBatchInRef={joinsBatchInRef} />
+            </Trans>
+          ) : (
+            <Trans>
+              Joins batch in <BatchCountdown isLoading={isLoading} joinsBatchInRef={joinsBatchInRef} />
+            </Trans>
+          )}
+        </styledEl.NextBatch>
+      )}
+    </styledEl.DescriptionRow>
+  )
+}
+
+function WaitAndSaveTitle({
+  hasError,
+  isFeeLoading,
+  saveAmount,
+}: {
+  hasError: boolean
+  isFeeLoading: boolean
+  saveAmount?: string
+}): ReactNode {
+  const { t } = useLingui()
+  const visibleAmount = saveAmount && !hasError ? saveAmount : undefined
+  const showAmountSlot = Boolean(visibleAmount) || (isFeeLoading && !hasError)
+
+  const tooltip = (
+    <styledEl.TitleTooltip>
+      <TooltipIcon
+        type="info"
+        title={t`Wait & save`}
+        interactive
+        content={<WaitAndSaveTooltipContent saveAmount={visibleAmount} />}
+      />
+    </styledEl.TitleTooltip>
+  )
+
+  return (
+    <styledEl.TitleRow>
+      {showAmountSlot ? (
+        <>
+          <Trans>Wait & save</Trans>{' '}
+        </>
+      ) : (
+        <Trans>
+          Wait & <span className="noBreak">save {tooltip}</span>
+        </Trans>
+      )}
+
+      {showAmountSlot ? (
+        <styledEl.TitleAmount className="noBreak">
+          {visibleAmount ?? <styledEl.SaveAmountSkeleton aria-hidden data-testid="save-amount-skeleton" />}
+          {'\u00A0'}
+          {tooltip}
+        </styledEl.TitleAmount>
+      ) : null}
+    </styledEl.TitleRow>
   )
 }

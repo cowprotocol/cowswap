@@ -1,4 +1,4 @@
-import { Toggle, UI, font } from '@cowprotocol/ui'
+import { ExternalLink, Toggle, UI, font } from '@cowprotocol/ui'
 
 import styled, { css, keyframes } from 'styled-components/macro'
 
@@ -14,7 +14,16 @@ const starTogglePop = keyframes`
   }
 `
 
-export const Wrapper = styled.div`
+const batchTimeShimmer = keyframes`
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+`
+
+export const Wrapper = styled.div<{ $hasError?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -33,6 +42,15 @@ export const Wrapper = styled.div`
     background: var(${UI.COLOR_SUCCESS_BG});
     color: var(${UI.COLOR_SUCCESS_TEXT});
   }
+
+  ${({ $hasError }) =>
+    $hasError
+      ? css`
+          background: var(${UI.COLOR_DANGER_BG});
+          color: var(${UI.COLOR_DANGER_TEXT});
+          border-color: transparent;
+        `
+      : undefined}
 `
 
 export const Content = styled.div`
@@ -83,25 +101,21 @@ export const TextColumn = styled.div`
 `
 
 export const TitleRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 4px;
   ${font('FONT_MEDIUM', 600)}
+`
+
+export const TitleAmount = styled.span`
+  color: var(${UI.COLOR_GREEN});
+`
+
+export const TitleTooltip = styled.span`
+  vertical-align: middle;
 `
 
 export const DescriptionRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-
-  strong {
-    font-weight: var(${UI.FONT_WEIGHT_BOLD});
-    color: var(${UI.COLOR_GREEN});
-  }
-`
-
-export const SaveAmount = styled.span`
-  ${font('FONT_SMALL_PLUS', 600)}
 `
 
 export const NextBatch = styled.span`
@@ -109,6 +123,90 @@ export const NextBatch = styled.span`
   color: var(${UI.COLOR_TEXT_SECONDARY});
 `
 
+export const NoVolumeFee = styled.span<{ $active: boolean }>`
+  ${({ $active }) => font('FONT_SMALL_PLUS', $active ? 600 : 400)}
+  color: ${({ $active }) => ($active ? `var(${UI.COLOR_SUCCESS_TEXT})` : `var(${UI.COLOR_TEXT_SECONDARY})`)};
+`
+
+const textSkeleton = css`
+  display: inline-block;
+  height: 1em;
+  vertical-align: -0.15em;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(${UI.COLOR_PAPER_DARKER}) 48%, transparent);
+  background-image: linear-gradient(
+    105deg,
+    transparent 28%,
+    color-mix(in srgb, var(${UI.COLOR_TEXT}) 12%, transparent) 50%,
+    transparent 72%
+  );
+  background-size: 220% 100%;
+  animation: ${batchTimeShimmer} 2.8s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`
+
+export const BatchTimeSkeleton = styled.span`
+  ${textSkeleton}
+  width: 3.5em;
+`
+
+export const SaveAmountSkeleton = styled.span`
+  ${textSkeleton}
+  width: 2.75em;
+`
+
+export const ScheduleError = styled.span`
+  ${font('FONT_SMALL_PLUS', 400)}
+  color: var(${UI.COLOR_DANGER_TEXT});
+`
+
+export const RetryButton = styled.button`
+  ${font('FONT_SMALL_PLUS', 600)}
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(${UI.COLOR_DANGER_TEXT});
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:hover {
+    text-decoration-style: dotted;
+  }
+`
+
+export const FetchingBatchTime = styled.span`
+  ${font('FONT_SMALL_PLUS', 600)}
+  color: var(${UI.COLOR_DANGER_TEXT});
+`
+
 export const WaitAndSaveToggle = styled(Toggle)`
   flex: 0 0 auto;
+`
+
+export const TooltipContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  > p {
+    margin: 0;
+  }
+`
+
+export const DocsLink = styled(ExternalLink)`
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: var(${UI.FONT_WEIGHT_MEDIUM});
+  color: var(${UI.COLOR_TEXT});
+  text-decoration: underline;
+  text-decoration-skip-ink: auto;
+
+  &:hover,
+  &:focus,
+  &:active {
+    text-decoration: underline;
+  }
 `

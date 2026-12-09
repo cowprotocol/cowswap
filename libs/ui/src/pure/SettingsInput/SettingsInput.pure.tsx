@@ -34,7 +34,7 @@ export function SettingsInput({
   footerSlot,
 }: SettingsInputProps): ReactNode {
   return (
-    <SettingsInputWrapper id={id} label={label} tooltip={tooltip} footerSlot={footerSlot}>
+    <SettingsInputWrapper id={id} label={label} tooltip={tooltip} footerSlot={footerSlot} disabled={disabled}>
       <styledEl.InputWrapper $hasLeftSlot={!!leftSlot} $hasError={!!error}>
         {leftSlot}
 

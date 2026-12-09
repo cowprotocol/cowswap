@@ -3,7 +3,7 @@ import { ReactElement, useCallback, useState } from 'react'
 import { t } from '@lingui/core/macro'
 
 import { AffiliateTraderRewardsRow, useIsRewardsRowEnabled } from 'modules/affiliate'
-import { TradeFees, TradeTotalCostsDetails, TxCostRow, useSolanaTxCost } from 'modules/trade'
+import { SolanaAccountRentRow, TradeFees, TradeTotalCostsDetails, TxCostRow, useSolanaTxCost } from 'modules/trade'
 import { Box } from 'modules/trade/containers/TradeTotalCostsDetails/styled'
 import { useTradeQuoteProtocolFee } from 'modules/tradeQuote'
 import { useUsdAmount } from 'modules/usdAmount'
@@ -60,6 +60,8 @@ export function TradeRateDetails({
     />
   )
 
+  const accountRentRow = <SolanaAccountRentRow detailRowStyle={detailRowStyle} />
+
   // Paid from the wallet rather than taken out of the trade, so it stays out of the costs accordion.
   const txCostRow = solanaTxCost && (
     <TxCostRow
@@ -68,6 +70,7 @@ export function TradeRateDetails({
       isSponsored={solanaTxCost.isSponsored}
       ownerDeposit={solanaTxCost.ownerDeposit}
       ownerDepositUsd={solanaOwnerDepositUsd}
+      isFeePaidByVaultMember={solanaTxCost.isFeePaidByVaultMember}
       detailRowStyle={detailRowStyle}
     />
   )
@@ -76,6 +79,7 @@ export function TradeRateDetails({
     return (
       <>
         {tradeFees}
+        {accountRentRow}
         {isRewardsRowEnabled && <AffiliateTraderRewardsRow />}
         {txCostRow}
       </>
@@ -96,6 +100,7 @@ export function TradeRateDetails({
         />
         <Box noMargin>
           {tradeFees}
+          {accountRentRow}
           {isRewardsRowEnabled && <AffiliateTraderRewardsRow />}
           {txCostRow}
         </Box>
@@ -112,6 +117,7 @@ export function TradeRateDetails({
         toggleAccordion={toggleAccordion}
       >
         {tradeFees}
+        {accountRentRow}
         {isRewardsRowEnabled && <AffiliateTraderRewardsRow />}
       </TradeTotalCostsDetails>
       {txCostRow}

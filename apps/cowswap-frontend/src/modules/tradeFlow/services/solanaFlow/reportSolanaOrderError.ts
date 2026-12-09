@@ -3,6 +3,7 @@ import { OrderBookApiError, OrderClass, SupportedChainId } from '@cowprotocol/co
 
 import { SolanaAppDataMismatchError } from './assertSignedAppData'
 import { getSolanaErrorLogs } from './getSolanaErrorLogs'
+import { isSquadsSetupError } from './isSquadsSetupError'
 
 export const SOLANA_ORDER_SENTRY_SCOPE = 'SolanaOrder'
 
@@ -28,6 +29,12 @@ export interface ReportSolanaOrderErrorParams {
   followsFailure: boolean
   isSponsored: boolean
   isRejection: boolean
+  /**
+   * Whether the wallet ended the prompt without saying why. It reads as a rejection to the user,
+   * but the same silence covers a wallet that cannot sign the transaction at all, so it is reported
+   * rather than filed as an expected outcome.
+   */
+  isSwallowedRejection: boolean
   isWindowExpiryFailure: boolean
   /** The message the user was shown, which is not always the message the wallet threw. */
   swapErrorMessage: string
@@ -36,7 +43,10 @@ export interface ReportSolanaOrderErrorParams {
 /**
  * Why the attempt failed, as far as the client can tell:
  * - `user-rejected` — the wallet prompt was declined
+ * - `wallet-no-signature` — the wallet ended the prompt without saying why, so a dismissal and a
+ *   wallet that cannot sign the transaction at all are indistinguishable
  * - `window-expired` — the blockhash died before the signature came back
+ * - `squads-setup` — the SquadsX extension is not an active proposer on the Squad
  * - `app-data-mismatch` — the signed hash does not cover the doc being registered
  * - `insufficient-funds` — not enough SOL for fees or rent
  * - `order-book` — the order book refused the signed bundle
@@ -45,7 +55,9 @@ export interface ReportSolanaOrderErrorParams {
  */
 export type SolanaOrderErrorReason =
   | 'user-rejected'
+  | 'wallet-no-signature'
   | 'window-expired'
+  | 'squads-setup'
   | 'app-data-mismatch'
   | 'insufficient-funds'
   | 'order-book'
@@ -96,10 +108,11 @@ export function reportSolanaOrderError({
   followsFailure,
   isSponsored,
   isRejection,
+  isSwallowedRejection,
   isWindowExpiryFailure,
   swapErrorMessage,
 }: ReportSolanaOrderErrorParams): boolean {
-  const reason = classifySolanaOrderError({ error, isRejection, isWindowExpiryFailure })
+  const reason = classifySolanaOrderError({ error, isRejection, isSwallowedRejection, isWindowExpiryFailure })
 
   if (EXPECTED_REASONS.has(reason)) return false
 
@@ -151,10 +164,18 @@ export function reportSolanaOrderError({
 function classifySolanaOrderError({
   error,
   isRejection,
+  isSwallowedRejection,
   isWindowExpiryFailure,
-}: Pick<ReportSolanaOrderErrorParams, 'error' | 'isRejection' | 'isWindowExpiryFailure'>): SolanaOrderErrorReason {
+}: Pick<
+  ReportSolanaOrderErrorParams,
+  'error' | 'isRejection' | 'isSwallowedRejection' | 'isWindowExpiryFailure'
+>): SolanaOrderErrorReason {
+  // Ahead of `isRejection`, which a swallowed one deliberately satisfies: the user gets the quiet
+  // rejection path while the report still goes out.
+  if (isSwallowedRejection) return 'wallet-no-signature'
   if (isRejection) return 'user-rejected'
   if (isWindowExpiryFailure) return 'window-expired'
+  if (isSquadsSetupError(error)) return 'squads-setup'
   if (error instanceof SolanaAppDataMismatchError) return 'app-data-mismatch'
   if (isInsufficientFundsProviderError(error)) return 'insufficient-funds'
   if (error instanceof OrderBookApiError) return 'order-book'

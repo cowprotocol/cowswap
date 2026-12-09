@@ -1,5 +1,106 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.26.1...common-const-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: make the deadline at least 15 minutes when wait and save is on for eth flow (#8755)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+- feat: Get next canonical batch time from backend API (#8670)
+
+### Patch Changes
+
+- fix(rwa): keep the trade side and token on refresh; fall back for broken token logos (#8724)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.26.1](https://github.com/cowprotocol/cowswap/compare/common-const-v3.26.0...common-const-v3.26.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/types@4.16.1
+
+## [3.26.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.25.0...common-const-v3.26.0) (2026-11-25)
+
+### Minor Changes
+
+- feat(theme): add Vice sunset theme behind a feature flag (#8678)
+
+### Patch Changes
+
+- fix(rwa): apply geo restrictions to all RWA tokens via BFF (#8636)
+
+## [3.25.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.24.0...common-const-v3.25.0) (2026-11-19)
+
+### Minor Changes
+
+- feat(theme): cherry pick #8678 (vice theme)
+
+## [3.24.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.23.0...common-const-v3.24.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(cow-fi): add CoW Protocol on Solana landing page (#8470)
+
+- feat(cow-fi): gate GTM on cookie consent (#8606)
+
+- feat(graffiti): collaborative graffiti wall (consolidated) (#8560)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@1.11.0
+  - @cowprotocol/types@4.16.0
+
+## [3.23.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.22.0...common-const-v3.23.0) (2026-11-16)
+
+### Minor Changes
+
+- feat: show Solana second in the network selector (#8652)
+
+## [3.22.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.21.0...common-const-v3.22.0) (2026-11-13)
+
+### Minor Changes
+
+- feat(graffiti): collaborative graffiti wall (consolidated) (#8560)
+
+## [3.21.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.20.0...common-const-v3.21.0) (2026-11-13)
+
+### Minor Changes
+
+- feat(cow-fi): gate GTM on cookie consent
+
+- feat(cow-fi): add CoW Protocol on Solana landing page (#8470)
+
+## [3.20.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.19.0...common-const-v3.20.0) (2026-11-11)
+
+### Minor Changes
+
+- feat(rwa): google analytics (#8542)
+
+### Patch Changes
+
+- fix(tokens): use Solana volume ranks in the selector (#8523)
+
+- Updated dependencies []:
+  - @cowprotocol/types@4.15.1
+
 ## [3.19.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.18.0...common-const-v3.19.0) (2026-11-10)
 
 ### Minor Changes

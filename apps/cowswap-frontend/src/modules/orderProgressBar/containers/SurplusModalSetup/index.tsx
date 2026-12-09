@@ -1,17 +1,16 @@
 import { ReactNode, useCallback, useEffect } from 'react'
 
+import { Dialog } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useOrderIdForSurplusModal, useRemoveOrderFromSurplusQueue } from 'entities/surplusModal'
 
 import { useOrder } from 'legacy/state/orders/hooks'
 
-import { useTradeConfirmState, useNavigateToNewOrderCallback } from 'modules/trade'
-
-import { CowModal } from 'common/pure/Modal'
+import { useTradeConfirmState } from 'modules/trade'
 
 import { useOrderProgressBarProps } from '../../hooks/useOrderProgressBarProps'
-import { TransactionSubmittedContent } from '../../pure/TransactionSubmittedContent'
+import { OrderSubmittedContent } from '../OrderSubmittedContent'
 
 export function SurplusModalSetup(): ReactNode {
   const orderId = useOrderIdForSurplusModal()
@@ -20,7 +19,7 @@ export function SurplusModalSetup(): ReactNode {
   const { chainId } = useWalletInfo()
   const order = useOrder({ id: orderId, chainId })
 
-  const { props: progressBarProps, activityDerivedState } = useOrderProgressBarProps(chainId, order)
+  const { props: progressBarProps } = useOrderProgressBarProps(chainId, order)
   const { isProgressBarSetup } = progressBarProps
 
   const { isOpen: isConfirmationModalOpen, transactionHash } = useTradeConfirmState()
@@ -29,7 +28,12 @@ export function SurplusModalSetup(): ReactNode {
     orderId && removeOrderId(orderId)
   }, [orderId, removeOrderId])
 
-  const navigateToNewOrderCallback = useNavigateToNewOrderCallback()
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) onDismiss()
+    },
+    [onDismiss],
+  )
 
   const isOpen =
     !!orderId &&
@@ -57,15 +61,8 @@ export function SurplusModalSetup(): ReactNode {
   }
 
   return (
-    <CowModal isOpen={isOpen} onDismiss={onDismiss} maxHeight={90} maxWidth={470}>
-      <TransactionSubmittedContent
-        onDismiss={onDismiss}
-        chainId={chainId}
-        hash={orderId}
-        activityDerivedState={activityDerivedState}
-        orderProgressBarProps={progressBarProps}
-        navigateToNewOrderCallback={navigateToNewOrderCallback}
-      />
-    </CowModal>
+    <Dialog isOpen={isOpen} onOpenChange={handleOpenChange} maxWidth="470px" maxHeight="90vh">
+      <OrderSubmittedContent onDismiss={onDismiss} orderId={orderId} />
+    </Dialog>
   )
 }

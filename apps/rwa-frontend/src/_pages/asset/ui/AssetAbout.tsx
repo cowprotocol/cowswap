@@ -103,7 +103,7 @@ function ProfileLinks({ profile }: { profile: NonNullable<RwaAsset['profile']> }
     <span className={styles.links}>
       {profile.website && (
         <a className={styles.website} href={profile.website} target="_blank" rel="noopener noreferrer">
-          {new URL(profile.website).hostname.replace(/^www\./, '')} <span aria-hidden="true">↗</span>
+          {new URL(profile.website).hostname.replace(/^www\./, '')}&nbsp;<span aria-hidden="true">↗</span>
         </a>
       )}
       {profile.description && (

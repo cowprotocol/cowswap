@@ -49,10 +49,10 @@ export function ReviewOrderModalAmountRow({
 }: ReviewOrderAmountRowProps): ReactElement {
   const contentTextColor = detailRowStyle ? `var(${UI.COLOR_TEXT_SECONDARY})` : undefined
 
-  const Amount = loading ? (
+  const amountContent = loading ? (
     <ThreeDots centered aria-label={t`Loading amount`} />
   ) : (
-    <Content highlighted={highlighted} contentTextColor={contentTextColor}>
+    <Content $highlighted={highlighted} $contentTextColor={contentTextColor}>
       {children}
       {!isAmountAccurate && '≈ '}
       <TokenAmount amount={amount} defaultValue="-" tokenSymbol={amount?.currency} />
@@ -85,10 +85,10 @@ export function ReviewOrderModalAmountRow({
               </b>
             </Label>
           </ReceiveAmountTitle>
-          <span>{Amount}</span>
+          {amountContent}
         </>
       ) : (
-        Amount
+        amountContent
       )}
     </ConfirmDetailsItem>
   )

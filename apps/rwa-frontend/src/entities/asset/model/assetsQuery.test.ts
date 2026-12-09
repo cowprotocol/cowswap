@@ -1,7 +1,16 @@
 /**
  * @jest-environment node
  */
-import { filterAssets, filterByMarket, getDefaultSortOrder, paginate, searchAssets, sortAssets } from './assetsQuery'
+import {
+  filterAssets,
+  filterByMarket,
+  filterByQuery,
+  getDefaultSortOrder,
+  paginate,
+  searchAssets,
+  sortAssets,
+} from './assetsQuery'
+import { getAssets } from './registry'
 
 import type { RwaAssetListItem, RwaMarketData, RwaToken } from './types'
 
@@ -58,7 +67,7 @@ const MSFT = asset('MSFT', 'Microsoft', 10, market({ marketCap: 300, change24h: 
 const NVDA = asset('NVDA', 'NVIDIA', 9, market({ marketCap: 200, change24h: 3 }), ['NVDAon'])
 const META = asset('META', 'Meta Platforms', 6, null, ['METAx'])
 
-const tickers = (assets: RwaAssetListItem[]): string[] => assets.map(({ ticker }) => ticker)
+const tickers = (assets: { ticker: string }[]): string[] => assets.map(({ ticker }) => ticker)
 
 describe('sortAssets', () => {
   it('sorts by priority desc with ticker as a tie-breaker', () => {
@@ -128,6 +137,66 @@ describe('searchAssets', () => {
 
     expect(tickers(searchAssets([MSFT, MS], 'ms'))).toEqual(['MS', 'MSFT'])
   })
+
+  describe('profile description', () => {
+    const profile = (description: string): Partial<RwaAssetListItem> => ({
+      profile: { description, sector: 'Communication Services · Interactive Media' },
+    })
+    const GOOGL = asset('GOOGL', 'Alphabet', 9, null, [], profile('Alphabet is the holding company that owns Google.'))
+    const FB = asset('META', 'Meta Platforms', 6, null, [], profile('Meta owns Facebook, Instagram and WhatsApp.'))
+    const GOOGLE_FAN = asset('FAN', 'Google Fan Club', 0, null)
+
+    it('matches a word of the description', () => {
+      expect(tickers(searchAssets([AAPL, GOOGL, FB], 'google'))).toEqual(['GOOGL'])
+      expect(tickers(searchAssets([AAPL, GOOGL, FB], 'Facebook'))).toEqual(['META'])
+    })
+
+    it('matches a description word prefix and phrase, not a mid-word substring', () => {
+      expect(tickers(searchAssets([GOOGL, FB], 'insta'))).toEqual(['META'])
+      expect(tickers(searchAssets([GOOGL, FB], 'owns google'))).toEqual(['GOOGL'])
+      expect(searchAssets([GOOGL, FB], 'oogle')).toEqual([])
+    })
+
+    it('ignores queries shorter than 3 chars', () => {
+      expect(searchAssets([GOOGL], 'ow')).toEqual([])
+    })
+
+    it('ranks title matches above description matches', () => {
+      expect(tickers(searchAssets([GOOGL, GOOGLE_FAN], 'google'))).toEqual(['FAN', 'GOOGL'])
+    })
+  })
+
+  it('finds Anthropic by its name and by Claude', () => {
+    expect(tickers(searchAssets(getAssets(), 'anthropic'))[0]).toBe('ANT')
+    expect(tickers(searchAssets(getAssets(), 'claude'))).toContain('ANT')
+  })
+
+  describe('typos', () => {
+    it('matches a title word with one typo', () => {
+      expect(tickers(searchAssets(all, 'nvidea'))).toEqual(['NVDA'])
+      expect(tickers(searchAssets(all, 'platfroms'))).toEqual(['META'])
+    })
+
+    it('matches a ticker or token symbol with one typo', () => {
+      expect(tickers(searchAssets(all, 'msfy'))).toEqual(['MSFT'])
+      expect(tickers(searchAssets(all, 'aaplox'))).toEqual(['AAPL'])
+    })
+
+    it('matches a swap of adjacent chars', () => {
+      expect(tickers(searchAssets(all, 'nivdia'))).toEqual(['NVDA'])
+      expect(tickers(searchAssets(all, 'mtea'))).toEqual(['META'])
+    })
+
+    it('needs at least 4 chars', () => {
+      expect(searchAssets(all, 'mta')).toEqual([])
+    })
+
+    it('ranks exact matches above typo matches', () => {
+      const APLE = asset('APLE', 'Apple Hospitality', 0, null)
+
+      expect(tickers(searchAssets([AAPL, APLE], 'aple'))).toEqual(['APLE', 'AAPL'])
+    })
+  })
 })
 
 describe('filterAssets', () => {
@@ -161,8 +230,29 @@ describe('filterAssets', () => {
     expect(tickers(filterAssets(all, { issuers: [], chainIds: [] }))).toEqual(['AAPL', 'MSFT', 'SPY', 'QQQ'])
   })
 
+  it('drops description and typo matches when a ticker, title or symbol matches', () => {
+    const META = asset('META', 'Meta Platforms', 6, null, ['METAx'])
+    const SLV = asset('SLV', 'iShares Silver Trust', 5, null, [], {
+      profile: { description: 'Tracks the price of silver, a precious metal.', sector: 'ETF · Commodities' },
+    })
+
+    expect(tickers(filterByQuery([SLV, META], 'meta'))).toEqual(['META'])
+    expect(tickers(filterByQuery([SLV, META], 'silver'))).toEqual(['SLV'])
+    expect(tickers(filterByQuery([SLV, META], 'precious'))).toEqual(['SLV'])
+    expect(tickers(filterByQuery([SLV, META], 'mtea'))).toEqual(['META'])
+  })
+
+  it('keeps description matches when the field match was filtered out beforehand', () => {
+    const SLV = asset('SLV', 'iShares Silver Trust', 5, null, [], {
+      profile: { description: 'Tracks the price of silver, a precious metal.', sector: 'ETF · Commodities' },
+    })
+
+    expect(tickers(filterByQuery([SLV], 'meta'))).toEqual(['SLV'])
+  })
+
   it('filters by query and tickers', () => {
-    expect(tickers(filterAssets(all, { query: 'invesco' }))).toEqual(['QQQ'])
+    expect(tickers(filterByQuery(all, 'invesco'))).toEqual(['QQQ'])
+    expect(tickers(filterByQuery(all, '  '))).toEqual(['AAPL', 'MSFT', 'SPY', 'QQQ'])
     expect(tickers(filterAssets(all, { tickers: ['MSFT', 'QQQ'] }))).toEqual(['MSFT', 'QQQ'])
     expect(filterAssets(all, { tickers: [] })).toEqual([])
   })

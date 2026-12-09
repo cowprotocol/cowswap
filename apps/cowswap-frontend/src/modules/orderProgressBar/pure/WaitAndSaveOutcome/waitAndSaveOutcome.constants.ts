@@ -1,0 +1,2 @@
+export const WAIT_AND_SAVE_HERO_FONT_MAX_PX = 40
+export const WAIT_AND_SAVE_HERO_FONT_MIN_PX = 20

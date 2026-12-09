@@ -1,5 +1,5 @@
 import { EnrichedOrder, OrderClass, OrderCreation, SupportedChainId as ChainId, UID } from '@cowprotocol/cow-sdk'
-import { Currency, CurrencyAmount, Token } from '@cowprotocol/currency'
+import { Currency, CurrencyAmount, type SerializedFraction, Token } from '@cowprotocol/currency'
 import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
 import { createAction } from '@reduxjs/toolkit'
@@ -71,6 +71,16 @@ export interface BaseOrder extends OrderCreation {
   // De-normalizing it as this is known at order placement time as `appData`,
   // but when returned from the api is replaced with the `appDataHash`
   fullAppData?: EnrichedOrder['fullAppData']
+  /**
+   * Unix seconds of the Wait & Save batch this order joined, snapshotted at placement.
+   * Countdown uses this until `apiAdditionalInfo.validFrom` is a finite number.
+   */
+  waitAndSaveNextBatch?: number
+  /**
+   * Volume fee the trade form showed as waived.
+   * Currency is the buy token on a sell order and the sell token on a buy order.
+   */
+  waitAndSaveVolumeFee?: WaitAndSaveVolumeFee
 
   // Wallet specific
   presignGnosisSafeTxHash?: string // Gnosis Safe tx
@@ -170,6 +180,13 @@ export interface UpdatePresignGnosisSafeTxParams {
   orderId: UID
   chainId: ChainId
   safeTransaction: SafeMultisigTransactionResponse
+}
+
+/** Waived volume fee snapshotted from the trade form. A fraction keeps a sub-atom fee above zero. */
+export interface WaitAndSaveVolumeFee {
+  token: SerializedFraction
+  /** Form USD amount when pricing was ready. Currency is chain USDC. */
+  fiat?: SerializedFraction
 }
 
 export const addOrUpdateOrders = createAction<AddOrUpdateOrdersParams>('order/addOrUpdateOrders')

@@ -1,5 +1,113 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.24.1...common-utils-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+- feat: Get next canonical batch time from backend API (#8670)
+
+- feat: Calculate savings from quote data when possible (#8737)
+
+- feat(captcha): handle captcha/quote rate limiting (#8716)
+
+- feat(captcha): show captcha modal outside of trade form (#8745)
+
+- feat(sentry): tag order errors with orderUid, quoteId and appCode (#8743)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.24.1](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.24.0...common-utils-v3.24.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/types@4.16.1
+
+## [3.24.0](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.23.2...common-utils-v3.24.0) (2026-11-30)
+
+### Minor Changes
+
+- feat: include captcha into all BFF requests (#8673)
+
+## [3.23.2](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.23.1...common-utils-v3.23.2) (2026-11-25)
+
+### Patch Changes
+
+- fix(utm): emit utm_source instead of utm\_\_source on cow.fi links (#8543)
+
+- fix(rwa): medium bugs of the RWA UI backlog (#8661)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.0
+
+## [3.23.1](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.23.0...common-utils-v3.23.1) (2026-11-19)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.25.0
+
+## [3.23.0](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.22.4...common-utils-v3.23.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.24.0
+  - @cowprotocol/currency@1.11.0
+  - @cowprotocol/types@4.16.0
+
+## [3.22.4](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.22.3...common-utils-v3.22.4) (2026-11-16)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.23.0
+
+## [3.22.3](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.22.2...common-utils-v3.22.3) (2026-11-13)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.22.0
+
+## [3.22.2](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.22.1...common-utils-v3.22.2) (2026-11-13)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.21.0
+
+## [3.22.1](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.22.0...common-utils-v3.22.1) (2026-11-11)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.20.0
+  - @cowprotocol/types@4.15.1
+
 ## [3.22.0](https://github.com/cowprotocol/cowswap/compare/common-utils-v3.21.2...common-utils-v3.22.0) (2026-11-10)
 
 ### Minor Changes

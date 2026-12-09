@@ -49,6 +49,7 @@ import {
 import { ActivityDerivedState, ActivityStatus } from 'common/types/activity'
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 import { getIsCustomRecipient } from 'utils/orderUtils/getIsCustomRecipient'
+import { getOrderFeeAmount } from 'utils/orderUtils/getOrderFeeAmount'
 import { getUiOrderType } from 'utils/orderUtils/getUiOrderType'
 
 import { StatusDetails } from './StatusDetails'
@@ -194,12 +195,12 @@ export function ActivityDetails(props: {
   let isOrderFulfilled = false
 
   if (order) {
-    const { inputToken, sellAmount, feeAmount: feeAmountRaw, outputToken, buyAmount, validTo, fulfillmentTime } = order
+    const { inputToken, sellAmount, outputToken, buyAmount, validTo, fulfillmentTime } = order
 
     const effectiveOutputToken = intermediateToken ?? outputToken
     const inputAmount = CurrencyAmount.fromRawAmount(inputToken, sellAmount.toString())
     const outputAmount = CurrencyAmount.fromRawAmount(effectiveOutputToken, buyAmount.toString())
-    const feeAmount = CurrencyAmount.fromRawAmount(inputToken, (feeAmountRaw ?? 0).toString())
+    const feeAmount = CurrencyAmount.fromRawAmount(inputToken, getOrderFeeAmount(order))
 
     isOrderFulfilled = !!order.apiAdditionalInfo && order.status === OrderStatus.FULFILLED
 
@@ -288,7 +289,9 @@ export function ActivityDetails(props: {
   const fillabilityWarning =
     fillability && showWarning && orderSummary?.inputAmount ? (
       <SummaryInnerRow>
-        <DangerText>Unfillable</DangerText>
+        <DangerText>
+          <Trans>Unfillable</Trans>
+        </DangerText>
         <OrderFillabilityWarning
           fillability={fillability}
           inputAmount={orderSummary.inputAmount}

@@ -1,3 +1,5 @@
+import { withSentryConfig } from '@sentry/nextjs/config'
+
 import path from 'node:path'
 
 import { BASE_PATH } from './src/shared/config/basePath'
@@ -29,11 +31,22 @@ const nextConfig: NextConfig = {
     return [{ source: '/sw.js', headers: [{ key: 'Service-Worker-Allowed', value: BASE_PATH }] }]
   },
   async redirects() {
-    return [{ source: '/', destination: BASE_PATH, basePath: false, permanent: false }]
+    return [
+      { source: '/', destination: BASE_PATH, basePath: false, permanent: false },
+      // Vercel answers paths outside the basePath with its own 404 on this deployment's host. `asset/:ticker` is left
+      // out because Next.js checks redirects again without the basePath for an unlisted ticker, which would loop
+      {
+        source: `/:path((?!${BASE_PATH.slice(1)}(?:/|$)|asset/[^/]+$|_next/|_vercel/|\\.well-known/).+)`,
+        destination: `${BASE_PATH}/:path`,
+        basePath: false,
+        permanent: false,
+      },
+    ]
   },
   env: {
     NEXT_PUBLIC_APP_VERSION: appVersion,
     NEXT_PUBLIC_SWAP_PREVIEW_URL: swapPreviewUrl ?? '',
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.VERCEL_ENV ?? 'development',
   },
   agentRules: false,
   outputFileTracingRoot: workspaceRoot,
@@ -43,4 +56,12 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default nextConfig
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG || 'cowprotocol',
+  project: process.env.SENTRY_PROJECT || 'rwa',
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  release: { name: appVersion },
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN, deleteSourcemapsAfterUpload: true },
+  silent: !process.env.CI,
+  telemetry: false,
+})

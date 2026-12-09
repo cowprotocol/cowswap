@@ -1,5 +1,57 @@
 # Changelog
 
+## [3.3.10](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.9...widget-react-v3.3.10) (2026-12-08)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/widget-lib@5.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.3.9](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.8...widget-react-v3.3.9) (2026-12-01)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/widget-lib@4.18.1
+
+## [3.3.8](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.7...widget-react-v3.3.8) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/widget-lib@4.18.0
+
+## [3.3.7](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.6...widget-react-v3.3.7) (2026-11-25)
+
+### Patch Changes
+
+- fix(rwa): medium bugs of the RWA UI backlog (#8661)
+
+- Updated dependencies []:
+  - @cowprotocol/widget-lib@4.17.0
+
+## [3.3.6](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.5...widget-react-v3.3.6) (2026-11-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/widget-lib@4.16.0
+  - @cowprotocol/events@4.19.0
+  - @cowprotocol/types@4.16.0
+
+## [3.3.5](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.4...widget-react-v3.3.5) (2026-11-11)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/types@4.15.1
+  - @cowprotocol/widget-lib@4.15.0
+  - @cowprotocol/events@4.18.1
+
 ## [3.3.4](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.3...widget-react-v3.3.4) (2026-11-10)
 
 ### Patch Changes

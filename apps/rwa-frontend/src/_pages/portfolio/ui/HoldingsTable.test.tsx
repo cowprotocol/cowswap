@@ -1,3 +1,5 @@
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
+
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import { HoldingsTable } from './HoldingsTable'
@@ -54,6 +56,78 @@ describe('HoldingsTable', () => {
 
     expect(screen.getByText('4.0000 AAPLx')).toBeTruthy()
     expect(screen.getAllByText('—')).toHaveLength(2)
+  })
+
+  it('links a listed asset and a Robinhood-only asset, and shows an asset on an unlisted network unlinked', () => {
+    const run = token('RUN', SupportedChainId.ROBINHOOD, '0x0000000000000000000000000000000000000005', 'Robinhood')
+    const sepolia = token('SEPL', SupportedChainId.SEPOLIA, '0x0000000000000000000000000000000000000007', 'Test')
+    const robinhoodHolding: Holding = {
+      asset: { ticker: 'RUN', title: 'Sunrun', type: 'stock', tokens: [run] },
+      price: null,
+      tokens: [{ token: run, balance: '1000000000000000000', shares: 1, value: null }],
+      shares: 1,
+      value: null,
+    }
+    const sepoliaHolding: Holding = {
+      asset: { ticker: 'SEPL', title: 'Sepolia Only', type: 'stock', tokens: [sepolia] },
+      price: null,
+      tokens: [{ token: sepolia, balance: '1000000000000000000', shares: 1, value: null }],
+      shares: 1,
+      value: null,
+    }
+
+    render(
+      <HoldingsTable
+        holdings={[...HOLDINGS, robinhoodHolding, sepoliaHolding]}
+        getLogoUrl={() => null}
+        isWalletEmpty={false}
+        isFiltered={false}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: 'NVIDIA' }).getAttribute('href')).toBe('/asset/NVDA?from=portfolio')
+    expect(screen.getByRole('link', { name: 'Sunrun' }).getAttribute('href')).toBe('/asset/RUN?from=portfolio')
+    expect(screen.getByRole('button', { name: 'Sunrun actions' })).toBeTruthy()
+    expect(screen.getByText('Sepolia Only')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Sepolia Only' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sepolia Only actions' })).toBeNull()
+  })
+
+  it('links each token to its asset page with the token selected', () => {
+    render(<HoldingsTable holdings={HOLDINGS} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+
+    expect(screen.getByRole('link', { name: 'NVDAon · Ondo' }).getAttribute('href')).toBe(
+      '/asset/NVDA?token=56%3A0x0000000000000000000000000000000000000002&from=portfolio',
+    )
+  })
+
+  it('links a Robinhood token of a listed asset, and shows a token on an unlisted network unlinked', () => {
+    const nvdaRobinhood = token(
+      'NVDA',
+      SupportedChainId.ROBINHOOD,
+      '0x0000000000000000000000000000000000000006',
+      'Robinhood',
+    )
+    const nvdaSepolia = token('NVDA', SupportedChainId.SEPOLIA, '0x0000000000000000000000000000000000000008', 'Test')
+    const [nvidia] = HOLDINGS
+    const holding: Holding = {
+      ...nvidia,
+      asset: { ...nvidia.asset, tokens: [...nvidia.asset.tokens, nvdaRobinhood, nvdaSepolia] },
+      tokens: [
+        ...nvidia.tokens,
+        { token: nvdaRobinhood, balance: '1000000000000000000', shares: 1, value: null },
+        { token: nvdaSepolia, balance: '1000000000000000000', shares: 1, value: null },
+      ],
+    }
+
+    render(<HoldingsTable holdings={[holding]} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+
+    expect(screen.getByRole('link', { name: 'NVDA · Robinhood' }).getAttribute('href')).toBe(
+      '/asset/NVDA?token=4663%3A0x0000000000000000000000000000000000000006&from=portfolio',
+    )
+    expect(screen.getByText('NVDA · Test')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'NVDA · Test' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'NVDAon · Ondo' })).toBeTruthy()
   })
 
   it('invites an empty wallet to explore assets', () => {

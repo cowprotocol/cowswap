@@ -14,8 +14,8 @@ import { ORDER_TYPE_LABELS } from '../lib/orderType'
 import type { Activity } from '../api/activity'
 import type { RwaTokenSummary } from '@/entities/asset'
 
-import { getExplorerTxUrl } from '@/shared/lib/chain'
-import { ArrowUpRightIcon } from '@/shared/ui/icons'
+import { getCowExplorerOrderUrl, getExplorerTxUrl } from '@/shared/lib/chain'
+import { ArrowUpRightIcon, LinkIcon } from '@/shared/ui/icons'
 import { StatusMessage } from '@/shared/ui/status-message'
 import { TokenLogo } from '@/shared/ui/token-logo'
 
@@ -39,12 +39,12 @@ export function ActivityTable({ activity, error, emptyText, getLogoUrl }: Activi
       <table className={styles.table}>
         <thead>
           <tr>
-            <th className={styles.wide}>Activity</th>
-            <th className={styles.numeric}>Paid → received</th>
-            <th className={`${styles.numeric} ${styles.sorted}`} aria-sort="descending">
+            <th className={styles.activityColumn}>Activity</th>
+            <th className={`${styles.numeric} ${styles.activityAmountColumn}`}>Paid → received</th>
+            <th className={`${styles.numeric} ${styles.sorted} ${styles.activityDateColumn}`} aria-sort="descending">
               <span aria-hidden="true">↓</span> Date
             </th>
-            <th className={styles.numeric}>Status</th>
+            <th className={`${styles.numeric} ${styles.activityStatusColumn}`}>Status</th>
             <th className={styles.menuColumn}>
               <span className={styles.visuallyHidden}>Actions</span>
             </th>
@@ -62,7 +62,7 @@ export function ActivityTable({ activity, error, emptyText, getLogoUrl }: Activi
 
 function ActivityRow({ item, logoUrl }: { item: Activity; logoUrl: string | null }): ReactNode {
   const { assetToken, side } = item
-  const txUrl = item.txHash ? getExplorerTxUrl(item.chainId, item.txHash) : null
+  const explorerUrl = getActivityExplorerUrl(item)
   const sideLabel = side === 'buy' ? 'Buy' : 'Sell'
 
   return (
@@ -75,7 +75,7 @@ function ActivityRow({ item, logoUrl }: { item: Activity; logoUrl: string | null
           <div className={styles.stack}>
             <span className={`${styles.strong} ${styles.inlineLogo}`}>
               {sideLabel}
-              <TokenLogo symbol={assetToken.symbol} logoUrl={logoUrl} size="small" />
+              <TokenLogo symbol={assetToken.symbol} logoUrl={logoUrl} token={assetToken} size="small" />
               {assetToken.symbol}
             </span>
             <span className={`${styles.secondary} ${styles.inlineLogo}`}>
@@ -95,15 +95,30 @@ function ActivityRow({ item, logoUrl }: { item: Activity; logoUrl: string | null
         <StatusBadge tone="positive">Completed</StatusBadge>
       </td>
       <td className={styles.menuColumn}>
-        {txUrl && (
+        {explorerUrl && (
           <RowMenu
             label={`${sideLabel} ${assetToken.symbol} actions`}
-            items={[{ label: 'View transaction', onSelect: () => window.open(txUrl, '_blank', 'noopener,noreferrer') }]}
+            items={[
+              {
+                label: explorerUrl.label,
+                icon: <LinkIcon />,
+                onSelect: () => window.open(explorerUrl.url, '_blank', 'noopener,noreferrer'),
+              },
+            ]}
           />
         )}
       </td>
     </tr>
   )
+}
+
+function getActivityExplorerUrl({ chainId, orderUid, txHash }: Activity): { label: string; url: string } | null {
+  const orderUrl = orderUid ? getCowExplorerOrderUrl(chainId, orderUid) : null
+  if (orderUrl) return { label: 'View on explorer', url: orderUrl }
+
+  const txUrl = txHash ? getExplorerTxUrl(chainId, txHash) : null
+
+  return txUrl ? { label: 'View transaction', url: txUrl } : null
 }
 
 function getOrderTypeLabel({ orderType, twapPart }: Activity): string {

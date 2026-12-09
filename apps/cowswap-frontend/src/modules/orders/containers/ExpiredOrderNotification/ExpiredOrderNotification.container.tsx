@@ -66,7 +66,7 @@ export function ExpiredOrderNotification({ payload }: ExpiredOrderNotificationPr
                 )
               }}
             >
-              <Trans>Recreate</Trans> <Trans>order</Trans>
+              <Trans>Recreate order</Trans>
             </RecreateOrderButton>
           </p>
         )

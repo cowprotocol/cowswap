@@ -247,7 +247,8 @@
   text-decoration: none;
 }
 
-.holdingTitle:hover {
+a.holdingTitle:hover,
+a.tokenTitle:hover {
   text-decoration: underline;
 }
 

@@ -11,11 +11,14 @@ export function getTradeTokensFilters(
   isConnected: boolean,
 ): TradeTokensFilters {
   const assetTokens = asset.tokens.map((token) => token.address)
+  const assetChainIds = [...new Set(asset.tokens.map((token) => token.chainId))]
+  const sameTokens = asset.tokens.filter((token) => isSameIssuerToken(token, assetToken))
+  const sameTokenAddresses = sameTokens.map((token) => token.address)
 
   if (side === 'buy') {
     return {
       sellTokensFilter: {
-        excludedTokens: assetTokens,
+        excludedTokens: sameTokenAddresses,
         onlyWithBalance: true,
         notice: isConnected
           ? `Only tokens with a positive balance in your wallet can be used to pay for ${asset.ticker}.`
@@ -24,26 +27,29 @@ export function getTradeTokensFilters(
       // The buy network can be changed in the widget (bridging), so the tokens of every network are allowed
       buyTokensFilter: {
         tokens: assetTokens,
-        notice: `Only tokenized ${asset.ticker} on this network is listed. Pick another network above the widget for more tokens.`,
+        selectableChainIds: assetChainIds,
+        notice: `Only tokenized ${asset.ticker} is listed. To buy it on a network it can't be bridged to, pick that network above the widget.`,
       },
     }
   }
 
-  const networkAssetTokens = asset.tokens
-    .filter((token) => token.chainId === assetToken.chainId)
-    .map((token) => token.address)
-
   return {
     sellTokensFilter: isConnected
       ? {
-          tokens: networkAssetTokens,
+          tokens: assetTokens,
           onlyWithBalance: true,
-          notice: `Only the tokenized ${asset.ticker} with a positive balance in your wallet on this network is listed.`,
+          selectableChainIds: assetChainIds,
+          notice: `Only the tokenized ${asset.ticker} with a positive balance in your wallet is listed.`,
         }
       : {
-          tokens: [assetToken.address],
+          tokens: sameTokenAddresses,
+          selectableChainIds: [...new Set(sameTokens.map((token) => token.chainId))],
           notice: `Only the ${assetToken.symbol} token selected above is listed.`,
         },
-    buyTokensFilter: { excludedTokens: assetTokens },
+    buyTokensFilter: { excludedTokens: sameTokenAddresses },
   }
+}
+
+function isSameIssuerToken(token: RwaToken, assetToken: RwaToken): boolean {
+  return token.issuer === assetToken.issuer && token.symbol.toLowerCase() === assetToken.symbol.toLowerCase()
 }

@@ -1,5 +1,5 @@
 import { CurrencyAmount } from './currencyAmount'
-import { Fraction } from './fraction'
+import { Fraction, type SerializedFraction } from './fraction'
 
 import { BigintIsh, Rounding } from '../constants'
 import { Currency } from '../currency'
@@ -80,7 +80,7 @@ export class Price<TBase extends Currency, TQuote extends Currency> extends Frac
     return this.adjustedForDecimals.toFixed(decimalPlaces, format, rounding)
   }
 
-  override toJSON(): { numerator: string; denominator: string; baseCurrency: TBase; quoteCurrency: TQuote } {
+  override toJSON(): SerializedFraction & { baseCurrency: TBase; quoteCurrency: TQuote } {
     return { ...super.toJSON(), baseCurrency: this.baseCurrency, quoteCurrency: this.quoteCurrency }
   }
 }

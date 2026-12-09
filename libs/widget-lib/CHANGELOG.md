@@ -1,5 +1,77 @@
 # Changelog
 
+## [5.0.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.18.1...widget-lib-v5.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/iframe-transport@2.3.18
+
+## [4.18.1](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.18.0...widget-lib-v4.18.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/iframe-transport@2.3.17
+
+## [4.18.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.17.0...widget-lib-v4.18.0) (2026-11-30)
+
+### Minor Changes
+
+- feat(widget): add priority tokens setting to the widget (#8687)
+
+## [4.17.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.16.0...widget-lib-v4.17.0) (2026-11-25)
+
+### Minor Changes
+
+- feat(widget): add priority tokens setting to the widget (#8687)
+
+### Patch Changes
+
+- fix(rwa): medium bugs of the RWA UI backlog (#8661)
+
+## [4.16.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.15.0...widget-lib-v4.16.0) (2026-11-18)
+
+### Minor Changes
+
+- feat(rwa): limit RWA buy networks to the asset's chains (#8605)
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@4.19.0
+  - @cowprotocol/iframe-transport@2.3.16
+
+## [4.15.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.14.0...widget-lib-v4.15.0) (2026-11-11)
+
+### Minor Changes
+
+- feat: take profit (#8460)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@4.18.1
+  - @cowprotocol/iframe-transport@2.3.15
+
 ## [4.14.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.13.0...widget-lib-v4.14.0) (2026-11-10)
 
 ### Minor Changes

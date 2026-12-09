@@ -72,12 +72,9 @@
   line-height: 16px;
 }
 
-.tokenTitle {
-  margin-right: auto;
-}
-
 .quoteTitle {
   display: inline-flex;
+  margin-left: auto;
   align-items: center;
   gap: 6px;
 }
@@ -136,6 +133,29 @@
   color: var(--color-text-secondary);
   font-size: 13px;
   line-height: 18px;
+}
+
+.switchNetwork {
+  height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.switchNetwork:hover {
+  opacity: 0.9;
+}
+
+.switchNetwork:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .tokens {

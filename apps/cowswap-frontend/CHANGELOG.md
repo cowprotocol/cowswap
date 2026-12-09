@@ -1,5 +1,438 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.42.1...cowswap-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: disable canonicalBatchSchedule query if isWaitForCowsEnabled is off (#8754)
+
+- feat: make the deadline at least 15 minutes when wait and save is on for eth flow (#8755)
+
+- feat: keep 2-columns visible on slightly narrower viewports (#8153)
+
+- feat: add Robinhood to RWA chains (#8741)
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(wallet): switch between EVM and Solana without reconnecting (#8732)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+- feat: Get next canonical batch time from backend API (#8670)
+
+- feat: Calculate savings from quote data when possible (#8737)
+
+- feat(captcha): handle captcha/quote rate limiting (#8716)
+
+- feat(captcha): show captcha modal outside of trade form (#8745)
+
+- feat(sentry): tag order errors with orderUid, quoteId and appCode (#8743)
+
+### Patch Changes
+
+- fix(limit-orders): keep the estimated price of partially fillable orders exact (#8722)
+
+- fix(price-chart): keep latest data visible on resize (#8727)
+
+- fix(i18n): improve internationalization pt1 (#8757)
+
+- fix: sync feature flags atom (#8758)
+
+- fix(limit-orders): show the Solana account deposit (#8749)
+
+- fix(sentry): drop wallet/LaunchDarkly/rejection noise and sample SSE transport errors (#8744)
+
+- fix(rwa): widget unlock screens, open orders counter and navigation, hide widget toasts (#8711)
+
+- fix(graffiti): opaque trade card and dark theme in light mode (#8742)
+
+- fix(widget): show Close on the order submitted screen when the orders table is hidden (#8723)
+
+- fix(captcha): prevent warnings by detecting when cf widget reloads itself (#8739)
+
+- fix(rwa): small RWA UI fixes (#8740)
+
+- fix: fix package versions after merge conflicts (#8762)
+
+- fix(solana): sign versioned transactions so Trust Wallet can place orders (#8693)
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/wallet@4.0.0
+  - @cowprotocol/widget-lib@5.0.0
+  - @cowprotocol/balances-and-allowances@4.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/ens@4.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/multicall@4.0.0
+  - @cowprotocol/permit-utils@4.0.0
+  - @cowprotocol/tokens@4.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/snackbars@2.3.26
+  - @cowprotocol/iframe-transport@2.3.18
+  - @cowprotocol/hook-dapp-lib@2.5.6
+
+## [3.42.1](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.42.0...cowswap-v3.42.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@3.21.2
+  - @cowprotocol/balances-and-allowances@3.22.1
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/ens@3.13.4
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/multicall@3.13.4
+  - @cowprotocol/permit-utils@3.14.1
+  - @cowprotocol/tokens@3.22.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/ui@3.26.2
+  - @cowprotocol/wallet@3.23.4
+  - @cowprotocol/widget-lib@4.18.1
+  - @cowprotocol/snackbars@2.3.25
+  - @cowprotocol/iframe-transport@2.3.17
+  - @cowprotocol/hook-dapp-lib@2.5.5
+
+## [3.42.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.41.0...cowswap-v3.42.0) (2026-11-30)
+
+### Minor Changes
+
+- feat(solana): return order rent when an order is cancelled (#8692)
+
+- feat(sounds): play a moo with a fart when buying Fartcoin (#8698)
+
+- feat: use milk glass animation/countdown for Wait & Save too (#8667)
+
+- feat: include captcha into all BFF requests (#8673)
+
+- feat(widget): add priority tokens setting to the widget (#8687)
+
+### Patch Changes
+
+- fix(captcha): run the captcha on every page and keep retrying after errors (#8713)
+
+- fix: remove execute() captcha instruction that is a noop and throws a warning
+
+- fix(graffiti): resolve open wall issues (#8702)
+
+- fix: bump react0turnstile to 1.6.3 to fix some warnings
+
+- fix: lowercase locales to make cloudflare turnstile happy
+
+- fix(bridge): derive Min. to deposit USD from the deposit amount (#8506)
+
+- fix(solana): stop double-counting the quote fee in order amounts (#8728)
+
+- Updated dependencies []:
+  - @cowprotocol/balances-and-allowances@3.22.0
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/tokens@3.22.0
+  - @cowprotocol/widget-lib@4.18.0
+  - @cowprotocol/analytics@3.21.1
+  - @cowprotocol/snackbars@2.3.24
+  - @cowprotocol/ui@3.26.1
+  - @cowprotocol/wallet@3.23.3
+  - @cowprotocol/core@3.16.3
+  - @cowprotocol/ens@3.13.3
+  - @cowprotocol/multicall@3.13.3
+
+## [3.41.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.40.0...cowswap-v3.41.0) (2026-11-25)
+
+### Minor Changes
+
+- feat: extend cookie consent to CoW Swap, Explorer and RWA (#8555)
+
+- feat(widget): add priority tokens setting to the widget (#8687)
+
+- feat(theme): add Vice sunset theme behind a feature flag (#8678)
+
+- feat(solana): set the compute budget on sponsored creation transactions (#8615)
+
+- feat(solana): return order rent when an order is cancelled (#8692)
+
+### Patch Changes
+
+- fix(solana): remove breakpoint mention from graffiti page (#8704)
+
+- fix: fix take profit shortcuts when price data is still loading (#8593)
+
+- fix(rwa): hide RWA menu item on Solana (#8679)
+
+- fix(orders-table): skip price difference for prices from different markets (#8656)
+
+- fix(rwa): apply geo restrictions to all RWA tokens via BFF (#8636)
+
+- fix(rwa): do not reset widget on theme change (#8681)
+
+- fix(rwa): medium bugs of the RWA UI backlog (#8661)
+
+- fix(rwa): show market hours in the user's local time zone (#8685)
+
+- fix(bridge): prevent stale bridge slippage (#8701)
+
+- fix(cowswap): resolve solver names regardless of the CMS active flag (#8657)
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-hooks@3.22.2
+  - @cowprotocol/analytics@3.21.0
+  - @cowprotocol/tokens@3.21.0
+  - @cowprotocol/widget-lib@4.17.0
+  - @cowprotocol/assets@2.14.0
+  - @cowprotocol/common-const@3.26.0
+  - @cowprotocol/ui@3.26.0
+  - @cowprotocol/balances-and-allowances@3.21.0
+  - @cowprotocol/core@3.16.2
+  - @cowprotocol/wallet@3.23.2
+  - @cowprotocol/ens@3.13.2
+  - @cowprotocol/snackbars@2.3.23
+  - @cowprotocol/multicall@3.13.2
+
+## [3.40.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.39.0...cowswap-v3.40.0) (2026-11-19)
+
+### Minor Changes
+
+- feat(theme): cherry pick #8678 (vice theme)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.13.0
+  - @cowprotocol/common-const@3.25.0
+  - @cowprotocol/ui@3.25.0
+  - @cowprotocol/wallet@3.23.1
+  - @cowprotocol/analytics@3.20.1
+  - @cowprotocol/balances-and-allowances@3.20.1
+  - @cowprotocol/common-hooks@3.22.1
+  - @cowprotocol/common-utils@3.23.1
+  - @cowprotocol/core@3.16.1
+  - @cowprotocol/ens@3.13.1
+  - @cowprotocol/multicall@3.13.1
+  - @cowprotocol/tokens@3.20.1
+  - @cowprotocol/snackbars@2.3.22
+
+## [3.39.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.38.3...cowswap-v3.39.0) (2026-11-18)
+
+### Minor Changes
+
+- feat(rwa): limit RWA buy networks to the asset's chains (#8605)
+
+- feat(limit-orders): warn that long-lived orders can fill when funds return (#8571)
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(graffiti): collaborative graffiti wall (consolidated) (#8560)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- fix(affiliate): treat deprecated chains as unsupported (#8553)
+
+- fix(trade): don't reuse a quote across order types (#8550)
+
+- fix(solana): derive limit order token accounts with the mint's token program (#8659)
+
+- fix(header): keep the selected network when clicking the logo (#8614)
+
+- fix: disable wait and save for bridge orders (#8578)
+
+- fix(progress-bar): show a generic icon for unidentified solvers (#8537)
+
+- fix(trade): show network costs gas suffix only when gas is paid (#8570)
+
+- fix: simple fix to avoid Wait and Save collisions (#8589)
+
+- Updated dependencies []:
+  - @cowprotocol/widget-lib@4.16.0
+  - @cowprotocol/analytics@3.20.0
+  - @cowprotocol/balances-and-allowances@3.20.0
+  - @cowprotocol/common-const@3.24.0
+  - @cowprotocol/common-hooks@3.22.0
+  - @cowprotocol/common-utils@3.23.0
+  - @cowprotocol/core@3.16.0
+  - @cowprotocol/currency@1.11.0
+  - @cowprotocol/ens@3.13.0
+  - @cowprotocol/events@4.19.0
+  - @cowprotocol/multicall@3.13.0
+  - @cowprotocol/permit-utils@3.14.0
+  - @cowprotocol/tokens@3.20.0
+  - @cowprotocol/types@4.16.0
+  - @cowprotocol/ui@3.24.0
+  - @cowprotocol/wallet@3.23.0
+  - @cowprotocol/assets@2.12.0
+  - @cowprotocol/snackbars@2.3.21
+  - @cowprotocol/iframe-transport@2.3.16
+  - @cowprotocol/hook-dapp-lib@2.5.4
+
+## [3.38.3](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.38.2...cowswap-v3.38.3) (2026-11-16)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.23.0
+  - @cowprotocol/analytics@3.19.2
+  - @cowprotocol/balances-and-allowances@3.19.5
+  - @cowprotocol/common-hooks@3.21.1
+  - @cowprotocol/common-utils@3.22.4
+  - @cowprotocol/core@3.15.4
+  - @cowprotocol/ens@3.12.4
+  - @cowprotocol/multicall@3.12.5
+  - @cowprotocol/tokens@3.19.4
+  - @cowprotocol/ui@3.23.2
+  - @cowprotocol/wallet@3.22.2
+  - @cowprotocol/snackbars@2.3.20
+
+## [3.38.2](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.38.1...cowswap-v3.38.2) (2026-11-14)
+
+### Patch Changes
+
+- fix(graffiti): make the confirm button and the draggable frame obvious (#8641)
+
+- fix(graffiti): make the confirm button and the draggable frame obvious (#8641)
+
+## [3.38.1](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.38.0...cowswap-v3.38.1) (2026-11-14)
+
+### Patch Changes
+
+- fix(graffiti): give SEE YOUR MASTERPIECE something to do without fullscreen
+
+- fix(graffiti): make the wall's edge visible
+
+- fix(graffiti): make the area outside the plot read as dimmed
+
+- fix(graffiti): stop the claim field zooming the wall on mobile
+
+- fix(graffiti): ask before cancel throws a drawing away
+
+## [3.38.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.37.0...cowswap-v3.38.0) (2026-11-13)
+
+### Minor Changes
+
+- feat(graffiti): treat staging.swap.cow.fi as a production host (#8637)
+
+### Patch Changes
+
+- fix(graffiti): bind a burn to the cells it paid for
+
+- fix(header): keep the selected network when clicking the logo (#8638)
+
+- Updated dependencies []:
+  - @cowprotocol/ui@3.23.1
+  - @cowprotocol/snackbars@2.3.19
+  - @cowprotocol/tokens@3.19.3
+  - @cowprotocol/wallet@3.22.1
+  - @cowprotocol/balances-and-allowances@3.19.4
+  - @cowprotocol/multicall@3.12.4
+
+## [3.37.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.36.1...cowswap-v3.37.0) (2026-11-13)
+
+### Minor Changes
+
+- feat(graffiti): collaborative graffiti wall (consolidated) (#8560)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.11.0
+  - @cowprotocol/common-const@3.22.0
+  - @cowprotocol/common-hooks@3.21.0
+  - @cowprotocol/ui@3.23.0
+  - @cowprotocol/wallet@3.22.0
+  - @cowprotocol/analytics@3.19.1
+  - @cowprotocol/balances-and-allowances@3.19.3
+  - @cowprotocol/common-utils@3.22.3
+  - @cowprotocol/core@3.15.3
+  - @cowprotocol/ens@3.12.3
+  - @cowprotocol/multicall@3.12.3
+  - @cowprotocol/tokens@3.19.2
+  - @cowprotocol/snackbars@2.3.18
+
+## [3.36.1](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.36.0...cowswap-v3.36.1) (2026-11-13)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@3.19.0
+  - @cowprotocol/assets@2.10.0
+  - @cowprotocol/common-const@3.21.0
+  - @cowprotocol/ui@3.22.0
+  - @cowprotocol/wallet@3.21.2
+  - @cowprotocol/balances-and-allowances@3.19.2
+  - @cowprotocol/common-hooks@3.20.1
+  - @cowprotocol/common-utils@3.22.2
+  - @cowprotocol/core@3.15.2
+  - @cowprotocol/ens@3.12.2
+  - @cowprotocol/multicall@3.12.2
+  - @cowprotocol/tokens@3.19.1
+  - @cowprotocol/snackbars@2.3.17
+
+## [3.36.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.35.0...cowswap-v3.36.0) (2026-11-11)
+
+### Minor Changes
+
+- feat(solana): add an isSolanaPublicLaunched flag that lifts the alpha restrictions (#8556)
+
+- feat(tokens): list RWA tokens in restricted regions and block only the trade (#8574)
+
+- feat(solana): explain an unconfigured SquadsX wallet on the order-not-placed screen (#8577)
+
+- feat: take profit (#8460)
+
+### Patch Changes
+
+- fix(swap): check the wrap/unwrap balance against the input amount, not a stale swap quote (#8559)
+
+- fix(solana): support trading from multisig vaults (#8449)
+
+- fix(limit-orders): reset chart price picker when the chart is not open (#8545)
+
+- fix(tokens): allow token imports regardless of location restrictions (#8585)
+
+- fix(wallet): patch reown solana adapter to use Ledger (#8442)
+
+- fix(trade): do not round protocol fee amount to zero (#8531)
+
+- fix(widget): keep widget tokens when only the chain changes (#8530)
+
+- fix(tokens): use Solana volume ranks in the selector (#8523)
+
+- Updated dependencies []:
+  - @cowprotocol/balances-and-allowances@3.19.1
+  - @cowprotocol/common-hooks@3.20.0
+  - @cowprotocol/wallet@3.21.1
+  - @cowprotocol/tokens@3.19.0
+  - @cowprotocol/analytics@3.18.0
+  - @cowprotocol/common-const@3.20.0
+  - @cowprotocol/types@4.15.1
+  - @cowprotocol/widget-lib@4.15.0
+  - @cowprotocol/snackbars@2.3.16
+  - @cowprotocol/ui@3.21.1
+  - @cowprotocol/multicall@3.12.1
+  - @cowprotocol/common-utils@3.22.1
+  - @cowprotocol/core@3.15.1
+  - @cowprotocol/ens@3.12.1
+  - @cowprotocol/events@4.18.1
+  - @cowprotocol/iframe-transport@2.3.15
+  - @cowprotocol/hook-dapp-lib@2.5.3
+  - @cowprotocol/permit-utils@3.13.1
+
 ## [3.35.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.34.0...cowswap-v3.35.0) (2026-11-10)
 
 ### Minor Changes

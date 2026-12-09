@@ -41,6 +41,22 @@ describe('Dialog', () => {
     expect(layer.contains(viewport)).toBe(true)
   })
 
+  it('applies a caller max width and max height on the popup', () => {
+    const { container } = render(
+      <Dialog isOpen onOpenChange={jest.fn()} maxWidth="470px" maxHeight="90vh">
+        Receipt
+      </Dialog>,
+    )
+
+    const popup = container.ownerDocument.querySelector<HTMLElement>('[role="dialog"]')
+
+    expect(popup).not.toBeNull()
+    if (!popup) return
+
+    expect(getComputedStyle(popup).maxWidth).toBe('470px')
+    expect(getComputedStyle(popup).maxHeight).toBe('90vh')
+  })
+
   it('always renders a backdrop that covers a parent dialog', () => {
     const { container } = render(
       <Dialog isOpen onOpenChange={jest.fn()}>

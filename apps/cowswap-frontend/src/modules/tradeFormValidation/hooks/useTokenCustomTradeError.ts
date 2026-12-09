@@ -1,11 +1,15 @@
 import { useMemo } from 'react'
 
 import { Currency } from '@cowprotocol/currency'
-import { useIsAnyOfTokensRWA } from '@cowprotocol/tokens'
+import { useMarketHoursRwaToken } from '@cowprotocol/tokens'
+
+import { useLingui } from '@lingui/react/macro'
 
 import { TradeQuoteState } from 'modules/tradeQuote'
 
 import { QuoteApiError, QuoteApiErrorCodes } from 'api/cowProtocol/errors/QuoteError'
+
+import { formatRwaWeekendEnd } from '../utils/formatRwaWeekendEnd.utils'
 
 export function useTokenCustomTradeError(
   inputCurrency: Currency | undefined | null,
@@ -15,7 +19,8 @@ export function useTokenCustomTradeError(
   const isWeekendDay = isWeekend()
   const inputToken = isWeekendDay && inputCurrency?.isToken ? inputCurrency : undefined
   const outputToken = isWeekendDay && outputCurrent?.isToken ? outputCurrent : undefined
-  const rwaToken = useIsAnyOfTokensRWA(inputToken, outputToken)
+  const rwaToken = useMarketHoursRwaToken(inputToken, outputToken)
+  const { i18n, t } = useLingui()
 
   return useMemo(() => {
     if (!isWeekendDay) return undefined
@@ -23,8 +28,11 @@ export function useTokenCustomTradeError(
     if (!isValidQuoteError(error)) return undefined
     if (error.type !== QuoteApiErrorCodes.InsufficientLiquidity) return undefined
 
-    return `${rwaToken.symbol} not tradable until Sunday 23:59 UTC`
-  }, [isWeekendDay, error, rwaToken])
+    const symbol = rwaToken.symbol
+    const weekendEnd = formatRwaWeekendEnd(new Date(), i18n.locale)
+
+    return t`${symbol} not tradable until ${weekendEnd}`
+  }, [isWeekendDay, error, rwaToken, i18n.locale, t])
 }
 
 function isValidQuoteError(error: unknown): error is QuoteApiError {

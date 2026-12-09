@@ -1,3 +1,5 @@
+import { isHttpsUrl } from '@cowprotocol/common-const/isHttpsUrl'
+
 export interface NewsFeedItem {
   title: string
   /** `https` */
@@ -81,11 +83,7 @@ function readText(block: string, tag: string): string | null {
 }
 
 function toHttpsUrl(value: string | null): string | null {
-  if (!value || !URL.canParse(value)) return null
-
-  const url = new URL(value)
-
-  return url.protocol === 'https:' ? url.href : null
+  return isHttpsUrl(value) ? new URL(value).href : null
 }
 
 function unwrapCdata(value: string): string {

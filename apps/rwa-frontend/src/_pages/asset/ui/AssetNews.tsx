@@ -60,7 +60,7 @@ function NewsCard({ ticker, item, source }: NewsCardProps): ReactNode {
         rel="noopener noreferrer"
         onClick={() => trackEvent('news_article_click', { ticker, source })}
       >
-        {item.title} <span aria-hidden="true">↗</span>
+        {item.title}&nbsp;<span aria-hidden="true">↗</span>
       </a>
       <span className={styles.meta}>
         {source}

@@ -9,7 +9,7 @@ import {
   PartialApproveAmountModal,
   TradeApproveButton,
   TradeApproveToggle,
-  useIsPartialApprovalModeSelected,
+  useIsPartialApproveSelectedByUser,
   usePartialApproveAmountModalState,
   useUpdatePartialApproveAmountModalState,
 } from 'modules/erc20Approve'
@@ -32,7 +32,7 @@ export function OrderPartialApprove({
 }: OrderPartialApproveProps): ReactNode {
   const { isModalOpen, amountSetByUser } = usePartialApproveAmountModalState() || {}
   const updatePartialApproveAmountModalState = useUpdatePartialApproveAmountModalState()
-  const isPartialApprovalModeSelected = useIsPartialApprovalModeSelected()
+  const isPartialApproveSelectedByUser = useIsPartialApproveSelectedByUser()
   const isInfiniteApproveDisabledInWidget = useIsInfiniteApproveDisabledInWidget()
 
   const currency = amountToApprove.currency
@@ -44,14 +44,14 @@ export function OrderPartialApprove({
       return amountToApprove
     }
 
-    if (isPartialApproveEnabledBySettings && isPartialApprovalModeSelected) {
+    if (isPartialApproveEnabledBySettings && isPartialApproveSelectedByUser) {
       return partialAmountToApproveFinal
     }
 
     return CurrencyAmount.fromRawAmount(currency, MAX_APPROVE_AMOUNT.toString())
   }, [
     amountToApprove,
-    isPartialApprovalModeSelected,
+    isPartialApproveSelectedByUser,
     isPartialApproveEnabledBySettings,
     partialAmountToApproveFinal,
     currency,
@@ -74,7 +74,8 @@ export function OrderPartialApprove({
       {isPartialApproveEnabledBySettings && (
         <>
           <TradeApproveToggle
-            amountToApprove={finalAmountToApprove}
+            amountToApprove={partialAmountToApproveFinal}
+            isCollapsible={false}
             updateModalState={() => updatePartialApproveAmountModalState({ isModalOpen: true })}
           />
           <ActiveOrdersWithAffectedPermit orderId={orderId} currency={currency} />

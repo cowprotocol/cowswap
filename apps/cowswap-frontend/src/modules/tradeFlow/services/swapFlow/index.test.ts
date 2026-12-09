@@ -1,6 +1,8 @@
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
 
+import type { WaitAndSaveVolumeFee } from 'legacy/state/orders/actions'
+
 import { handlePermit } from 'modules/permit'
 
 import { TradeFlowContext } from '../../types/TradeFlowContext'
@@ -28,6 +30,9 @@ jest.mock('tradingSdk/tradingSdk', () => ({ tradingSdk: { getPreSignTransaction:
 jest.mock('wagmi/actions', () => ({ sendTransaction: jest.fn() }))
 
 const mockHandlePermit = handlePermit as jest.MockedFunction<typeof handlePermit>
+const { addPendingOrderStep } = jest.requireMock('modules/trade/utils/addPendingOrderStep') as {
+  addPendingOrderStep: jest.Mock
+}
 
 describe('swapFlow - Send analytics payload', () => {
   const sellToken = new Token(1, '0x1111111111111111111111111111111111111111', 18, 'SELL', 'Sell Token')
@@ -48,7 +53,15 @@ describe('swapFlow - Send analytics payload', () => {
     orderToSign: {},
   })
 
-  function buildTradeContext(): TradeFlowContext {
+  const VOLUME_FEE: WaitAndSaveVolumeFee = {
+    token: { numerator: '1', denominator: '2' },
+    fiat: { numerator: '3', denominator: '4' },
+  }
+
+  function buildTradeContext(
+    waitAndSaveNextBatch?: number,
+    waitAndSaveVolumeFee?: WaitAndSaveVolumeFee,
+  ): TradeFlowContext {
     return {
       context: { chainId: 1, inputAmount, outputAmount },
       callbacks: {
@@ -69,6 +82,8 @@ describe('swapFlow - Send analytics payload', () => {
         recipient: '0xaccount',
         recipientAddressOrName: '0xaccount',
         validTo: 1700000000,
+        waitAndSaveNextBatch,
+        waitAndSaveVolumeFee,
       },
       tradeFlowAnalyticsContext: {
         account: '0xaccount',
@@ -102,5 +117,53 @@ describe('swapFlow - Send analytics payload', () => {
     )
 
     expect(analytics.trade).toHaveBeenCalledWith(expect.objectContaining({ quoteId: 123, allowsOffchainSigning: true }))
+  })
+
+  it('stamps the Wait & Save batch onto the pending order', async () => {
+    await swapFlow(
+      buildTradeContext(1_700_000_200),
+      { priceImpact: undefined } as never,
+      jest.fn().mockResolvedValue(true),
+      analytics as never,
+    )
+
+    expect(addPendingOrderStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order: expect.objectContaining({ waitAndSaveNextBatch: 1_700_000_200 }),
+      }),
+      expect.anything(),
+    )
+  })
+
+  it('does not stamp a batch when Wait & Save produced no schedule', async () => {
+    await swapFlow(
+      buildTradeContext(),
+      { priceImpact: undefined } as never,
+      jest.fn().mockResolvedValue(true),
+      analytics as never,
+    )
+
+    const pendingOrder = addPendingOrderStep.mock.calls[0][0].order as {
+      waitAndSaveNextBatch?: number
+      waitAndSaveVolumeFee?: WaitAndSaveVolumeFee
+    }
+    expect(pendingOrder.waitAndSaveNextBatch).toBeUndefined()
+    expect(pendingOrder.waitAndSaveVolumeFee).toBeUndefined()
+  })
+
+  it('stamps the Wait & Save volume fee onto the pending order', async () => {
+    await swapFlow(
+      buildTradeContext(undefined, VOLUME_FEE),
+      { priceImpact: undefined } as never,
+      jest.fn().mockResolvedValue(true),
+      analytics as never,
+    )
+
+    expect(addPendingOrderStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order: expect.objectContaining({ waitAndSaveVolumeFee: VOLUME_FEE }),
+      }),
+      expect.anything(),
+    )
   })
 })

@@ -11,7 +11,6 @@ import {
   HttpsString,
   ink,
   isEvmChainInfo,
-  linea,
   mainnet,
   optimism,
   plasma,
@@ -117,12 +116,6 @@ export const CHAIN_INFO: ChainInfoMap = {
     urlAlias: 'gc',
     nativeCurrency: NATIVE_CURRENCIES[SupportedChainId.GNOSIS_CHAIN],
   },
-  [SupportedChainId.LINEA]: {
-    ...mapChainInfoToBaseChainInfo(linea),
-    name: 'linea',
-    urlAlias: 'linea',
-    nativeCurrency: NATIVE_CURRENCIES[SupportedChainId.LINEA],
-  },
   [SupportedChainId.PLASMA]: {
     ...mapChainInfoToBaseChainInfo(plasma),
     name: 'plasma',
@@ -173,17 +166,16 @@ export const CHAIN_INFO: ChainInfoMap = {
  */
 export const SORTED_CHAIN_IDS: SupportedChainId[] = [
   SupportedChainId.MAINNET,
+  SupportedChainId.SOLANA,
   SupportedChainId.BNB,
   SupportedChainId.BASE,
   SupportedChainId.ARBITRUM_ONE,
   SupportedChainId.POLYGON,
   SupportedChainId.AVALANCHE,
-  SupportedChainId.LINEA,
   SupportedChainId.PLASMA,
   SupportedChainId.INK,
   SupportedChainId.ROBINHOOD,
   SupportedChainId.GNOSIS_CHAIN,
-  SupportedChainId.SOLANA,
   SupportedChainId.SEPOLIA,
 ]
 
@@ -208,7 +200,6 @@ export const SORTED_DST_CHAIN_IDS: TargetChainId[] = [
   SupportedChainId.ARBITRUM_ONE,
   SupportedChainId.POLYGON,
   SupportedChainId.AVALANCHE,
-  SupportedChainId.LINEA,
   SupportedChainId.PLASMA,
   SupportedChainId.INK,
   SupportedChainId.ROBINHOOD,

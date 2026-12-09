@@ -1,5 +1,49 @@
 # Changelog
 
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.14.1...permit-utils-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.6
+
+## [3.14.1](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.14.0...permit-utils-v3.14.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.5
+
+## [3.14.0](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.13.1...permit-utils-v3.14.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.4
+
+## [3.13.1](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.13.0...permit-utils-v3.13.1) (2026-11-11)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.3
+
 ## [3.13.0](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.12.1...permit-utils-v3.13.0) (2026-11-10)
 
 ### Minor Changes

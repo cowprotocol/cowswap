@@ -1,5 +1,7 @@
 import { type ReactNode } from 'react'
 
+import { i18n } from '@lingui/core'
+
 import { displayTime } from '@cowprotocol/common-utils'
 
 import { Trans } from '@lingui/react/macro'
@@ -42,7 +44,7 @@ interface QuoteIdTooltipContentProps {
 export function QuoteIdTooltipContent({ expiration }: QuoteIdTooltipContentProps): ReactNode {
   const isQuoteUpdatePossible = useIsQuoteUpdatePossible()
   const quoteRefreshCounter = useTradeQuoteCounter()
-  const refreshInLabel = displayTime(quoteRefreshCounter)
+  const refreshInLabel = displayTime(quoteRefreshCounter, false, i18n.locale)
 
   return (
     <TooltipContainer>

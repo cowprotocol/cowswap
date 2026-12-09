@@ -1,37 +1,33 @@
 import { renderHook } from '@testing-library/react'
-import { useFlags } from 'launchdarkly-react-client-sdk'
 
-import { useIsSolanaAvailable } from './useIsSolanaAvailable'
+async function renderIsSolanaAvailable(hash: string): Promise<boolean> {
+  window.location.hash = hash
+  // The flag is read at module load, so each case needs a fresh module instance.
+  jest.resetModules()
 
-jest.mock('launchdarkly-react-client-sdk', () => ({
-  useFlags: jest.fn(),
-}))
+  const { useIsSolanaAvailable } = await import('./useIsSolanaAvailable')
 
-const mockUseFlags = jest.mocked(useFlags)
+  return renderHook(() => useIsSolanaAvailable()).result.current
+}
 
 describe('useIsSolanaAvailable', () => {
-  it.each`
-    isSolanaEnabled | isAlphaNetworksOptionVisible | expected
-    ${true}         | ${false}                     | ${true}
-    ${false}        | ${true}                      | ${true}
-    ${false}        | ${false}                     | ${false}
-  `(
-    'is $expected with isSolanaEnabled $isSolanaEnabled and the alpha networks option visible $isAlphaNetworksOptionVisible',
-    ({ isSolanaEnabled, isAlphaNetworksOptionVisible, expected }) => {
-      mockUseFlags.mockReturnValue({ isSolanaEnabled, isAlphaNetworksOptionVisible })
+  afterEach(() => {
+    window.location.hash = ''
+  })
 
-      expect(renderHook(() => useIsSolanaAvailable()).result.current).toBe(expected)
-    },
-  )
+  it('is true outside the widget', async () => {
+    expect(await renderIsSolanaAvailable('')).toBe(true)
+  })
 
-  it('is false inside the widget, even with both flags on', () => {
-    mockUseFlags.mockReturnValue({ isSolanaEnabled: true, isAlphaNetworksOptionVisible: true })
-    window.location.hash = '#/1/widget/swap'
+  it('is false inside the widget until a partner opts in', async () => {
+    expect(await renderIsSolanaAvailable('#/1/widget/swap/_/_')).toBe(false)
+  })
 
-    try {
-      expect(renderHook(() => useIsSolanaAvailable()).result.current).toBe(false)
-    } finally {
-      window.location.hash = ''
-    }
+  it('follows the opt-in carried in the widget URL', async () => {
+    expect(await renderIsSolanaAvailable('#/1/widget/swap/_/_?solanaEnabled=true')).toBe(true)
+  })
+
+  it('ignores the flag outside the widget', async () => {
+    expect(await renderIsSolanaAvailable('#/1/swap/_/_?solanaEnabled=true')).toBe(true)
   })
 })

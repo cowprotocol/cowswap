@@ -1,27 +1,108 @@
 import { useAtom, useAtomValue } from 'jotai'
-import { ReactNode, useCallback, useRef } from 'react'
+import { ReactNode, useCallback, useEffect, useRef } from 'react'
 
 import { useCountdown } from '@cowprotocol/common-hooks'
-import { formatBatchCountdown } from '@cowprotocol/common-utils'
+import { formatApproximateBatchCountdown, formatBatchCountdown } from '@cowprotocol/common-utils'
 
-import { cowBatchValidFromAtom, waitAndSaveEnabledAtom } from 'modules/trade'
+import {
+  canonicalBatchNextBatchAtom,
+  canonicalBatchScheduleQueryAtom,
+  isCanonicalBatchScheduleErrorAtom,
+  useDerivedTradeState,
+  useDisplayedProtocolFee,
+  useGetReceiveAmountInfo,
+  useIsProtocolFeeQuoteRefreshing,
+  useIsWaitAndSaveAvailable,
+  waitAndSaveEnabledAtom,
+  waitAndSaveProtocolFeeAtom,
+} from 'modules/trade'
+import { useTradeQuote } from 'modules/tradeQuote'
+import { useUsdAmount } from 'modules/usdAmount'
 
+import { useWaitAndSaveFeeDisplay } from './useWaitAndSaveFeeDisplay'
+
+import { formatWaitAndSaveAmount } from '../../pure/WaitAndSaveRow/formatWaitAndSaveAmount'
 import { WaitAndSaveRow } from '../../pure/WaitAndSaveRow/WaitAndSaveRow.pure'
 
 export function WaitAndSaveRowContainer(): ReactNode {
   const [isEnabled, setEnabled] = useAtom(waitAndSaveEnabledAtom)
+  const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
+  const protocolFeeWaived = isWaitAndSaveAvailable && isEnabled
+  const receiveAmountInfo = useGetReceiveAmountInfo()
+  const { amount: protocolFeeAmount } = useDisplayedProtocolFee(
+    receiveAmountInfo,
+    isWaitAndSaveAvailable,
+    protocolFeeWaived,
+  )
+  const { value: protocolFeeUsd, isLoading: isUsdLoading } = useUsdAmount(protocolFeeAmount)
+  const saveAmount = formatWaitAndSaveAmount(protocolFeeUsd)
   const joinsBatchInRef = useRef<HTMLElement | null>(null)
-  const validFrom = useAtomValue(cowBatchValidFromAtom)
+  const remainingSecRef = useRef<number | undefined>(undefined)
+  const { isFetching: isProtocolFeeFetching } = useAtomValue(waitAndSaveProtocolFeeAtom)
+  const isQuoteRefreshing = useIsProtocolFeeQuoteRefreshing(isWaitAndSaveAvailable, protocolFeeWaived)
+  const { error: quoteError, isLoading: isQuoteLoading, pendingQuotes } = useTradeQuote()
+  const countdownTargetEpochSec = useAtomValue(canonicalBatchNextBatchAtom)
+  const hasError = useAtomValue(isCanonicalBatchScheduleErrorAtom)
+  const { refetch, isFetching } = useAtomValue(canonicalBatchScheduleQueryAtom)
+  const isLoading = !hasError && countdownTargetEpochSec === undefined
+  const trade = useDerivedTradeState()
+  const usdLoadingGate = Boolean(protocolFeeAmount) && isUsdLoading
+  const hasSettledQuoteError = Boolean(quoteError) && !isQuoteLoading && pendingQuotes === null
+  const { isFeeLoading, saveAmount: displayedSaveAmount } = useWaitAndSaveFeeDisplay({
+    trade,
+    receiveAmountInfo,
+    quoteInFlight: isQuoteRefreshing || isProtocolFeeFetching || usdLoadingGate,
+    hasQuoteError: Boolean(quoteError),
+    saveAmount,
+    hasSettledQuoteError,
+  })
+  const format = isEnabled ? formatBatchCountdown : formatApproximateBatchCountdown
+
+  useEffect(() => {
+    if (hasError && isEnabled) {
+      setEnabled(false)
+    }
+  }, [isEnabled, hasError, setEnabled])
 
   useCountdown({
     targetRef: joinsBatchInRef,
-    targetEpochSec: validFrom,
-    format: formatBatchCountdown,
+    targetEpochSec: hasError || isLoading ? undefined : countdownTargetEpochSec,
+    format,
+    onRemainingChange: (remainingSec) => {
+      remainingSecRef.current = remainingSec
+    },
   })
+
+  useEffect(() => {
+    const element = joinsBatchInRef.current
+    const remainingSec = remainingSecRef.current
+
+    if (!element || remainingSec === undefined) {
+      return
+    }
+
+    element.textContent = format(remainingSec)
+  }, [format])
 
   const toggle = useCallback(() => {
     setEnabled(!isEnabled)
   }, [isEnabled, setEnabled])
 
-  return <WaitAndSaveRow isEnabled={isEnabled} toggle={toggle} joinsBatchInRef={joinsBatchInRef} />
+  const onRetry = useCallback(() => {
+    void refetch()
+  }, [refetch])
+
+  return (
+    <WaitAndSaveRow
+      isEnabled={isEnabled}
+      toggle={toggle}
+      joinsBatchInRef={joinsBatchInRef}
+      hasError={hasError}
+      isLoading={isLoading}
+      isFeeLoading={isFeeLoading}
+      isFetching={isFetching}
+      onRetry={onRetry}
+      saveAmount={displayedSaveAmount}
+    />
+  )
 }

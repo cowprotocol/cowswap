@@ -1,6 +1,6 @@
 import { MAX_UINT256 } from '@cowprotocol/cow-sdk'
 
-import { Fraction } from './fraction'
+import { Fraction, type SerializedFraction } from './fraction'
 
 import { applyFormat, FormatOptions, stripTrailingZeros } from '../../utils/applyFormat'
 import { toFixed as divToFixed } from '../../utils/toFixed'
@@ -89,7 +89,7 @@ export class CurrencyAmount<T extends Currency> extends Fraction {
     )
   }
 
-  override toJSON(): { numerator: string; denominator: string; currency: T } {
+  override toJSON(): SerializedFraction & { currency: T } {
     return { ...super.toJSON(), currency: this.currency }
   }
 }

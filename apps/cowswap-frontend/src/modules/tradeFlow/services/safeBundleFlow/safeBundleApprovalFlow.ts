@@ -1,6 +1,6 @@
 import { Config } from 'wagmi'
 
-import { captureError, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
+import { captureError, getOrderSentryTags, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
 import { SigningScheme } from '@cowprotocol/cow-sdk'
 import { Percent } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
@@ -11,6 +11,7 @@ import { tradingSdk } from 'tradingSdk/tradingSdk'
 import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/trade'
+import { withWaitAndSaveNextBatch } from 'legacy/utils/withWaitAndSaveNextBatch'
 
 import { removePermitHookFromAppData } from 'modules/appData'
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
@@ -76,6 +77,8 @@ export async function safeBundleApprovalFlow({
   })
   tradeConfirmActions.onSign(tradeAmounts)
 
+  let orderUid: string | undefined
+
   try {
     // For now, bundling ALWAYS includes 2 steps: approve and presign.
     // In the feature users will be able to sort/add steps as they see fit
@@ -110,6 +113,7 @@ export async function safeBundleApprovalFlow({
           callbacks.closeModals()
         }),
     )
+    orderUid = orderId
 
     const order = mapUnsignedOrderToOrder({
       unsignedOrder,
@@ -134,10 +138,14 @@ export async function safeBundleApprovalFlow({
       {
         id: orderId,
         chainId: context.chainId,
-        order: {
-          ...order,
-          isHidden: true,
-        },
+        order: withWaitAndSaveNextBatch(
+          {
+            ...order,
+            isHidden: true,
+          },
+          orderParams.waitAndSaveNextBatch,
+          orderParams.waitAndSaveVolumeFee,
+        ),
         isSafeWallet,
       },
       callbacks.dispatch,
@@ -215,7 +223,12 @@ export async function safeBundleApprovalFlow({
     logTradeFlow(LOG_PREFIX, 'STEP 8: error', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId)
 
-    captureError(error, ERROR_TYPES.ON_APPROVE, { swapErrorMessage })
+    captureError(
+      error,
+      ERROR_TYPES.ON_APPROVE,
+      { swapErrorMessage },
+      getOrderSentryTags({ orderUid, quoteId: orderParams.quoteId }),
+    )
     analytics.error(error, swapErrorMessage, tradeFlowAnalyticsContext)
 
     tradeConfirmActions.onError(swapErrorMessage)

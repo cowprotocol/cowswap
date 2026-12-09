@@ -62,33 +62,41 @@ export function ExpiredStep({ chainId, children, navigateToNewOrder }: ExpiredSt
             <Trans>The good news</Trans>
           </h3>
           <p>
-            <Trans>Unlike on other exchanges, you won't be charged for this! Feel free to</Trans>{' '}
-            <styledEl.Button
-              data-click-event={handleAnalytics('Click Place New Order')}
-              onClick={navigateToNewOrder}
-              disabled={!navigateToNewOrder}
-            >
-              <Trans>place a new order</Trans>
-            </styledEl.Button>{' '}
-            <Trans>without worry.</Trans>
+            <Trans>
+              Unlike on other exchanges, you won't be charged for this! Feel free to{' '}
+              <styledEl.Button
+                data-click-event={handleAnalytics('Click Place New Order')}
+                onClick={navigateToNewOrder}
+                disabled={!navigateToNewOrder}
+              >
+                place a new order
+              </styledEl.Button>{' '}
+              without worry.
+            </Trans>
           </p>
         </styledEl.InfoCard>
       </styledEl.CardWrapper>
 
       <Description center margin="10px 0">
-        <Trans>If your orders often expire, consider increasing your slippage or contact us on</Trans>{' '}
-        <styledEl.Link
-          href="https://discord.com/invite/cowprotocol"
-          target="_blank"
-          data-click-event={handleAnalytics('Click Discord Link')}
-        >
-          Discord
-        </styledEl.Link>{' '}
-        <Trans>or send us an email at</Trans>{' '}
-        <styledEl.Link href="mailto:help@cow.fi" target="_blank" data-click-event={handleAnalytics('Click Email Link')}>
-          help@cow.fi
-        </styledEl.Link>{' '}
-        <Trans>so we can investigate the problem.</Trans>
+        <Trans>
+          If your orders often expire, consider increasing your slippage or contact us on{' '}
+          <styledEl.Link
+            href="https://discord.com/invite/cowprotocol"
+            target="_blank"
+            data-click-event={handleAnalytics('Click Discord Link')}
+          >
+            Discord
+          </styledEl.Link>{' '}
+          or send us an email at{' '}
+          <styledEl.Link
+            href="mailto:help@cow.fi"
+            target="_blank"
+            data-click-event={handleAnalytics('Click Email Link')}
+          >
+            help@cow.fi
+          </styledEl.Link>{' '}
+          so we can investigate the problem.
+        </Trans>
       </Description>
     </styledEl.ProgressContainer>
   )
