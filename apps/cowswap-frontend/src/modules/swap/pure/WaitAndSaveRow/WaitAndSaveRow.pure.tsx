@@ -21,6 +21,7 @@ export interface WaitAndSaveRowProps {
   isFetching: boolean
   onRetry: () => void
   saveAmount?: string
+  batchIntervalLabel?: string
 }
 
 export function WaitAndSaveRow({
@@ -33,6 +34,7 @@ export function WaitAndSaveRow({
   isFetching,
   onRetry,
   saveAmount,
+  batchIntervalLabel,
 }: WaitAndSaveRowProps): ReactNode {
   const { t } = useLingui()
   const [starSpinKey, setStarSpinKey] = useState(0)
@@ -52,7 +54,12 @@ export function WaitAndSaveRow({
         </styledEl.Icon>
 
         <styledEl.TextColumn>
-          <WaitAndSaveTitle hasError={hasError} isFeeLoading={isFeeLoading} saveAmount={saveAmount} />
+          <WaitAndSaveTitle
+            hasError={hasError}
+            isFeeLoading={isFeeLoading}
+            saveAmount={saveAmount}
+            batchIntervalLabel={batchIntervalLabel}
+          />
           <WaitAndSaveDescription
             hasError={hasError}
             isEnabled={isEnabled}
@@ -163,10 +170,12 @@ function WaitAndSaveTitle({
   hasError,
   isFeeLoading,
   saveAmount,
+  batchIntervalLabel,
 }: {
   hasError: boolean
   isFeeLoading: boolean
   saveAmount?: string
+  batchIntervalLabel?: string
 }): ReactNode {
   const { t } = useLingui()
   const visibleAmount = saveAmount && !hasError ? saveAmount : undefined
@@ -178,7 +187,7 @@ function WaitAndSaveTitle({
         type="info"
         title={t`Wait & save`}
         interactive
-        content={<WaitAndSaveTooltipContent saveAmount={visibleAmount} />}
+        content={<WaitAndSaveTooltipContent saveAmount={visibleAmount} batchIntervalLabel={batchIntervalLabel} />}
       />
     </styledEl.TitleTooltip>
   )
