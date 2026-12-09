@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.0.0](https://github.com/cowprotocol/cowswap/compare/types-v4.16.1...types-v5.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.0.0
+
 ## [4.16.1](https://github.com/cowprotocol/cowswap/compare/types-v4.16.0...types-v4.16.1) (2026-12-01)
 
 ### Patch Changes

@@ -10,12 +10,11 @@ interface WidgetIframeLoadingContext {
 export function widgetIframeLoading(
   container: HTMLElement,
   iframe: HTMLIFrameElement,
+  getSrc: () => string,
   setup: () => void,
   destroy: (skipIframeDestroy?: boolean) => void,
   onWidgetLoadingError?: () => void,
 ): WidgetIframeLoadingContext {
-  const originalSrc = iframe.src
-
   let cancelled = false
   let timeout = 0
 
@@ -45,7 +44,7 @@ export function widgetIframeLoading(
       iframe.style.display = ''
 
       setTimeout(() => {
-        iframe.src = originalSrc
+        iframe.src = getSrc()
         setup()
       }, 100)
     })

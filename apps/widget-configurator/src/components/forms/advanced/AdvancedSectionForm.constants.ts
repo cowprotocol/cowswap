@@ -14,3 +14,6 @@ export const ADVANCED_BASE_URL_PRESETS_OPTIONS: PresetOption[] = [
         : presetOption.label,
   }
 })
+
+export const RPC_URL_HELPER_TEXT =
+  'Only available in dapp mode. Replaces the widget RPC for the selected chain (https only); other chains keep the defaults.'

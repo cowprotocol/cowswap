@@ -1,14 +1,18 @@
+import { createStore, Provider } from 'jotai'
+
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import { OrderActionsCell } from './OrderActionsCell'
+
+import { orderCancellationsAtom, setOrderCancellationAtom, type OrderCancellation } from '../model/orderCancellations'
 
 import type { OpenOrder } from '../api/openOrders'
 
 const mockCancel = jest.fn()
 
 jest.mock('../model/useCancelOrder', () => ({
+  ...jest.requireActual('../model/useCancelOrder'),
   useCancelOrder: () => mockCancel,
-  useOrderCancellation: () => undefined,
 }))
 
 afterEach(() => mockCancel.mockReset())
@@ -114,4 +118,37 @@ describe('OrderActionsCell', () => {
       'noopener,noreferrer',
     )
   })
+
+  it('drops a failed cancellation when the order leaves the screen', () => {
+    const store = createStore()
+    store.set(setOrderCancellationAtom, ORDER_UID, { status: 'failed', type: 'hard', error: 'Not found' })
+    const { unmount } = renderCancellation(store, order({}))
+
+    expect(screen.getByText('Cancellation failed')).toBeTruthy()
+
+    unmount()
+
+    expect(store.get(orderCancellationsAtom)[ORDER_UID]).toBeUndefined()
+  })
+
+  it.each<[string, OrderCancellation]>([
+    ['pending', { status: 'pending', type: 'hard', txHash: `0x${'ab'.repeat(32)}` }],
+    ['cancelled', { status: 'cancelled', type: 'hard' }],
+  ])('keeps a %s cancellation when the order leaves the screen', (_label, cancellation) => {
+    const store = createStore()
+    store.set(setOrderCancellationAtom, ORDER_UID, cancellation)
+    const { unmount } = renderCancellation(store, order({}))
+
+    unmount()
+
+    expect(store.get(orderCancellationsAtom)[ORDER_UID]).toEqual(cancellation)
+  })
 })
+
+function renderCancellation(store: ReturnType<typeof createStore>, openOrder: OpenOrder): ReturnType<typeof render> {
+  return render(
+    <Provider store={store}>
+      <OrderActionsCell order={openOrder} />
+    </Provider>,
+  )
+}

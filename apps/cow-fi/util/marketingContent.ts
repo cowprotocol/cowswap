@@ -1,3 +1,4 @@
+import { isHttpsUrl } from '@cowprotocol/common-const/isHttpsUrl'
 import { isRecord } from '@cowprotocol/common-utils/json-utils'
 import { getSafeAbsoluteUrl } from '@cowprotocol/common-utils/safeLink'
 
@@ -76,8 +77,7 @@ function readButtons(section: Record<string, unknown>, count: number): Marketing
     if (!isRecord(button)) throw new Error('Missing CMS marketing button')
     const url = readString(button.url)
     const isLocalPath = /^\/(?!\/)/.test(url) && !/[\\\s]/.test(url)
-    const isHttpsUrl = /^https:\/\//i.test(url) && getSafeAbsoluteUrl(url) !== null
-    if (!isLocalPath && !isHttpsUrl) {
+    if (!isLocalPath && !(isHttpsUrl(url) && getSafeAbsoluteUrl(url) !== null)) {
       throw new Error('CMS marketing buttons require a local path or HTTPS URL')
     }
     return { text: readString(button.text), url, newTab: button.newTab === true }
