@@ -8,10 +8,10 @@ import { ThemeProvider as StyledComponentsThemeProvider } from 'styled-component
 import { getCowswapTheme } from 'theme'
 
 import {
-  WAIT_AND_SAVE_WITH_COW_DEMO,
-  WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT_DEMO,
-  WAIT_AND_SAVE_WITH_WAIVED_FEE_DEMO,
-} from './waitAndSaveOutcome.demo'
+  WAIT_AND_SAVE_WITH_COW,
+  WAIT_AND_SAVE_WITH_WAIVED_FEE,
+  WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT,
+} from './waitAndSaveOutcome.mock'
 import { WaitAndSaveOutcome } from './WaitAndSaveOutcome.pure'
 
 jest.mock('react-inlinesvg', () => ({
@@ -54,7 +54,7 @@ function renderOutcome(element: ReactElement): RenderResult {
 
 describe('WaitAndSaveOutcome', () => {
   it('renders the large comparison card and truncates long symbols', () => {
-    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_COW_DEMO} tokenSymbol="SUPERLONGTOKENXYZ" />)
+    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_COW} tokenSymbol="SUPERLONGTOKENXYZ" />)
 
     expect(screen.getByTestId('wait-and-save-outcome').textContent).toContain('SUPERLONGTOK...')
     expect(screen.getByTitle('SUPERLONGTOKENXYZ').textContent).toBe('SUPERLONGTOK...')
@@ -62,7 +62,7 @@ describe('WaitAndSaveOutcome', () => {
   })
 
   it('renders the comparison card with a savings breakdown when fee waiver and comparison are both available', () => {
-    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT_DEMO} />)
+    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_WAIVED_FEE_AND_COW_FIAT} />)
 
     const text = screen.getByTestId('wait-and-save-outcome').textContent
     expect(text).toContain('Wait & save · You saved')
@@ -74,7 +74,7 @@ describe('WaitAndSaveOutcome', () => {
   })
 
   it('renders the compact fee-waiver banner when comparison is unavailable', () => {
-    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_WAIVED_FEE_DEMO} />)
+    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_WAIVED_FEE} />)
 
     expect(screen.getByTestId('wait-and-save-outcome').textContent).toContain(
       'Wait & save: $0.30 saved on the volume fee',
@@ -82,7 +82,7 @@ describe('WaitAndSaveOutcome', () => {
   })
 
   it('explains trading alone as the best same-auction single-order offer', () => {
-    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_COW_DEMO} />)
+    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_COW} />)
 
     expect(screen.getByTestId('tooltip-icon').textContent).toBe(
       "Compares what you received with the best offer solvers made for your order alone, in the same auction. It's not compared with swapping right away or with your quote.",
@@ -90,7 +90,7 @@ describe('WaitAndSaveOutcome', () => {
   })
 
   it('skips the hero blur transition when the user prefers reduced motion', () => {
-    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_COW_DEMO} />)
+    renderOutcome(<WaitAndSaveOutcome {...WAIT_AND_SAVE_WITH_COW} />)
 
     const cssText = Array.from(document.querySelectorAll('style'))
       .map((node) => node.textContent ?? '')

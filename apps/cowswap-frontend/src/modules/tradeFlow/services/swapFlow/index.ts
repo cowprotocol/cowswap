@@ -248,6 +248,7 @@ export async function swapFlow(
             isHidden: !input.flags.allowsOffchainSigning,
           },
           orderParams.waitAndSaveNextBatch,
+          orderParams.waitAndSaveVolumeFee,
         ),
         isSafeWallet,
       },
