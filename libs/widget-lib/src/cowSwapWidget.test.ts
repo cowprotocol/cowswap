@@ -602,6 +602,59 @@ describe('createCowSwapWidget param validation', () => {
       expect.objectContaining({ method: WidgetMethodsListen.UPDATE_APP_DATA }),
       'https://dev.swap.cow.fi',
     )
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ method: WidgetMethodsListen.UPDATE_PARAMS }),
+      'https://dev.swap.cow.fi',
+    )
+  })
+
+  it('still fires the loading timeout after ACTIVATE without READY', () => {
+    jest.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const onLoadingError = jest.fn()
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi' },
+      onLoadingError,
+    })
+    widgetHandlers.push(handler)
+
+    dispatchFromIframe(getIframe(container), 'https://swap.cow.fi', {
+      key: widgetIframeTransport.key,
+      method: WidgetMethodsEmit.ACTIVATE,
+    })
+
+    jest.advanceTimersByTime(30_000)
+
+    expect(onLoadingError).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('.cow-widget-loading-error')).not.toBeNull()
+    jest.useRealTimers()
+  })
+
+  it('clears the loading timeout on READY', () => {
+    jest.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const onLoadingError = jest.fn()
+    const onReady = jest.fn()
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi' },
+      onLoadingError,
+      onReady,
+    })
+    widgetHandlers.push(handler)
+
+    dispatchFromIframe(getIframe(container), 'https://swap.cow.fi', {
+      key: widgetIframeTransport.key,
+      method: WidgetMethodsEmit.READY,
+    })
+
+    jest.advanceTimersByTime(30_000)
+
+    expect(onReady).toHaveBeenCalledTimes(1)
+    expect(onLoadingError).not.toHaveBeenCalled()
+    expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
+    jest.useRealTimers()
   })
 })
 

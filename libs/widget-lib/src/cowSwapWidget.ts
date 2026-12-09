@@ -127,9 +127,13 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
       }),
     )
 
-    // 3. Send appCode (once the widget posts the ACTIVATE message)
+    // 3. Send appCode (once the widget posts the ACTIVATE message). Also resend params:
+    // load may have posted them to the pre-redirect origin, which the browser drops.
     windowListeners.push(
-      sendAppCodeOnActivation(iframeWindow, readIframeOrigin, currentParams.appCode, () => notifyWidgetReady()),
+      sendAppCodeOnActivation(iframeWindow, readIframeOrigin, currentParams.appCode, () => {
+        if (!iframeWindow) return
+        updateParams(iframeWindow, readIframeOrigin(), currentParams, provider)
+      }),
     )
 
     // 4. Handle widget height changes (re-registered when params change so defaults/maxHeight stay in sync)
