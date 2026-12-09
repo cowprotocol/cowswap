@@ -378,6 +378,9 @@ function interceptDeepLinks(iframeOrigin: string, iframeWindow: Window): WindowL
 }
 
 function isHttpsUrl(url: string): boolean {
+  // `new URL` also parses `https:host`, which a page resolves as a path relative to itself.
+  if (!/^https:\/\//i.test(url)) return false
+
   try {
     return new URL(url).protocol === 'https:'
   } catch {

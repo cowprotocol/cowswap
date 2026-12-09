@@ -675,11 +675,14 @@ describe('createCowSwapWidget param validation', () => {
     expect(() => createWidget(undefined, { ...modeParams, rpcUrls: { 1: undefined } })).not.toThrow()
   })
 
-  it('throws when an rpcUrls entry is not https', () => {
-    expect(() => createWidget(undefined, { standaloneMode: false, rpcUrls: { 1: 'http://eth.example.com' } })).toThrow(
-      '`rpcUrls[1]` must be an https URL',
-    )
-  })
+  it.each(['http://eth.example.com', 'https:eth.example.com'])(
+    'throws when an rpcUrls entry is not https: %s',
+    (url) => {
+      expect(() => createWidget(undefined, { standaloneMode: false, rpcUrls: { 1: url } })).toThrow(
+        '`rpcUrls[1]` must be an https URL',
+      )
+    },
+  )
 
   it('throws when updateParams enables disableWindowOpen outside dapp mode', () => {
     const { updateParams } = createWidget()
