@@ -218,7 +218,7 @@ export const DEFAULT_CONFIGURATOR_FORM_VALUES: ConfiguratorFormValues = {
 
   // Advanced:
 
-  // `local` (workspace build) is only selectable in local dev and PR preview. Elsewhere, default to the latest npm release.
+  // `local` (workspace build) is only selectable where `isWorkspaceWidgetSdkSelectable` allows it. Elsewhere, default to the latest npm release.
   sdkVersion: isWorkspaceWidgetSdkSelectable ? 'local' : NPM_WIDGET_REACT_LATEST_VERSION,
   baseUrl: null,
   enabledWidgetHooks: [],
