@@ -63,48 +63,50 @@ function MobileMenuPanel({ id, onNavigate }: MobileMenuPanelProps): ReactNode {
 
   return (
     <nav id={id} className={styles.panel} aria-label="Menu">
-      {NAV_LINKS.map(({ href, title }) => (
-        <Link
-          key={href}
+      <div className={styles.content}>
+        {NAV_LINKS.map(({ href, title }) => (
+          <Link
+            key={href}
+            className={styles.item}
+            href={href}
+            aria-current={isNavLinkActive(href, pathname) ? 'page' : undefined}
+            onClick={onNavigate}
+          >
+            {title}
+          </Link>
+        ))}
+        <button
           className={styles.item}
-          href={href}
-          aria-current={isNavLinkActive(href, pathname) ? 'page' : undefined}
-          onClick={onNavigate}
+          type="button"
+          aria-expanded={isMoreOpen}
+          aria-controls={isMoreOpen ? moreId : undefined}
+          onClick={() => setIsMoreOpen((isOpen) => !isOpen)}
         >
-          {title}
-        </Link>
-      ))}
-      <button
-        className={styles.item}
-        type="button"
-        aria-expanded={isMoreOpen}
-        aria-controls={isMoreOpen ? moreId : undefined}
-        onClick={() => setIsMoreOpen((isOpen) => !isOpen)}
-      >
-        More
-        <ChevronDownIcon className={styles.chevron} />
-      </button>
-      {isMoreOpen && (
-        <div id={moreId} className={styles.more}>
-          {MORE_SECTIONS.map(({ title, links }) => (
-            <section key={title} className={styles.section} aria-label={title}>
-              {links.map(({ href, title }) => (
-                <a
-                  key={href}
-                  className={styles.link}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={onNavigate}
-                >
-                  {title}
-                  <ArrowUpRightIcon className={styles.external} />
-                </a>
-              ))}
-            </section>
-          ))}
-        </div>
-      )}
+          More
+          <ChevronDownIcon className={styles.chevron} />
+        </button>
+        {isMoreOpen && (
+          <div id={moreId} className={styles.more}>
+            {MORE_SECTIONS.map(({ title, links }) => (
+              <section key={title} className={styles.section} aria-label={title}>
+                {links.map(({ href, title }) => (
+                  <a
+                    key={href}
+                    className={styles.link}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={onNavigate}
+                  >
+                    {title}
+                    <ArrowUpRightIcon className={styles.external} />
+                  </a>
+                ))}
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
     </nav>
   )
 }

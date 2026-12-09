@@ -41,7 +41,7 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
 
     return txUrl ? (
       <a className={styles.link} href={txUrl} target="_blank" rel="noopener noreferrer">
-        Cancelling… ↗
+        Cancelling…&nbsp;↗
       </a>
     ) : (
       <span className={styles.secondary}>Cancelling…</span>
