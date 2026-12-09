@@ -1,5 +1,7 @@
 import { EvmChains, HttpsString, TargetChainId, NonEvmChains } from '@cowprotocol/cow-sdk'
 
+import { isHttpsUrl } from './isHttpsUrl'
+
 const INFURA_KEY = process.env['REACT_APP_INFURA_KEY'] || '2af29cd5ac554ae3b8d991afe1ba4b7d' // Default rate-limited infura key (should be overridden, not reliable to use)
 
 const RPC_URL_ENVS: Record<TargetChainId, HttpsString | undefined> = {
@@ -36,6 +38,10 @@ const DEFAULT_RPC_URL: Record<TargetChainId, { url: HttpsString; usesInfura: boo
   [NonEvmChains.BITCOIN]: { url: 'https://bitcoin-rpc.publicnode.com', usesInfura: false },
 }
 
+const WIDGET_RPC_URLS = getWidgetRpcUrls()
+
+export const HAS_WIDGET_RPC_URLS = Object.keys(WIDGET_RPC_URLS).length > 0
+
 /**
  * Network URLs used when no other source of chain data is available.
  *
@@ -56,7 +62,7 @@ export const RPC_URLS: Record<TargetChainId, HttpsString> = (
 
 function getRpcUrl(chainId: TargetChainId): HttpsString {
   const envKey = `REACT_APP_NETWORK_URL_${chainId}`
-  const rpcUrl = RPC_URL_ENVS[chainId]
+  const rpcUrl = WIDGET_RPC_URLS[chainId] || RPC_URL_ENVS[chainId]
 
   if (rpcUrl) {
     return rpcUrl
@@ -68,4 +74,30 @@ function getRpcUrl(chainId: TargetChainId): HttpsString {
   }
 
   return defaultRpc.url
+}
+
+// `rpcUrls` is written by widget-lib into the iframe URL of a widget route (`#/<chainId>/widget/...`). While it is
+// active, the app keeps the wallet in dapp mode (see `WidgetStandaloneModeUpdater`), so a crafted URL can't pair a
+// custom RPC with a wallet connected inside the iframe.
+function getWidgetRpcUrls(): Partial<Record<TargetChainId, HttpsString>> {
+  if (typeof window === 'undefined' || window.self === window.top) return {}
+
+  const [path, search] = window.location.hash.split('?')
+  if (!search || path.split('/')[2] !== 'widget') return {}
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(new URLSearchParams(search).get('rpcUrls') ?? '{}')
+  } catch {
+    return {}
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+
+  return Object.entries(parsed).reduce<Partial<Record<TargetChainId, HttpsString>>>((acc, [chainId, url]) => {
+    if (Object.hasOwn(RPC_URL_ENVS, chainId) && isHttpsUrl(url)) {
+      acc[Number(chainId) as TargetChainId] = url
+    }
+    return acc
+  }, {})
 }

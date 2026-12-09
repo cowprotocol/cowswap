@@ -97,6 +97,7 @@ export interface ConfiguratorFormValues {
 
   sdkVersion: WidgetSdkVersion
   baseUrl: string | null
+  rpcUrlsText: Partial<Record<SupportedChainId, string>>
   enabledWidgetHooks: WidgetHookEvents[]
   rawParamsJson: string | null
 }
