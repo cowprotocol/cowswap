@@ -1,5 +1,7 @@
 import { EvmChains, HttpsString, TargetChainId, NonEvmChains } from '@cowprotocol/cow-sdk'
 
+import { isHttpsUrl } from './isHttpsUrl'
+
 const INFURA_KEY = process.env['REACT_APP_INFURA_KEY'] || '2af29cd5ac554ae3b8d991afe1ba4b7d' // Default rate-limited infura key (should be overridden, not reliable to use)
 
 const RPC_URL_ENVS: Record<TargetChainId, HttpsString | undefined> = {
@@ -57,16 +59,6 @@ export const RPC_URLS: Record<TargetChainId, HttpsString> = (
   },
   {} as Record<TargetChainId, HttpsString>,
 )
-
-export function isHttpsUrl(url: unknown): url is HttpsString {
-  if (typeof url !== 'string') return false
-
-  try {
-    return new URL(url).protocol === 'https:'
-  } catch {
-    return false
-  }
-}
 
 function getRpcUrl(chainId: TargetChainId): HttpsString {
   const envKey = `REACT_APP_NETWORK_URL_${chainId}`
