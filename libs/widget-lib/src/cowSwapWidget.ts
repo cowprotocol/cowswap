@@ -236,11 +236,11 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
       assertSameIframeOrigin(nextParams, assignedIframeOrigin)
 
+      const shouldReloadIframe = requiresIframeReload(iframe, currentParams, nextParams)
+
       currentParams = nextParams
 
       applyContainerStyles(container, currentParams, lastDynamicHeight)
-
-      const shouldReloadIframe = requiresIframeReload(iframe, currentParams, nextParams)
 
       if (shouldReloadIframe) {
         reloadIframe(iframe, () => currentParams)
