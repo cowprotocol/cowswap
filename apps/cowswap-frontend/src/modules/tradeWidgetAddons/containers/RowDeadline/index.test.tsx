@@ -8,12 +8,14 @@ import {
 import { useCountdown } from '@cowprotocol/common-hooks'
 import { formatApproximateBatchCountdown } from '@cowprotocol/common-utils'
 
-import { render } from '@testing-library/react'
+import { render, type RenderResult } from '@testing-library/react'
 import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
 
 import { useWaitAndSaveBatchData, type WaitAndSaveBatchData } from 'modules/appData'
 import { useIsEoaEthFlow, useIsWrapOrUnwrap } from 'modules/trade'
+
+import { useTradeConfirmState } from '../../../trade/hooks/useTradeConfirmState'
 
 import { RowDeadline } from './index'
 
@@ -31,6 +33,11 @@ jest.mock('modules/appData', () => ({
 jest.mock('modules/trade', () => ({
   useIsEoaEthFlow: jest.fn(),
   useIsWrapOrUnwrap: jest.fn(),
+  useFreezeWhileConfirming: jest.requireActual('../../../trade/hooks/useFreezeWhileConfirming')
+    .useFreezeWhileConfirming,
+}))
+jest.mock('../../../trade/hooks/useTradeConfirmState', () => ({
+  useTradeConfirmState: jest.fn(),
 }))
 jest.mock('lib/hooks/useNativeCurrency', () => ({ __esModule: true, default: () => ({ symbol: 'ETH' }) }))
 
@@ -38,13 +45,27 @@ const useCountdownMock = jest.mocked(useCountdown)
 const useWaitAndSaveBatchDataMock = jest.mocked(useWaitAndSaveBatchData)
 const useIsEoaEthFlowMock = jest.mocked(useIsEoaEthFlow)
 const useIsWrapOrUnwrapMock = jest.mocked(useIsWrapOrUnwrap)
+const useTradeConfirmStateMock = jest.mocked(useTradeConfirmState)
 
 function batch(nextBatchValidTo: number): WaitAndSaveBatchData {
   return { nextBatch: nextBatchValidTo - 120, nextBatchValidTo }
 }
 
-function renderDeadline(deadline = USER_DEADLINE_SECONDS): void {
-  render(
+function mockIsConfirming(isConfirming: boolean): void {
+  useTradeConfirmStateMock.mockReturnValue({
+    isOpen: true,
+    pendingTrade: null,
+    transactionHash: null,
+    error: null,
+    permitSignatureState: undefined,
+    permitAmount: null,
+    forcePriceConfirmation: false,
+    isConfirming,
+  } as ReturnType<typeof useTradeConfirmState>)
+}
+
+function renderDeadline(deadline = USER_DEADLINE_SECONDS): RenderResult {
+  return render(
     <I18nProvider i18n={i18n}>
       <ThemeProvider theme={getCowswapTheme(false)}>
         <RowDeadline deadline={deadline} />
@@ -59,6 +80,7 @@ describe('RowDeadline', () => {
     useIsEoaEthFlowMock.mockReturnValue(true)
     useIsWrapOrUnwrapMock.mockReturnValue(false)
     useWaitAndSaveBatchDataMock.mockReturnValue(undefined)
+    mockIsConfirming(false)
     jest.spyOn(Date, 'now').mockReturnValue(NOW_SEC * 1000)
   })
 
@@ -98,6 +120,42 @@ describe('RowDeadline', () => {
     expect(document.body.textContent).toContain('~21 min')
     expect(document.body.textContent).not.toContain('10 minutes')
     expect(useCountdownMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetEpochSec: NOW_SEC + 1_200 + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS,
+      }),
+    )
+  })
+
+  it('keeps the confirmed expiry when the next batch arrives while the wallet prompt is open', () => {
+    const confirmedExpiry = NOW_SEC + MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS
+    useWaitAndSaveBatchDataMock.mockReturnValue(batch(NOW_SEC + 100))
+    const { rerender } = renderDeadline()
+
+    useWaitAndSaveBatchDataMock.mockReturnValue(batch(NOW_SEC + 1_200))
+    mockIsConfirming(true)
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <ThemeProvider theme={getCowswapTheme(false)}>
+          <RowDeadline deadline={USER_DEADLINE_SECONDS} />
+        </ThemeProvider>
+      </I18nProvider>,
+    )
+
+    expect(document.body.textContent).toContain('~15 min')
+    expect(document.body.textContent).not.toContain('~21 min')
+    expect(useCountdownMock).toHaveBeenLastCalledWith(expect.objectContaining({ targetEpochSec: confirmedExpiry }))
+
+    mockIsConfirming(false)
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <ThemeProvider theme={getCowswapTheme(false)}>
+          <RowDeadline deadline={USER_DEADLINE_SECONDS} />
+        </ThemeProvider>
+      </I18nProvider>,
+    )
+
+    expect(document.body.textContent).toContain('~21 min')
+    expect(useCountdownMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         targetEpochSec: NOW_SEC + 1_200 + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS,
       }),

@@ -5,6 +5,7 @@ import { useCountdown, useLatestRef, useLocalTimeOffset } from '@cowprotocol/com
 import { formatApproximateBatchCountdown, getServerNowSec } from '@cowprotocol/common-utils'
 
 import { useWaitAndSaveBatchData } from 'modules/appData'
+import { useFreezeWhileConfirming } from 'modules/trade'
 import { getWaitAndSaveExpiryEpochSec } from 'modules/tradeQuote'
 
 export interface WaitAndSaveEthFlowExpiry {
@@ -15,7 +16,7 @@ export interface WaitAndSaveEthFlowExpiry {
 
 /**
  * The 15 minute floor is `serverNow + minDeadline`, so recompute when the displayed bucket changes.
- * Otherwise the target keeps moving forward and this row drifts from Swap settings.
+ * After confirm, keep the epoch captured for the order and count down to it until signing ends or fails.
  */
 export function useWaitAndSaveEthFlowExpiry(enabled: boolean): WaitAndSaveEthFlowExpiry {
   const waitAndSaveBatchData = useWaitAndSaveBatchData()
@@ -23,7 +24,7 @@ export function useWaitAndSaveEthFlowExpiry(enabled: boolean): WaitAndSaveEthFlo
   const valueRef = useRef<HTMLElement | null>(null)
   const [, setLabelRevision] = useState(0)
 
-  const expiryEpochSec =
+  const liveExpiryEpochSec =
     enabled && waitAndSaveBatchData
       ? getWaitAndSaveExpiryEpochSec(
           waitAndSaveBatchData,
@@ -31,6 +32,7 @@ export function useWaitAndSaveEthFlowExpiry(enabled: boolean): WaitAndSaveEthFlo
           MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS,
         )
       : undefined
+  const expiryEpochSec = useFreezeWhileConfirming(liveExpiryEpochSec)
   const label =
     expiryEpochSec === undefined
       ? undefined
