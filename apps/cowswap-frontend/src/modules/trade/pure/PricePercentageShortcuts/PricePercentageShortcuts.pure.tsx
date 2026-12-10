@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef } from 'react'
+import { MouseEvent, ReactNode, useEffect, useRef } from 'react'
 
 import { t } from '@lingui/core/macro'
 
@@ -54,6 +54,19 @@ export function PricePercentageShortcuts(props: PricePercentageShortcutsProps): 
     return () => cancelAnimationFrame(frameId)
   }, [focusCustom, disabled])
 
+  const sign = isInverted ? '-' : '+'
+  const hasCustomValue = Boolean(customInput?.value)
+
+  const handleCustomContainerPointer = (event: MouseEvent<HTMLDivElement>): void => {
+    const input = customField.current?.querySelector('input')
+    if (!input || event.target === input) return
+    // Prevent ancestor <label htmlFor="rate-limit-amount-input"> from stealing focus.
+    event.preventDefault()
+    if (!disabled && document.activeElement !== input) {
+      input.focus()
+    }
+  }
+
   return (
     <styledEl.Shortcuts role="group" aria-label={t`Price relative to market`}>
       {PRICE_PERCENTAGE_PRESETS.map((percentage) => (
@@ -66,25 +79,36 @@ export function PricePercentageShortcuts(props: PricePercentageShortcutsProps): 
           data-click-event={getClickEvent?.(percentage)}
           onClick={() => onSelect(percentage)}
         >
-          {isInverted ? '-' : '+'}
+          {sign}
           {percentage}%
         </styledEl.Shortcut>
       ))}
       {customInput ? (
-        <styledEl.CustomPercentage ref={customField} $selected={customInput.selected} $invalid={customInput.invalid}>
-          <styledEl.CustomInput
-            value={customInput.value}
-            onUserInput={(value) => {
-              if (isValidPercentageInput(value)) customInput.onChange(value)
-            }}
-            onBlur={customInput.onBlur}
-            disabled={disabled}
-            autoFocus={focusCustom && !disabled}
-            placeholder={t`Custom %`}
-            aria-label={isInverted ? t`Custom percentage below market` : t`Custom percentage above market`}
-            aria-invalid={customInput.invalid}
-          />
-          {customInput.value && <span aria-hidden="true">%</span>}
+        <styledEl.CustomPercentage
+          ref={customField}
+          $selected={customInput.selected}
+          $invalid={customInput.invalid}
+          $disabled={disabled}
+          onMouseDown={handleCustomContainerPointer}
+          onClick={handleCustomContainerPointer}
+        >
+          {hasCustomValue && <styledEl.CustomAffix aria-hidden="true">{sign}</styledEl.CustomAffix>}
+          <styledEl.CustomInputSizer $hasValue={hasCustomValue} data-value={customInput.value}>
+            <styledEl.CustomInput
+              $hasValue={hasCustomValue}
+              value={customInput.value}
+              onUserInput={(value) => {
+                if (isValidPercentageInput(value)) customInput.onChange(value)
+              }}
+              onBlur={customInput.onBlur}
+              disabled={disabled}
+              autoFocus={focusCustom && !disabled}
+              placeholder={t`Custom %`}
+              aria-label={isInverted ? t`Custom percentage below market` : t`Custom percentage above market`}
+              aria-invalid={customInput.invalid}
+            />
+          </styledEl.CustomInputSizer>
+          {hasCustomValue && <styledEl.CustomAffix aria-hidden="true">%</styledEl.CustomAffix>}
         </styledEl.CustomPercentage>
       ) : (
         <styledEl.Shortcut
