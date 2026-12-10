@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.1.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.0.0...widget-lib-v5.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.1.0
+  - @cowprotocol/iframe-transport@2.3.19
+
 ## [5.0.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.18.1...widget-lib-v5.0.0) (2026-12-08)
 
 ### Major Changes
