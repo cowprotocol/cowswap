@@ -1,7 +1,7 @@
 import { ReactNode, useState } from 'react'
 
 import { getTokenListViewLink, ListState, TokenLogo } from '@cowprotocol/tokens'
-import { ButtonPrimary, Modal } from '@cowprotocol/ui'
+import { ButtonPrimary, Modal, SimpleStyledText } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
@@ -58,16 +58,18 @@ export function ImportListModal(props: ImportListModalProps): ReactNode {
             title={t`Import at your own risk`}
             onChange={() => setIsAccepted((state) => !state)}
           >
-            <Trans>
-              <p>
-                By adding this list you are implicitly trusting that the data is correct. Anyone can create a list,
-                including creating fake versions of existing lists and lists that claim to represent projects that do
-                not have one.
-              </p>
-              <p>
-                <strong>If you purchase a token from this list, you may not be able to sell it back.</strong>
-              </p>
-            </Trans>
+            <SimpleStyledText $spacing="wide">
+              <Trans>
+                <p>
+                  By adding this list you are implicitly trusting that the data is correct. Anyone can create a list,
+                  including creating fake versions of existing lists and lists that claim to represent projects that do
+                  not have one.
+                </p>
+                <p>
+                  <strong>If you purchase a token from this list, you may not be able to sell it back.</strong>
+                </p>
+              </Trans>
+            </SimpleStyledText>
           </styledEl.ExternalSourceAlertStyled>
           <styledEl.ActionButtonWrapper>
             <ButtonPrimary disabled={!isAccepted} onClick={() => onImport(list)}>

@@ -1,4 +1,4 @@
-import { Color, Media, UI } from '@cowprotocol/ui'
+import { Color, Media, SimpleStyledText, UI } from '@cowprotocol/ui'
 
 import { transparentize } from 'polished'
 import styled from 'styled-components/macro'
@@ -9,6 +9,44 @@ import { ContentCard as Content, Wrapper as WrapperTemplate } from '../styled'
 
 export const StyledExplorerTabs = styled(ExplorerTabs)`
   margin: 1.6rem auto 0;
+`
+
+export const HiddenContent = styled(SimpleStyledText).attrs({ $spacing: 'wide' as const })`
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  font-size: 1.3rem;
+  line-height: 1.6;
+  width: 100%;
+
+  &:not(.error) {
+    background: ${Color.explorer_greyOpacity};
+  }
+
+  p.disclaimer {
+    margin-bottom: 1rem;
+  }
+
+  h2 {
+    margin: 2rem 0;
+    font-size: 2rem;
+  }
+
+  ${Media.SmallAndUp()} {
+    position: sticky;
+    top: 3rem;
+  }
+
+  ${Media.LargeAndUp()} {
+    position: sticky;
+    top: 4rem;
+  }
+
+  ${Media.upToSmall()} {
+    margin-top: 1.5rem;
+    background: none;
+    padding: 1rem;
+    font-size: 1.2rem;
+  }
 `
 
 export const Wrapper = styled(WrapperTemplate)`
@@ -53,7 +91,6 @@ export const Wrapper = styled(WrapperTemplate)`
 
     p {
       line-height: 1.5;
-      margin: 0;
     }
   }
 
@@ -91,17 +128,6 @@ export const Wrapper = styled(WrapperTemplate)`
 
       &.error {
         background: ${transparentize(0.8, Color.explorer_textError)};
-      }
-    }
-
-    .hidden-content {
-      padding: 0 1rem;
-      border-radius: 0.5rem;
-      font-size: 1.3rem;
-      line-height: 1.6;
-
-      &:not(.error) {
-        background: ${Color.explorer_greyOpacity};
       }
     }
 
@@ -144,6 +170,10 @@ export const Wrapper = styled(WrapperTemplate)`
       line-height: 1.6rem;
     }
 
+    .data-form p + p {
+      margin-top: 16px;
+    }
+
     i.glyphicon {
       display: none;
     }
@@ -166,37 +196,6 @@ export const Wrapper = styled(WrapperTemplate)`
 
     .array-item-remove::after {
       content: 'Remove';
-    }
-
-    .hidden-content {
-      width: 100%;
-
-      h2 {
-        margin: 2rem 0 2rem 0;
-        font-size: 2rem;
-      }
-
-      ${Media.LargeAndUp()} {
-        position: sticky;
-        top: 2.8rem;
-      }
-
-      ${Media.SmallAndUp()} {
-        position: sticky;
-        top: 3rem;
-      }
-
-      ${Media.upToSmall()} {
-        margin-top: 1.5rem;
-        background: none;
-        padding: 1rem;
-        font-size: 1.2rem;
-      }
-
-      ${Media.LargeAndUp()} {
-        position: sticky;
-        top: 4rem;
-      }
     }
   }
 
@@ -307,6 +306,7 @@ export const Wrapper = styled(WrapperTemplate)`
     }
     .field-description {
       font-size: 1.3rem;
+      margin: 16px 0;
     }
     .error-detail {
       padding: 0;

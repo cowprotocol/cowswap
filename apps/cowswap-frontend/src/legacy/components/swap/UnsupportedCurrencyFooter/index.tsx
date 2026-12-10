@@ -4,6 +4,7 @@ import { MessageDescriptor } from '@lingui/core'
 
 import { UNSUPPORTED_TOKENS_FAQ_URL } from '@cowprotocol/common-const'
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
+import { SimpleStyledText } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { msg } from '@lingui/core/macro'
@@ -18,34 +19,42 @@ import UnsupportedCurrencyFooterMod, {
 } from './UnsupportedCurrencyFooter'
 
 const DEFAULT_DETAILS_TEXT: React.ReactNode = (
-  <div>
-    <Trans>
-      CoW Swap does not support all tokens. Some tokens implement similar, but logically different ERC20 contract
-      methods which do not operate optimally with CoW Protocol.
-      <p>
+  <SimpleStyledText $spacing="wide">
+    <p>
+      <Trans>
+        CoW Swap does not support all tokens. Some tokens implement similar, but logically different ERC20 contract
+        methods which do not operate optimally with CoW Protocol.
+      </Trans>
+    </p>
+    <p>
+      <Trans>
         For more information, please refer to the{' '}
         <NavLink target="_blank" to={UNSUPPORTED_TOKENS_FAQ_URL}>
           FAQ
         </NavLink>
         .
-      </p>
-    </Trans>
-  </div>
+      </Trans>
+    </p>
+  </SimpleStyledText>
 )
 const SOLANA_DEFAULT_DETAILS_TEXT: React.ReactNode = (
-  <div>
-    <Trans>
-      CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not
-      operate optimally with CoW Protocol.
-      <p>
+  <SimpleStyledText $spacing="wide">
+    <p>
+      <Trans>
+        CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not
+        operate optimally with CoW Protocol.
+      </Trans>
+    </p>
+    <p>
+      <Trans>
         For more information, please refer to the{' '}
         <NavLink target="_blank" to={UNSUPPORTED_TOKENS_FAQ_URL}>
           FAQ
         </NavLink>
         .
-      </p>
-    </Trans>
-  </div>
+      </Trans>
+    </p>
+  </SimpleStyledText>
 )
 const DEFAULT_DETAILS_TITLE: MessageDescriptor = msg`Unsupported Token`
 const DEFAULT_SHOW_DETAILS_TEXT: MessageDescriptor = msg`Read more about unsupported tokens`

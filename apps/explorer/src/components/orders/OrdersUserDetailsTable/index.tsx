@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 
 import { Command } from '@cowprotocol/types'
-import { Color, TruncatedText } from '@cowprotocol/ui'
+import { Color, SimpleStyledText, TruncatedText } from '@cowprotocol/ui'
 
 import { faExchangeAlt } from '@fortawesome/free-solid-svg-icons'
 import { safeTokenName } from '@gnosis.pm/dex-js'
@@ -124,7 +124,9 @@ export const Filters = styled.div`
   gap: 1rem;
 `
 
-export const HiddenOrdersLegend = styled.div`
+export const HiddenOrdersLegend = styled(SimpleStyledText).attrs({ $spacing: 'wide' as const })`
+  margin-bottom: 16px;
+
   p {
     text-align: center;
   }

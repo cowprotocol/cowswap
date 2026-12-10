@@ -1,5 +1,7 @@
 import { ReactNode } from 'react'
 
+import { SimpleStyledText } from '@cowprotocol/ui'
+
 import { Plural, Trans } from '@lingui/react/macro'
 
 import * as styledEl from './TotalDurationTooltip.styled'
@@ -33,7 +35,7 @@ export function TotalDurationTooltip({
   )
 
   return (
-    <>
+    <SimpleStyledText $spacing="wide">
       <p>
         <Trans>The "Total duration" is the duration it takes to execute all parts of your TWAP order.</Trans>
       </p>
@@ -59,6 +61,6 @@ export function TotalDurationTooltip({
           </Trans>
         </li>
       </styledEl.ExampleList>
-    </>
+    </SimpleStyledText>
   )
 }
