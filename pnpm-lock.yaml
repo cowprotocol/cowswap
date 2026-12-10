@@ -1578,9 +1578,9 @@ importers:
       widget-react-v2.0.2:
         specifier: npm:@cowprotocol/widget-react@2.0.2
         version: '@cowprotocol/widget-react@2.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@14.0.0)(react@19.1.2)'
-      widget-react-v3.2.0:
-        specifier: npm:@cowprotocol/widget-react@3.2.0
-        version: '@cowprotocol/widget-react@3.2.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)(react@19.1.2)'
+      widget-react-v3.3.10:
+        specifier: npm:@cowprotocol/widget-react@3.3.10
+        version: '@cowprotocol/widget-react@3.3.10(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)(react@19.1.2)'
     devDependencies:
       '@testing-library/react':
         specifier: 16.3.0
@@ -3552,14 +3552,23 @@ packages:
   '@cowprotocol/currency@1.4.0':
     resolution: {integrity: sha512-JPkprluc++IVVOMGbL7AnaN9rdyXhtKqrCOkw5BT2qQR3q1yJP1S3EQoOJ3/yURm+gXpxiolBkizW3wALnos5A==}
 
+  '@cowprotocol/currency@2.0.0':
+    resolution: {integrity: sha512-4OjU/MVFT58aR4jZqjbB+Gj8Qu1jMKsEf1jwsHTeojXI7y/9CU7eSySoEdCXG1nrMlAOgLp9v+uOZFSz1JToUQ==}
+
   '@cowprotocol/events@1.6.1':
     resolution: {integrity: sha512-4ea0JYS5OE5FV58rxm5jUiwxzlMe96gpL2EaZIjov0MRincS5/RhlsfcBziWUQrPmTBTr1qxQ1Dbzw78D5eIbQ==}
 
   '@cowprotocol/events@4.11.0':
     resolution: {integrity: sha512-LqR7+n9vtF/c/u4kvdVCr5oYmvDHe2NrQK3cxlD2HEmD7oE4UMwIefuDcQbPj6QV8qtOkYBNybEnkMUDz20Zag==}
 
+  '@cowprotocol/events@5.0.0':
+    resolution: {integrity: sha512-YRNFJ9ggIYKNZFy3XPVjmUc0qpRIHWBzKPWrqIvge2bbG0IciCekXWwTt890J0+IBoQcbkO5NTnHEQ8zAixMJA==}
+
   '@cowprotocol/iframe-transport@1.2.0':
     resolution: {integrity: sha512-M7LfVHoiCm4I+q0pRGYW7pLf81D1XhZxno8EkYHFUOcThor/ir7R4eN2QTygw3BtFF9Ll4e7G+p6WRdO+RgbxQ==}
+
+  '@cowprotocol/iframe-transport@2.3.18':
+    resolution: {integrity: sha512-5FMy1xfMOavW5okAdgUGvK+JYNIw+ITKShY4Amo9pLJHUwWnVokJJKZyNx896hDbYmAVWU3hKA2WPpLHx1ZhTQ==}
 
   '@cowprotocol/iframe-transport@2.3.6':
     resolution: {integrity: sha512-8plGKV5POqzwchMXTC42gbPKwP3Wbp8Mc1kJcKD8oCISOjvolhoTzSWUcdAkEC4+oXg/DTTfs6COsgfqstND/A==}
@@ -3676,6 +3685,9 @@ packages:
   '@cowprotocol/types@4.9.0':
     resolution: {integrity: sha512-GThvpt1sjHI8XKXuif9vtSoiUqQrzYS8/BaVKjNZSDYJER6PpKbPANCvI7l81Rjoz0xyVSwOPPlNstx25zpBlg==}
 
+  '@cowprotocol/types@5.0.0':
+    resolution: {integrity: sha512-aCoKiS3KC1mXbNUmFFjyPBH4puJ25HcIdkoyuiguRBXDmcONiHEsV4IAlQqcaIo9hhMZzIRM5wGm8gwp2kTEUQ==}
+
   '@cowprotocol/widget-lib@0.18.0':
     resolution: {integrity: sha512-uv4FBAqnoTEPwF7x7g1X65owuMRKfSoFSiDx3BRPvBBCIN3tvRMeOC9ZFlBEiJT677YnS4JWLItOIwQbwKxFrg==}
 
@@ -3685,8 +3697,8 @@ packages:
   '@cowprotocol/widget-lib@3.1.1':
     resolution: {integrity: sha512-rTHcYyACt5hfnhi9g/gO7XnL+j6wKsdpkdTes+cJiNj0QAD9aojIgHWuKIbqbpcI9aIVzGOHunAYERAXKPqhiA==}
 
-  '@cowprotocol/widget-lib@4.6.0':
-    resolution: {integrity: sha512-pu34G7fCO/5ng7OOrqxYi4nAZPh3OvinUZtKkaVOr6W7TGOFg9Kn0D0yO5DfOFTLirkAL8lleX8cl9xzmPMddg==}
+  '@cowprotocol/widget-lib@5.0.0':
+    resolution: {integrity: sha512-Cer/1/6D95h3hXSsIfFmZccKEi5PbHp3r83o+O0NIwFdYq6uUZVpVpmxtJgMeIDgC5GH/Fa4qbwKFLky6ZL2DQ==}
 
   '@cowprotocol/widget-react@0.13.0':
     resolution: {integrity: sha512-kYyio+nF0kjK5CZzM5GesFeZLbbV87wz1JgnCtzcMSf7iDDK/buyw5kQQloyz5Xkli6J8yayO1g11yH5ZuFk8Q==}
@@ -3701,8 +3713,8 @@ packages:
     peerDependencies:
       react: 19.1.2
 
-  '@cowprotocol/widget-react@3.2.0':
-    resolution: {integrity: sha512-BaLaqvNr+1/LtszlSpMeUrKcRen6MypVQsJvSbC2pc+EYSGEvgrEeCekjEFYCRkWvoLkGCcGy70p7jQpaqyxaQ==}
+  '@cowprotocol/widget-react@3.3.10':
+    resolution: {integrity: sha512-akJhwa/GK1F7IxyfYIUgDOqegvUC05jTY8ENtvLYkyD83940INSLJMMpj4RutCwa6E82bXIYykNwlh/dec3tFA==}
     peerDependencies:
       react: 19.1.2
 
@@ -21427,6 +21439,17 @@ snapshots:
       - encoding
       - multiformats
 
+  '@cowprotocol/currency@2.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/cow-sdk': 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      jsbi: 3.2.5
+    transitivePeerDependencies:
+      - '@openzeppelin/merkle-tree'
+      - ajv
+      - cross-fetch
+      - encoding
+      - multiformats
+
   '@cowprotocol/events@1.6.1':
     dependencies:
       '@cowprotocol/types': 1.2.0
@@ -21444,7 +21467,32 @@ snapshots:
       - encoding
       - multiformats
 
+  '@cowprotocol/events@5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/cow-sdk': 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/sdk-bridging': 5.0.0(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/types': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+    transitivePeerDependencies:
+      - '@openzeppelin/merkle-tree'
+      - ajv
+      - cross-fetch
+      - debug
+      - encoding
+      - multiformats
+
   '@cowprotocol/iframe-transport@1.2.0': {}
+
+  '@cowprotocol/iframe-transport@2.3.18(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/types': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      eventemitter3: 4.0.7
+    transitivePeerDependencies:
+      - '@openzeppelin/merkle-tree'
+      - ajv
+      - cross-fetch
+      - debug
+      - encoding
+      - multiformats
 
   '@cowprotocol/iframe-transport@2.3.6(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
     dependencies:
@@ -21747,6 +21795,20 @@ snapshots:
       - encoding
       - multiformats
 
+  '@cowprotocol/types@5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/cow-sdk': 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/currency': 2.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/sdk-bridging': 5.0.0(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+      eventemitter3: 4.0.7
+    transitivePeerDependencies:
+      - '@openzeppelin/merkle-tree'
+      - ajv
+      - cross-fetch
+      - debug
+      - encoding
+      - multiformats
+
   '@cowprotocol/widget-lib@0.18.0':
     dependencies:
       '@cowprotocol/events': 1.6.1
@@ -21780,11 +21842,11 @@ snapshots:
       - ipfs-only-hash
       - multiformats
 
-  '@cowprotocol/widget-lib@4.6.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+  '@cowprotocol/widget-lib@5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
     dependencies:
-      '@cowprotocol/cow-sdk': 9.2.7(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
-      '@cowprotocol/events': 4.11.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
-      '@cowprotocol/iframe-transport': 2.3.6(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/cow-sdk': 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/events': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/iframe-transport': 2.3.18(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
     transitivePeerDependencies:
       - '@openzeppelin/merkle-tree'
       - ajv
@@ -21827,11 +21889,11 @@ snapshots:
       - ipfs-only-hash
       - multiformats
 
-  '@cowprotocol/widget-react@3.2.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)(react@19.1.2)':
+  '@cowprotocol/widget-react@3.3.10(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)(react@19.1.2)':
     dependencies:
-      '@cowprotocol/events': 4.11.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
-      '@cowprotocol/types': 4.9.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
-      '@cowprotocol/widget-lib': 4.6.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/events': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/types': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/widget-lib': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       react: 19.1.2
     transitivePeerDependencies:
       - '@openzeppelin/merkle-tree'
