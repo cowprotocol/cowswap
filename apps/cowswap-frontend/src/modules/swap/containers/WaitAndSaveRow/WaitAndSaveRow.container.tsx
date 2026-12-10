@@ -4,7 +4,10 @@ import { ReactNode, useCallback, useEffect, useRef } from 'react'
 import { useCountdown } from '@cowprotocol/common-hooks'
 import { formatApproximateBatchCountdown, formatBatchCountdown } from '@cowprotocol/common-utils'
 
+import { plural } from '@lingui/core/macro'
+
 import {
+  canonicalBatchIntervalSecondsAtom,
   canonicalBatchNextBatchAtom,
   canonicalBatchScheduleQueryAtom,
   isCanonicalBatchScheduleErrorAtom,
@@ -42,6 +45,7 @@ export function WaitAndSaveRowContainer(): ReactNode {
   const isQuoteRefreshing = useIsProtocolFeeQuoteRefreshing(isWaitAndSaveAvailable, protocolFeeWaived)
   const { error: quoteError, isLoading: isQuoteLoading, pendingQuotes } = useTradeQuote()
   const countdownTargetEpochSec = useAtomValue(canonicalBatchNextBatchAtom)
+  const intervalSeconds = useAtomValue(canonicalBatchIntervalSecondsAtom)
   const hasError = useAtomValue(isCanonicalBatchScheduleErrorAtom)
   const { refetch, isFetching } = useAtomValue(canonicalBatchScheduleQueryAtom)
   const isLoading = !hasError && countdownTargetEpochSec === undefined
@@ -56,6 +60,15 @@ export function WaitAndSaveRowContainer(): ReactNode {
     saveAmount,
     hasSettledQuoteError,
   })
+  const batchIntervalLabel =
+    intervalSeconds === undefined
+      ? undefined
+      : plural(Math.round(intervalSeconds / 60), {
+          one: '# min',
+          few: '# min',
+          many: '# min',
+          other: '# min',
+        })
   const format = isEnabled ? formatBatchCountdown : formatApproximateBatchCountdown
 
   useEffect(() => {
@@ -103,6 +116,7 @@ export function WaitAndSaveRowContainer(): ReactNode {
       isFetching={isFetching}
       onRetry={onRetry}
       saveAmount={displayedSaveAmount}
+      batchIntervalLabel={batchIntervalLabel}
     />
   )
 }

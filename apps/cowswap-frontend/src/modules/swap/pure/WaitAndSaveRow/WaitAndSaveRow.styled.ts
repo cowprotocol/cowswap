@@ -186,16 +186,6 @@ export const WaitAndSaveToggle = styled(Toggle)`
   flex: 0 0 auto;
 `
 
-export const TooltipContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-
-  > p {
-    margin: 0;
-  }
-`
-
 export const DocsLink = styled(ExternalLink)`
   font-size: inherit;
   line-height: inherit;
