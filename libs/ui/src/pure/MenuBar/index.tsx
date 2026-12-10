@@ -14,12 +14,13 @@ import { i18n } from '@lingui/core'
 
 import svgArrowRightSrc from '@cowprotocol/assets/images/arrow-right.svg'
 import svgCarretDownSrc from '@cowprotocol/assets/images/carret-down.svg'
+import svgLogoStocksSrc from '@cowprotocol/assets/images/logo-stocks.svg'
 import svgMenuGridDotsSrc from '@cowprotocol/assets/images/menu-grid-dots.svg'
 import svgMenuHamburgerSrc from '@cowprotocol/assets/images/menu-hamburger.svg'
 import svgSettingsGlobalSrc from '@cowprotocol/assets/images/settings-global.svg'
 import svgXSrc from '@cowprotocol/assets/images/x.svg'
 import { LOCALE_DISPLAY_NAMES } from '@cowprotocol/common-const'
-import { COW_DAO_LINK, COW_PRODUCT_LINKS, type CowProductId } from '@cowprotocol/common-const/cowLinks'
+import { COW_DAO_LINK, COW_PRODUCT_LINKS, COW_STOCKS_LINK, type CowProductId } from '@cowprotocol/common-const/cowLinks'
 import { useBodyScrollbarLocker, useMediaQuery, useOnClickOutside } from '@cowprotocol/common-hooks'
 
 import { t } from '@lingui/core/macro'
@@ -57,14 +58,13 @@ import { Media } from '../../consts'
 import { UI } from '../../enum'
 import { BadgeType } from '../../types'
 import { Badge } from '../Badge'
-import { COW_PRODUCT_VARIANTS, ProductLogo, ProductVariant } from '../ProductLogo'
+import { COW_PRODUCT_VARIANTS, ProductLogo, ProductLogoWrapper, ProductVariant } from '../ProductLogo'
 
 import type { CowSwapTheme } from '../../types'
 
 const PRODUCT_NAV_STYLES: Record<CowProductId, Pick<MenuItem, 'hoverColor' | 'hoverBgColor'>> = {
   cowSwap: { hoverColor: `var(${UI.COLOR_BLUE_300_PRIMARY})`, hoverBgColor: `var(${UI.COLOR_BLUE_900_PRIMARY})` },
   cowProtocol: { hoverColor: '#FCCAF2', hoverBgColor: '#AD02C6' },
-  cowRwa: { hoverColor: `var(${UI.COLOR_BLUE_300_PRIMARY})`, hoverBgColor: `var(${UI.COLOR_BLUE_900_PRIMARY})` },
 }
 
 function getDaoNavItems(isRwaEnabled: boolean): MenuItem[] {
@@ -78,13 +78,25 @@ function getDaoNavItems(isRwaEnabled: boolean): MenuItem[] {
       external: true,
       utmContent: 'menubar-dao-nav-cowdao',
     },
-    ...COW_PRODUCT_LINKS.filter(({ id }) => isRwaEnabled || id !== 'cowRwa').map(({ id, href }) => ({
+    ...COW_PRODUCT_LINKS.map(({ id, href }) => ({
       href,
       productVariant: COW_PRODUCT_VARIANTS[id],
       ...PRODUCT_NAV_STYLES[id],
       external: true,
       utmContent: `menubar-dao-nav-${id.toLowerCase()}`,
     })),
+    ...(isRwaEnabled
+      ? [
+          {
+            href: COW_STOCKS_LINK.href,
+            logoSrc: svgLogoStocksSrc,
+            logoAlt: COW_STOCKS_LINK.label,
+            ...PRODUCT_NAV_STYLES.cowSwap,
+            external: true,
+            utmContent: 'menubar-dao-nav-cowrwa',
+          },
+        ]
+      : []),
   ]
 }
 
@@ -116,6 +128,8 @@ export interface MenuItem {
   badge?: string | ReactElement
   children?: DropdownMenuItem[]
   productVariant?: ProductVariant
+  logoSrc?: string
+  logoAlt?: string
   icon?: string
   isButton?: boolean
   external?: boolean
@@ -147,6 +161,8 @@ interface DropdownMenuItem {
   isButton?: boolean
   children?: DropdownMenuItem[]
   productVariant?: ProductVariant
+  logoSrc?: string
+  logoAlt?: string
   hoverBgColor?: string
   overrideHoverColor?: string
   bgColor?: string
@@ -260,7 +276,7 @@ const DropdownContentItem: React.FC<{
   // TODO: Add proper return type annotation
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
   const renderItemContent = () => {
-    const { productVariant, icon, label, description, hoverColor } = item
+    const { productVariant, logoSrc, logoAlt, icon, label, description, hoverColor } = item
     const extractedLabel = label
 
     return (
@@ -272,6 +288,10 @@ const DropdownContentItem: React.FC<{
             overrideHoverColor={hoverColor}
             logoIconOnly={false}
           />
+        ) : logoSrc ? (
+          <ProductLogoWrapper color="inherit" hoverColor={hoverColor || 'inherit'} height="28px" heightMobile="28px">
+            <SVG src={logoSrc} title={logoAlt} description={logoAlt} />
+          </ProductLogoWrapper>
         ) : icon ? (
           <DropdownContentItemImage>
             <img src={icon} alt={extractedLabel} />
