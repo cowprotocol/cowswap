@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/permit-utils-v4.0.0...permit-utils-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.7
+
 ## [4.0.0](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.14.1...permit-utils-v4.0.0) (2026-12-08)
 
 ### Major Changes

@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.1.0](https://github.com/cowprotocol/cowswap/compare/events-v5.0.0...events-v5.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/types@5.1.0
+
 ## [5.0.0](https://github.com/cowprotocol/cowswap/compare/events-v4.19.1...events-v5.0.0) (2026-12-08)
 
 ### Major Changes

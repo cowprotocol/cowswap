@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.20.1](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.20.0...cow-fi-v2.20.1) (2026-12-10)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.0
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/core@4.1.0
+  - @cowprotocol/events@5.1.0
+  - @cowprotocol/types@5.1.0
+  - @cowprotocol/ui@4.1.0
+  - @cowprotocol/wallet@4.1.0
+  - @cowprotocol/widget-react@3.3.11
+
 ## [2.20.0](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.19.4...cow-fi-v2.20.0) (2026-12-08)
 
 ### Minor Changes

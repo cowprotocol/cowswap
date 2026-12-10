@@ -17,6 +17,7 @@ import { orderBookApi } from 'cowSdk'
 
 export { getIsOrderBookTypedError } from './getIsOrderBookTypedError'
 export { getIsOrderNotFoundError } from './getIsOrderNotFoundError'
+export { getOrdersByUids } from './getOrdersByUids'
 
 export async function getNativePrice(chainId: ChainId, currencyAddress: string): Promise<NativePriceResponse> {
   return orderBookApi.getNativePrice(currencyAddress, { chainId })

@@ -18,7 +18,7 @@ import { emitFulfilledOrderEvent } from 'modules/orders'
 
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 
-import { fetchAndClassifyOrder, getOrdersFromTransitionData, OrderTransitionData } from './utils'
+import { fetchAndClassifyOrders, getOrdersFromTransitionData, OrderTransitionData } from './utils'
 
 const DEFAULT_ORDERS_STATE: Record<OrderTransitionStatus, OrderTransitionData[]> = {
   fulfilled: [],
@@ -78,12 +78,9 @@ export function CancelledOrdersUpdater(): null {
           console.debug(`[CancelledOrdersUpdater] Checking ${pending.length} recently canceled orders...`)
         }*/
 
-        // Iterate over pending orders fetching operator order data, async
-        const unfilteredOrdersData = await Promise.all(
-          pending.map(async (orderFromStore) => fetchAndClassifyOrder(orderFromStore, chainId)),
-        )
+        const unfilteredOrdersData = await fetchAndClassifyOrders(pending, chainId)
 
-        // Group resolved promises by status
+        // Group by status
         // Only pick fulfilled
         const { fulfilled } = unfilteredOrdersData.reduce<Record<OrderTransitionStatus, OrderTransitionData[]>>(
           (acc, orderData) => {

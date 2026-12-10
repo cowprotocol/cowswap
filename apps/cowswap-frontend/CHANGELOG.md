@@ -1,5 +1,36 @@
 # Changelog
 
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v4.0.0...cowswap-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- fix: batch pending orders (#8785)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.0
+  - @cowprotocol/balances-and-allowances@4.1.0
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/core@4.1.0
+  - @cowprotocol/currency@2.1.0
+  - @cowprotocol/ens@4.1.0
+  - @cowprotocol/events@5.1.0
+  - @cowprotocol/multicall@4.1.0
+  - @cowprotocol/permit-utils@4.1.0
+  - @cowprotocol/tokens@4.1.0
+  - @cowprotocol/types@5.1.0
+  - @cowprotocol/ui@4.1.0
+  - @cowprotocol/wallet@4.1.0
+  - @cowprotocol/widget-lib@5.1.0
+  - @cowprotocol/snackbars@2.3.27
+  - @cowprotocol/iframe-transport@2.3.19
+  - @cowprotocol/hook-dapp-lib@2.5.7
+
 ## [4.0.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v3.42.1...cowswap-v4.0.0) (2026-12-08)
 
 ### Major Changes
