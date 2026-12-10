@@ -34,11 +34,13 @@ describe('getProgressBarStepName', () => {
     backendApiStatus,
     previousStepName = OrderProgressBarStepName.SOLVING,
     previousBackendApiStatus,
+    currentStepName,
   }: {
     isUnfillable?: boolean
     backendApiStatus?: OrderProgressBarState['backendApiStatus']
     previousStepName?: OrderProgressBarStepName | undefined
     previousBackendApiStatus?: OrderProgressBarState['previousBackendApiStatus']
+    currentStepName?: OrderProgressBarStepName
   }): OrderProgressBarStepName {
     return getProgressBarStepName(
       isUnfillable,
@@ -53,6 +55,7 @@ describe('getProgressBarStepName', () => {
       previousStepName,
       undefined, // bridgingStatus
       false, // isBridgingTrade
+      currentStepName,
     )
   }
 
@@ -73,13 +76,23 @@ describe('getProgressBarStepName', () => {
     expect(result).toBe(OrderProgressBarStepName.SOLVING)
   })
 
-  it('returns to initial when backend is still scheduled after an unfillable recovery', () => {
+  it('stays on price change when that step is already showing and the recorded previous step is still initial', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousStepName: OrderProgressBarStepName.INITIAL,
+      currentStepName: OrderProgressBarStepName.UNFILLABLE,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.UNFILLABLE)
+  })
+
+  it('stays on price change when backend is still scheduled after an unfillable step', () => {
     const result = callGetProgressBarStepName({
       backendApiStatus: SCHEDULED_STATUS,
       previousStepName: OrderProgressBarStepName.UNFILLABLE,
     })
 
-    expect(result).toBe(OrderProgressBarStepName.INITIAL)
+    expect(result).toBe(OrderProgressBarStepName.UNFILLABLE)
   })
 
   it('stays on initial while scheduled and the previous step was still the wait screen', () => {
