@@ -86,13 +86,24 @@ describe('getProgressBarStepName', () => {
     expect(result).toBe(OrderProgressBarStepName.UNFILLABLE)
   })
 
-  it('stays on price change when backend is still scheduled after an unfillable step', () => {
+  it('stays on price change while that step is still showing and the order is scheduled', () => {
     const result = callGetProgressBarStepName({
       backendApiStatus: SCHEDULED_STATUS,
       previousStepName: OrderProgressBarStepName.UNFILLABLE,
+      currentStepName: OrderProgressBarStepName.UNFILLABLE,
     })
 
     expect(result).toBe(OrderProgressBarStepName.UNFILLABLE)
+  })
+
+  it('returns to the countdown when a scheduled order leaves price change', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousStepName: OrderProgressBarStepName.UNFILLABLE,
+      currentStepName: OrderProgressBarStepName.SOLVING,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.INITIAL)
   })
 
   it('stays on initial while scheduled and the previous step was still the wait screen', () => {

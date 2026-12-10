@@ -291,7 +291,7 @@ export function getIsCancellationRequested(order: Order | undefined, isCancellin
 
 // TODO: Break down this large function into smaller functions
 // TODO: Reduce function complexity by extracting logic
-// eslint-disable-next-line complexity
+// eslint-disable-next-line complexity, max-lines-per-function
 export function getProgressBarStepName(
   isUnfillable: boolean,
   isCancelled: boolean,
@@ -356,12 +356,16 @@ export function getProgressBarStepName(
     return OrderProgressBarStepName.UNFILLABLE
   } else if (
     backendApiStatus === CompetitionOrderStatus.type.SCHEDULED &&
-    (previousStepName === OrderProgressBarStepName.UNFILLABLE ||
-      currentStepName === OrderProgressBarStepName.UNFILLABLE)
+    currentStepName === OrderProgressBarStepName.UNFILLABLE
   ) {
-    // The events updater writes UNFILLABLE while previousStepName is still the step it left (INITIAL).
-    // Checking only previousStepName falls through to INITIAL; the 5s debounce then paints the countdown and the events updater writes UNFILLABLE again.
+    // Stay on "Price change" step while the order is scheduled and still unfillable (balance is currently insufficient).
     return OrderProgressBarStepName.UNFILLABLE
+  } else if (
+    backendApiStatus === CompetitionOrderStatus.type.SCHEDULED &&
+    previousStepName === OrderProgressBarStepName.UNFILLABLE
+  ) {
+    // Balance recovered before the auction. Show the milk glass countdown again.
+    return OrderProgressBarStepName.INITIAL
   } else if (
     (backendApiStatus == null || backendApiStatus === CompetitionOrderStatus.type.OPEN) &&
     previousStepName === OrderProgressBarStepName.UNFILLABLE
@@ -489,11 +493,11 @@ function useProgressBarStepNameUpdater(
 
     function updateStepName(name: OrderProgressBarStepName): void {
       // A debounced initial write lands after the events updater has already shown price change.
-      const nextName =
+      const guarded =
+        name === OrderProgressBarStepName.INITIAL &&
         backendApiStatus === CompetitionOrderStatus.type.SCHEDULED &&
         visibleStepRef.current === OrderProgressBarStepName.UNFILLABLE
-          ? OrderProgressBarStepName.UNFILLABLE
-          : name
+      const nextName = guarded ? OrderProgressBarStepName.UNFILLABLE : name
       setProgressBarStepName(ensuredOrderId, nextName || DEFAULT_STEP_NAME)
     }
 

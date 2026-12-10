@@ -1,7 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
-import { OrderClass, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { CompetitionOrderStatus, OrderClass, SupportedChainId } from '@cowprotocol/cow-sdk'
 import {
   CowWidgetEventListener,
   CowWidgetEvents,
@@ -66,13 +66,20 @@ export function OrderProgressEventsUpdater(): null {
     const newlyFillable = getNewlyFillableOrderIds(previousUnfillable, currentUnfillable)
 
     newlyFillable.forEach((orderId) => {
-      const currentStep = currentProgressState[orderId]?.progressBarStepName
+      const orderState = currentProgressState[orderId]
+      const currentStep = orderState?.progressBarStepName
 
       if (currentStep && currentStep !== OrderProgressBarStepName.UNFILLABLE) {
         return
       }
 
-      finalizeOrderStep(orderId, OrderProgressBarStepName.SOLVING)
+      // A scheduled order has not entered the auction yet, so show the milk glass countdown again.
+      const recoveredStep =
+        orderState?.backendApiStatus === CompetitionOrderStatus.type.SCHEDULED
+          ? OrderProgressBarStepName.INITIAL
+          : OrderProgressBarStepName.SOLVING
+
+      finalizeOrderStep(orderId, recoveredStep)
     })
     currentUnfillable.forEach((orderId) => finalizeOrderStep(orderId, OrderProgressBarStepName.UNFILLABLE))
 
@@ -133,7 +140,6 @@ function useUnfillableOrderIds(): string[] {
     [pendingOrders],
   )
   const pendingOrdersFillability = usePendingOrdersFillability(OrderClass.MARKET)
-
   return useMemo(
     () => computeUnfillableOrderIds(marketOrders, pendingOrdersFillability),
     [marketOrders, pendingOrdersFillability],
