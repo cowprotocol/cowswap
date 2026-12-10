@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/analytics-v4.0.0...analytics-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/currency@2.1.0
+  - @cowprotocol/events@5.1.0
+  - @cowprotocol/types@5.1.0
+
 ## [4.0.0](https://github.com/cowprotocol/cowswap/compare/analytics-v3.21.2...analytics-v4.0.0) (2026-12-08)
 
 ### Major Changes

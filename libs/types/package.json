@@ -1,6 +1,6 @@
 {
   "name": "@cowprotocol/types",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "CoW Swap types",
   "repository": {
     "type": "git",
