@@ -14,7 +14,10 @@ const MAX_UIDS_PER_REQUEST = 128
 
 type OrdersByUidsResponse = Array<{ order: Order } | { error: { uid: string; description: string } }>
 
-/** Orders the order book doesn't return are left out. Solana's order book has no batch endpoint, so it's queried per order. */
+/**
+ * Orders the order book doesn't return, or whose request fails, are left out.
+ * Solana's order book has no batch endpoint, so it's queried per order.
+ */
 export async function getOrdersByUids(chainId: ChainId, uids: string[], env?: CowEnv): Promise<EnrichedOrder[]> {
   // `env: undefined` would switch the SDK to barn
   const context = { chainId, ...(env ? { env } : undefined) }
@@ -33,7 +36,7 @@ export async function getOrdersByUids(chainId: ChainId, uids: string[], env?: Co
     chunks.push(uids.slice(i, i + MAX_UIDS_PER_REQUEST))
   }
 
-  const responses = await Promise.all(
+  const responses = await Promise.allSettled(
     chunks.map(async (chunk) => {
       const response = await fetch(url, {
         method: 'POST',
@@ -49,7 +52,9 @@ export async function getOrdersByUids(chainId: ChainId, uids: string[], env?: Co
     }),
   )
 
-  return responses.flat().flatMap((item) => ('order' in item ? [transformOrder(item.order)] : []))
+  return responses
+    .flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
+    .flatMap((item) => ('order' in item ? [transformOrder(item.order)] : []))
 }
 
 // Mirrors the transform the SDK's `getOrder` applies; the SDK doesn't export it

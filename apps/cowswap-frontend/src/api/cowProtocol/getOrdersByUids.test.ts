@@ -78,10 +78,16 @@ describe('getOrdersByUids', () => {
     ])
   })
 
-  it('throws when the request fails', async () => {
-    jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 429 } as Response)
+  it('keeps the orders of the chunks whose request succeeds', async () => {
+    const uids = Array.from({ length: 130 }, (_, i) => `0x${i}`)
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({ ok: true, json: async () => [{ order: buildOrder({ uid: '0x0' }) }] } as Response)
+      .mockResolvedValueOnce({ ok: false, status: 429 } as Response)
 
-    await expect(getOrdersByUids(SupportedChainId.MAINNET, ['0xa'])).rejects.toThrow('429')
+    const orders = await getOrdersByUids(SupportedChainId.MAINNET, uids)
+
+    expect(orders.map(({ uid }) => uid)).toEqual(['0x0'])
   })
 
   it('fetches Solana orders one by one, skipping the ones that fail', async () => {
