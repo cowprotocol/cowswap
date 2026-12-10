@@ -70,12 +70,12 @@ export async function installCowProtocolApi(context: BrowserContext): Promise<Co
 
     try {
       const req = buildCowApiRequest(route, parsed.env, parsed.network, parsed.chainId, matched.params)
+      const override = overrides.get(matched.endpoint.key as CowApiEndpointKey)
 
-      const { status, body, contentType } = await resolveResponse({
-        endpoint: matched.endpoint,
-        req,
-        override: overrides.get(matched.endpoint.key as CowApiEndpointKey),
-      })
+      const { status, body, contentType } =
+        matched.endpoint.key === 'ordersByUids' && override === undefined
+          ? await resolveOrdersByUids(req, overrides.get('order'))
+          : await resolveResponse({ endpoint: matched.endpoint, req, override })
 
       if (matched.endpoint.key === 'postOrder' && typeof body === 'string') {
         posted.push({ uid: body, body: req.body })
@@ -184,4 +184,32 @@ function parseRequestBody(route: Route): unknown {
   } catch {
     return undefined
   }
+}
+
+/**
+ * Answers each UID the way `GET /orders/{uid}` would, so a spec that scripts an order through an
+ * `order` override drives the batched poll too. A UID answered with anything but 200 is left out,
+ * like an order the real endpoint doesn't know.
+ */
+async function resolveOrdersByUids(
+  req: CowApiRequest,
+  orderOverride: CowApiOverride | undefined,
+): Promise<{ status: number; body: unknown; contentType: string }> {
+  const uids: unknown[] = Array.isArray(req.body) ? req.body : []
+  const orders: Array<{ order: unknown }> = []
+
+  for (const uid of uids) {
+    const matched = matchEndpoint('GET', `/api/v1/orders/${String(uid)}`)
+    if (!matched) continue
+
+    const { status, body } = await resolveResponse({
+      endpoint: matched.endpoint,
+      req: { ...req, method: 'GET', params: matched.params, body: undefined },
+      override: orderOverride,
+    })
+
+    if (status === 200) orders.push({ order: body })
+  }
+
+  return { status: 200, body: orders, contentType: 'application/json' }
 }

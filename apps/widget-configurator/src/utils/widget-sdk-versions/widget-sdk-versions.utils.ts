@@ -28,7 +28,7 @@ export function normalizeWidgetSdkVersion(value: unknown): WidgetSdkVersion {
   if (typeof value === 'string' && VALID_WIDGET_SDK_VERSIONS.has(value as WidgetSdkVersion)) {
     const version = value as WidgetSdkVersion
 
-    // `local` isn't selectable outside local dev / PR preview, so drop persisted values back to the default.
+    // `local` is only selectable where `isWorkspaceWidgetSdkSelectable` allows it, so drop persisted values back to the default.
     if (version === 'local' && !isWorkspaceWidgetSdkSelectable) {
       return fallback
     }

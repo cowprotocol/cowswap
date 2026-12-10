@@ -31,6 +31,13 @@ export const COW_API_ENDPOINTS: readonly CowApiEndpoint[] = [
     fixture: 'order.json',
     normalizeDefault: normalizeOrder,
   },
+  {
+    key: 'ordersByUids',
+    method: 'POST',
+    match: /^\/api\/v1\/orders\/by_uids$/,
+    // Without an `ordersByUids` override, index.ts answers each UID through the `order` endpoint instead.
+    dynamicDefault: () => [],
+  },
   { key: 'postOrder', method: 'POST', match: /^\/api\/v1\/orders$/, dynamicDefault: (req) => fakeOrderUid(req.body) },
   { key: 'cancelOrders', method: 'DELETE', match: /^\/api\/v1\/orders$/, dynamicDefault: () => null },
   {
@@ -123,6 +130,7 @@ export type CowApiEndpointKey =
   | 'accountOrders'
   | 'order'
   | 'orderStatus'
+  | 'ordersByUids'
   | 'postOrder'
   | 'cancelOrders'
   | 'transactionOrders'
@@ -142,6 +150,7 @@ export const COW_API_ENDPOINT_KEYS: readonly CowApiEndpointKey[] = [
   'accountOrders',
   'order',
   'orderStatus',
+  'ordersByUids',
   'postOrder',
   'cancelOrders',
   'transactionOrders',
