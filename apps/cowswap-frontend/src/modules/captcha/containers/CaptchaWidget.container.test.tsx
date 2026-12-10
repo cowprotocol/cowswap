@@ -1,6 +1,6 @@
 import { Provider as JotaiProvider } from 'jotai'
 import { createStore } from 'jotai/vanilla'
-import { act, ReactNode, Ref } from 'react'
+import { act, CSSProperties, ReactNode, Ref } from 'react'
 
 import { useFeatureFlags, useTheme } from '@cowprotocol/common-hooks'
 
@@ -49,6 +49,8 @@ interface TurnstileMockProps {
   onUnsupported(): void
   scriptOptions: { onError(): void }
   options: { language?: string }
+  style: CSSProperties
+  inert: boolean
 }
 
 jest.mock('@marsidev/react-turnstile', () => {
@@ -63,7 +65,7 @@ jest.mock('@marsidev/react-turnstile', () => {
       useEffect(() => mockMount(), [])
 
       return (
-        <div data-testid="turnstile" data-language={props.options.language}>
+        <div data-testid="turnstile" data-language={props.options.language} style={props.style} inert={props.inert}>
           <button
             data-testid="widget-load"
             onClick={() => props.onWidgetLoad(`widget-${mockMount.mock.calls.length}`)}
@@ -349,6 +351,39 @@ describe('CaptchaWidget', () => {
     })
   })
 
+  it('hides Turnstile in the trade form after an error, without restarting it', () => {
+    const store = createStore()
+    const slot = document.createElement('div')
+    document.body.appendChild(slot)
+    store.set(captchaSlotAtom, slot)
+    useFeatureFlagsMock.mockReturnValue({ isCaptchaEnabled: true })
+
+    renderWithStore(store)
+    expect(screen.getByTestId('turnstile').style.position).toBe('')
+
+    fireEvent.click(screen.getByTestId('error'))
+
+    const turnstile = screen.getByTestId('turnstile')
+    expect(slot.contains(turnstile)).toBe(true)
+    expect(turnstile.style.position).toBe('fixed')
+    expect(turnstile.hasAttribute('inert')).toBe(true)
+    expect(mockMount).toHaveBeenCalledTimes(1)
+    slot.remove()
+  })
+
+  it('tracks a challenge error with its Cloudflare error code', () => {
+    useFeatureFlagsMock.mockReturnValue({ isCaptchaEnabled: true })
+
+    renderWithStore()
+    fireEvent.click(screen.getByTestId('error'))
+
+    expect(mockTrack).toHaveBeenCalledWith({
+      action: 'captcha_challenge_failed',
+      reason: 'turnstileError',
+      errorCode: '300030',
+    })
+  })
+
   describe('after a BFF 429', () => {
     const modal = (): HTMLElement | null => screen.queryByTestId('captcha-modal')
 
@@ -368,15 +403,25 @@ describe('CaptchaWidget', () => {
       expect(modal()?.contains(screen.getByTestId('turnstile'))).toBe(true)
     })
 
-    it('keeps Turnstile in the trade form slot while the modal shows an error', () => {
+    it('keeps Turnstile visible in the modal after an error off trade pages', () => {
+      renderRateLimited()
+      fireEvent.click(screen.getByTestId('error'))
+
+      expect(modal()?.contains(screen.getByTestId('turnstile'))).toBe(true)
+      expect(screen.getByTestId('turnstile').style.position).toBe('')
+    })
+
+    it('moves Turnstile from the trade form into the modal after an error, visible', () => {
       const slot = document.createElement('div')
       document.body.appendChild(slot)
 
       renderRateLimited(slot)
       fireEvent.click(screen.getByTestId('error'))
 
-      expect(modal()).not.toBeNull()
-      expect(slot.contains(screen.getByTestId('turnstile'))).toBe(true)
+      const turnstile = screen.getByTestId('turnstile')
+      expect(modal()?.contains(turnstile)).toBe(true)
+      expect(turnstile.style.position).toBe('')
+      expect(turnstile.hasAttribute('inert')).toBe(false)
       slot.remove()
     })
 
