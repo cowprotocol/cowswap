@@ -1,3 +1,5 @@
+import { ReactNode, type RefObject } from 'react'
+
 import { HoverTooltip, RowFixed } from '@cowprotocol/ui'
 
 import { Trans } from '@lingui/react/macro'
@@ -12,19 +14,22 @@ export interface RowDeadlineProps {
   displayDeadline: string
   styleProps?: RowStyleProps
   userDeadline: number
+  /** Wait & Save is setting `validTo`, so the value is the batch expiry rather than the saved deadline. */
+  isWaitAndSaveExpiry?: boolean
+  valueRef?: RefObject<HTMLElement | null>
   slippageLabel?: React.ReactNode
   slippageTooltip?: React.ReactNode
 }
 
 type DeadlineTextContentsProps = { isEoaEthFlow: boolean }
 
-// TODO: Add proper return type annotation
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function RowDeadlineContent(props: RowDeadlineProps) {
-  const { displayDeadline, isEoaEthFlow, symbols, styleProps } = props
-  const deadlineTooltipContent = isEoaEthFlow
-    ? getNativeOrderDeadlineTooltip(symbols)
-    : getNonNativeOrderDeadlineTooltip()
+export function RowDeadlineContent(props: RowDeadlineProps): ReactNode {
+  const { displayDeadline, isEoaEthFlow, isWaitAndSaveExpiry = false, symbols, styleProps, valueRef } = props
+  const deadlineTooltipContent = isWaitAndSaveExpiry
+    ? getNonNativeOrderDeadlineTooltip(true)
+    : isEoaEthFlow
+      ? getNativeOrderDeadlineTooltip(symbols)
+      : getNonNativeOrderDeadlineTooltip()
 
   return (
     <StyledRowBetween {...styleProps}>
@@ -37,7 +42,7 @@ export function RowDeadlineContent(props: RowDeadlineProps) {
         </HoverTooltip>
       </RowFixed>
       <TextWrapper textAlign="right">
-        <span>{displayDeadline}</span>
+        <span ref={valueRef}>{displayDeadline}</span>
       </TextWrapper>
     </StyledRowBetween>
   )
