@@ -133,6 +133,26 @@ test('a set() override is served instead of the default', async () => {
   assert.equal(body.status, 'fulfilled')
 })
 
+test('a by_uids batch answers each UID through the order override and leaves out non-200s', async () => {
+  const missingUid = `0x${'cd'.repeat(56)}`
+  mock.set('order', ({ params, defaults }) =>
+    params.uid === missingUid
+      ? reply(404, { errorType: 'NotFound' })
+      : { ...(defaults as object), uid: params.uid, status: 'fulfilled' },
+  )
+
+  const stub = createStubRoute('https://barn.api.cow.fi/mainnet/api/v1/orders/by_uids', 'POST', [ORDER_UID, missingUid])
+  await handler(stub.route)
+
+  assert.equal(stub.fulfilled?.status, 200)
+  const body = parsedBody(stub.fulfilled) as Array<{ order: { uid: string; status: string } }>
+  assert.deepEqual(
+    body.map(({ order }) => [order.uid, order.status]),
+    [[ORDER_UID, 'fulfilled']],
+  )
+  assert.deepEqual(mock.unmatched, [])
+})
+
 test('a reply() override produces the given status', async () => {
   mock.set('quote', reply(429, { errorType: 'TooManyRequests' }))
 

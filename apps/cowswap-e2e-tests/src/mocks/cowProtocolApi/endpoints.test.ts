@@ -87,6 +87,7 @@ test('every sample path matches exactly one catalogue entry', () => {
     ['GET', `/api/v1/account/${ACCOUNT}/orders`],
     ['GET', `/api/v1/orders/${ORDER_UID}`],
     ['GET', `/api/v1/orders/${ORDER_UID}/status`],
+    ['POST', '/api/v1/orders/by_uids'],
     ['POST', '/api/v1/orders'],
     ['DELETE', '/api/v1/orders'],
     ['GET', `/api/v1/transactions/${TX_HASH}/orders`],
