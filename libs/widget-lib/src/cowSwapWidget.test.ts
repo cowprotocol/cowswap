@@ -2,6 +2,8 @@
  * @jest-environment jsdom
  */
 
+import { iframeRpcProviderTransport, IframeRpcProviderEvents } from '@cowprotocol/iframe-transport'
+
 import { CowSwapWidgetHandler, createCowSwapWidget } from './cowSwapWidget'
 import { WIDGET_IFRAME_SANDBOX, WIDGET_IFRAME_SANDBOX_WITHOUT_POPUPS } from './cowSwapWidget.constants'
 import { CowSwapWidgetParams, TradeType, WidgetMethodsEmit, WidgetMethodsListen } from './types'
@@ -696,6 +698,107 @@ describe('createCowSwapWidget param validation', () => {
       }),
     ).toThrow('`disableWindowOpen: true` requires `standaloneMode: false`')
   })
+
+  it('follows an allowlisted redirect and ignores any other origin', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const request = jest.fn().mockResolvedValue(null)
+    const onReady = jest.fn()
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://preview.example' },
+      provider: { request, on: jest.fn() },
+      onReady,
+    })
+    widgetHandlers.push(handler)
+
+    const iframe = getIframe(container)
+    const contentWindow = iframe.contentWindow
+    if (!contentWindow) throw new Error('Expected iframe window')
+
+    const postMessage = jest.spyOn(contentWindow, 'postMessage')
+    const rpcRequest = {
+      key: iframeRpcProviderTransport.key,
+      method: IframeRpcProviderEvents.PROVIDER_RPC_REQUEST,
+      rpcRequest: { id: 1, jsonrpc: '2.0', method: 'eth_chainId', params: [] },
+    }
+
+    dispatchFromIframe(iframe, 'https://evil.example', {
+      key: widgetIframeTransport.key,
+      method: WidgetMethodsEmit.ACTIVATE,
+    })
+    dispatchFromIframe(iframe, 'https://evil.example', rpcRequest)
+
+    expect(onReady).not.toHaveBeenCalled()
+    expect(request).not.toHaveBeenCalled()
+    expect(postMessage.mock.calls.some((call) => call[1] === 'https://evil.example')).toBe(false)
+
+    dispatchFromIframe(iframe, 'https://dev.swap.cow.fi', {
+      key: widgetIframeTransport.key,
+      method: WidgetMethodsEmit.ACTIVATE,
+    })
+    dispatchFromIframe(iframe, 'https://dev.swap.cow.fi', rpcRequest)
+    dispatchFromIframe(iframe, 'https://evil.example', rpcRequest)
+
+    expect(onReady).not.toHaveBeenCalled()
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ method: WidgetMethodsListen.UPDATE_APP_DATA }),
+      'https://dev.swap.cow.fi',
+    )
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ method: WidgetMethodsListen.UPDATE_PARAMS }),
+      'https://dev.swap.cow.fi',
+    )
+  })
+
+  it('still fires the loading timeout after ACTIVATE without READY', () => {
+    jest.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const onLoadingError = jest.fn()
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi' },
+      onLoadingError,
+    })
+    widgetHandlers.push(handler)
+
+    dispatchFromIframe(getIframe(container), 'https://swap.cow.fi', {
+      key: widgetIframeTransport.key,
+      method: WidgetMethodsEmit.ACTIVATE,
+    })
+
+    jest.advanceTimersByTime(30_000)
+
+    expect(onLoadingError).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('.cow-widget-loading-error')).not.toBeNull()
+    jest.useRealTimers()
+  })
+
+  it('clears the loading timeout on READY', () => {
+    jest.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const onLoadingError = jest.fn()
+    const onReady = jest.fn()
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi' },
+      onLoadingError,
+      onReady,
+    })
+    widgetHandlers.push(handler)
+
+    dispatchFromIframe(getIframe(container), 'https://swap.cow.fi', {
+      key: widgetIframeTransport.key,
+      method: WidgetMethodsEmit.READY,
+    })
+
+    jest.advanceTimersByTime(30_000)
+
+    expect(onReady).toHaveBeenCalledTimes(1)
+    expect(onLoadingError).not.toHaveBeenCalled()
+    expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
+    jest.useRealTimers()
+  })
 })
 
 function createWidget(
@@ -720,6 +823,17 @@ function createWidget(
   widgetHandlers.push(widgetHandler)
 
   return widgetHandler
+}
+
+function dispatchFromIframe(iframe: HTMLIFrameElement, origin: string, data: object): void {
+  const event = new MessageEvent('message', { origin, data })
+
+  Object.defineProperty(event, 'source', {
+    configurable: true,
+    value: iframe.contentWindow,
+  })
+
+  window.dispatchEvent(event)
 }
 
 function dispatchInterceptWindowOpen(href: string, origin = 'https://swap.cow.fi', iframe: HTMLIFrameElement): void {

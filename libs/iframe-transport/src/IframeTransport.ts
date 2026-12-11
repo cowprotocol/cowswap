@@ -5,6 +5,8 @@ type AbstractRecord = Record<unknown, unknown>
 
 const DEFAULT_ORIGIN = 'https://swap.cow.fi'
 
+export type TrustedOrigin = string | undefined | (() => string | undefined)
+
 interface EventData {
   key: string
   method: string
@@ -17,7 +19,7 @@ export class IframeTransport<MethodsEmitPayloadMap extends AbstractRecord> {
     contentWindow: Window,
     method: T,
     payload: MethodsEmitPayloadMap[T],
-    targetOrigin = DEFAULT_ORIGIN,
+    targetOrigin: TrustedOrigin = DEFAULT_ORIGIN,
   ): void {
     const data = typeof payload === 'object' ? payload : {}
     const postPayload = {
@@ -25,7 +27,7 @@ export class IframeTransport<MethodsEmitPayloadMap extends AbstractRecord> {
       method,
       ...data,
     }
-    contentWindow.postMessage(postPayload, targetOrigin)
+    contentWindow.postMessage(postPayload, readTrustedOrigin(targetOrigin))
   }
 
   listenToMessageFromWindow<T extends keyof MethodsEmitPayloadMap>(
@@ -33,15 +35,17 @@ export class IframeTransport<MethodsEmitPayloadMap extends AbstractRecord> {
     targetWindow: Window,
     method: T,
     callback: (payload: MethodsEmitPayloadMap[T]) => void,
-    trustedOrigin = DEFAULT_ORIGIN,
+    trustedOrigin: TrustedOrigin = DEFAULT_ORIGIN,
   ): (payload: MessageEvent<unknown>) => void {
     const listener = (event: MessageEvent<unknown>): void => {
       if (!isEventData(event.data) || event.data.key !== this.key || event.data.method !== method) {
         return
       }
 
+      const expectedOrigin = readTrustedOrigin(trustedOrigin)
+
       if (!event.source || event.source !== targetWindow) {
-        const isLocalEnv = isLocalEnvOrigin(event.origin) || isLocalEnvOrigin(trustedOrigin)
+        const isLocalEnv = isLocalEnvOrigin(event.origin) || isLocalEnvOrigin(expectedOrigin)
 
         if (!isLocalEnv) {
           logWidget('Rejected message due to source mismatch', {
@@ -63,12 +67,12 @@ export class IframeTransport<MethodsEmitPayloadMap extends AbstractRecord> {
         })
       }
 
-      if (event.origin !== trustedOrigin) {
+      if (event.origin !== expectedOrigin) {
         logWidget('Rejected message due to origin mismatch', {
           key: this.key,
           method,
           actualOrigin: event.origin,
-          trustedOrigin,
+          trustedOrigin: expectedOrigin,
         })
         return
       }
@@ -119,4 +123,10 @@ function logWidget(...args: unknown[]): void {
   if (process.env['NODE_ENV'] === 'test') return
 
   console.debug('%c [COW][Widget]', 'font-weight: bold; color: #ff0000', ...args)
+}
+
+function readTrustedOrigin(trustedOrigin: TrustedOrigin): string {
+  const origin = typeof trustedOrigin === 'function' ? trustedOrigin() : trustedOrigin
+
+  return origin ?? DEFAULT_ORIGIN
 }

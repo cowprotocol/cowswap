@@ -30,6 +30,7 @@ import {
 } from './types'
 import { buildWidgetPath, buildWidgetUrl, buildWidgetUrlQuery } from './urlUtils'
 import { widgetIframeLoading } from './widgetIframeLoading'
+import { adoptWidgetIframeOrigin, createWidgetIframeOrigin } from './widgetIframeOrigin'
 import { widgetIframeTransport } from './widgetIframeTransport'
 
 const noopHandler: CowSwapWidgetHandler = {
@@ -73,9 +74,21 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
   // 1. Create a brand new iframe
   const iframe = createIframe(currentParams)
-  const iframeOrigin = getIframeOrigin(iframe)
-  logWidget('Resolved trusted iframe origin', { iframeOrigin })
+  const assignedIframeOrigin = getIframeOrigin(iframe)
+  const widgetOrigin = createWidgetIframeOrigin(assignedIframeOrigin)
+  const readIframeOrigin = (): string => widgetOrigin.current
+
+  logWidget('Resolved trusted iframe origin', { iframeOrigin: assignedIframeOrigin })
+
   const windowListeners: WindowListener[] = []
+  let notifyWidgetReady = (): void => undefined
+  let iframeWindow: Window | null = null
+
+  const onWidgetOriginMessage = (event: MessageEvent): void => {
+    if (!iframeWindow) return
+
+    adoptWidgetIframeOrigin(widgetOrigin, event.source, iframeWindow, event.origin)
+  }
 
   // 2. Clear the content (delete any previous iFrame if it exists)
   container.innerHTML = ''
@@ -84,7 +97,6 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
   // Style the container (the root box). The iframe fills it.
   applyContainerStyles(container, currentParams)
 
-  let iframeWindow: Window | null = null
   let updateInterceptDeepLinks: () => void = () => void 0
   let updateWidgetHooks: () => void = () => void 0
   let cancelWidgetLoading: () => void = () => void 0
@@ -97,24 +109,35 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
   let widgetHooksListener: WindowListener | null = null
 
   function setup(): void {
+    widgetOrigin.current = widgetOrigin.assigned
     iframeWindow = iframe.contentWindow
+
     if (!iframeWindow) {
       console.error('Iframe does not contain a window', iframe)
       throw new Error('Iframe does not contain a window!')
     }
 
+    window.removeEventListener('message', onWidgetOriginMessage, true)
+    window.addEventListener('message', onWidgetOriginMessage, true)
+
     windowListeners.push(
-      listenToReady(iframeWindow, iframeOrigin, () => {
+      listenToReady(iframeWindow, readIframeOrigin, () => {
         onReady?.()
-        onWidgetReady()
+        notifyWidgetReady()
       }),
     )
 
-    // 3. Send appCode (once the widget posts the ACTIVATE message)
-    windowListeners.push(sendAppCodeOnActivation(iframeWindow, iframeOrigin, currentParams.appCode))
+    // 3. Send appCode (once the widget posts the ACTIVATE message). Also resend params:
+    // load may have posted them to the pre-redirect origin, which the browser drops.
+    windowListeners.push(
+      sendAppCodeOnActivation(iframeWindow, readIframeOrigin, currentParams.appCode, () => {
+        if (!iframeWindow) return
+        updateParams(iframeWindow, readIframeOrigin(), currentParams, provider)
+      }),
+    )
 
     // 4. Handle widget height changes (re-registered when params change so defaults/maxHeight stay in sync)
-    heightChangeListeners = listenToHeightChanges(container, iframe, iframeOrigin, (nextHeight) => {
+    heightChangeListeners = listenToHeightChanges(container, iframe, readIframeOrigin, (nextHeight) => {
       lastDynamicHeight = nextHeight
     })
 
@@ -131,7 +154,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
       // If `window.open` is disabled, do not intercept deep links.
       if (currentParams.disableWindowOpen) return
 
-      interceptDeepLinksListener = interceptDeepLinks(iframeOrigin, iframeWindow)
+      interceptDeepLinksListener = interceptDeepLinks(readIframeOrigin, iframeWindow)
       windowListeners.push(interceptDeepLinksListener)
     }
     // 6. Handle two-way communication of widget hooks
@@ -143,26 +166,26 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
         window.removeEventListener('message', widgetHooksListener)
       }
 
-      widgetHooksListener = processWidgetHooks(iframeWindow, iframeOrigin, currentParams.hooks)
+      widgetHooksListener = processWidgetHooks(iframeWindow, readIframeOrigin, currentParams.hooks)
     }
 
     updateInterceptDeepLinks()
     updateWidgetHooks()
 
     // 7. Handle and forward widget events to the listeners
-    iFrameCowEventEmitter = new IframeCowEventEmitter(window, iframeOrigin, iframeWindow, listeners)
+    iFrameCowEventEmitter = new IframeCowEventEmitter(window, readIframeOrigin, iframeWindow, listeners)
 
     // 8. Wire up the iframeRpcProviderBridge with the provider (so RPC calls flow back and forth)
-    iframeRpcProviderBridge = updateProvider(iframeWindow, iframeOrigin, null, provider)
+    iframeRpcProviderBridge = updateProvider(iframeWindow, readIframeOrigin, null, provider)
 
     // 9. Schedule the uploading of the params, once the iframe is loaded
     iframe.addEventListener('load', () => {
       if (!iframeWindow) return
-      updateParams(iframeWindow, iframeOrigin, currentParams, provider)
+      updateParams(iframeWindow, readIframeOrigin(), currentParams, provider)
     })
 
     // 10. Listen for Safe SDK messages from the iframe only when explicitly enabled by the host.
-    iframeSafeSdkBridge = createIframeSafeSdkBridge(enableSafeSdkBridge, window, iframeWindow, iframeOrigin)
+    iframeSafeSdkBridge = createIframeSafeSdkBridge(enableSafeSdkBridge, window, iframeWindow, readIframeOrigin)
 
     const loadingContext = widgetIframeLoading(
       container,
@@ -174,7 +197,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     )
 
     cancelWidgetLoading = loadingContext.cancelWidgetLoading
-    const onWidgetReady = loadingContext.onWidgetReady
+    notifyWidgetReady = loadingContext.onWidgetReady
   }
 
   function destroy(skipIframeDestroy = false): void {
@@ -189,6 +212,8 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     if (widgetHooksListener) {
       window.removeEventListener('message', widgetHooksListener)
     }
+
+    window.removeEventListener('message', onWidgetOriginMessage, true)
 
     // Stop listening for SDK messages
     iframeSafeSdkBridge?.stopListening()
@@ -206,18 +231,23 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     iframe,
     updateParams: (newParams: CowSwapWidgetParams) => {
       if (!iframeWindow) return
+
       const nextParams = resolveWidgetParams(newParams)
-      assertSameIframeOrigin(nextParams, iframeOrigin)
+
+      assertSameIframeOrigin(nextParams, assignedIframeOrigin)
+
       const shouldReloadIframe = requiresIframeReload(iframe, currentParams, nextParams)
 
       currentParams = nextParams
 
       applyContainerStyles(container, currentParams, lastDynamicHeight)
+
       if (shouldReloadIframe) {
         reloadIframe(iframe, () => currentParams)
       } else {
-        updateParams(iframeWindow, iframeOrigin, currentParams, provider)
+        updateParams(iframeWindow, readIframeOrigin(), currentParams, provider)
       }
+
       updateInterceptDeepLinks()
       updateWidgetHooks()
     },
@@ -226,7 +256,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
       if (!iframeWindow) return
 
       provider = newProvider
-      iframeRpcProviderBridge = updateProvider(iframeWindow, iframeOrigin, iframeRpcProviderBridge, newProvider)
+      iframeRpcProviderBridge = updateProvider(iframeWindow, readIframeOrigin, iframeRpcProviderBridge, newProvider)
     },
     closeAllModals: () => {
       if (!iframeWindow) return
@@ -235,7 +265,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
         iframeWindow,
         WidgetMethodsListen.CLOSE_ALL_MODALS,
         void 0,
-        iframeOrigin,
+        readIframeOrigin(),
       )
     },
 
@@ -341,7 +371,7 @@ function createIframeSafeSdkBridge(
   enabled: boolean,
   appWindow: Window,
   iframeWindow: Window,
-  iframeOrigin: string,
+  iframeOrigin: () => string,
 ): IframeSafeSdkBridge | null {
   if (!enabled) {
     return null
@@ -361,19 +391,19 @@ function getIframeSandbox(params: CowSwapWidgetParams): string {
 /**
  * Since deeplinks are not supported in iframes, this function intercepts the window.open calls from the widget and opens
  */
-function interceptDeepLinks(iframeOrigin: string, iframeWindow: Window): WindowListener {
+function interceptDeepLinks(getIframeOrigin: () => string, iframeWindow: Window): WindowListener {
   return widgetIframeTransport.listenToMessageFromWindow(
     window,
     iframeWindow,
     WidgetMethodsEmit.INTERCEPT_WINDOW_OPEN,
     ({ href, rel, target }) => {
-      const resolvedUrl = resolveWindowOpenUrl(href.toString(), iframeOrigin)
+      const resolvedUrl = resolveWindowOpenUrl(href.toString(), getIframeOrigin())
 
       if (resolvedUrl && isAllowedWindowOpenUrl(resolvedUrl)) {
         window.open(resolvedUrl, target, rel)
       }
     },
-    iframeOrigin,
+    getIframeOrigin,
   )
 }
 
@@ -388,7 +418,7 @@ function isHttpsUrl(url: string): boolean {
   }
 }
 
-function listenToReady(contentWindow: Window, iframeOrigin: string, onReady: () => void): WindowListener {
+function listenToReady(contentWindow: Window, getIframeOrigin: () => string, onReady: () => void): WindowListener {
   let isReady = false
 
   return widgetIframeTransport.listenToMessageFromWindow(
@@ -401,7 +431,7 @@ function listenToReady(contentWindow: Window, iframeOrigin: string, onReady: () 
       isReady = true
       onReady()
     },
-    iframeOrigin,
+    getIframeOrigin,
   )
 }
 
@@ -474,23 +504,24 @@ function resolveWindowOpenUrl(url: string, iframeOrigin: string): string | null 
  */
 function sendAppCodeOnActivation(
   contentWindow: Window,
-  iframeOrigin: string,
+  getIframeOrigin: () => string,
   appCode: string | undefined,
+  onActivated: () => void,
 ): (payload: MessageEvent<unknown>) => void {
   return widgetIframeTransport.listenToMessageFromWindow(
     window,
     contentWindow,
     WidgetMethodsEmit.ACTIVATE,
     () => {
-      // Update the appData
+      onActivated()
       widgetIframeTransport.postMessageToWindow(
         contentWindow,
         WidgetMethodsListen.UPDATE_APP_DATA,
         { metaData: appCode ? { appCode } : undefined },
-        iframeOrigin,
+        getIframeOrigin(),
       )
     },
-    iframeOrigin,
+    getIframeOrigin,
   )
 }
 
@@ -536,7 +567,7 @@ function updateParams(
  */
 function updateProvider(
   iframe: Window,
-  iframeOrigin: string,
+  iframeOrigin: string | (() => string),
   iframeRpcProviderBridge: IframeRpcProviderBridge | null,
   newProvider?: EthereumProvider,
 ): IframeRpcProviderBridge {
@@ -566,7 +597,7 @@ type WidgetHookHandlerMap = {
 function listenToHeightChanges(
   container: HTMLElement,
   iframe: HTMLIFrameElement,
-  iframeOrigin: string,
+  getIframeOrigin: () => string,
   setLastDynamicHeight: (nextHeight: string) => void,
 ): WindowListener[] {
   if (!iframe.contentWindow) return []
@@ -581,7 +612,7 @@ function listenToHeightChanges(
         container.style.setProperty(DYNAMIC_HEIGHT_CSS_VAR, nextHeight)
         setLastDynamicHeight(nextHeight)
       },
-      iframeOrigin,
+      getIframeOrigin,
     ),
     widgetIframeTransport.listenToMessageFromWindow(
       window,
@@ -591,7 +622,7 @@ function listenToHeightChanges(
         container.style.setProperty(DYNAMIC_HEIGHT_CSS_VAR, '100dvh')
         setLastDynamicHeight('100dvh')
       },
-      iframeOrigin,
+      getIframeOrigin,
     ),
   ]
 }
@@ -617,7 +648,7 @@ function executeWidgetHook<T extends WidgetHookEvents>(
 
 function processWidgetHooks(
   contentWindow: Window,
-  iframeOrigin: string,
+  getIframeOrigin: () => string,
   hooks: CowSwapWidgetParams['hooks'],
 ): WindowListener {
   return widgetIframeTransport.listenToMessageFromWindow(
@@ -635,9 +666,9 @@ function processWidgetHooks(
         contentWindow,
         WidgetMethodsListen.HOOK_RESULT,
         { id: data.id, result: isHookPassed },
-        iframeOrigin,
+        getIframeOrigin(),
       )
     },
-    iframeOrigin,
+    getIframeOrigin,
   )
 }

@@ -22,7 +22,7 @@ export class IframeSafeSdkBridge {
   constructor(
     private appWindow: Window,
     private iframeWindow: Window,
-    private iframeOrigin: string,
+    private iframeOrigin: string | (() => string),
     private parentOrigin: string | null,
   ) {
     this.forwardSdkMessage = (event: MessageEvent<unknown>) => {
@@ -53,7 +53,7 @@ export class IframeSafeSdkBridge {
       return
     }
 
-    if (event.source !== this.iframeWindow || event.origin !== this.iframeOrigin) {
+    if (event.source !== this.iframeWindow || event.origin !== this.readIframeOrigin()) {
       return
     }
 
@@ -69,7 +69,11 @@ export class IframeSafeSdkBridge {
       return
     }
 
-    this.iframeWindow.postMessage(message, this.iframeOrigin)
+    this.iframeWindow.postMessage(message, this.readIframeOrigin())
+  }
+
+  private readIframeOrigin(): string {
+    return typeof this.iframeOrigin === 'function' ? this.iframeOrigin() : this.iframeOrigin
   }
 }
 

@@ -67,8 +67,14 @@ export class IframeRpcProviderBridge {
    */
   constructor(
     private iframeWindow: Window,
-    private iframeOrigin?: string,
+    private iframeOrigin?: string | (() => string),
   ) {}
+
+  private readIframeOrigin(): string | undefined {
+    const origin = this.iframeOrigin
+
+    return typeof origin === 'function' ? origin() : origin
+  }
 
   /**
    * Disconnects the JSON-RPC bridge from the Ethereum provider.
@@ -119,7 +125,7 @@ export class IframeRpcProviderBridge {
         this.iframeWindow,
         IframeRpcProviderEvents.PROVIDER_RPC_REQUEST,
         this.processRpcCallFromWindow,
-        this.iframeOrigin,
+        () => this.readIframeOrigin(),
       )
     }
 
@@ -143,7 +149,7 @@ export class IframeRpcProviderBridge {
       this.iframeWindow,
       IframeRpcProviderEvents.REQUEST_PROVIDER_META_INFO,
       this.processProviderMetaInfoRequest,
-      this.iframeOrigin,
+      () => this.readIframeOrigin(),
     )
   }
 
@@ -213,7 +219,7 @@ export class IframeRpcProviderBridge {
       this.iframeWindow,
       IframeRpcProviderEvents.SEND_PROVIDER_META_INFO,
       { providerEip6963Info, providerWcMetadata },
-      this.iframeOrigin,
+      this.readIframeOrigin(),
     )
   }
 
@@ -222,7 +228,7 @@ export class IframeRpcProviderBridge {
       this.iframeWindow,
       IframeRpcProviderEvents.PROVIDER_ON_EVENT,
       { event, params },
-      this.iframeOrigin,
+      this.readIframeOrigin(),
     )
   }
 
@@ -236,7 +242,7 @@ export class IframeRpcProviderBridge {
       this.iframeWindow,
       IframeRpcProviderEvents.PROVIDER_RPC_RESPONSE,
       params,
-      this.iframeOrigin,
+      this.readIframeOrigin(),
     )
   }
 }

@@ -92,6 +92,39 @@ describe('IframeTransport', () => {
     expect(callback).not.toHaveBeenCalled()
   })
 
+  it('falls back to the default origin when a getter returns undefined', () => {
+    const transport = new IframeTransport<TestPayloadMap>('test-key')
+    const callback = jest.fn()
+
+    transport.listenToMessageFromWindow(window, window, method, callback, () => undefined)
+
+    dispatchMessage({
+      data: { key: 'test-key', method, value: 'ok' },
+    })
+
+    expect(callback).toHaveBeenCalledWith({ key: 'test-key', method, value: 'ok' })
+  })
+
+  it('reads a trusted-origin getter when the message arrives', () => {
+    const transport = new IframeTransport<TestPayloadMap>('test-key')
+    const callback = jest.fn()
+    let origin = trustedOrigin
+
+    transport.listenToMessageFromWindow(window, window, method, callback, () => origin)
+
+    dispatchMessage({
+      data: { key: 'test-key', method, value: 'first' },
+    })
+    origin = 'https://dev.swap.cow.fi'
+    dispatchMessage({
+      data: { key: 'test-key', method, value: 'second' },
+      origin: 'https://dev.swap.cow.fi',
+    })
+
+    expect(callback).toHaveBeenNthCalledWith(1, { key: 'test-key', method, value: 'first' })
+    expect(callback).toHaveBeenNthCalledWith(2, { key: 'test-key', method, value: 'second' })
+  })
+
   it('accepts messages from a provided origin override', () => {
     const transport = new IframeTransport<TestPayloadMap>('test-key')
     const callback = jest.fn()

@@ -16,10 +16,18 @@ export function widgetIframeLoading(
   onWidgetLoadingError?: () => void,
 ): WidgetIframeLoadingContext {
   let cancelled = false
-  let timeout: number | null = null
+  let timeout = 0
+
+  const visibleDisplay = iframe.style.display
+
+  function clearLoadingTimeout(): void {
+    window.clearTimeout(timeout)
+    timeout = 0
+  }
 
   function onLoadingError(): void {
     onWidgetLoadingError?.()
+    clearLoadingTimeout()
 
     iframe.style.display = 'none'
     ensureLoadingErrorStyles()
@@ -66,13 +74,15 @@ export function widgetIframeLoading(
 
   return {
     onWidgetReady() {
-      if (timeout) clearTimeout(timeout)
+      clearLoadingTimeout()
+      iframe.style.display = visibleDisplay
 
-      const loadingContainer = document.getElementsByClassName(WIDGET_LOADING_ERROR_CLASS)[0]
+      const loadingContainer = container.querySelector(`.${WIDGET_LOADING_ERROR_CLASS}`)
       if (loadingContainer) container.removeChild(loadingContainer)
     },
     cancelWidgetLoading() {
       cancelled = true
+      clearLoadingTimeout()
     },
   }
 }

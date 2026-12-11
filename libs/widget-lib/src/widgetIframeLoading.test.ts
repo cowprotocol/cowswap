@@ -45,6 +45,35 @@ describe('widgetIframeLoading error UI styling', () => {
     expect(style?.textContent).toContain(`.${ERROR_CLASS} p`)
   })
 
+  it('restores the iframe and removes only its own error', () => {
+    const first = setup()
+    const second = setup()
+
+    failIframe(first.iframe)
+    failIframe(second.iframe)
+
+    expect(first.iframe.style.display).toBe('none')
+    expect(second.iframe.style.display).toBe('none')
+
+    first.state.onWidgetReady()
+
+    expect(first.iframe.style.display).not.toBe('none')
+    expect(first.container.querySelector(`.${ERROR_CLASS}`)).toBeNull()
+    expect(second.container.querySelector(`.${ERROR_CLASS}`)).not.toBeNull()
+    expect(second.iframe.style.display).toBe('none')
+  })
+
+  it('does not show the error after loading is cancelled', () => {
+    jest.useFakeTimers()
+    const { container, state } = setup()
+
+    state.cancelWidgetLoading()
+    jest.advanceTimersByTime(30_000)
+
+    expect(container.querySelector(`.${ERROR_CLASS}`)).toBeNull()
+    jest.useRealTimers()
+  })
+
   it('injects the default error styles at most once across repeated failures', () => {
     const first = setup()
     failIframe(first.iframe)
