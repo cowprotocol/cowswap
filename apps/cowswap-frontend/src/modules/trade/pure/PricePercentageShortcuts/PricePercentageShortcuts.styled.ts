@@ -12,10 +12,6 @@ const shortcutStyles = css`
   background: var(${UI.COLOR_PAPER});
   color: var(${UI.COLOR_TEXT});
 
-  &:not(:disabled):hover {
-    background: var(${UI.COLOR_PRIMARY_OPACITY_10});
-  }
-
   ${Media.upToExtraSmall()} {
     ${font('FONT_MEDIUM', 'medium')}
     padding: 5px 12px;
@@ -35,6 +31,10 @@ export const Shortcut = styled(ButtonOutlined)`
   ${shortcutStyles}
   min-width: 60px;
   gap: 0;
+
+  &:not(:disabled):hover {
+    background: var(${UI.COLOR_PRIMARY_OPACITY_10});
+  }
 
   &:hover,
   &:focus,
@@ -61,63 +61,91 @@ export const Shortcut = styled(ButtonOutlined)`
   }
 `
 
-export const CustomPercentage = styled.div<{ $selected: boolean; $invalid: boolean }>`
-  ${font('FONT_SMALL_PLUS', 'medium')}
-  position: relative;
+export const CustomPercentage = styled.div<{ $selected: boolean; $invalid: boolean; $disabled: boolean }>`
+  ${shortcutStyles}
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 84px;
   flex-shrink: 0;
+  border-color: ${({ $selected, $invalid }) =>
+    $invalid ? `var(${UI.COLOR_DANGER})` : $selected ? `var(${UI.COLOR_PRIMARY})` : 'transparent'};
+  background: ${({ $selected }) => `var(${$selected ? UI.COLOR_PRIMARY_OPACITY_10 : UI.COLOR_PAPER})`};
+  color: ${({ $invalid }) => `var(${$invalid ? UI.COLOR_DANGER : UI.COLOR_TEXT})`};
+  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'text')};
+  opacity: ${({ $disabled }) => ($disabled ? 0.4 : 1)};
 
-  > input {
-    border-color: ${({ $selected, $invalid }) =>
-      $invalid ? `var(${UI.COLOR_DANGER})` : $selected ? `var(${UI.COLOR_PRIMARY})` : 'transparent'};
-    background: ${({ $selected }) => `var(${$selected ? UI.COLOR_PRIMARY_OPACITY_10 : UI.COLOR_PAPER})`};
-    color: ${({ $invalid }) => `var(${$invalid ? UI.COLOR_DANGER : UI.COLOR_TEXT})`};
-  }
+  ${({ $disabled }) =>
+    !$disabled &&
+    css`
+      &:hover {
+        background: var(${UI.COLOR_PRIMARY_OPACITY_10});
+      }
+    `}
 
-  &:focus-within > input {
+  &:focus-within {
     border-color: ${({ $invalid }) => `var(${$invalid ? UI.COLOR_DANGER : UI.COLOR_PRIMARY})`};
   }
 
-  > span {
-    position: absolute;
-    top: 50%;
-    right: 9px;
-    transform: translateY(-50%);
-    pointer-events: none;
-    color: ${({ $invalid }) => `var(${$invalid ? UI.COLOR_DANGER : UI.COLOR_TEXT})`};
-  }
-
   ${Media.upToExtraSmall()} {
-    ${font('FONT_MEDIUM', 'medium')}
     width: 110px;
-
-    > span {
-      right: 14px;
-    }
   }
 `
 
-export const CustomInput = styled(Input)`
-  ${shortcutStyles}
-  width: 100%;
+export const CustomAffix = styled.span`
+  flex-shrink: 0;
+  user-select: none;
+  pointer-events: none;
+`
+
+export const CustomInputSizer = styled.span<{ $hasValue: boolean }>`
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  flex: ${({ $hasValue }) => ($hasValue ? '0 1 auto' : '1 1 auto')};
   min-width: 0;
-  text-align: center;
+  overflow: hidden;
+
+  ${({ $hasValue }) =>
+    $hasValue &&
+    css`
+      &::after {
+        content: attr(data-value);
+        grid-area: 1 / 1;
+        visibility: hidden;
+        white-space: pre;
+        padding-right: 1px;
+        font: inherit;
+        font-feature-settings: inherit;
+        font-variant-numeric: inherit;
+        letter-spacing: inherit;
+        pointer-events: none;
+      }
+    `}
+`
+
+export const CustomInput = styled(Input)<{ $hasValue: boolean }>`
+  grid-area: 1 / 1;
+  width: ${({ $hasValue }) => ($hasValue ? '0' : '100%')};
+  min-width: ${({ $hasValue }) => ($hasValue ? '100%' : '0')};
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-feature-settings: inherit;
+  font-variant-numeric: inherit;
+  letter-spacing: inherit;
+  text-align: ${({ $hasValue }) => ($hasValue ? 'left' : 'center')};
+  text-overflow: clip;
   outline: none;
 
   &::placeholder {
     color: var(${UI.COLOR_TEXT_OPACITY_50});
   }
 
-  &:not(:placeholder-shown) {
-    padding-right: 22px;
-
-    ${Media.upToExtraSmall()} {
-      padding-right: 32px;
-    }
-  }
-
   &:disabled {
-    opacity: 0.4;
     cursor: not-allowed;
   }
 `
