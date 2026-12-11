@@ -362,10 +362,11 @@ export function getProgressBarStepName(
     return OrderProgressBarStepName.UNFILLABLE
   } else if (
     backendApiStatus === CompetitionOrderStatus.type.SCHEDULED &&
-    previousStepName === OrderProgressBarStepName.UNFILLABLE
+    isPreAuctionBackendStatus(previousBackendApiStatus)
   ) {
-    // Balance recovered before the auction. Show the milk glass countdown again.
     return OrderProgressBarStepName.INITIAL
+  } else if (backendApiStatus === CompetitionOrderStatus.type.SCHEDULED) {
+    return OrderProgressBarStepName.DELAYED
   } else if (
     (backendApiStatus == null || backendApiStatus === CompetitionOrderStatus.type.OPEN) &&
     previousStepName === OrderProgressBarStepName.UNFILLABLE
@@ -377,8 +378,7 @@ export function getProgressBarStepName(
     // solving, but took longer than stipulated countdown
     return OrderProgressBarStepName.DELAYED
   } else if (
-    (backendApiStatus === CompetitionOrderStatus.type.OPEN ||
-      backendApiStatus === CompetitionOrderStatus.type.SCHEDULED) &&
+    backendApiStatus === CompetitionOrderStatus.type.OPEN &&
     previousStepName &&
     previousStepName !== OrderProgressBarStepName.INITIAL
   ) {
@@ -390,6 +390,14 @@ export function getProgressBarStepName(
   }
 
   return OrderProgressBarStepName.INITIAL
+}
+
+// Step writes replace previousStepName, so a solving placeholder recorded before the
+// first status response is indistinguishable from an auction that already started.
+function isPreAuctionBackendStatus(status: OrderProgressBarState['backendApiStatus']): boolean {
+  return (
+    status == null || status === CompetitionOrderStatus.type.OPEN || status === CompetitionOrderStatus.type.SCHEDULED
+  )
 }
 
 function useCancellingOrderUpdater(orderId: string | undefined, isCancelling: boolean): void {
