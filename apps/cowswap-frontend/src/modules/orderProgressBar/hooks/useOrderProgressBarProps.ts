@@ -2,7 +2,7 @@ import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { SWR_NO_REFRESH_OPTIONS } from '@cowprotocol/common-const'
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
+import { useFeatureFlags, useLatestRef } from '@cowprotocol/common-hooks'
 import { safeShortenAddress } from '@cowprotocol/common-utils'
 import { SolverInfo } from '@cowprotocol/core'
 import { CompetitionOrderStatus, getAddressKey, isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
@@ -242,6 +242,7 @@ function useOrderBaseProgressBarProps(params: UseOrderProgressBarPropsParams): U
     previousBackendApiStatus,
     lastTimeChangedSteps,
     previousStepName,
+    progressBarStepName,
     bridgingStatus,
     isBridgingTrade,
   )
@@ -290,7 +291,7 @@ export function getIsCancellationRequested(order: Order | undefined, isCancellin
 
 // TODO: Break down this large function into smaller functions
 // TODO: Reduce function complexity by extracting logic
-// eslint-disable-next-line complexity
+// eslint-disable-next-line complexity, max-lines-per-function
 export function getProgressBarStepName(
   isUnfillable: boolean,
   isCancelled: boolean,
@@ -304,6 +305,7 @@ export function getProgressBarStepName(
   previousStepName: OrderProgressBarState['previousStepName'],
   bridgingStatus: SwapAndBridgeStatus | undefined,
   isBridgingTrade: boolean,
+  currentStepName?: OrderProgressBarState['progressBarStepName'],
 ): OrderProgressBarStepName {
   const isTradedOrConfirmed = backendApiStatus === CompetitionOrderStatus.type.TRADED || isConfirmed
 
@@ -353,9 +355,20 @@ export function getProgressBarStepName(
     // out of market order
     return OrderProgressBarStepName.UNFILLABLE
   } else if (
-    (backendApiStatus == null ||
-      backendApiStatus === CompetitionOrderStatus.type.OPEN ||
-      backendApiStatus === CompetitionOrderStatus.type.SCHEDULED) &&
+    backendApiStatus === CompetitionOrderStatus.type.SCHEDULED &&
+    currentStepName === OrderProgressBarStepName.UNFILLABLE
+  ) {
+    // Stay on "Price change" step while the order is scheduled and still unfillable (balance is currently insufficient).
+    return OrderProgressBarStepName.UNFILLABLE
+  } else if (
+    backendApiStatus === CompetitionOrderStatus.type.SCHEDULED &&
+    isPreAuctionBackendStatus(previousBackendApiStatus)
+  ) {
+    return OrderProgressBarStepName.INITIAL
+  } else if (backendApiStatus === CompetitionOrderStatus.type.SCHEDULED) {
+    return OrderProgressBarStepName.DELAYED
+  } else if (
+    (backendApiStatus == null || backendApiStatus === CompetitionOrderStatus.type.OPEN) &&
     previousStepName === OrderProgressBarStepName.UNFILLABLE
   ) {
     // Order just recovered from being unfillable but backend has not progressed yet.
@@ -365,8 +378,7 @@ export function getProgressBarStepName(
     // solving, but took longer than stipulated countdown
     return OrderProgressBarStepName.DELAYED
   } else if (
-    (backendApiStatus === CompetitionOrderStatus.type.OPEN ||
-      backendApiStatus === CompetitionOrderStatus.type.SCHEDULED) &&
+    backendApiStatus === CompetitionOrderStatus.type.OPEN &&
     previousStepName &&
     previousStepName !== OrderProgressBarStepName.INITIAL
   ) {
@@ -378,6 +390,14 @@ export function getProgressBarStepName(
   }
 
   return OrderProgressBarStepName.INITIAL
+}
+
+// Step writes replace previousStepName, so a solving placeholder recorded before the
+// first status response is indistinguishable from an auction that already started.
+function isPreAuctionBackendStatus(status: OrderProgressBarState['backendApiStatus']): boolean {
+  return (
+    status == null || status === CompetitionOrderStatus.type.OPEN || status === CompetitionOrderStatus.type.SCHEDULED
+  )
 }
 
 function useCancellingOrderUpdater(orderId: string | undefined, isCancelling: boolean): void {
@@ -448,10 +468,12 @@ function useProgressBarStepNameUpdater(
   previousBackendApiStatus: OrderProgressBarState['previousBackendApiStatus'],
   lastTimeChangedSteps: OrderProgressBarState['lastTimeChangedSteps'],
   previousStepName: OrderProgressBarState['previousStepName'],
+  progressBarStepName: OrderProgressBarState['progressBarStepName'],
   bridgingStatus: SwapAndBridgeStatus | undefined,
   isBridgingTrade: boolean,
 ): void {
   const setProgressBarStepName = useSetExecutingOrderProgressBarStepNameCallback()
+  const visibleStepRef = useLatestRef(progressBarStepName)
 
   const stepName = getProgressBarStepName(
     isUnfillable,
@@ -466,6 +488,7 @@ function useProgressBarStepNameUpdater(
     previousStepName,
     bridgingStatus,
     isBridgingTrade,
+    progressBarStepName,
   )
 
   // Update state with new step name
@@ -477,7 +500,13 @@ function useProgressBarStepNameUpdater(
     const ensuredOrderId = orderId
 
     function updateStepName(name: OrderProgressBarStepName): void {
-      setProgressBarStepName(ensuredOrderId, name || DEFAULT_STEP_NAME)
+      // A debounced initial write lands after the events updater has already shown price change.
+      const guarded =
+        name === OrderProgressBarStepName.INITIAL &&
+        backendApiStatus === CompetitionOrderStatus.type.SCHEDULED &&
+        visibleStepRef.current === OrderProgressBarStepName.UNFILLABLE
+      const nextName = guarded ? OrderProgressBarStepName.UNFILLABLE : name
+      setProgressBarStepName(ensuredOrderId, nextName || DEFAULT_STEP_NAME)
     }
 
     let timer: NodeJS.Timeout | undefined
@@ -499,7 +528,7 @@ function useProgressBarStepNameUpdater(
     return () => {
       if (timer) clearTimeout(timer)
     }
-  }, [orderId, stepName, lastTimeChangedSteps, setProgressBarStepName])
+  }, [orderId, stepName, lastTimeChangedSteps, backendApiStatus, setProgressBarStepName, visibleStepRef])
 }
 
 function useSetExecutingOrderCountdownCallback(): (orderId: string, value: number | null) => void {
