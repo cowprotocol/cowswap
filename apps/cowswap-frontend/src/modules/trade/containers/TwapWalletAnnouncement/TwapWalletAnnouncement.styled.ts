@@ -55,10 +55,6 @@ export const Message = styled.span`
   strong {
     font-weight: 600;
   }
-
-  > span {
-    white-space: nowrap;
-  }
 `
 
 const control = css`
