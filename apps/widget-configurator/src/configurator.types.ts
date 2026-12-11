@@ -63,6 +63,7 @@ export interface ConfiguratorFormValues {
 
   disableProgressBar: boolean
   disablePostTradeTips: boolean
+  disableFeatureTips: boolean
   disablePricePercentageShortcuts: boolean
   disableTokenImport: boolean
   disableSwitchingTokens: boolean

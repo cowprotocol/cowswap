@@ -7913,9 +7913,6 @@ msgstr "Invalid website URL in manifest. Only http(s) URLs are allowed, with htt
 msgid "Sell amount too small to bridge"
 msgstr "Sell amount too small to bridge"
 
-#: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
-msgid "No Safe needed."
-msgstr "No Safe needed."
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/DeadlineSelector/deadlines.ts
 msgid "1 Year (max)"

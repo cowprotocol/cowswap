@@ -12,7 +12,7 @@ import * as styledEl from './TwapTabMoment.styled'
 import { playTwapTabMoment } from './twapTabMoment.utils'
 
 import { useCanShowTwapPromotion } from '../../../hooks/useCanShowTwapPromotion'
-import { twapAnnouncementPhaseAtom } from '../../../state/twapAnnouncementPhase.atoms'
+import { twapAnnouncementDismissedAtom, twapAnnouncementPhaseAtom } from '../../../state/twapAnnouncementPhase.atoms'
 
 export function TwapTabMoment({ label }: { label: string }): ReactNode {
   const { t } = useLingui()
@@ -21,23 +21,26 @@ export function TwapTabMoment({ label }: { label: string }): ReactNode {
   const played = useAtomValue(twapMomentPlayedAtom)
   const showings = useAtomValue(twapMomentShowingsAtom)
   const announcement = useAtomValue(twapAnnouncementPhaseAtom)
+  const dismissed = useAtomValue(twapAnnouncementDismissedAtom)
   const eligible = useCanShowTwapPromotion()
   const reduced = useReducedMotionPreference()
   const visible = useIsWindowVisible()
   const moment = useRef<HTMLSpanElement>(null)
   const [animate, setAnimate] = useState<typeof import('framer-motion').animate>()
   const playing = !!animate
-  const canPlay = eligible && !visited && !reduced && visible && announcement !== 'animating'
+  const canPlay = eligible && !visited && !dismissed && !reduced && visible && announcement !== 'animating'
   const newLabel = t`New`
 
   useEffect(() => {
     if (!canPlay || played || showings >= 3) return
 
     let active = true
-    void Promise.all([import('framer-motion'), wait(2000)]).then(
+    const delay = announcement === 'seen' ? 400 : 2000
+    void Promise.all([import('framer-motion'), wait(delay)]).then(
       ([motion]) => {
         if (
           !active ||
+          store.get(twapAnnouncementDismissedAtom) ||
           store.get(twapMomentPlayedAtom) ||
           store.get(twapMomentShowingsAtom) >= 3 ||
           store.get(twapAnnouncementPhaseAtom) === 'animating'
@@ -54,7 +57,7 @@ export function TwapTabMoment({ label }: { label: string }): ReactNode {
     return () => {
       active = false
     }
-  }, [canPlay, played, showings, store])
+  }, [announcement, canPlay, played, showings, store])
 
   useEffect(() => {
     if (!animate) return

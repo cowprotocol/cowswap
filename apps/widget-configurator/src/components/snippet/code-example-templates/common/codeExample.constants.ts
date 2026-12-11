@@ -42,6 +42,7 @@ export const COMMENTS_BY_PARAM_NAME: Partial<Record<keyof CowSwapWidgetParams, s
   // Behavior:
 
   disablePostTradeTips: 'Hide CoW Swap educational tips shown after a completed trade when there is no surplus card',
+  disableFeatureTips: 'Hide tips and announcements about CoW Swap features in the widget',
   disablePricePercentageShortcuts:
     'Hide the post-swap take-profit banner (percentage shortcuts). Forced on when Limit is not enabled',
   hideRecentTokens: 'Hide the Recent section in the token selector',
