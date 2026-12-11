@@ -1,12 +1,26 @@
+import { useAtomValue } from 'jotai'
+
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
-import { useIsTxBundlingSupported, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
+import { isAnySafeAtom, useIsTxBundlingSupported, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 
 import { ApproveRequiredReason, useIsApprovalOrPermitRequired } from 'modules/erc20Approve'
-import { useAmountsToSignFromQuote, useIsEoaEthFlow, useIsSafeEthFlow } from 'modules/trade'
+import { useAmountsToSignFromQuote, useIsEoaEthFlow, useIsSafeEthFlow, waitAndSaveEnabledAtom } from 'modules/trade'
 
 import { useIsSafeApprovalBundle } from 'common/hooks/useIsSafeApprovalBundle'
 
 import { FlowType } from '../types/TradeFlowContext'
+
+// safeBundleApprovalFlow posts orders with SigningScheme.PRESIGN, so Wait & save won't work unless we do a separate approval and swap
+export function flowTypeForWaitAndSave(
+  flowType: FlowType,
+  waitAndSaveEnabled: boolean,
+  isSafeWallet: boolean,
+): FlowType {
+  if (!waitAndSaveEnabled || isSafeWallet) return flowType
+  if (flowType === FlowType.SAFE_BUNDLE_APPROVAL) return FlowType.REGULAR
+  if (flowType === FlowType.SAFE_BUNDLE_ETH) return FlowType.EOA_ETH_FLOW
+  return flowType
+}
 
 export function getFlowType(
   isSolana: boolean,
@@ -50,6 +64,12 @@ export function useTradeFlowType(): FlowType {
   const isPermitRequired =
     approvalReason === ApproveRequiredReason.Eip2612PermitRequired ||
     approvalReason === ApproveRequiredReason.DaiLikePermitRequired
+  const waitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
+  const isAnySafe = useAtomValue(isAnySafeAtom)
 
-  return getFlowType(isSolana, isSafeBundle, isEoaEthFlow, isSafeEthFlow, isPermitRequired)
+  return flowTypeForWaitAndSave(
+    getFlowType(isSolana, isSafeBundle, isEoaEthFlow, isSafeEthFlow, isPermitRequired),
+    waitAndSaveEnabled,
+    isAnySafe,
+  )
 }

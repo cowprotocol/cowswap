@@ -8,6 +8,7 @@ import { Currency, Token } from '@cowprotocol/currency'
 import { useENSAddress } from '@cowprotocol/ens'
 import { useIsTradeUnsupported, useIsXstockToken, useTryFindToken } from '@cowprotocol/tokens'
 import {
+  isAnySafeAtom,
   isSafeWalletAtom,
   useGnosisSafeInfo,
   useIsRestoringConnection,
@@ -23,7 +24,12 @@ import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { useCurrentAccountProxy } from 'modules/accountProxy'
 import { useTokensBalancesCombined } from 'modules/combinedBalances'
-import { useApproveState, useGetAmountToSignApprove, useIsApprovalOrPermitRequired } from 'modules/erc20Approve'
+import {
+  ApproveRequiredReason,
+  useApproveState,
+  useGetAmountToSignApprove,
+  useIsApprovalOrPermitRequired,
+} from 'modules/erc20Approve'
 import { RwaTokenStatus, useRwaTokenStatus } from 'modules/rwa'
 import {
   canonicalBatchScheduleQueryAtom,
@@ -95,10 +101,24 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
   // Temporary: keep limit-order bundles Safe-only until EIP-5792 order lifecycle tracking lands.
   const isBundlingSupportedForContext =
     tradeType === TradeType.LIMIT_ORDER ? isSafeWallet && isBundlingSupported : isBundlingSupported
-  const isApproveRequired = useIsApprovalOrPermitRequired({
+
+  const rawApprovalReason = useIsApprovalOrPermitRequired({
     isBundlingSupportedOrEnabledForContext: isBundlingSupportedForContext,
     allowsOffchainSigning,
   }).reason
+
+  const isAnySafe = useAtomValue(isAnySafeAtom)
+  const waitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
+  const isNativeSellApproval = !!inputCurrency && getIsNativeToken(inputCurrency)
+
+  // safeBundleApprovalFlow posts orders with SigningScheme.PRESIGN, so Wait & save won't work unless we do a separate approval and swap
+  const isApproveRequired =
+    waitAndSaveEnabled &&
+    !isAnySafe &&
+    !isNativeSellApproval &&
+    rawApprovalReason === ApproveRequiredReason.BundleApproveRequired
+      ? ApproveRequiredReason.Required
+      : rawApprovalReason
 
   const isInsufficientBalanceOrderAllowed = tradeType === TradeType.LIMIT_ORDER
 

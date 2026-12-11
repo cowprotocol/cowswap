@@ -6,6 +6,7 @@ import { AccountType } from '@cowprotocol/types'
 import {
   accountTypeAsyncAtom,
   accountTypeLoadableAtom,
+  isAnySafeAtom,
   isEoaAtom,
   isNetworkSwitchUnsupportedAtom,
   isSafeAppAtom,
@@ -510,5 +511,26 @@ describe('isNetworkSwitchUnsupportedAtom peer name', () => {
 
     expect(store.get(isSafeViaWcAtom)).toBe(true)
     expect(store.get(isNetworkSwitchUnsupportedAtom)).toBe(false)
+  })
+})
+
+describe('isAnySafeAtom', () => {
+  it('is false before any Safe signal resolves', () => {
+    const store = createStore()
+
+    expect(store.get(isAnySafeAtom)).toBe(false)
+  })
+
+  it('is true for a Safe app', () => {
+    const store = createStore()
+
+    setWalletInfoConnector(
+      store,
+      createMockConnector({
+        type: ConnectionType.GNOSIS_SAFE,
+      }),
+    )
+
+    expect(store.get(isAnySafeAtom)).toBe(true)
   })
 })
