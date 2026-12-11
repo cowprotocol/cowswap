@@ -88,9 +88,7 @@ describe('getProtocolFeeDisplayAmount', () => {
       0,
     )
     const bpsScaled = Math.round(0.3 * PROTOCOL_FEE_SCALE)
-    const expected = info.afterNetworkCosts.buyAmount.multiply(
-      new Fraction(bpsScaled, 10_000 * PROTOCOL_FEE_SCALE - bpsScaled),
-    )
+    const expected = info.afterNetworkCosts.buyAmount.multiply(new Fraction(bpsScaled, 10_000 * PROTOCOL_FEE_SCALE))
 
     expect(getProtocolFeeAmountForBps(info, 0.3)?.equalTo(expected)).toBe(true)
   })
@@ -102,7 +100,7 @@ describe('getProtocolFeeDisplayAmount', () => {
     )
     const bpsScaled = PROTOCOL_FEE_BPS * PROTOCOL_FEE_SCALE
     const base = info.beforeNetworkCosts.sellAmount.add(info.costs.networkFee.amountInSellCurrency)
-    const expected = base.multiply(new Fraction(bpsScaled, 10_000 * PROTOCOL_FEE_SCALE + bpsScaled))
+    const expected = base.multiply(new Fraction(bpsScaled, 10_000 * PROTOCOL_FEE_SCALE))
 
     expect(info.afterNetworkCosts.sellAmount.equalTo(base)).toBe(true)
     expect(getProtocolFeeAmountForBps(info, PROTOCOL_FEE_BPS)?.equalTo(expected)).toBe(true)
