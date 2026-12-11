@@ -35,6 +35,7 @@ export default {
     '/node_modules/(?!(\\.pnpm|lightweight-charts|react-dnd|dnd-core|@react-dnd|wagmi|@wagmi|viem|@reown|jotai-tanstack-query))',
   ],
   moduleNameMapper: {
+    '\\.css\\?inline$': '<rootDir>/../../testing/imgMock.js',
     '^lightweight-charts$': join(
       dirname(require.resolve('lightweight-charts/package.json')),
       'dist/lightweight-charts.production.mjs',
