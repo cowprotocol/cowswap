@@ -165,7 +165,7 @@
     "@web3-react/types": "8.2.3",
     "charting_library": "https://files.cow.fi/charting-library/32.1.0/charting-library-types.tgz",
     "jest-fetch-mock": "3.0.3",
-    "jotai-devtools": "0.8.0",
+    "jotai-devtools": "0.13.1",
     "react-cosmos": "7.0.0",
     "rollup-plugin-bundle-stats": "4.21.9",
     "ts-mockito": "2.6.1"
