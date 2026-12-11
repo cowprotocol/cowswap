@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/core-v4.0.0...core-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+
 ## [4.0.0](https://github.com/cowprotocol/cowswap/compare/core-v3.16.4...core-v4.0.0) (2026-12-08)
 
 ### Major Changes
