@@ -14,7 +14,7 @@ export function useCanShowTwapPromotion(): boolean {
   const { account, chainId } = useWalletInfo()
   const { isSupportedWallet } = useWalletDetails()
   const { isTwapEoaEnabled } = useFeatureFlags()
-  const { enabledTradeTypes } = useInjectedWidgetParams()
+  const { disableFeatureTips, enabledTradeTypes } = useInjectedWidgetParams()
   const isEoa = useAtomValue(isEoaAtom)
   const isSafeApp = useAtomValue(isSafeAppAtom)
   const unsupportedNetwork = useIsProviderNetworkUnsupported()
@@ -29,6 +29,7 @@ export function useCanShowTwapPromotion(): boolean {
     isTwapSupportedChain(chainId) &&
     !unsupportedNetwork &&
     !deprecatedNetwork &&
+    !disableFeatureTips &&
     widgetAllowsTwap(enabledTradeTypes)
   )
 }

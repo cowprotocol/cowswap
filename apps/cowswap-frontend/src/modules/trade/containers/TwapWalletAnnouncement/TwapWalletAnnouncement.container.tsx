@@ -1,5 +1,4 @@
 import { useAtom, useStore } from 'jotai'
-import { atomWithStorage } from 'jotai/utils'
 import { Fragment, type ReactNode, type RefObject, useEffect, useRef } from 'react'
 
 import { useIsWindowVisible, useReducedMotionPreference } from '@cowprotocol/common-hooks'
@@ -7,7 +6,6 @@ import { useIsWindowVisible, useReducedMotionPreference } from '@cowprotocol/com
 import { useLingui } from '@lingui/react/macro'
 import { ArrowRight, X } from 'react-feather'
 
-import { BANNER_IDS } from 'common/constants/banners'
 import { Routes, type RoutesValues } from 'common/constants/routes'
 import { parameterizeTradeRoute, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 import { wait } from 'common/utils/wait'
@@ -17,21 +15,22 @@ import { playAnnouncementWave } from './TwapWalletAnnouncement.utils'
 
 import { useCanShowTwapPromotion } from '../../hooks/useCanShowTwapPromotion'
 import { useGetTradeUrlParams } from '../../hooks/useGetTradeUrlParams'
-import { twapAnnouncementPhaseAtom } from '../../state/twapAnnouncementPhase.atoms'
+import { twapAnnouncementDismissedAtom, twapAnnouncementPhaseAtom } from '../../state/twapAnnouncementPhase.atoms'
 
 import type { AnimationPlaybackControls } from 'framer-motion'
-
-const dismissedAtom = atomWithStorage(BANNER_IDS.TWAP_ALL_WALLETS, false, undefined, { getOnInit: true })
 
 export function TwapWalletAnnouncement(): ReactNode {
   const { t } = useLingui()
   const route = useTradeTypeInfoFromUrl()?.route
   const canShow = useCanShowTwapPromotion()
-  const [dismissed, setDismissed] = useAtom(dismissedAtom)
+  const [dismissed, setDismissed] = useAtom(twapAnnouncementDismissedAtom)
   const getTradeUrlParams = useGetTradeUrlParams()
   const onTwap = route === Routes.ADVANCED_ORDERS
 
-  const show = !dismissed && canShow && (onTwap || route === Routes.SWAP || route === Routes.LIMIT_ORDERS)
+  const show =
+    !dismissed &&
+    canShow &&
+    (onTwap || route === Routes.SWAP || route === Routes.LIMIT_ORDERS || route === Routes.HOOKS)
   const banner = useAnnouncementWave(show ? route : undefined)
 
   if (!show) return null
@@ -47,12 +46,6 @@ export function TwapWalletAnnouncement(): ReactNode {
       <styledEl.Badge>{t`New`}</styledEl.Badge>
       <styledEl.Message>
         <strong>{waveWords(twapLink.description)}</strong>
-        {onTwap && (
-          <>
-            {' '}
-            <span>{waveWords(t`No Safe needed.`)}</span>
-          </>
-        )}
       </styledEl.Message>
       {!onTwap && (
         <styledEl.TryLink to={parameterizeTradeRoute(getTradeUrlParams(twapLink), twapLink.route, true)}>

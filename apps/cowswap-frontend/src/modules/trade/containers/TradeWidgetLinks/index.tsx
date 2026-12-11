@@ -1,4 +1,5 @@
-import { ReactNode, useCallback, useMemo, useState } from 'react'
+import { useSetAtom } from 'jotai'
+import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Command } from '@cowprotocol/types'
 import { Badge, BadgeTypes, HoverTooltip, Modal } from '@cowprotocol/ui'
@@ -12,10 +13,17 @@ import { useLocation } from 'react-router'
 
 import { IMenuItem, Routes, RoutesValues } from 'common/constants/routes'
 import { useMenuItems } from 'common/hooks/useMenuItems'
-import { TradeUrlParams, addChainIdToRoute, parameterizeTradeRoute } from 'common/modules/tradeNavigation'
+import {
+  TradeUrlParams,
+  addChainIdToRoute,
+  parameterizeTradeRoute,
+  useTradeTypeInfoFromUrl,
+} from 'common/modules/tradeNavigation'
 import { isTwapSupportedChain } from 'common/utils/isTwapSupportedChain'
 
 import * as styledEl from './styled'
+import { twapVisitedAtom } from './TwapTabMoment/twapTabMoment.atoms'
+import { TwapTabMoment } from './TwapTabMoment/TwapTabMoment.container'
 
 import { useGetTradeUrlParams } from '../../hooks/useGetTradeUrlParams'
 import { useTradeRouteContext } from '../../hooks/useTradeRouteContext'
@@ -50,9 +58,8 @@ export function TradeWidgetLinks({ isDropdown = false }: TradeWidgetLinksProps):
   const getTradeStateByType = useGetTradeStateByRoute()
   const getTradeUrlParams = useGetTradeUrlParams()
 
-  const handleMenuItemClick = useCallback((_item?: MenuItemConfig): void => {
-    setDropdownVisible(false)
-  }, [])
+  const canPromote = useTwapMomentRoute()
+  const handleMenuItemClick = useCallback((): void => setDropdownVisible(false), [])
 
   const enabledItems = useMemo(() => {
     return menuItems.filter((item) => {
@@ -96,15 +103,17 @@ export function TradeWidgetLinks({ isDropdown = false }: TradeWidgetLinksProps):
         <MenuItem
           key={item.label}
           routePath={routePath}
+          showTwapMoment={canPromote && item.route === Routes.ADVANCED_ORDERS}
           item={item}
           isActive={isActive}
           isDisabled={isDisabled}
-          onClick={() => handleMenuItemClick(item)}
+          onClick={handleMenuItemClick}
           isDropdownVisible={isDropdown && isDropdownVisible}
         />
       )
     })
   }, [
+    canPromote,
     isDropdown,
     isDropdownVisible,
     enabledItems,
@@ -156,8 +165,20 @@ export function TradeWidgetLinks({ isDropdown = false }: TradeWidgetLinksProps):
   )
 }
 
+function useTwapMomentRoute(): boolean {
+  const activeRoute = useTradeTypeInfoFromUrl()?.route
+  const setTwapVisited = useSetAtom(twapVisitedAtom)
+
+  useEffect(() => {
+    if (activeRoute === Routes.ADVANCED_ORDERS) setTwapVisited(true)
+  }, [activeRoute, setTwapVisited])
+
+  return activeRoute === Routes.SWAP || activeRoute === Routes.LIMIT_ORDERS
+}
+
 const MenuItem = ({
   routePath,
+  showTwapMoment,
   item,
   isActive,
   isDisabled,
@@ -170,6 +191,7 @@ const MenuItem = ({
   item: MenuItemConfig
   onClick: Command
   routePath: string
+  showTwapMoment: boolean
   // TODO: Add proper return type annotation
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 }) => {
@@ -177,7 +199,7 @@ const MenuItem = ({
 
   const content = (
     <>
-      {item.label}
+      {showTwapMoment && !isDisabled ? <TwapTabMoment label={item.label} /> : item.label}
       {(!isActive && item.badgeImage) || item.badge ? (
         <Badge {...(item.badgeType && { type: item.badgeType })}>
           {item.badgeImage ? <SVG src={item.badgeImage} /> : item.badge}
