@@ -8,6 +8,7 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useSwitchNetwork, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useAppKitProvider } from '@reown/appkit/react'
+import { useInjectedWidgetParams, useIsWidgetParamsPending } from 'entities/injectedWidget'
 
 import { useOnSelectNetwork } from 'common/hooks/useOnSelectNetwork'
 import { TradeType, useTradeNavigate, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
@@ -47,6 +48,10 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   const onSelectNetwork = useOnSelectNetwork()
   const { state, updateState } = useTradeState()
   const tradeTypeInfo = useTradeTypeInfoFromUrl()
+  const { lockChainId } = useInjectedWidgetParams()
+  const lockChainIdRef = useLatestRef(lockChainId)
+  const isWidgetParamsPending = useIsWidgetParamsPending()
+  const prevIsWidgetParamsPending = usePrevious(isWidgetParamsPending)
 
   // When wallet is connected, and user navigates to the URL with a new chainId
   // We must change chainId in provider, and only then change the trade state
@@ -74,6 +79,8 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
       currentProviderChainId: SupportedChainId | null,
       selectNetwork = false,
     ): Promise<boolean> => {
+      if (lockChainId || isWidgetParamsPending) return false
+
       let switched = false
 
       try {
@@ -91,9 +98,14 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
 
         // If user rejected the network switch, revert the URL to the provider's current chain
         // This ensures URL and wallet stay in sync, and user can try again
-        if (isRejectRequestProviderError(error) && currentProviderChainId) {
-          const defaultState = getDefaultTradeRawState(currentProviderChainId)
-          tradeNavigate(currentProviderChainId, defaultState)
+        const chainToRevertTo = getChainToRevertToAfterSwitchError(
+          error,
+          currentProviderChainId,
+          lockChainIdRef.current,
+        )
+
+        if (chainToRevertTo) {
+          tradeNavigate(chainToRevertTo, getDefaultTradeRawState(chainToRevertTo))
         }
       }
 
@@ -102,7 +114,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
 
       return switched
     },
-    [switchNetwork, onSelectNetwork, tradeNavigate],
+    [lockChainId, lockChainIdRef, isWidgetParamsPending, switchNetwork, onSelectNetwork, tradeNavigate],
   )
 
   const navigateAndSwitchNetwork = useCallback(
@@ -118,6 +130,8 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   )
 
   const onProviderNetworkChanges = useCallback(() => {
+    if (lockChainId || isWidgetParamsPending) return
+
     const rememberedUrlState = rememberedUrlStateRef.current
 
     if (rememberedUrlState) {
@@ -142,7 +156,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
     }
     // Triggering only when chainId was changed in the provider
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [providerChainId, prevProviderChainId])
+  }, [providerChainId, prevProviderChainId, isWidgetParamsPending, lockChainId])
 
   useEffect(() => {
     enableSellEqBuyRef.current = enableSellEqBuy
@@ -214,13 +228,15 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
 
     const defaultState = getDefaultTradeRawState(currentChainId)
 
+    if (lockChainId) rememberedUrlStateRef.current = null
+
     // While network change in progress and only chainId is changed, then do nothing
     if (rememberedUrlStateRef.current && onlyChainIdIsChanged) {
       return
     }
 
     // Applying of the remembered state after network successfully changed
-    if (isWalletConnected && providerAndUrlChainIdMismatch && prevTradeStateFromUrl) {
+    if (isWalletConnected && providerAndUrlChainIdMismatch && prevTradeStateFromUrl && !lockChainId) {
       rememberedUrlStateRef.current = tradeStateFromUrl
       updateState?.(tradeStateFromUrl)
       console.debug(
@@ -290,7 +306,13 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
       // chain's list navigates first — so a wallet that refused leaves the app resolving that
       // chain's tokens against the one it is still on, which renders as an empty form. Carry the
       // state the user had back with the URL rather than this chain's defaults.
-      if (switched || getRawCurrentChainIdFromUrl() !== targetChainId) return
+      if (
+        switched ||
+        lockChainIdRef.current ||
+        isWidgetParamsPending ||
+        getRawCurrentChainIdFromUrl() !== targetChainId
+      )
+        return
 
       const stateToRestore =
         stateBeforeUrlChange?.chainId === walletChainId ? stateBeforeUrlChange : getDefaultTradeRawState(walletChainId)
@@ -319,9 +341,13 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
     const providerChangedNetworkWhenWindowInactive =
       isWindowVisible && prevIsWindowVisible !== isWindowVisible && providerChainId !== urlChainId
 
+    const widgetParamsArrived = prevIsWidgetParamsPending === true && !isWidgetParamsPending
+
     // When wallet provider is not loaded yet, or chainId has not changed
     const noNetworkChanges =
-      !providerChainId || providerChainId === urlChainId || providerChainId === prevProviderChainId
+      !providerChainId ||
+      providerChainId === urlChainId ||
+      (providerChainId === prevProviderChainId && !widgetParamsArrived)
 
     const shouldSkip = !providerChangedNetworkWhenWindowInactive && noNetworkChanges
 
@@ -347,4 +373,14 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
    * Then we show alert, reset trade state to default and ask user to select token using UI
    */
   useResetStateWithSymbolDuplication(state || null)
+}
+
+function getChainToRevertToAfterSwitchError(
+  error: unknown,
+  currentProviderChainId: SupportedChainId | null,
+  isChainLocked: boolean | undefined,
+): SupportedChainId | null {
+  if (isChainLocked || !isRejectRequestProviderError(error)) return null
+
+  return currentProviderChainId
 }

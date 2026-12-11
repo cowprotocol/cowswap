@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { isSellOrder } from '@cowprotocol/common-utils'
 
 import { captchaCanQuoteAtom } from 'entities/captcha'
+import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import {
   DEFAULT_LIMIT_DERIVED_STATE,
@@ -29,11 +30,13 @@ export function useLimitOrdersDerivedStateToFill(): LimitOrdersDerivedState {
   const canQuote = useAtomValue(captchaCanQuoteAtom)
   const isProviderNetworkUnsupported = useIsProviderNetworkUnsupported()
   const isProviderNetworkDeprecated = useIsProviderNetworkDeprecated()
+  const { lockChainId } = useInjectedWidgetParams()
   const isUnlocked = useIsWidgetUnlocked()
   const derivedState = useBuildTradeDerivedState(limitOrdersRawStateAtom, false)
 
   return useMemo(() => {
-    if (isProviderNetworkUnsupported || isProviderNetworkDeprecated) return DEFAULT_LIMIT_DERIVED_STATE
+    if ((isProviderNetworkUnsupported && !lockChainId) || isProviderNetworkDeprecated)
+      return DEFAULT_LIMIT_DERIVED_STATE
 
     const gatedAmounts = canQuote
       ? {}
@@ -48,5 +51,5 @@ export function useLimitOrdersDerivedStateToFill(): LimitOrdersDerivedState {
       slippage: LIMIT_ORDER_SLIPPAGE,
       tradeType: TradeType.LIMIT_ORDER,
     }
-  }, [canQuote, derivedState, isUnlocked, isProviderNetworkUnsupported, isProviderNetworkDeprecated])
+  }, [canQuote, derivedState, isUnlocked, isProviderNetworkUnsupported, lockChainId, isProviderNetworkDeprecated])
 }
