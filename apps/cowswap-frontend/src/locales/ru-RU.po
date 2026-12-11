@@ -8,7 +8,7 @@ msgstr ""
 "Language: ru\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-10 10:43\n"
+"PO-Revision-Date: 2026-12-11 11:30\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
 "Plural-Forms: nplurals=4; plural=((n%10==1 && n%100!=11) ? 0 : ((n%10 >= 2 && n%10 <=4 && (n%100 < 12 || n%100 > 14)) ? 1 : ((n%10 == 0 || (n%10 >= 5 && n%10 <=9)) || (n%100 >= 11 && n%100 <= 14)) ? 2 : 3));\n"
@@ -1977,7 +1977,7 @@ msgstr "Пройдите проверку браузера"
 #: apps/cowswap-frontend/src/modules/priceChart/config/priceChart.constants.ts
 msgctxt "Price chart period"
 msgid "1M"
-msgstr ""
+msgstr "1M"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
 msgid "There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to resolve."
@@ -2602,7 +2602,7 @@ msgstr "посмотреть транзакцию ↗"
 
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 msgid "Order is expired."
-msgstr ""
+msgstr "Ордер истек."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
 msgid "The bad news"
@@ -3102,7 +3102,7 @@ msgstr "Очистить выделенное"
 
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/SwapAmountPreview/SwapAmountPreview.tsx
 msgid "<0/> on <1>{chainName}</1>"
-msgstr ""
+msgstr "<0/> в <1>{chainName}</1>"
 
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 #~ msgid "accepted"
@@ -3559,7 +3559,7 @@ msgstr "Перейти в «Ордера»"
 
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 msgid "Token is not found."
-msgstr ""
+msgstr "Токен не найден."
 
 #: apps/cowswap-frontend/src/pages/graffiti/WallScreen.pure.tsx
 msgid "tap the wall where your text should go — tap again to re-stamp"
@@ -3773,7 +3773,7 @@ msgstr "Следующая выплата"
 
 #: apps/cowswap-frontend/src/modules/priceChart/config/priceChartAdvanced.constants.ts
 msgid "All history"
-msgstr ""
+msgstr "Вся история"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/PartnerFeeRow/index.tsx
 msgid "This fee helps pay for maintenance & improvements to the trade experience.<0/><1/>The fee is {partnerFeeBps} BPS ({feeAsPercent}%), applied only if the trade is executed."
@@ -4074,7 +4074,7 @@ msgstr "Ваш Safe нуждается в модификации"
 #: apps/cowswap-frontend/src/modules/bridge/pure/BridgeActivitySummary/BridgeSummaryHeader.tsx
 #: apps/cowswap-frontend/src/modules/bridge/pure/RouteTitle/index.tsx
 msgid "<0/> on {chainName}"
-msgstr ""
+msgstr "<0/> в {chainName}"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/OrderTypeField.tsx
 #~ msgid "{orderType} {orderKind} order"
@@ -4248,7 +4248,7 @@ msgstr "Общее предложение для рыночной капитал
 #: apps/cowswap-frontend/src/modules/priceChart/config/priceChart.constants.ts
 msgctxt "Price chart period"
 msgid "1H"
-msgstr ""
+msgstr "1Ч"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTableContainer/NoOrdersContent.tsx
 #~ msgid "open"
@@ -4696,7 +4696,7 @@ msgstr "Одобрение было отменено или не отправл�
 
 #: apps/cowswap-frontend/src/modules/tokensList/containers/LpTokenPage/index.tsx
 msgid "Pool description"
-msgstr ""
+msgstr "Описание пула"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaOrderNotPlaced/index.tsx
 msgid "SquadsX is not set up to sign"
@@ -6203,7 +6203,7 @@ msgstr "Встроенный dApp хука запросил изменение �
 #: apps/cowswap-frontend/src/common/containers/MultipleOrdersCancellationModal/index.tsx
 #: apps/cowswap-frontend/src/common/pure/CancellationModal/index.tsx
 msgid "Cancelling your order"
-msgstr ""
+msgstr "Ваш ордер отменяется"
 
 #: apps/cowswap-frontend/src/legacy/components/Tokens/TokenApproveActionCell.tsx
 msgid "Approve all"
@@ -6513,7 +6513,7 @@ msgstr "Цена исполнения этого ордера близка к р
 
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 msgid "Order is already cancelled."
-msgstr ""
+msgstr "Ордер уже был отменен."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/constants.ts
 msgid "Start bridging"
