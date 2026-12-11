@@ -45,6 +45,19 @@ describe('normalizePastedAmount', () => {
     expect(normalizePastedAmount('1,000,000.')).toBe('1000000')
   })
 
+  it('leaves badly grouped text unchanged so the input rejects it', () => {
+    for (const text of ['1..5', '1,,5', '0.000.1', '1.000.5', '0.1.2', '1,5.5', '1.5..0.01']) {
+      expect(normalizePastedAmount(text)).toBe(text)
+    }
+
+    expect(normalizePastedAmount('Price: 1.5 ETH. Fee: 0.01')).toBe('1.5.0.01')
+  })
+
+  it('reads Indian grouping', () => {
+    expect(normalizePastedAmount('1,00,000')).toBe('100000')
+    expect(normalizePastedAmount('1,00,000.50')).toBe('100000.50')
+  })
+
   it('returns an empty string when nothing numeric is pasted', () => {
     expect(normalizePastedAmount('abc')).toBe('')
   })
