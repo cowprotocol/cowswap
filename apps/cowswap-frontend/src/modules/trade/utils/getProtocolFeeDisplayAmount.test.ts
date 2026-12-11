@@ -1,6 +1,6 @@
 import { formatAmountWithPrecision } from '@cowprotocol/common-utils'
 import { OrderKind, SupportedChainId, type OrderParameters } from '@cowprotocol/cow-sdk'
-import { Fraction, Percent, Token } from '@cowprotocol/currency'
+import { CurrencyAmount, Fraction, Percent, Token } from '@cowprotocol/currency'
 
 import { PROTOCOL_FEE_SCALE } from 'common/constants/common'
 
@@ -116,5 +116,49 @@ describe('getProtocolFeeDisplayAmount', () => {
 
     expect(amount?.greaterThan(0)).toBe(true)
     expect(formatAmountWithPrecision(amount, 6)).toBe('< 0.000001')
+  })
+})
+
+// Orders from the SDK's getProtocolFeeAmount tests. Amounts already include the fee.
+const SDK_SELL_ORDER = {
+  kind: OrderKind.SELL,
+  sellAmount: '156144455961718918',
+  feeAmount: '3855544038281082',
+  buyAmount: '18632013982',
+}
+
+const SDK_BUY_ORDER = {
+  kind: OrderKind.BUY,
+  sellAmount: '168970833896526983',
+  feeAmount: '2947344072902629',
+  buyAmount: '2000000000',
+}
+
+describe('waived fee against the charged quote', () => {
+  it.each<[string, typeof SDK_SELL_ORDER, number, bigint]>([
+    ['sell order at 20 bps', SDK_SELL_ORDER, 20, 37_338_705n],
+    ['sell order at 0.003 bps', SDK_SELL_ORDER, 0.003, 5_589n],
+    ['buy order at 20 bps', SDK_BUY_ORDER, 20, 343_150_055_827_204n],
+    ['buy order at 0.00071 bps', SDK_BUY_ORDER, 0.00071, 12_206_189_769n],
+  ])('%s stays within one atom of the SDK fee', (_label, order, bps, sdkFeeAtoms) => {
+    const chargedQuote = buildReceiveAmountInfo(order, bps)
+    const chargedFee = getProtocolFeeDisplayAmount(chargedQuote)
+
+    if (!chargedFee) throw new Error('missing charged protocol fee')
+
+    expect(chargedFee.quotient).toBe(sdkFeeAtoms)
+
+    const waivedOrder =
+      order.kind === OrderKind.SELL
+        ? { ...order, buyAmount: (BigInt(order.buyAmount) + sdkFeeAtoms).toString() }
+        : { ...order, sellAmount: (BigInt(order.sellAmount) - sdkFeeAtoms).toString() }
+    const waivedFee = getProtocolFeeAmountForBps(buildReceiveAmountInfo(waivedOrder, 0), bps)
+
+    if (!waivedFee) throw new Error('missing waived protocol fee')
+
+    const gap = chargedFee.greaterThan(waivedFee) ? chargedFee.subtract(waivedFee) : waivedFee.subtract(chargedFee)
+
+    expect(waivedFee.currency).toBe(chargedFee.currency)
+    expect(gap.lessThan(CurrencyAmount.fromRawAmount(chargedFee.currency, 1n))).toBe(true)
   })
 })
