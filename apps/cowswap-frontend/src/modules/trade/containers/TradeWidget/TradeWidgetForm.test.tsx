@@ -109,6 +109,8 @@ jest.mock('../../state/alternativeOrder', () => ({
 
 // ─── Child component mocks ─────────────────────────────────────────────────
 
+jest.mock('../TwapWalletAnnouncement/TwapWalletAnnouncement.container', () => ({ TwapWalletAnnouncement: () => null }))
+
 jest.mock('../../pure/SetRecipient', () => ({
   SetRecipient: () => <div data-testid="set-recipient" />,
 }))

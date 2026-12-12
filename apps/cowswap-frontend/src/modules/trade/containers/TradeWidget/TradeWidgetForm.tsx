@@ -50,6 +50,7 @@ import { useSetNonEvmReceiverConfirmed } from '../../state/nonEvmReceiverConfirm
 import { QuotePolingProgress } from '../QuotePolingProgress'
 import { TradeWarnings } from '../TradeWarnings'
 import { TradeWidgetLinks } from '../TradeWidgetLinks'
+import { TwapWalletAnnouncement } from '../TwapWalletAnnouncement/TwapWalletAnnouncement.container'
 import { WrapFlowActionButton } from '../WrapFlowActionButton'
 
 const noop: () => void = () => void 0
@@ -263,6 +264,7 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
           lockScreen
         ) : (
           <>
+            {!shouldLockForAlternativeOrder && <TwapWalletAnnouncement />}
             {topContent}
             <div>
               <CurrencyInputPanel
