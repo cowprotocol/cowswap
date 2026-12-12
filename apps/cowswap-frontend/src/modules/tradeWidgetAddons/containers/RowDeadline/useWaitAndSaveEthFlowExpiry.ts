@@ -5,8 +5,8 @@ import { useCountdown, useLatestRef, useLocalTimeOffset } from '@cowprotocol/com
 import { formatApproximateBatchCountdown, getServerNowSec } from '@cowprotocol/common-utils'
 
 import { useWaitAndSaveBatchData } from 'modules/appData'
-import { useFreezeWhileConfirming } from 'modules/trade'
-import { getWaitAndSaveExpiryEpochSec } from 'modules/tradeQuote'
+import { useFreezeWhileConfirming, useTradeConfirmState } from 'modules/trade'
+import { getOrderValidTo, getWaitAndSaveExpiryEpochSec, useTradeQuote } from 'modules/tradeQuote'
 
 export interface WaitAndSaveEthFlowExpiry {
   /** Approximate remaining expiry shown in Swap settings. Absent when Wait & Save is not setting `validTo`. */
@@ -16,10 +16,12 @@ export interface WaitAndSaveEthFlowExpiry {
 
 /**
  * The 15 minute floor is `serverNow + minDeadline`, so recompute when the displayed bucket changes.
- * After confirm, keep the epoch captured for the order and count down to it until signing ends or fails.
+ * After confirm, count down to the order `validTo` captured for signing, entropy included, until it ends or fails.
  */
-export function useWaitAndSaveEthFlowExpiry(enabled: boolean): WaitAndSaveEthFlowExpiry {
+export function useWaitAndSaveEthFlowExpiry(enabled: boolean, deadline: number): WaitAndSaveEthFlowExpiry {
   const waitAndSaveBatchData = useWaitAndSaveBatchData()
+  const tradeQuote = useTradeQuote()
+  const { isConfirming } = useTradeConfirmState()
   const timeOffsetSec = useLocalTimeOffset() ?? 0
   const valueRef = useRef<HTMLElement | null>(null)
   const [, setLabelRevision] = useState(0)
@@ -32,7 +34,20 @@ export function useWaitAndSaveEthFlowExpiry(enabled: boolean): WaitAndSaveEthFlo
           MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS,
         )
       : undefined
-  const expiryEpochSec = useFreezeWhileConfirming(liveExpiryEpochSec)
+  const orderValidTo =
+    enabled && waitAndSaveBatchData
+      ? getOrderValidTo(deadline, tradeQuote, waitAndSaveBatchData, {
+          minDeadlineSeconds: MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS,
+        })
+      : 0
+  const capturedOrderValidTo = useFreezeWhileConfirming(orderValidTo > 0 ? orderValidTo : undefined)
+  const capturedDisplayEpochSec = useFreezeWhileConfirming(liveExpiryEpochSec)
+  const expiryEpochSec = expiryEpochWhileConfirming(
+    isConfirming,
+    liveExpiryEpochSec,
+    capturedOrderValidTo,
+    capturedDisplayEpochSec,
+  )
   const label =
     expiryEpochSec === undefined
       ? undefined
@@ -55,6 +70,17 @@ export function useWaitAndSaveEthFlowExpiry(enabled: boolean): WaitAndSaveEthFlo
   })
 
   return { label, valueRef }
+}
+
+function expiryEpochWhileConfirming(
+  isConfirming: boolean,
+  liveExpiryEpochSec: number | undefined,
+  capturedOrderValidTo: number | undefined,
+  capturedDisplayEpochSec: number | undefined,
+): number | undefined {
+  if (!isConfirming) return liveExpiryEpochSec
+
+  return capturedOrderValidTo ?? capturedDisplayEpochSec
 }
 
 function remainingSecUntil(targetEpochSec: number, timeOffsetSec: number): number {

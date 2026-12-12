@@ -13,7 +13,7 @@ export function RowDeadline({ deadline }: { deadline: number }): ReactNode {
   const nativeCurrency = useNativeCurrency()
   const isWrapOrUnwrap = useIsWrapOrUnwrap()
   const showDeadline = isEoaEthFlow && !isWrapOrUnwrap
-  const { label: waitAndSaveExpiryLabel, valueRef } = useWaitAndSaveEthFlowExpiry(showDeadline)
+  const { label: waitAndSaveExpiryLabel, valueRef } = useWaitAndSaveEthFlowExpiry(showDeadline, deadline)
 
   if (!showDeadline) {
     return null

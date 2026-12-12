@@ -13,7 +13,12 @@ import { ThemeProvider } from 'styled-components/macro'
 import { getCowswapTheme } from 'theme'
 
 import { useWaitAndSaveBatchData, type WaitAndSaveBatchData } from 'modules/appData'
-import { useIsEoaEthFlow, useIsWrapOrUnwrap } from 'modules/trade'
+import {
+  useIsEoaEthFlow,
+  useIsWrapOrUnwrap,
+  useTradeConfirmState as useTradeConfirmStateFromTrade,
+} from 'modules/trade'
+import { getOrderValidTo, useTradeQuote, type TradeQuoteState } from 'modules/tradeQuote'
 
 import { useTradeConfirmState } from '../../../trade/hooks/useTradeConfirmState'
 
@@ -30,9 +35,14 @@ jest.mock('@cowprotocol/common-hooks', () => ({
 jest.mock('modules/appData', () => ({
   useWaitAndSaveBatchData: jest.fn(),
 }))
+jest.mock('modules/tradeQuote', () => ({
+  ...jest.requireActual('modules/tradeQuote/utils/quoteDeadline'),
+  useTradeQuote: jest.fn(),
+}))
 jest.mock('modules/trade', () => ({
   useIsEoaEthFlow: jest.fn(),
   useIsWrapOrUnwrap: jest.fn(),
+  useTradeConfirmState: jest.fn(),
   useFreezeWhileConfirming: jest.requireActual('../../../trade/hooks/useFreezeWhileConfirming')
     .useFreezeWhileConfirming,
 }))
@@ -43,16 +53,20 @@ jest.mock('lib/hooks/useNativeCurrency', () => ({ __esModule: true, default: () 
 
 const useCountdownMock = jest.mocked(useCountdown)
 const useWaitAndSaveBatchDataMock = jest.mocked(useWaitAndSaveBatchData)
+const useTradeQuoteMock = jest.mocked(useTradeQuote)
 const useIsEoaEthFlowMock = jest.mocked(useIsEoaEthFlow)
 const useIsWrapOrUnwrapMock = jest.mocked(useIsWrapOrUnwrap)
 const useTradeConfirmStateMock = jest.mocked(useTradeConfirmState)
+const useTradeConfirmStateFromTradeMock = jest.mocked(useTradeConfirmStateFromTrade)
+
+const EMPTY_QUOTE = { quote: null, localQuoteTimestamp: null } as TradeQuoteState
 
 function batch(nextBatchValidTo: number): WaitAndSaveBatchData {
   return { nextBatch: nextBatchValidTo - 120, nextBatchValidTo }
 }
 
 function mockIsConfirming(isConfirming: boolean): void {
-  useTradeConfirmStateMock.mockReturnValue({
+  const state = {
     isOpen: true,
     pendingTrade: null,
     transactionHash: null,
@@ -61,7 +75,10 @@ function mockIsConfirming(isConfirming: boolean): void {
     permitAmount: null,
     forcePriceConfirmation: false,
     isConfirming,
-  } as ReturnType<typeof useTradeConfirmState>)
+  } as ReturnType<typeof useTradeConfirmState>
+
+  useTradeConfirmStateMock.mockReturnValue(state)
+  useTradeConfirmStateFromTradeMock.mockReturnValue(state)
 }
 
 function renderDeadline(deadline = USER_DEADLINE_SECONDS): RenderResult {
@@ -80,6 +97,7 @@ describe('RowDeadline', () => {
     useIsEoaEthFlowMock.mockReturnValue(true)
     useIsWrapOrUnwrapMock.mockReturnValue(false)
     useWaitAndSaveBatchDataMock.mockReturnValue(undefined)
+    useTradeQuoteMock.mockReturnValue(EMPTY_QUOTE)
     mockIsConfirming(false)
     jest.spyOn(Date, 'now').mockReturnValue(NOW_SEC * 1000)
   })
@@ -155,6 +173,55 @@ describe('RowDeadline', () => {
     )
 
     expect(document.body.textContent).toContain('~21 min')
+    expect(useCountdownMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        targetEpochSec: NOW_SEC + 1_200 + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS,
+      }),
+    )
+  })
+
+  it('counts down to the captured order validTo, including entropy, while the wallet prompt is open', () => {
+    const quote = {
+      quote: {
+        quoteResults: {
+          tradeParameters: { validFor: 60 },
+          quoteResponse: { quote: { validTo: NOW_SEC + 60 } },
+        },
+      },
+      localQuoteTimestamp: NOW_SEC,
+    } as TradeQuoteState
+    const confirmedBatch = batch(NOW_SEC + 100)
+    const capturedValidTo = getOrderValidTo(USER_DEADLINE_SECONDS, quote, confirmedBatch, {
+      minDeadlineSeconds: MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS,
+    })
+
+    useTradeQuoteMock.mockReturnValue(quote)
+    useWaitAndSaveBatchDataMock.mockReturnValue(confirmedBatch)
+    const { rerender } = renderDeadline()
+
+    expect(capturedValidTo).toBe(NOW_SEC + MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS + (NOW_SEC % 30))
+
+    useWaitAndSaveBatchDataMock.mockReturnValue(batch(NOW_SEC + 1_200))
+    mockIsConfirming(true)
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <ThemeProvider theme={getCowswapTheme(false)}>
+          <RowDeadline deadline={USER_DEADLINE_SECONDS} />
+        </ThemeProvider>
+      </I18nProvider>,
+    )
+
+    expect(useCountdownMock).toHaveBeenLastCalledWith(expect.objectContaining({ targetEpochSec: capturedValidTo }))
+
+    mockIsConfirming(false)
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <ThemeProvider theme={getCowswapTheme(false)}>
+          <RowDeadline deadline={USER_DEADLINE_SECONDS} />
+        </ThemeProvider>
+      </I18nProvider>,
+    )
+
     expect(useCountdownMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         targetEpochSec: NOW_SEC + 1_200 + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS,
