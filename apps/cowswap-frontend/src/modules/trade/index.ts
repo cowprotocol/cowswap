@@ -156,4 +156,4 @@ export type { PricePercentageShortcutsProps } from './pure/PricePercentageShortc
 export { getPercentageRate, isValidPricePercentageParam, PRICE_PERCENTAGE_PRESETS } from './utils/percentageRate.utils'
 export { getTakeProfitOrder, getTakeProfitNavigation } from './utils/takeProfit.utils'
 // Imports modules/erc20Approve, which imports this barrel. Keep it last so that cycle resolves after the other exports.
-export { useIsWaitAndSaveAvailable } from './hooks/useIsWaitAndSaveAvailable'
+export { useIsWaitAndSaveAccountTypePending, useIsWaitAndSaveAvailable } from './hooks/useIsWaitAndSaveAvailable'

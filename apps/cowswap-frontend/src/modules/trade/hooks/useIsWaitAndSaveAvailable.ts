@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect } from 'react'
 
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
-import { isAnySafeAtom, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
+import { isAnySafeAtom, isEoaAtom, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
@@ -21,8 +21,17 @@ import { isWaitAndSaveAvailableAtom, waitAndSaveEnabledAtom } from '../state/wai
  * require timely fund delivery. Wallets that post `SigningScheme.PRESIGN` stay excluded,
  * including Safe. MetaMask smart accounts stay eligible because they sign off-chain.
  * A disconnected wallet stays eligible. `allowsOffchainSigning` defaults to false before connect, and that
- * default hides Wait & Save only once an account is connected.
+ * default hides Wait & Save only once an account is connected. A connected account whose type lookup
+ * is still running stays eligible so the row can show its loading state; the toggle stays off until it settles.
  */
+export function useIsWaitAndSaveAccountTypePending(): boolean {
+  const { account } = useWalletInfo()
+  const isEoa = useAtomValue(isEoaAtom)
+
+  // The in-flight lookup reports `isSmartContractWallet === false`, which turns `allowsOffchainSigning` on.
+  return Boolean(account) && isEoa === null
+}
+
 export function useIsWaitAndSaveAvailable(): boolean {
   const { chainId } = useWalletInfo()
   const { isWaitForCowsEnabled } = useFeatureFlags()
@@ -30,6 +39,7 @@ export function useIsWaitAndSaveAvailable(): boolean {
   const isProviderNetworkDeprecated = useIsProviderNetworkDeprecated()
   const isBridging = useIsCurrentTradeBridging()
   const isAnySafe = useAtomValue(isAnySafeAtom)
+  const isAccountTypePending = useIsWaitAndSaveAccountTypePending()
   const willPostPresign = useWillPostPresign(isAnySafe)
   const setIsAvailable = useSetAtom(isWaitAndSaveAvailableAtom)
   const [isEnabled, setEnabled] = useAtom(waitAndSaveEnabledAtom)
@@ -49,10 +59,10 @@ export function useIsWaitAndSaveAvailable(): boolean {
   }, [isAvailable, setIsAvailable])
 
   useEffect(() => {
-    if (!isAvailable && isEnabled) {
+    if ((!isAvailable || isAccountTypePending) && isEnabled) {
       setEnabled(false)
     }
-  }, [isAvailable, isEnabled, setEnabled])
+  }, [isAccountTypePending, isAvailable, isEnabled, setEnabled])
 
   return isAvailable
 }

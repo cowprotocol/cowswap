@@ -1,14 +1,21 @@
 import { createStore, getDefaultStore, Provider } from 'jotai'
 import { ReactNode, createElement } from 'react'
 
-import { isSafeAppAtom, isSafeViaWcAtom, isSafeWalletAtom, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
+import {
+  isEoaAtom,
+  isSafeAppAtom,
+  isSafeViaWcAtom,
+  isSafeWalletAtom,
+  useWalletDetails,
+  useWalletInfo,
+} from '@cowprotocol/wallet'
 
 import { act, renderHook } from '@testing-library/react'
 
 import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
 
 import { useIsCurrentTradeBridging } from './useIsCurrentTradeBridging'
-import { useIsWaitAndSaveAvailable } from './useIsWaitAndSaveAvailable'
+import { useIsWaitAndSaveAccountTypePending, useIsWaitAndSaveAvailable } from './useIsWaitAndSaveAvailable'
 
 import { isWaitAndSaveAvailableAtom, waitAndSaveEnabledAtom } from '../state/waitAndSaveEnabledAtom'
 
@@ -21,6 +28,7 @@ jest.mock('@cowprotocol/wallet', () => {
   const isAnySafeAtom = atom(
     (get) => get(isSafeWalletAtom) || get(isSafeAppAtom) === true || get(isSafeViaWcAtom) === true,
   )
+  const isEoaAtom = atom(null as boolean | null)
 
   return {
     useWalletInfo: jest.fn(() => ({ chainId: 1 })),
@@ -29,6 +37,7 @@ jest.mock('@cowprotocol/wallet', () => {
     isSafeAppAtom,
     isSafeViaWcAtom,
     isAnySafeAtom,
+    isEoaAtom,
   }
 })
 jest.mock('entities/injectedWidget', () => ({ useInjectedWidgetParams: () => ({}) }))
@@ -42,16 +51,17 @@ const mockUseIsProviderNetworkDeprecated = useIsProviderNetworkDeprecated as jes
 >
 const mockUseIsCurrentTradeBridging = useIsCurrentTradeBridging as jest.MockedFunction<typeof useIsCurrentTradeBridging>
 
-function resetSafeAtoms(): void {
+function resetWalletAtoms(): void {
   const store = getDefaultStore()
   store.set(isSafeWalletAtom, false)
   store.set(isSafeAppAtom, false)
   store.set(isSafeViaWcAtom, false)
+  store.set(isEoaAtom, null)
 }
 
 describe('useIsWaitAndSaveAvailable', () => {
   beforeEach(() => {
-    resetSafeAtoms()
+    resetWalletAtoms()
     mockUseWalletInfo.mockReturnValue({ chainId: 1 })
     mockUseWalletDetails.mockReturnValue({
       allowsOffchainSigning: false,
@@ -93,8 +103,28 @@ describe('useIsWaitAndSaveAvailable', () => {
       allowsOffchainSigning: true,
       isSafeApp: false,
     } as ReturnType<typeof useWalletDetails>)
+    getDefaultStore().set(isEoaAtom, true)
 
     expect(renderHook(() => useIsWaitAndSaveAvailable()).result.current).toBe(true)
+  })
+
+  it('stays available while the account-type lookup is running and turns the toggle off', () => {
+    mockUseWalletInfo.mockReturnValue({ chainId: 1, account: '0xabc' })
+    mockUseWalletDetails.mockReturnValue({
+      allowsOffchainSigning: true,
+      isSafeApp: false,
+    } as ReturnType<typeof useWalletDetails>)
+
+    const store = createStore()
+    store.set(waitAndSaveEnabledAtom, true)
+    store.set(isEoaAtom, null)
+
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode => createElement(Provider, { store }, children)
+    const { result } = renderHook(() => useIsWaitAndSaveAvailable(), { wrapper })
+
+    expect(result.current).toBe(true)
+    expect(store.get(waitAndSaveEnabledAtom)).toBe(false)
+    expect(renderHook(() => useIsWaitAndSaveAccountTypePending(), { wrapper }).result.current).toBe(true)
   })
 
   it('is not available for a connected wallet that will presign', () => {
@@ -126,6 +156,7 @@ describe('useIsWaitAndSaveAvailable', () => {
       isSmartContractWallet: true,
       isSafeApp: false,
     } as ReturnType<typeof useWalletDetails>)
+    getDefaultStore().set(isEoaAtom, true)
 
     expect(renderHook(() => useIsWaitAndSaveAvailable()).result.current).toBe(true)
   })
