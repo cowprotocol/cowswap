@@ -3,7 +3,7 @@ import { getDefaultStore } from 'jotai'
 import { act, renderHook } from '@testing-library/react'
 
 import { callWidgetHook } from 'modules/injectedWidget'
-import { tradeConfirmStateAtom } from 'modules/trade'
+import { signedOrderValidToAtom, tradeConfirmStateAtom } from 'modules/trade'
 
 import { TradeAmounts } from 'common/types'
 
@@ -23,6 +23,7 @@ jest.mock('modules/injectedWidget', () => ({
 }))
 jest.mock('modules/trade', () => ({
   ...jest.requireActual('modules/trade/state/tradeConfirmStateAtom'),
+  ...jest.requireActual('modules/trade/state/signedOrderValidToAtom'),
   logTradeFlow: jest.fn(),
   useDerivedTradeState: jest.fn(),
   useTradeFlowAnalytics: jest.fn(),
@@ -76,12 +77,29 @@ function renderUseHandleSwap() {
 describe('useHandleSwap', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    store.set(signedOrderValidToAtom, undefined)
     ;(useTradeFlowContext as jest.Mock).mockReturnValue(tradeFlowContext)
     ;(useTradeFlowType as jest.Mock).mockReturnValue(FlowType.REGULAR)
     ;(callWidgetHook as jest.Mock).mockResolvedValue(true)
     setModalOpen(false)
     setModalOpen(true)
     mockSwapFlow.mockReturnValue(new Promise(() => undefined))
+  })
+
+  it('publishes orderParams.validTo for the confirm countdown and clears it on unmount', () => {
+    const context = {
+      ...tradeFlowContext,
+      orderParams: { validTo: 1_700_000_900 },
+    }
+    ;(useTradeFlowContext as jest.Mock).mockReturnValue(context)
+
+    const { unmount } = renderUseHandleSwap()
+
+    expect(store.get(signedOrderValidToAtom)).toBe(1_700_000_900)
+
+    unmount()
+
+    expect(store.get(signedOrderValidToAtom)).toBe(undefined)
   })
 
   it('ignores a second confirm while the first flow is still pending', async () => {

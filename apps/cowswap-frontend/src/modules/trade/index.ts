@@ -3,6 +3,7 @@ export * from './types'
 export * from './const/common'
 export * from './state/tradeTypeAtom'
 export { waitAndSaveEnabledAtom, isWaitAndSaveAvailableAtom } from './state/waitAndSaveEnabledAtom'
+export { signedOrderValidToAtom, usePublishSignedOrderValidTo } from './state/signedOrderValidToAtom'
 export {
   canonicalBatchScheduleQueryAtom,
   canonicalBatchScheduleAtom,

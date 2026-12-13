@@ -1,3 +1,5 @@
+import { getDefaultStore } from 'jotai'
+
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 
@@ -14,6 +16,7 @@ import { getCowswapTheme } from 'theme'
 
 import { useWaitAndSaveBatchData, type WaitAndSaveBatchData } from 'modules/appData'
 import {
+  signedOrderValidToAtom,
   useIsEoaEthFlow,
   useIsWrapOrUnwrap,
   useTradeConfirmState as useTradeConfirmStateFromTrade,
@@ -40,6 +43,7 @@ jest.mock('modules/tradeQuote', () => ({
   useTradeQuote: jest.fn(),
 }))
 jest.mock('modules/trade', () => ({
+  ...jest.requireActual('../../../trade/state/signedOrderValidToAtom'),
   useIsEoaEthFlow: jest.fn(),
   useIsWrapOrUnwrap: jest.fn(),
   useTradeConfirmState: jest.fn(),
@@ -98,6 +102,7 @@ describe('RowDeadline', () => {
     useIsWrapOrUnwrapMock.mockReturnValue(false)
     useWaitAndSaveBatchDataMock.mockReturnValue(undefined)
     useTradeQuoteMock.mockReturnValue(EMPTY_QUOTE)
+    getDefaultStore().set(signedOrderValidToAtom, undefined)
     mockIsConfirming(false)
     jest.spyOn(Date, 'now').mockReturnValue(NOW_SEC * 1000)
   })
@@ -180,7 +185,7 @@ describe('RowDeadline', () => {
     )
   })
 
-  it('counts down to the captured order validTo, including entropy, while the wallet prompt is open', () => {
+  it('counts down to the signed validTo while the wallet prompt is open, even after the row renders later', () => {
     const quote = {
       quote: {
         quoteResults: {
@@ -191,15 +196,35 @@ describe('RowDeadline', () => {
       localQuoteTimestamp: NOW_SEC,
     } as TradeQuoteState
     const confirmedBatch = batch(NOW_SEC + 100)
-    const capturedValidTo = getOrderValidTo(USER_DEADLINE_SECONDS, quote, confirmedBatch, {
+    const signedValidTo = getOrderValidTo(USER_DEADLINE_SECONDS, quote, confirmedBatch, {
       minDeadlineSeconds: MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS,
     })
 
+    getDefaultStore().set(signedOrderValidToAtom, signedValidTo)
     useTradeQuoteMock.mockReturnValue(quote)
     useWaitAndSaveBatchDataMock.mockReturnValue(confirmedBatch)
     const { rerender } = renderDeadline()
 
-    expect(capturedValidTo).toBe(NOW_SEC + MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS + (NOW_SEC % 30))
+    expect(signedValidTo).toBe(NOW_SEC + MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS + (NOW_SEC % 30))
+    expect(useCountdownMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        targetEpochSec: NOW_SEC + MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS,
+      }),
+    )
+
+    const laterSec = NOW_SEC + 45
+    jest.spyOn(Date, 'now').mockReturnValue(laterSec * 1000)
+    const recomputedValidTo = getOrderValidTo(USER_DEADLINE_SECONDS, quote, confirmedBatch, {
+      minDeadlineSeconds: MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS,
+    })
+    expect(recomputedValidTo).not.toBe(signedValidTo)
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <ThemeProvider theme={getCowswapTheme(false)}>
+          <RowDeadline deadline={USER_DEADLINE_SECONDS} />
+        </ThemeProvider>
+      </I18nProvider>,
+    )
 
     useWaitAndSaveBatchDataMock.mockReturnValue(batch(NOW_SEC + 1_200))
     mockIsConfirming(true)
@@ -211,7 +236,7 @@ describe('RowDeadline', () => {
       </I18nProvider>,
     )
 
-    expect(useCountdownMock).toHaveBeenLastCalledWith(expect.objectContaining({ targetEpochSec: capturedValidTo }))
+    expect(useCountdownMock).toHaveBeenLastCalledWith(expect.objectContaining({ targetEpochSec: signedValidTo }))
 
     mockIsConfirming(false)
     rerender(
