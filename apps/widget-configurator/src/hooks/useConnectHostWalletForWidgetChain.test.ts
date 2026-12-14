@@ -58,7 +58,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
     expect(openModal).not.toHaveBeenCalled()
   })
 
-  it('asks for an EVM wallet without dropping the Solana-only one the host already holds', async () => {
+  it('disconnects a Solana-only wallet when the widget moves to an EVM chain', async () => {
     connectSameWallet.mockResolvedValue(false)
 
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
@@ -67,14 +67,13 @@ describe('useConnectHostWalletForWidgetChain', () => {
       result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET))
     })
 
-    expect(openModal).toHaveBeenCalledWith({ view: 'Connect', namespace: 'eip155' })
-    // The one irreversible thing this hook could do, on a report that cannot be told apart from the
-    // widget echoing the chain the host just gave it. AppKit holds both namespaces at once, so the
-    // second wallet is an addition — the first one has no reason to go.
-    expect(disconnect).not.toHaveBeenCalled()
+    expect(disconnect).toHaveBeenCalled()
+    // No wallet list from here: the host owns its own connect UI, and leaving the picker to it is
+    // what keeps the integrator's side of this to a single rule.
+    expect(openModal).not.toHaveBeenCalled()
   })
 
-  it('asks for a Solana wallet without dropping the EVM-only one the host already holds', async () => {
+  it('disconnects an EVM-only wallet when the widget moves to Solana', async () => {
     connectSameWallet.mockResolvedValue(false)
     setHostWallet({ evm: true, solana: false })
 
@@ -84,8 +83,8 @@ describe('useConnectHostWalletForWidgetChain', () => {
       result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA))
     })
 
-    expect(openModal).toHaveBeenCalledWith({ view: 'Connect', namespace: 'solana' })
-    expect(disconnect).not.toHaveBeenCalled()
+    expect(disconnect).toHaveBeenCalled()
+    expect(openModal).not.toHaveBeenCalled()
   })
 
   it('leaves the wallet alone when the widget moved back before the attempt settled', async () => {
@@ -136,8 +135,8 @@ describe('useConnectHostWalletForWidgetChain', () => {
     })
 
     // Both attempts are for the same namespace, so a name check would let both through and the
-    // user would answer the same wallet list twice.
-    expect(openModal).toHaveBeenCalledTimes(1)
+    // host would disconnect twice over.
+    expect(disconnect).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a wallet that covers both families connected', async () => {

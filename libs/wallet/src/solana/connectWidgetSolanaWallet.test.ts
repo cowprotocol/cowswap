@@ -6,6 +6,7 @@ import { WIDGET_SOLANA_WALLET_NAME } from './WidgetSolanaStandardWallet'
 jest.mock('@reown/appkit-common', () => ({ ConstantsUtil: { CHAIN: { SOLANA: 'solana' } } }))
 
 jest.mock('@reown/appkit-controllers', () => ({
+  ChainController: { getNetworkData: jest.fn(() => ({ caipNetwork: { id: 'solana-mainnet' } })) },
   ConnectionController: { connectExternal: jest.fn() },
   ConnectorController: { getConnectorsByNamespace: jest.fn(), subscribe: jest.fn() },
 }))

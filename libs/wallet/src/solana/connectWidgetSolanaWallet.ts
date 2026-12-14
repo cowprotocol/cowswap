@@ -1,7 +1,7 @@
 import { logWallet, normalizeError } from '@cowprotocol/common-utils'
 
 import { ConstantsUtil } from '@reown/appkit-common'
-import { ConnectionController, ConnectorController } from '@reown/appkit-controllers'
+import { ChainController, ConnectionController, ConnectorController } from '@reown/appkit-controllers'
 
 import { WIDGET_SOLANA_WALLET_NAME } from './WidgetSolanaStandardWallet'
 
@@ -45,7 +45,23 @@ export function connectWidgetSolanaWallet(): () => void {
     if (!connector) return false
 
     ConnectionController.connectExternal(
-      { id: connector.id, type: connector.type, provider: connector.provider },
+      {
+        id: connector.id,
+        type: connector.type,
+        provider: connector.provider,
+        // `chain` belongs inside the options, not only in the argument beside them: AppKit picks
+        // the adapter with `params.chain || activeChain`, and that argument merely sets the active
+        // namespace afterwards. Without it a connect made while the host sits on an EVM chain —
+        // where it sits whenever the widget has been to one — is handed to the wagmi adapter,
+        // which has never heard of this connector and says so.
+        chain: ConstantsUtil.CHAIN.SOLANA,
+        // And `caipNetwork` with it, because naming a chain AppKit is not on makes it switch the
+        // network to match. The widget may well be showing an EVM pair, and connecting the wallet
+        // it will need later must not move it off that pair. Taken from AppKit rather than from our
+        // own network constant: this has to be the object it already holds for the namespace, which
+        // is what it would have fallen back to anyway.
+        caipNetwork: ChainController.getNetworkData(ConstantsUtil.CHAIN.SOLANA)?.caipNetwork,
+      },
       ConstantsUtil.CHAIN.SOLANA,
       // Leave the active chain alone: the widget may well be showing an EVM pair.
       false,

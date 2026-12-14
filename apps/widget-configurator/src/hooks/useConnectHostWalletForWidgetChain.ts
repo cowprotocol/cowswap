@@ -102,25 +102,32 @@ async function connectHostWalletForNamespace(namespace: ChainNamespace, isStillT
   try {
     if (await connectSameWalletForNamespace(namespace)) return
   } catch (err: unknown) {
-    // Turning the wallet's prompt down is an answer: offering the wallet list instead ignores it.
+    // Turning the wallet's prompt down is an answer: disconnecting anyway ignores it.
     if (isRejectRequestProviderError(normalizeError(err))) return
   }
 
   // The await above outlives the move that started it: the user can be somewhere else entirely by
-  // the time a prompt is answered or a connect fails. Offering the wallet list for a family they
-  // have left is noise, and two attempts landing together is the same prompt twice.
+  // the time a prompt is answered or a connect fails. What follows is destructive, so a stale
+  // attempt would drop the wallet the widget is signing with right now.
   if (!isStillTarget()) return
 
-  // Offered, never forced: the wallet the host already holds stays connected. AppKit carries both
-  // namespaces at once — which is exactly what the dual-family path above relies on — so a second
-  // wallet for the other family is an addition, not a replacement.
+  // The wallet covers one family only, and the host lends the widget one provider per family — so
+  // an address that cannot sign what the widget now shows has to go.
   //
-  // Dropping the first one used to happen here, and it was the one irreversible thing this hook
-  // did. It fires on a report that cannot be told apart from the widget merely echoing the chain
-  // the host just gave it, and a wrong guess cost the user a connection they made by hand. Leaving
-  // a now-unusable address on screen is the smaller problem, and the sidebar's own Disconnect
-  // button is still there for whoever actually wants it.
-  void reownAppKit.open({ view: 'Connect', namespace })
+  // Deliberately no wallet list afterwards. The host owns its own connect UI, and the contract an
+  // integrator has to implement stays one sentence: when the widget moves to a family your wallet
+  // cannot sign for, drop it. Opening a picker on the widget's behalf makes the host answer for a
+  // flow it did not start, and leaves two wallets per page to reason about instead of one.
+  //
+  // The whole-instance disconnect rather than `ConnectionController.disconnect({ namespace })`:
+  // that one files the wallet under the *other* namespace in AppKit's `disconnected_connector_ids`,
+  // so its reconnect sync picks the wallet straight back up within the second. Reaching here means
+  // the target family has no account, so the one family that is connected is all there is to drop.
+  try {
+    await reownAppKit.disconnect()
+  } catch (err: unknown) {
+    console.error('Could not disconnect the host wallet', normalizeError(err))
+  }
 }
 
 function isSameTradeState(a: WidgetTradeState | undefined, b: WidgetTradeState): boolean {
