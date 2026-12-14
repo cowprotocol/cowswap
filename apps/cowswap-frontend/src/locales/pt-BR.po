@@ -8,7 +8,7 @@ msgstr ""
 "Language: pt\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-14 08:50\n"
+"PO-Revision-Date: 2026-12-14 14:41\n"
 "Last-Translator: \n"
 "Language-Team: Portuguese, Brazilian\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -8166,10 +8166,6 @@ msgstr "URL inválida no manifesto. Somente URLs http(s) são permitidas, com ht
 msgid "Sell amount too small to bridge"
 msgstr "Valor de venda muito baixo para fazer ponte"
 
-#: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
-msgid "No Safe needed."
-msgstr ""
-
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/DeadlineSelector/deadlines.ts
 msgid "1 Year (max)"
 msgstr "1 Ano (máximo)"
@@ -8771,6 +8767,7 @@ msgstr "Volume referido"
 #: apps/cowswap-frontend/src/common/constants/routes.ts
 #: apps/cowswap-frontend/src/common/constants/routes.ts
 #: apps/cowswap-frontend/src/modules/account/containers/AccountDetails/index.tsx
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/TwapTabMoment/TwapTabMoment.container.tsx
 #: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
 msgid "New"
 msgstr "Novo"
