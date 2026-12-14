@@ -188,6 +188,7 @@ export const DEFAULT_CONFIGURATOR_FORM_VALUES: ConfiguratorFormValues = {
 
   disableProgressBar: false,
   disablePostTradeTips: false,
+  disableFeatureTips: false,
   disablePricePercentageShortcuts: false,
   disableTokenImport: false,
   disableSwitchingTokens: false,
