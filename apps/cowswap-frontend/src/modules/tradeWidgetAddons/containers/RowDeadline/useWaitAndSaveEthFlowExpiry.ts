@@ -7,7 +7,7 @@ import { formatApproximateBatchCountdown, getServerNowSec } from '@cowprotocol/c
 
 import { useWaitAndSaveBatchData } from 'modules/appData'
 import { signedOrderValidToAtom, useFreezeWhileConfirming, useTradeConfirmState } from 'modules/trade'
-import { getWaitAndSaveExpiryEpochSec } from 'modules/tradeQuote'
+import { WAIT_AND_SAVE_VALID_TO_ENTROPY_SECONDS, getWaitAndSaveExpiryEpochSec } from 'modules/tradeQuote'
 
 export interface WaitAndSaveEthFlowExpiry {
   /** Approximate remaining expiry shown in Swap settings. Absent when Wait & Save is not setting `validTo`. */
@@ -18,6 +18,7 @@ export interface WaitAndSaveEthFlowExpiry {
 /**
  * The 15 minute floor is `serverNow + minDeadline`, so recompute when the displayed bucket changes.
  * While confirming, count down to `signedOrderValidToAtom` instead of calling `getOrderValidTo` again.
+ * UID entropy is under 30s; approximate minutes ceil, so that bump alone must not change the label.
  */
 export function useWaitAndSaveEthFlowExpiry(enabled: boolean): WaitAndSaveEthFlowExpiry {
   const waitAndSaveBatchData = useWaitAndSaveBatchData()
@@ -79,7 +80,23 @@ function expiryEpochWhileConfirming(
 ): number | undefined {
   if (!isConfirming) return liveExpiryEpochSec
 
+  if (isEntropyPastDisplayedExpiry(capturedOrderValidTo, capturedDisplayEpochSec)) {
+    return capturedDisplayEpochSec
+  }
+
   return capturedOrderValidTo ?? capturedDisplayEpochSec
+}
+
+function isEntropyPastDisplayedExpiry(
+  signedValidTo: number | undefined,
+  displayEpochSec: number | undefined,
+): displayEpochSec is number {
+  return (
+    signedValidTo !== undefined &&
+    displayEpochSec !== undefined &&
+    signedValidTo > displayEpochSec &&
+    signedValidTo - displayEpochSec < WAIT_AND_SAVE_VALID_TO_ENTROPY_SECONDS
+  )
 }
 
 function remainingSecUntil(targetEpochSec: number, timeOffsetSec: number): number {

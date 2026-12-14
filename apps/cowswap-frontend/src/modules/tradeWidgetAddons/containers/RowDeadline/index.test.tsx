@@ -185,6 +185,47 @@ describe('RowDeadline', () => {
     )
   })
 
+  it('keeps the 15 minute label when signed validTo is only the entropy past the floor', () => {
+    const quote = {
+      quote: {
+        quoteResults: {
+          tradeParameters: { validFor: 60 },
+          quoteResponse: { quote: { validTo: NOW_SEC + 60 } },
+        },
+      },
+      localQuoteTimestamp: NOW_SEC,
+    } as TradeQuoteState
+    const confirmedBatch = batch(NOW_SEC + 100)
+    const signedValidTo = getOrderValidTo(USER_DEADLINE_SECONDS, quote, confirmedBatch, {
+      minDeadlineSeconds: MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS,
+    })
+
+    expect(formatApproximateBatchCountdown(signedValidTo - NOW_SEC)).toBe('~16 min')
+    getDefaultStore().set(signedOrderValidToAtom, signedValidTo)
+    useTradeQuoteMock.mockReturnValue(quote)
+    useWaitAndSaveBatchDataMock.mockReturnValue(confirmedBatch)
+    const { rerender } = renderDeadline()
+
+    expect(document.body.textContent).toContain('~15 min')
+
+    mockIsConfirming(true)
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <ThemeProvider theme={getCowswapTheme(false)}>
+          <RowDeadline deadline={USER_DEADLINE_SECONDS} />
+        </ThemeProvider>
+      </I18nProvider>,
+    )
+
+    expect(document.body.textContent).toContain('~15 min')
+    expect(document.body.textContent).not.toContain('~16 min')
+    expect(useCountdownMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        targetEpochSec: NOW_SEC + MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS,
+      }),
+    )
+  })
+
   it('counts down to the signed validTo while the wallet prompt is open, even after the row renders later', () => {
     const quote = {
       quote: {
