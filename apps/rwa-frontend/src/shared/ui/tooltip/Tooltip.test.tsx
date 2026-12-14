@@ -95,6 +95,43 @@ describe('Tooltip', () => {
     expect(screen.getByText('$649.71').tabIndex).toBe(0)
   })
 
+  it('opens and describes the link when the enclosing link gets focus', () => {
+    render(
+      <a href="/asset/NVDA">
+        NVIDIA <Tooltip content="+1.23456%">+1.23%</Tooltip>
+      </a>,
+    )
+    const link = screen.getByRole('link')
+
+    fireEvent.focus(link)
+
+    const tooltip = screen.getByRole('tooltip')
+    expect(tooltip.textContent).toBe('+1.23456%')
+    expect(link.getAttribute('aria-describedby')).toBe(tooltip.id)
+
+    fireEvent.blur(link)
+
+    expect(screen.queryByRole('tooltip')).toBe(null)
+    expect(link.hasAttribute('aria-describedby')).toBe(false)
+  })
+
+  it('opens on the first tap inside a link without following it, and follows it on the next tap', () => {
+    render(
+      <a href="/asset/NVDA">
+        NVIDIA <Tooltip content="+1.23456%">+1.23%</Tooltip>
+      </a>,
+    )
+    const trigger = screen.getByText('+1.23%')
+
+    fireEvent.pointerEnter(trigger, { pointerType: 'touch' })
+    expect(fireEvent.click(trigger)).toBe(false)
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+
+    fireEvent.pointerLeave(trigger, { pointerType: 'touch' })
+    fireEvent.pointerEnter(trigger, { pointerType: 'touch' })
+    expect(fireEvent.click(trigger)).toBe(true)
+  })
+
   it('closes on Escape', () => {
     render(<Tooltip content="Hint">Label</Tooltip>)
 
