@@ -21,16 +21,16 @@ export function getDefaultYieldState(chainId: SupportedChainId | null): YieldRaw
   }
 }
 
-const rawState = atomWithPartialUpdate(
+const { atom: persistedYieldRawStateAtom, updateAtom: updateYieldRawStateAtom } = atomWithPartialUpdate(
   atomWithStorage<YieldRawState>('yieldStateAtom:v1', getDefaultYieldState(null), getJotaiIsolatedStorage()),
 )
 
 export const yieldRawStateAtom = atom((get) => ({
-  ...get(rawState.atom),
+  ...get(persistedYieldRawStateAtom),
   orderKind: OrderKind.SELL,
 }))
 
-export const updateYieldRawStateAtom = rawState.updateAtom
+export { updateYieldRawStateAtom }
 
 export const yieldDerivedStateAtom = atom<YieldDerivedState>({
   ...DEFAULT_TRADE_DERIVED_STATE,
