@@ -72,5 +72,7 @@ describe('tiny amounts', () => {
     expect(formatPercent(0)).toBe('0.00%')
     expect(formatPercent(1.5)).toBe('+1.50%')
     expect(formatPercent(-1.5)).toBe('-1.50%')
+    expect(formatPercent(1.015)).toBe('+1.01%')
+    expect(formatPercent(1234.5)).toBe('+1234.50%')
   })
 })

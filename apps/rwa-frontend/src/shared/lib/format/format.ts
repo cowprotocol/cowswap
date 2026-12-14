@@ -23,13 +23,6 @@ const compactUsdFormatter = new Intl.NumberFormat('en-US', {
 
 const tokenAmountFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
 
-const percentFormatter = new Intl.NumberFormat('en-US', {
-  style: 'percent',
-  signDisplay: 'exceptZero',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
-
 const EXACT_SIGNIFICANT_DIGITS = 15
 
 const EXACT_FRACTION_DIGITS = 6
@@ -95,7 +88,12 @@ export function formatExactUsd(value: number | null | undefined): string {
 }
 
 export function formatPercent(value: number | null | undefined): string {
-  return value === null || value === undefined ? EMPTY_VALUE : formatWithMinimum(value / 100, percentFormatter)
+  if (value === null || value === undefined) return EMPTY_VALUE
+
+  const sign = value > 0 ? '+' : value < 0 ? '-' : ''
+  const fixed = Math.abs(value).toFixed(2)
+
+  return value !== 0 && Number(fixed) === 0 ? `${sign}<0.01%` : `${sign}${fixed}%`
 }
 
 export function formatRange(low: number | null | undefined, high: number | null | undefined): string {
