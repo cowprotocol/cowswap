@@ -12,7 +12,7 @@ export function getProtocolFeeAmountForBps(
 ): CurrencyAmount<Currency> | undefined {
   if (!receiveAmountInfo || bps <= 0) return undefined
 
-  return protocolFeeFromBase(receiveAmountInfo, bps)
+  return protocolFeeOnPreFeeVolume(receiveAmountInfo, bps)
 }
 
 /**
@@ -31,22 +31,40 @@ export function getProtocolFeeDisplayAmount(
 
   if (!amount.equalTo(0) || bps <= 0) return amount
 
-  const { isSell, afterNetworkCosts } = receiveAmountInfo
-  const baseAmount = isSell ? afterNetworkCosts.buyAmount : afterNetworkCosts.sellAmount
+  const baseAmount = feeVolume(receiveAmountInfo)
 
   if (!baseAmount.currency.equals(amount.currency)) return amount
 
   return protocolFeeFromBase(receiveAmountInfo, bps)
 }
 
-function protocolFeeFromBase(receiveAmountInfo: ReceiveAmountInfo, bps: number): CurrencyAmount<Currency> | undefined {
+function feeVolume(receiveAmountInfo: ReceiveAmountInfo): CurrencyAmount<Currency> {
   const { isSell, afterNetworkCosts } = receiveAmountInfo
+
+  return isSell ? afterNetworkCosts.buyAmount : afterNetworkCosts.sellAmount
+}
+
+function protocolFeeFromBase(receiveAmountInfo: ReceiveAmountInfo, bps: number): CurrencyAmount<Currency> | undefined {
   // Same base and formula as the SDK's `getProtocolFeeAmount`, kept as a fraction
-  const baseAmount = isSell ? afterNetworkCosts.buyAmount : afterNetworkCosts.sellAmount
+  const baseAmount = feeVolume(receiveAmountInfo)
   const bpsScaled = Math.round(bps * PROTOCOL_FEE_SCALE)
-  const denominator = isSell ? ONE_HUNDRED_PERCENT_SCALED - bpsScaled : ONE_HUNDRED_PERCENT_SCALED + bpsScaled
+  const denominator = receiveAmountInfo.isSell
+    ? ONE_HUNDRED_PERCENT_SCALED - bpsScaled
+    : ONE_HUNDRED_PERCENT_SCALED + bpsScaled
 
   if (denominator <= 0) return undefined
 
   return baseAmount.multiply(new Fraction(bpsScaled, denominator))
+}
+
+// A waived quote's amount is the pre-fee volume. The orderbook charges volume * bps/10000 on it.
+function protocolFeeOnPreFeeVolume(
+  receiveAmountInfo: ReceiveAmountInfo,
+  bps: number,
+): CurrencyAmount<Currency> | undefined {
+  const bpsScaled = Math.round(bps * PROTOCOL_FEE_SCALE)
+
+  if (bpsScaled <= 0) return undefined
+
+  return feeVolume(receiveAmountInfo).multiply(new Fraction(bpsScaled, ONE_HUNDRED_PERCENT_SCALED))
 }
