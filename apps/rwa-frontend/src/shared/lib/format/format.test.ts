@@ -2,6 +2,8 @@ import {
   formatCompactUsd,
   formatDate,
   formatDuration,
+  formatExactPercent,
+  formatExactUsd,
   formatPercent,
   formatTokenAmount,
   formatUsd,
@@ -39,6 +41,20 @@ describe('formatWithMinimum', () => {
   it('shows a bound for a non-zero value that rounds to zero', () => {
     expect(formatWithMinimum(0.0018, formatter)).toBe('<0.01')
     expect(formatWithMinimum(-0.0018, formatter)).toBe('-<0.01')
+  })
+})
+
+describe('exact values', () => {
+  it('rounds USD and percent to 6 decimals', () => {
+    expect(formatExactUsd(177145659)).toBe('$177,145,659.00')
+    expect(formatExactUsd(0.00421234567)).toBe('$0.004212')
+    expect(formatExactPercent(-1.01161837364345)).toBe('-1.011618%')
+    expect(formatExactPercent(0)).toBe('0%')
+  })
+
+  it('shows a bound below 6 decimals', () => {
+    expect(formatExactUsd(0.0000001)).toBe('<$0.000001')
+    expect(formatExactPercent(0.00000001)).toBe('+<0.000001%')
   })
 })
 

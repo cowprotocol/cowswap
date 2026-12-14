@@ -32,18 +32,20 @@ const percentFormatter = new Intl.NumberFormat('en-US', {
 
 const EXACT_SIGNIFICANT_DIGITS = 15
 
+const EXACT_FRACTION_DIGITS = 6
+
 const exactNumberFormatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: EXACT_SIGNIFICANT_DIGITS })
 
 const exactUsdFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
-  maximumSignificantDigits: EXACT_SIGNIFICANT_DIGITS,
+  maximumFractionDigits: EXACT_FRACTION_DIGITS,
 })
 
 const exactPercentFormatter = new Intl.NumberFormat('en-US', {
   style: 'percent',
   signDisplay: 'exceptZero',
-  maximumSignificantDigits: EXACT_SIGNIFICANT_DIGITS,
+  maximumFractionDigits: EXACT_FRACTION_DIGITS,
 })
 
 // `en-GB` writes September as "Sept" in recent ICU, so the "14 Sep 2026" order is built from `en-US` parts
@@ -81,7 +83,7 @@ export function formatExactNumber(value: number): string {
 }
 
 export function formatExactPercent(value: number | null | undefined): string {
-  return value === null || value === undefined ? EMPTY_VALUE : exactPercentFormatter.format(value / 100)
+  return value === null || value === undefined ? EMPTY_VALUE : formatWithMinimum(value / 100, exactPercentFormatter)
 }
 
 export function formatExactTokenAmount(atoms: string, decimals: number | null | undefined): string {
@@ -89,7 +91,7 @@ export function formatExactTokenAmount(atoms: string, decimals: number | null | 
 }
 
 export function formatExactUsd(value: number | null | undefined): string {
-  return value === null || value === undefined ? EMPTY_VALUE : exactUsdFormatter.format(value)
+  return value === null || value === undefined ? EMPTY_VALUE : formatWithMinimum(value, exactUsdFormatter)
 }
 
 export function formatPercent(value: number | null | undefined): string {
