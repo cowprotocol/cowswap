@@ -1,1 +1,1 @@
-export { RoundedPercent, RoundedUsd, RoundedValue } from './RoundedValue'
+export { RoundedCompactUsd, RoundedPercent, RoundedUsd, RoundedValue } from './RoundedValue'

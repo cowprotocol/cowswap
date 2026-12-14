@@ -12,7 +12,6 @@ export {
   formatTokenAmount,
   formatUsd,
   formatWithMinimum,
-  isBelowPrecision,
   shortenAddress,
   toTokenUnits,
 } from './format'

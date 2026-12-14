@@ -99,23 +99,16 @@ function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
       </td>
       <td className={styles.numeric}>
         <span className={styles.strong}>
-          <RoundedValue exact={formatExactPaidAmount(order)} alwaysShowExact>
-            {formatPaidAmount(order)}
-          </RoundedValue>
+          <RoundedValue exact={formatExactPaidAmount(order)}>{formatPaidAmount(order)}</RoundedValue>
         </span>
         <span className={styles.secondary}>
-          for{' '}
-          <RoundedValue exact={formatExactReceivedAmount(order)} alwaysShowExact>
-            {formatReceivedAmount(order)}
-          </RoundedValue>
+          for <RoundedValue exact={formatExactReceivedAmount(order)}>{formatReceivedAmount(order)}</RoundedValue>
           {order.twapSchedule && ' per part'}
         </span>
       </td>
       <td className={styles.numeric}>
         <span className={styles.strong}>
-          <RoundedValue exact={formatExactLegPrice(order)} alwaysShowExact={!!order.counterToken}>
-            {formatLegPrice(order)}
-          </RoundedValue>
+          <RoundedValue exact={formatExactLegPrice(order)}>{formatLegPrice(order)}</RoundedValue>
         </span>
       </td>
       <td className={styles.numeric}>

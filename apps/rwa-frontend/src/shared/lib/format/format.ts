@@ -46,8 +46,6 @@ const exactPercentFormatter = new Intl.NumberFormat('en-US', {
   maximumSignificantDigits: EXACT_SIGNIFICANT_DIGITS,
 })
 
-const BELOW_PRECISION_PATTERN = /^[+-]?</
-
 // `en-GB` writes September as "Sept" in recent ICU, so the "14 Sep 2026" order is built from `en-US` parts
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
@@ -122,10 +120,6 @@ export function formatWithMinimum(value: number, formatter: Intl.NumberFormat): 
   const step = 10 ** -maximumFractionDigits / (style === 'percent' ? 100 : 1)
 
   return formatter.format(Math.sign(value) * step).replace(/^([+-]?)/, '$1<')
-}
-
-export function isBelowPrecision(text: string): boolean {
-  return BELOW_PRECISION_PATTERN.test(text)
 }
 
 export function shortenAddress(address: string): string {

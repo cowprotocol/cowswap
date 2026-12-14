@@ -35,7 +35,7 @@ export function Tooltip({ content, children, className }: TooltipProps): ReactNo
   const isFocusedRef = useRef(false)
   const [isOpen, setIsOpen] = useState(false)
   const [position, setPosition] = useState<TooltipPosition | null>(null)
-  const [hasFocusableChild, setHasFocusableChild] = useState(false)
+  const [hasFocusTarget, setHasFocusTarget] = useState(false)
 
   const close = useCallback((): void => {
     setIsOpen(false)
@@ -43,7 +43,11 @@ export function Tooltip({ content, children, className }: TooltipProps): ReactNo
   }, [])
 
   useLayoutEffect(() => {
-    setHasFocusableChild(!!triggerRef.current?.querySelector(FOCUSABLE_SELECTOR))
+    const trigger = triggerRef.current
+
+    setHasFocusTarget(
+      !!trigger?.querySelector(FOCUSABLE_SELECTOR) || !!trigger?.parentElement?.closest(FOCUSABLE_SELECTOR),
+    )
   }, [children])
 
   // Fixed to the viewport, so an `overflow: auto` table can't clip it
@@ -101,7 +105,7 @@ export function Tooltip({ content, children, className }: TooltipProps): ReactNo
       <span
         ref={triggerRef}
         className={className}
-        tabIndex={hasFocusableChild ? undefined : 0}
+        tabIndex={hasFocusTarget ? undefined : 0}
         aria-describedby={isOpen ? tooltipId : undefined}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}

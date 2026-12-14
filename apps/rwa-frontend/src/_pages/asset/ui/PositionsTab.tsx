@@ -50,12 +50,12 @@ export function PositionsTab({ asset, balances: { positions, error } }: Position
                   </td>
                   <td>{getChainLabel(token.chainId)}</td>
                   <td className={styles.numeric}>
-                    <RoundedValue exact={formatExactTokenAmount(balance, token.decimals)} alwaysShowExact>
+                    <RoundedValue exact={formatExactTokenAmount(balance, token.decimals)}>
                       {formatTokenAmount(balance, token.decimals)}
                     </RoundedValue>
                   </td>
                   <td className={styles.numeric}>
-                    <RoundedUsd value={getPositionValue(token, balance, market)} alwaysShowExact />
+                    <RoundedUsd value={getPositionValue(token, balance, market)} />
                   </td>
                 </tr>
               ))}

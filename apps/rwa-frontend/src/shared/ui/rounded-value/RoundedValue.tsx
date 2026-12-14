@@ -1,31 +1,36 @@
 import type { ReactNode } from 'react'
 
-import { formatExactPercent, formatExactUsd, formatPercent, formatUsd, isBelowPrecision } from '@/shared/lib/format'
+import {
+  EMPTY_VALUE,
+  formatCompactUsd,
+  formatExactPercent,
+  formatExactUsd,
+  formatPercent,
+  formatUsd,
+} from '@/shared/lib/format'
 import { Tooltip } from '@/shared/ui/tooltip'
 
-interface RoundedUsdProps {
+interface RoundedNumberProps {
   value: number | null | undefined
-  alwaysShowExact?: boolean
 }
 
 interface RoundedValueProps {
   children: string
   exact: string
-  alwaysShowExact?: boolean
 }
 
-export function RoundedPercent({ value }: { value: number | null | undefined }): ReactNode {
+export function RoundedCompactUsd({ value }: RoundedNumberProps): ReactNode {
+  return <RoundedValue exact={formatExactUsd(value)}>{formatCompactUsd(value)}</RoundedValue>
+}
+
+export function RoundedPercent({ value }: RoundedNumberProps): ReactNode {
   return <RoundedValue exact={formatExactPercent(value)}>{formatPercent(value)}</RoundedValue>
 }
 
-export function RoundedUsd({ value, alwaysShowExact }: RoundedUsdProps): ReactNode {
-  return (
-    <RoundedValue exact={formatExactUsd(value)} alwaysShowExact={alwaysShowExact && typeof value === 'number'}>
-      {formatUsd(value)}
-    </RoundedValue>
-  )
+export function RoundedUsd({ value }: RoundedNumberProps): ReactNode {
+  return <RoundedValue exact={formatExactUsd(value)}>{formatUsd(value)}</RoundedValue>
 }
 
-export function RoundedValue({ children, exact, alwaysShowExact = false }: RoundedValueProps): ReactNode {
-  return alwaysShowExact || isBelowPrecision(children) ? <Tooltip content={exact}>{children}</Tooltip> : children
+export function RoundedValue({ children, exact }: RoundedValueProps): ReactNode {
+  return children === EMPTY_VALUE ? children : <Tooltip content={exact}>{children}</Tooltip>
 }

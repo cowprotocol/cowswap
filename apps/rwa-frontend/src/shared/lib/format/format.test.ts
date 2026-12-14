@@ -6,7 +6,6 @@ import {
   formatTokenAmount,
   formatUsd,
   formatWithMinimum,
-  isBelowPrecision,
 } from './format'
 
 describe('formatDate', () => {
@@ -57,11 +56,5 @@ describe('tiny amounts', () => {
     expect(formatPercent(0)).toBe('0.00%')
     expect(formatPercent(1.5)).toBe('+1.50%')
     expect(formatPercent(-1.5)).toBe('-1.50%')
-  })
-
-  it('tells a bound from a regular value', () => {
-    expect(isBelowPrecision('<$0.01')).toBe(true)
-    expect(isBelowPrecision('+<0.01%')).toBe(true)
-    expect(isBelowPrecision('$0.01')).toBe(false)
   })
 })

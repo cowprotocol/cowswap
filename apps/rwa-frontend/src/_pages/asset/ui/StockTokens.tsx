@@ -5,10 +5,10 @@ import { type ReactNode, useId, useMemo, useState } from 'react'
 
 import tableStyles from './AccountTable.module.css'
 import styles from './StockTokens.module.css'
+import { TokenStat } from './TokenStat'
 
 import { getPremiumNote } from '../lib/premiumNote'
 import { getTokenPriceSharesPerToken } from '../lib/tokenPriceShares'
-import { formatTokenStat } from '../lib/tokenStat'
 import { tokenStatsQueryAtomFamily } from '../model/tradeQueryAtoms'
 import { useSelectTradeToken } from '../model/useSelectTradeToken'
 import { useTradeSelection } from '../model/useTradeSelection'
@@ -259,8 +259,12 @@ function StockTokenRow({
           <VsStock token={token} sharesPerToken={sharesPerToken} premium={price / stockPrice - 1} />
         ) : null}
       </td>
-      <td className={tableStyles.numeric}>{formatTokenStat(stats?.dexVolume24h)}</td>
-      <td className={tableStyles.numeric}>{formatTokenStat(market?.marketCap)}</td>
+      <td className={tableStyles.numeric}>
+        <TokenStat value={stats?.dexVolume24h} />
+      </td>
+      <td className={tableStyles.numeric}>
+        <TokenStat value={market?.marketCap} />
+      </td>
       <td>
         <div className={styles.actions}>
           <button

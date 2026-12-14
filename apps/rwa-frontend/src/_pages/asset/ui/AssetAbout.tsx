@@ -8,9 +8,9 @@ import { MarketKindSelector } from './MarketKindSelector'
 import { useAssetPriceStats } from '../model/useAssetPriceStats'
 
 import { RWA_ASSET_TYPE_LABELS, RWA_REGISTRY_EDIT_URL, type RwaAsset } from '@/entities/asset'
-import { formatCompactUsd, formatDate } from '@/shared/lib/format'
+import { formatDate } from '@/shared/lib/format'
 import { ChevronDownIcon, PencilIcon } from '@/shared/ui/icons'
-import { RoundedUsd } from '@/shared/ui/rounded-value'
+import { RoundedCompactUsd, RoundedUsd } from '@/shared/ui/rounded-value'
 import { TokenLogo } from '@/shared/ui/token-logo'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -54,9 +54,9 @@ export function AssetAbout({ asset }: { asset: RwaAsset }): ReactNode {
           <>
             <ValueStat
               label={isStock ? 'Market cap' : 'Tokenized market cap'}
-              value={formatCompactUsd(stats.marketCap)}
+              value={<RoundedCompactUsd value={stats.marketCap} />}
             />
-            <ValueStat label="Volume (24h)" value={formatCompactUsd(stats.volume24h)} />
+            <ValueStat label="Volume (24h)" value={<RoundedCompactUsd value={stats.volume24h} />} />
           </>
         )}
       </dl>
@@ -143,7 +143,7 @@ function RangeStat({ label, low, high, price }: RangeStatProps): ReactNode {
   )
 }
 
-function ValueStat({ label, value }: { label: string; value: string }): ReactNode {
+function ValueStat({ label, value }: { label: string; value: ReactNode }): ReactNode {
   return (
     <div className={styles.stat}>
       <dt>{label}</dt>
