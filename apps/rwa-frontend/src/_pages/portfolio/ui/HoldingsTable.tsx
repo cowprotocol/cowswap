@@ -189,7 +189,9 @@ function HoldingRows({ holding, getLogoUrl }: HoldingRowsProps): ReactNode {
 function Shares({ shares }: { shares: number }): ReactNode {
   return (
     <>
-      <RoundedValue exact={formatExactNumber(shares)}>{formatWithMinimum(shares, sharesFormatter)}</RoundedValue>{' '}
+      <RoundedValue exact={formatExactNumber(shares)} alwaysShowExact>
+        {formatWithMinimum(shares, sharesFormatter)}
+      </RoundedValue>{' '}
       equivalent {shares === 1 ? 'share' : 'shares'}
     </>
   )
@@ -225,7 +227,10 @@ function TokenRow({ holding: { asset }, tokenHolding, getLogoUrl, className }: T
         </div>
       </td>
       <td className={styles.numeric}>
-        <RoundedValue exact={formatExactTokenAmount(balance, token.decimals)}>{amount}</RoundedValue> {token.symbol}
+        <RoundedValue exact={formatExactTokenAmount(balance, token.decimals)} alwaysShowExact>
+          {amount}
+        </RoundedValue>{' '}
+        {token.symbol}
         <span className={`${styles.secondary} ${styles.block}`}>
           <Shares shares={shares} />
         </span>
@@ -267,7 +272,7 @@ function Value({ value }: { value: number | null }): ReactNode {
 
   return (
     <>
-      ≈ <RoundedUsd value={value} />
+      ≈ <RoundedUsd value={value} alwaysShowExact />
     </>
   )
 }

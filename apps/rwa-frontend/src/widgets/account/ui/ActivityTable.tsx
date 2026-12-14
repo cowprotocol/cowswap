@@ -92,10 +92,15 @@ function ActivityRow({ item, logoUrl }: { item: Activity; logoUrl: string | null
       </td>
       <td className={styles.numeric}>
         <span className={styles.strong}>
-          <RoundedValue exact={formatExactPaidAmount(item)}>{formatPaidAmount(item)}</RoundedValue> →
+          <RoundedValue exact={formatExactPaidAmount(item)} alwaysShowExact>
+            {formatPaidAmount(item)}
+          </RoundedValue>{' '}
+          →
         </span>
         <span className={styles.secondary}>
-          <RoundedValue exact={formatExactReceivedAmount(item)}>{formatReceivedAmount(item)}</RoundedValue>
+          <RoundedValue exact={formatExactReceivedAmount(item)} alwaysShowExact>
+            {formatReceivedAmount(item)}
+          </RoundedValue>
         </span>
       </td>
       <td className={styles.numeric}>

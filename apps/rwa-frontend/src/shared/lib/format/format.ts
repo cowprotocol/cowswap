@@ -30,7 +30,7 @@ const percentFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 })
 
-const EXACT_SIGNIFICANT_DIGITS = 6
+const EXACT_SIGNIFICANT_DIGITS = 15
 
 const exactNumberFormatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: EXACT_SIGNIFICANT_DIGITS })
 
