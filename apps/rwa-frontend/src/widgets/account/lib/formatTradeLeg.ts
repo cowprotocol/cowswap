@@ -20,6 +20,7 @@ export function formatExactReceivedAmount(leg: TradeLeg): string {
   return leg.side === 'buy' ? formatExactAssetAmount(leg) : formatExactCounterAmount(leg)
 }
 
+/** Counter token units per one asset token */
 export function formatLegPrice(leg: TradeLeg): string {
   const { assetAmount, assetToken, counterAmount, counterToken, counterTokenAddress } = leg
   const assetUnits = toTokenUnits(assetAmount, assetToken.decimals)
@@ -50,5 +51,3 @@ function formatExactCounterAmount({ counterAmount, counterToken, counterTokenAdd
 function getCounterSymbol(symbol: string | undefined, address: string): string {
   return symbol || shortenAddress(address)
 }
-
-/** Counter token units per one asset token */
