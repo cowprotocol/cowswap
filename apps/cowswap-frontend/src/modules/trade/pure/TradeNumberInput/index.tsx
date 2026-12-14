@@ -7,9 +7,9 @@ import { t } from '@lingui/core/macro'
 import BigNumberJs from 'bignumber.js'
 import SVG from 'react-inlinesvg'
 
-import { TradeWidgetField, TradeWidgetFieldProps } from 'modules/trade/pure/TradeWidgetField'
-
 import { ArrowsWrapper, InputWrapper, NumericalInput, Suffix } from './styled'
+
+import { TradeWidgetField, TradeWidgetFieldProps } from '../TradeWidgetField'
 
 export { NumericalInput } from './styled'
 
@@ -29,6 +29,7 @@ export interface TradeNumberInputProps extends TradeWidgetFieldProps {
   max?: number | null
   step?: number
   placeholder?: string
+  inputLabel?: string
   showUpDownArrows?: boolean
   upDownArrowsLeftAlign?: boolean
   prefixComponent?: React.ReactElement
@@ -69,6 +70,8 @@ export function TradeNumberInput(props: TradeNumberInputProps) {
     suffix,
     onUserInput,
     placeholder = '0',
+    inputLabel,
+    error,
     decimalsPlaces = 0,
     min,
     max: inputMax,
@@ -146,6 +149,8 @@ export function TradeNumberInput(props: TradeNumberInputProps) {
         <InputWrapper showUpDownArrows={showUpDownArrows} upDownArrowsLeftAlign={upDownArrowsLeftAlign}>
           <NumericalInput
             placeholder={placeholder}
+            aria-label={inputLabel}
+            aria-invalid={error?.type === 'error' || undefined}
             value={displayedValue}
             onBlur={(e) => {
               validateInput(limitDecimalPlaces(e.target.value, decimalsPlaces))

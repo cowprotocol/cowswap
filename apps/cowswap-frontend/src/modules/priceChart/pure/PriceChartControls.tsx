@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { ContextMenu, ContextMenuItem, ContextMenuList } from '@cowprotocol/ui'
+import { ContextMenu, ContextMenuItem, ContextMenuList, SegmentedRadioGroup } from '@cowprotocol/ui'
 
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown } from 'react-feather'
@@ -54,19 +54,12 @@ export function PriceChartControls({
           </ContextMenu>
         </styledEl.PeriodMenu>
       ) : (
-        <styledEl.Controls aria-label={t`Price chart period`} role="group">
-          {TIME_RANGES.map((item) => (
-            <styledEl.SegmentedControlButton
-              $isActive={item === period}
-              aria-pressed={item === period}
-              key={item}
-              onClick={() => onPeriodChange(item)}
-              type="button"
-            >
-              {item}
-            </styledEl.SegmentedControlButton>
-          ))}
-        </styledEl.Controls>
+        <SegmentedRadioGroup
+          label={t`Price chart period`}
+          options={TIME_RANGES.map((item) => ({ label: item, value: item }))}
+          value={period}
+          onChange={onPeriodChange}
+        />
       )}
     </styledEl.FooterControls>
   )
@@ -76,25 +69,14 @@ function ChartTypeControl({ chartType, onChange }: ChartTypeControlProps): React
   const { t } = useLingui()
 
   return (
-    <styledEl.ChartTypeControls aria-label={t`Price chart type`} role="group">
-      <styledEl.ChartTypeButton
-        $isActive={chartType === 'line'}
-        aria-label={t`Area chart`}
-        aria-pressed={chartType === 'line'}
-        onClick={() => onChange('line')}
-        type="button"
-      >
-        <LuTrendingUp aria-hidden="true" />
-      </styledEl.ChartTypeButton>
-      <styledEl.ChartTypeButton
-        $isActive={chartType === 'candles'}
-        aria-label={t`Candlestick chart`}
-        aria-pressed={chartType === 'candles'}
-        onClick={() => onChange('candles')}
-        type="button"
-      >
-        <LuCandlestickChart aria-hidden="true" />
-      </styledEl.ChartTypeButton>
-    </styledEl.ChartTypeControls>
+    <SegmentedRadioGroup
+      label={t`Price chart type`}
+      options={[
+        { value: 'line', label: t`Area chart`, icon: <LuTrendingUp aria-hidden="true" /> },
+        { value: 'candles', label: t`Candlestick chart`, icon: <LuCandlestickChart aria-hidden="true" /> },
+      ]}
+      value={chartType}
+      onChange={onChange}
+    />
   )
 }

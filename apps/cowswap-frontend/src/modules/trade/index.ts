@@ -33,9 +33,15 @@ export { addPendingOrderStep } from './utils/addPendingOrderStep'
 export * from './containers/TradeRouteRedirect'
 export { TradeRows, TradeRowsWide, tradeRowsWideStyles } from './containers/TradeWidget/TradeRows.styled'
 export * from './containers/TradeWidget'
+export {
+  Container as TradeWidgetContainer,
+  ContainerBox as TradeWidgetContainerBox,
+  Header as TradeWidgetHeader,
+} from './containers/TradeWidget/styled'
 export { CloseModalsOnWidgetRequestUpdater } from './updaters/CloseModalsOnWidgetRequestUpdater'
 export * from './containers/TradeConfirmModal'
 export * from './containers/TradeWidgetLinks'
+export { TradeNumberInput } from './pure/TradeNumberInput'
 export * from './containers/TradeFeesAndCosts'
 export * from './containers/SolanaAccountRentRow'
 export * from './containers/TradeTotalCostsDetails'
@@ -154,3 +160,5 @@ export { getPercentageRate, isValidPricePercentageParam, PRICE_PERCENTAGE_PRESET
 export { getTakeProfitOrder, getTakeProfitNavigation } from './utils/takeProfit.utils'
 // Imports modules/erc20Approve, which imports this barrel. Keep it last so that cycle resolves after the other exports.
 export { useIsWaitAndSaveAvailable } from './hooks/useIsWaitAndSaveAvailable'
+export { lastAdvancedOrderModeAtom } from './state/advancedOrderMode.atom'
+export { getTwapVariant } from './utils/twapVariant.utils'

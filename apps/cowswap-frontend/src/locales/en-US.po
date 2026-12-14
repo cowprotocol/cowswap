@@ -99,6 +99,10 @@ msgstr "Until it expires, this order can fill whenever enough {token} is in your
 msgid "Because you are using a smart contract wallet, you will pay a separate gas cost for signing the order placement on-chain."
 msgstr "Because you are using a smart contract wallet, you will pay a separate gas cost for signing the order placement on-chain."
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "1 year"
+msgstr "1 year"
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/TraderReferralCodeModal/traderReferralCodeModal.helpers.tsx
 #~ msgid "It isn’t a valid referral code."
 #~ msgstr "It isn’t a valid referral code."
@@ -647,6 +651,10 @@ msgstr "Enter slippage percentage between {0}% and {1}%."
 msgid "Dismiss"
 msgstr "Dismiss"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaAssetFields.container.tsx
+msgid "Sell each time"
+msgstr "Sell each time"
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/RefCodeInput/RefCodeInputField.tsx
 msgid "ENTER CODE"
 msgstr "ENTER CODE"
@@ -663,6 +671,10 @@ msgstr "No"
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderModal/CodeCreationPrimaryButton.tsx
 #~ msgid "Checking code…"
 #~ msgstr "Checking code…"
+
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/AdvancedOrderSelector.container.tsx
+msgid "Split a large trade"
+msgstr "Split a large trade"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/OrderTypeField.tsx
 msgid "Market sell order"
@@ -1024,6 +1036,10 @@ msgstr "for a total of"
 #: apps/cowswap-frontend/src/common/pure/PermitModal/index.tsx
 msgid "Sign (gas-free!) in your wallet..."
 msgstr "Sign (gas-free!) in your wallet..."
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "1 week"
+msgstr "1 week"
 
 #: apps/cowswap-frontend/src/modules/notifications/containers/NotificationSettings.tsx
 msgid "Notifications for swap and bridge and TWAP for EOA orders aren't supported yet."
@@ -1647,6 +1663,11 @@ msgstr "sandwich-icon"
 msgid "Bridging to destination..."
 msgstr "Bridging to destination..."
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "12 weeks"
+msgstr "12 weeks"
+
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderHeaderButton.container.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderHeaderButton.container.tsx
 msgid "Refer"
@@ -1677,6 +1698,10 @@ msgstr "TWAP orders now work with regular wallets too, not just Safe!"
 #: apps/cowswap-frontend/src/pages/Account/LockedGnoVesting/index.tsx
 msgid "Copy contract"
 msgstr "Copy contract"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaAssetFields.container.tsx
+#~ msgid "Buy estimate unavailable"
+#~ msgstr "Buy estimate unavailable"
 
 #: apps/cowswap-frontend/src/common/pure/CoWAmmBannerContent/index.tsx
 msgid "pools available to get yield on your assets!"
@@ -1860,6 +1885,7 @@ msgstr "Bridge transaction costs."
 #~ msgstr "Network costs too high"
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/DeadlineSelector/index.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
 #: apps/cowswap-frontend/src/modules/twap/pure/DeadlineSelector/DeadlineSelector.pure.tsx
 msgid "Custom"
 msgstr "Custom"
@@ -2139,6 +2165,10 @@ msgstr "Insufficient <0><1/></0> balance detected."
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
 msgid "Market Cap is an approximation based on the latest reported supply. Total Supply can include locked, burned, or otherwise non-circulating tokens. When disabled, Circulating Supply will be used."
 msgstr "Market Cap is an approximation based on the latest reported supply. Total Supply can include locked, burned, or otherwise non-circulating tokens. When disabled, Circulating Supply will be used."
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#~ msgid "For: {selectedTermLabel}"
+#~ msgstr "For: {selectedTermLabel}"
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/DeadlineSelector/deadlines.ts
 msgid "5 Minutes"
@@ -2541,6 +2571,10 @@ msgstr "For longer orders, consider increasing the percentage next to <0>Worst a
 msgid "Get the Time-Weighted Average Price by splitting your large order into parts"
 msgstr "Get the Time-Weighted Average Price by splitting your large order into parts"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Every"
+msgstr "Every"
+
 #: apps/cowswap-frontend/src/pages/graffiti/ClaimScreens.pure.tsx
 msgid "view transaction ↗"
 msgstr "view transaction ↗"
@@ -2675,6 +2709,10 @@ msgstr "CoW Swap 404 not found"
 msgid "The trader already reached the rewardable volume cap for this referral code."
 msgstr "The trader already reached the rewardable volume cap for this referral code."
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#~ msgid "Balance {formattedBalance}"
+#~ msgstr "Balance {formattedBalance}"
+
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/CustomDeadlineDialog/CustomDeadlineDialog.pure.tsx
 #: apps/cowswap-frontend/src/modules/twap/pure/CustomDeadlineSelector/CustomDeadlineSelector.pure.tsx
 msgid "Apply"
@@ -2723,6 +2761,10 @@ msgstr "Recoverable balance"
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/RateImpactWarning/index.tsx
 msgid "Your limit price is {absoluteRateImpact}% lower than current market price. You could be selling your <0/> at a loss (although CoW Swap will always try to give you the best price regardless)."
 msgstr "Your limit price is {absoluteRateImpact}% lower than current market price. You could be selling your <0/> at a loss (although CoW Swap will always try to give you the best price regardless)."
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "every 30 days"
+msgstr "every 30 days"
 
 #: apps/cowswap-frontend/src/modules/trade/services/solanaFlow/planCreateLimitOrderStep.ts
 #: apps/cowswap-frontend/src/modules/trade/services/solanaFlow/planCreateOrderStep.ts
@@ -3413,6 +3455,10 @@ msgstr "The winning solution contained only your order. There was no offer for y
 msgid "Expired before creation"
 msgstr "Expired before creation"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Day"
+msgstr "Day"
+
 #: apps/cowswap-frontend/src/pages/Account/Governance.tsx
 msgid "Use your (v)COW balance to vote on important proposals or participate in forum discussions."
 msgstr "Use your (v)COW balance to vote on important proposals or participate in forum discussions."
@@ -3433,6 +3479,10 @@ msgstr "Local device time is not accurate, CoW Swap most likely will not work co
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapTradeConfirmationDetails.tsx
 msgid "Limit price (incl. fees)"
 msgstr "Limit price (incl. fees)"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Current balance covers {fundedTrades} of {tradeCount} trades."
+msgstr "Current balance covers {fundedTrades} of {tradeCount} trades."
 
 #. Followed by the bridge provider name
 #: apps/cowswap-frontend/src/modules/bridge/pure/StopStatus/index.tsx
@@ -3621,6 +3671,10 @@ msgstr "Sell token"
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/ActiveOrdersWithAffectedPermit/ActiveOrdersWithAffectedPermit.tsx
 msgid "Partial approval may block <0>{affectedOrdersLength}</0> {affectedOrdersLength, plural, one {other order} few {other orders} many {other orders} other {other orders}}"
 msgstr "Partial approval may block <0>{affectedOrdersLength}</0> {affectedOrdersLength, plural, one {other order} few {other orders} many {other orders} other {other orders}}"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Enter a whole number for at least 2 trades."
+msgstr "Enter a whole number for at least 2 trades."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 msgid "The amount you saved compared to your limit price."
@@ -4006,6 +4060,10 @@ msgstr "drawing {width}×{height} exceeds the max area ({maxBoxWidth}×{maxBoxHe
 msgid "Try again"
 msgstr "Try again"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#~ msgid "Every: {cadenceLabel}"
+#~ msgstr "Every: {cadenceLabel}"
+
 #: apps/cowswap-frontend/src/pages/graffiti/SidebarSections.pure.tsx
 msgid "pan: two fingers / pan tool · eraser paints black (1 {TOKEN_SYMBOL}/cell)"
 msgstr "pan: two fingers / pan tool · eraser paints black (1 {TOKEN_SYMBOL}/cell)"
@@ -4025,6 +4083,10 @@ msgstr "Order executes at"
 #: apps/cowswap-frontend/src/modules/notifications/containers/NotificationSidebar/NotificationSidebar.container.tsx
 msgid "Trade alert settings"
 msgstr "Trade alert settings"
+
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/AdvancedOrderSelector.container.tsx
+msgid "A little at a time on a recurring schedule"
+msgstr "A little at a time on a recurring schedule"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
 msgid "There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
@@ -4264,6 +4326,10 @@ msgstr "A new competition has started"
 #: apps/cowswap-frontend/src/modules/ethFlow/services/ethFlow/index.ts
 msgid "Quote expired. Please refresh."
 msgstr "Quote expired. Please refresh."
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "every day"
+msgstr "every day"
 
 #: apps/cowswap-frontend/src/pages/Account/Balances.tsx
 msgid "Successfully converted!"
@@ -4584,6 +4650,10 @@ msgstr "Amount must be at least trade amount"
 msgid "Wrap <0/> and Swap and Bridge"
 msgstr "Wrap <0/> and Swap and Bridge"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Length in days"
+msgstr "Length in days"
+
 #: libs/hook-dapp-lib/src/hookDappsRegistry.ts
 #~ msgid "Add liquidity to a Uniswap v2 pool after the swap"
 #~ msgstr "Add liquidity to a Uniswap v2 pool after the swap"
@@ -4651,6 +4721,11 @@ msgstr "TWAP splits your swap into equal parts over time"
 #: apps/cowswap-frontend/src/pages/Account/index.tsx
 msgid "Tokens overview"
 msgstr "Tokens overview"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "2 weeks"
+msgstr "2 weeks"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmDetails.tsx
 #~ msgid "TWAP order split in <0>{numOfParts, plural, one {# equal part} few {# equal parts} many {# equal parts} other {# equal parts}}</0>"
@@ -4842,6 +4917,10 @@ msgstr "{prefix}-hooks allow you to automatically execute any action {position} 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
 msgid "Your order expired. This could be due to gas spikes, volatile prices, or problems with the network."
 msgstr "Your order expired. This could be due to gas spikes, volatile prices, or problems with the network."
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "30 days"
+msgstr "30 days"
 
 #: apps/cowswap-frontend/src/pages/graffiti/StartOverlay.pure.tsx
 msgid "pixels"
@@ -5116,6 +5195,10 @@ msgstr "This way, you'll take advantage of"
 msgid "Your combined balance"
 msgstr "Your combined balance"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "8 weeks"
+msgstr "8 weeks"
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/TraderActivityTable.tsx
 #~ msgid "Not eligible"
 #~ msgstr "Not eligible"
@@ -5279,6 +5362,10 @@ msgstr "<0>Note:</0> If you are using a Safe but still see this message, ensure 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/ExecutionPriceTooltip/index.tsx
 msgid "Included in the estimated execution price"
 msgstr "Included in the estimated execution price"
+
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/AdvancedOrderSelector.container.tsx
+msgid "Smaller parts over time, so less price impact"
+msgstr "Smaller parts over time, so less price impact"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverAuctionResult/SolverAuctionResult.pure.tsx
 #~ msgid "{0} didn't bid"
@@ -5481,6 +5568,10 @@ msgstr "Hang in there. Calculating best price"
 #: libs/common-utils/src/legacyAddressUtils.ts
 msgid "View on Explorer"
 msgstr "View on Explorer"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "every 2 weeks"
+msgstr "every 2 weeks"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTableContainer/LoadMoreOrdersSection.tsx
 #~ msgid "No open orders found in your orders history."
@@ -5951,6 +6042,10 @@ msgstr "Unwrapping {sentAmount} to {receivedAmount}"
 #: apps/cowswap-frontend/src/modules/yield/pure/TargetPoolPreviewInfo.tsx
 msgid "When you swap (sell) <0/>, solvers handle the transaction by purchasing the required tokens, depositing them into the pool, and issuing LP tokens to you in return — all in a gas-less operation."
 msgstr "When you swap (sell) <0/>, solvers handle the transaction by purchasing the required tokens, depositing them into the pool, and issuing LP tokens to you in return — all in a gas-less operation."
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#~ msgid "Maximum spend"
+#~ msgstr "Maximum spend"
 
 #: apps/cowswap-frontend/src/common/hooks/useBlockNumber/useBlockNumber.ts
 #~ msgid "BlockNumber hooks must be wrapped in a"
@@ -6481,6 +6576,10 @@ msgstr "Affiliate"
 #~ msgid "submitted"
 #~ msgstr "submitted"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "For"
+msgstr "For"
+
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/pure/NetworkCostsTooltipSuffix.tsx
 msgid "Because you are selling {nativeSymbol} (native currency)"
 msgstr "Because you are selling {nativeSymbol} (native currency)"
@@ -6937,6 +7036,10 @@ msgstr "FAQs"
 msgid "Current network costs make up <0><1>{formattedFeePercentage}%</1></0> of your swap amount."
 msgstr "Current network costs make up <0><1>{formattedFeePercentage}%</1></0> of your swap amount."
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "6 months"
+msgstr "6 months"
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTrader/AffiliateTraderUnsupportedNetwork.tsx
 msgid "Switch network"
 msgstr "Switch network"
@@ -7326,6 +7429,10 @@ msgstr "Enter valid token address"
 #~ msgid "Type or generate a code (subject to availability). Saving locks this code to your wallet and can't be changed."
 #~ msgstr "Type or generate a code (subject to availability). Saving locks this code to your wallet and can't be changed."
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "every week"
+msgstr "every week"
+
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWidget/tooltips.tsx
 #~ msgid "So a new part is placed every <0>{partDurationDisplay}</0>, and remains open until the next one becomes active"
 #~ msgstr "So a new part is placed every <0>{partDurationDisplay}</0>, and remains open until the next one becomes active"
@@ -7539,6 +7646,10 @@ msgstr "No volume fee"
 #~ msgid "<0>Switch to {wrappedNativeSymbol}</0> or <1>Wrap {nativeSymbol} to {wrappedNativeSymbol}</1> first."
 #~ msgstr "<0>Switch to {wrappedNativeSymbol}</0> or <1>Wrap {nativeSymbol} to {wrappedNativeSymbol}</1> first."
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#~ msgid "Summary"
+#~ msgstr "Summary"
+
 #: apps/cowswap-frontend/src/pages/LimitOrders/AlternativeLimitOrder.page.tsx
 msgid "Recreate limit order"
 msgstr "Recreate limit order"
@@ -7693,6 +7804,10 @@ msgstr "Edit"
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
 #~ msgid "Order Expiration"
 #~ msgstr "Order Expiration"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Plan summary"
+msgstr "Plan summary"
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliatePartner/AffiliatePartnerCodeForm.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderModal/AffiliateTradeCodeForm.tsx
@@ -8479,6 +8594,10 @@ msgstr "New"
 msgid "Approval amount"
 msgstr "Approval amount"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaAssetFields.container.tsx
+#~ msgid "Estimated buy each time"
+#~ msgstr "Estimated buy each time"
+
 #: apps/cowswap-frontend/src/modules/erc20Approve/hooks/usePendingApprovalModal.tsx
 #~ msgid "Approving"
 #~ msgstr "Approving"
@@ -8517,6 +8636,10 @@ msgstr "Vested"
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/QuoteErrorsButton/quoteErrors.utils.ts
 msgid "Bridging deposit address is not verified! Please contact CoW Swap support!"
 msgstr "Bridging deposit address is not verified! Please contact CoW Swap support!"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "You buy {buySymbol} with <0><1/> {interval}, {tradeCount} times,</0> until <2>about {date}</2>. You spend at most <3><4/></3>."
+msgstr "You buy {buySymbol} with <0><1/> {interval}, {tradeCount} times,</0> until <2>about {date}</2>. You spend at most <3><4/></3>."
 
 #: apps/cowswap-frontend/src/modules/wallet/pure/WalletModal/styled.tsx
 #~ msgid "Learn more about wallets"
@@ -8894,6 +9017,10 @@ msgstr "Claim COW <0/>"
 msgid "Referral codes contain 5-20 uppercase letters (A-Z), numbers, dashes, or underscores"
 msgstr "Referral codes contain 5-20 uppercase letters (A-Z), numbers, dashes, or underscores"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "DCA setup"
+msgstr "DCA setup"
+
 #. Followed by the bridge provider name
 #: apps/cowswap-frontend/src/modules/bridge/pure/StopStatus/index.tsx
 msgid "Bridged via"
@@ -8971,6 +9098,11 @@ msgstr "Couldn’t load the next batch <0>time · <1>Fetching batch time<2/></1>
 #: apps/cowswap-frontend/src/modules/trade/hooks/useGetConfirmButtonLabel.ts
 msgid "Confirm Swap and Bridge"
 msgstr "Confirm Swap and Bridge"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Length in weeks"
+msgstr "Length in weeks"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWidget/tooltips.tsx
 msgid "The order will start when it is validated and executed in your Safe."
@@ -9240,6 +9372,10 @@ msgstr "Canceling your order"
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderModal/AffiliateTradeCodeForm.tsx
 msgid "Referral code"
 msgstr "Referral code"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#~ msgid "Scheduled trades"
+#~ msgstr "Scheduled trades"
 
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 #~ msgid "Enter a receiver address"
@@ -9529,6 +9665,10 @@ msgstr "mo"
 msgid "Safe logo"
 msgstr "Safe logo"
 
+#: apps/cowswap-frontend/src/common/pure/CurrencyInputPanel/CurrencyInputPanel.tsx
+msgid "Balance <0/>"
+msgstr "Balance <0/>"
+
 #: apps/cowswap-frontend/src/legacy/hooks/useWrapCallback.ts
 #: apps/cowswap-frontend/src/modules/trade/services/wrapNativeSolana/solanaWrapUnwrapCallback.ts
 msgid "Wrapping"
@@ -9736,6 +9876,7 @@ msgid "<0><1/> Experimental:</0> Add DeFi interactions before and after your tra
 msgstr "<0><1/> Experimental:</0> Add DeFi interactions before and after your trade."
 
 #: apps/cowswap-frontend/src/common/pure/OrderSummary/summaryTemplates.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaAssetFields.container.tsx
 msgid "Buy"
 msgstr "Buy"
 
@@ -10010,9 +10151,18 @@ msgstr "Default approve"
 #~ msgid "Join the next batch to save on volume fees and potentially get a better price. Prices may change, and the countdown isn’t a guaranteed fill time. Price-improvement fees still apply."
 #~ msgstr "Join the next batch to save on volume fees and potentially get a better price. Prices may change, and the countdown isn’t a guaranteed fill time. Price-improvement fees still apply."
 
+#: apps/cowswap-frontend/src/common/pure/CurrencyArrowSeparator/index.tsx
+msgid "Switch tokens"
+msgstr "Switch tokens"
+
 #: apps/cowswap-frontend/src/modules/account/pure/OrderFillabilityWarning/index.tsx
 msgid "Order cannot be filled due to insufficient balance on the current account."
 msgstr "Order cannot be filled due to insufficient balance on the current account."
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "24 weeks"
+msgstr "24 weeks"
 
 #: apps/cowswap-frontend/src/modules/wallet/containers/WalletStatusButton/WalletStatusButton.container.tsx
 msgid "Restoring wallet..."
@@ -10135,6 +10285,10 @@ msgstr "Claiming COW..."
 msgid "CoW Swap was the first DEX to offer intent-based trading, gasless swaps, coincidences of wants, and many other DeFi innovations!"
 msgstr "CoW Swap was the first DEX to offer intent-based trading, gasless swaps, coincidences of wants, and many other DeFi innovations!"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Length in 30-day periods"
+msgstr "Length in 30-day periods"
+
 #: apps/cowswap-frontend/src/common/hooks/useConfirmPriceImpactWithoutFee.ts
 #~ msgid "continue with this swap"
 #~ msgstr "continue with this swap"
@@ -10142,6 +10296,10 @@ msgstr "CoW Swap was the first DEX to offer intent-based trading, gasless swaps,
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/AddCustomHookForm/constants.tsx
 msgid "Could not connect to the provided URL. Please check if the URL is correct and the server is accessible."
 msgstr "Could not connect to the provided URL. Please check if the URL is correct and the server is accessible."
+
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/AdvancedOrderSelector.container.tsx
+msgid "Buy or sell over time"
+msgstr "Buy or sell over time"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverAuctionResult/AuctionLegend/AuctionLegend.pure.tsx
 msgid "{alsoBid} also bid"
@@ -10512,6 +10670,10 @@ msgstr "To continue, click below to wrap your {nativeSymbol} to {wrappedSymbol} 
 msgid "Current bridge costs make up <0><1>{formattedBridgeFeePercentage}%</1></0> of your swap amount."
 msgstr "Current bridge costs make up <0><1>{formattedBridgeFeePercentage}%</1></0> of your swap amount."
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Enter an even number of weeks, at least 4."
+msgstr "Enter an even number of weeks, at least 4."
+
 #: apps/cowswap-frontend/src/legacy/components/Badge/RangeBadge.tsx
 msgid "In range"
 msgstr "In range"
@@ -10596,6 +10758,10 @@ msgstr "You will be prompted to <0>wrap your {nativeSymbol} to {wrappedSymbol}</
 #: apps/cowswap-frontend/src/common/containers/MultipleOrdersCancellationModal/index.tsx
 #~ msgid "Cancelling {ordersCount} orders"
 #~ msgstr "Cancelling {ordersCount} orders"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "1 month"
+msgstr "1 month"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Row/WarningTooltip/WarningTooltip.pure.tsx
 msgid "The order remains open. Execution requires adequate allowance for <0><1/></0>. Approve the token to proceed."
@@ -10788,6 +10954,10 @@ msgstr "Enter a code to copy the referral link"
 msgid "<0>CoW Swap requires offline signatures, which is currently not supported by some wallets.</0><1>Read more in the <2>FAQ</2>.</1>"
 msgstr "<0>CoW Swap requires offline signatures, which is currently not supported by some wallets.</0><1>Read more in the <2>FAQ</2>.</1>"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "3 months"
+msgstr "3 months"
+
 #: apps/cowswap-frontend/src/common/containers/UnsupportedTokenReason/index.tsx
 msgid "{symbol} is unsupported: the token is on the denylist."
 msgstr "{symbol} is unsupported: the token is on the denylist."
@@ -10852,8 +11022,13 @@ msgstr "Loading bridge data <0/>"
 #: apps/cowswap-frontend/src/common/pure/OrderSummary/summaryTemplates.tsx
 #: apps/cowswap-frontend/src/modules/limitOrders/containers/LimitOrdersWidget/index.tsx
 #: apps/cowswap-frontend/src/modules/orders/containers/BridgingSuccessNotification/index.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaAssetFields.container.tsx
 msgid "Sell"
 msgstr "Sell"
+
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/AdvancedOrderSelector.container.tsx
+msgid "What do you want to do?"
+msgstr "What do you want to do?"
 
 #: apps/cowswap-frontend/src/pages/graffiti/SidebarSections.pure.tsx
 msgid "↩ undo"
@@ -11365,6 +11540,10 @@ msgstr "Insufficient balance"
 msgid "Bottom"
 msgstr "Bottom"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "4 weeks"
+msgstr "4 weeks"
+
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/StatusDetails.tsx
 msgid "Order Filled"
 msgstr "Order Filled"
@@ -11393,6 +11572,10 @@ msgstr "Failed to switch networks from the CoW Swap Interface. In order to use C
 #: apps/cowswap-frontend/src/modules/yield/containers/YieldWidget/elements.tsx
 msgid "Learn more"
 msgstr "Learn more"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaFormWidget/DcaFormWidget.container.tsx
+msgid "Week"
+msgstr "Week"
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/HighFeeWarning/highFeeWarningHelpers.ts
 msgid "Swap and bridge costs are at least {formattedFeePercentage}% of the swap amount"

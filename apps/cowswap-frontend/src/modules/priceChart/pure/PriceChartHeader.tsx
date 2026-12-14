@@ -3,7 +3,7 @@ import { ReactNode } from 'react'
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 import type { Currency } from '@cowprotocol/currency'
-import { CloseIconButton } from '@cowprotocol/ui'
+import { CloseIconButton, SegmentedRadioGroup } from '@cowprotocol/ui'
 
 import { useLingui } from '@lingui/react/macro'
 
@@ -43,6 +43,8 @@ export function PriceChartHeader({
   const { i18n, t } = useLingui()
   const formattedValue = price === undefined ? undefined : formatPriceChartValue(price, i18n.locale)
 
+  const selectedCurrency = activeCurrency && currencies.find((currency) => activeCurrency.equals(currency))
+
   return (
     <styledEl.Header>
       <styledEl.Heading>
@@ -79,20 +81,18 @@ export function PriceChartHeader({
       </styledEl.Heading>
       <styledEl.Toolbar>
         {currencies.length > 1 ? (
-          <styledEl.SegmentedControl aria-label={t`Price chart asset`} role="group">
-            {currencies.map((currency) => (
-              <styledEl.SegmentedControlButton
-                $isActive={Boolean(activeCurrency?.equals(currency))}
-                aria-pressed={Boolean(activeCurrency?.equals(currency))}
-                key={`${currency.chainId}:${getAddressKey(getCurrencyAddress(currency))}`}
-                onClick={() => onSelectCurrency(currency)}
-                title={currency.symbol || FALLBACK_TOKEN_SYMBOL}
-                type="button"
-              >
-                {currency.symbol || FALLBACK_TOKEN_SYMBOL}
-              </styledEl.SegmentedControlButton>
-            ))}
-          </styledEl.SegmentedControl>
+          <SegmentedRadioGroup
+            label={t`Price chart asset`}
+            options={currencies.map((currency) => ({
+              value: getCurrencyKey(currency),
+              label: currency.symbol || FALLBACK_TOKEN_SYMBOL,
+            }))}
+            value={selectedCurrency ? getCurrencyKey(selectedCurrency) : null}
+            onChange={(value) => {
+              const currency = currencies.find((item) => getCurrencyKey(item) === value)
+              if (currency) onSelectCurrency(currency)
+            }}
+          />
         ) : null}
         {controls}
       </styledEl.Toolbar>
@@ -102,4 +102,8 @@ export function PriceChartHeader({
       </styledEl.HeaderControls>
     </styledEl.Header>
   )
+}
+
+function getCurrencyKey(currency: Currency): string {
+  return `${currency.chainId}:${getAddressKey(getCurrencyAddress(currency))}`
 }

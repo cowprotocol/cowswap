@@ -1,3 +1,4 @@
+export { DcaFormWidget } from './containers/DcaFormWidget/DcaFormWidget.container'
 export * from './containers/TwapFormWidget'
 export { TwapSellAmountDescription } from './pure/TwapSellAmountDescription/TwapSellAmountDescription.pure'
 export * from './containers/TwapConfirmModal/TwapConfirmModal.container'

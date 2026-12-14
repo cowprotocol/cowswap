@@ -3,7 +3,7 @@ import { Badge, UI } from '@cowprotocol/ui'
 import { NavLink } from 'react-router'
 import styled, { css } from 'styled-components/macro'
 
-const ItemWithIcon = css`
+export const ItemWithIcon = css`
   svg {
     width: 10px;
     height: 10px;

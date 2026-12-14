@@ -38,6 +38,9 @@ export interface CurrencyInputPanelProps extends Partial<BuiltItProps> {
   isBridging?: boolean
   disabled?: boolean
   inputDisabled?: boolean
+  inputLabel?: string
+  showOnlyCurrencySymbol?: boolean
+  skipUsdPricing?: boolean
   tokenSelectorDisabled?: boolean
   displayTokenName?: boolean
   displayChainName?: boolean
@@ -82,6 +85,9 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
     maxBalance,
     isBridging = false,
     inputDisabled = false,
+    inputLabel,
+    showOnlyCurrencySymbol = false,
+    skipUsdPricing = false,
     tokenSelectorDisabled = false,
     displayTokenName = false,
     displayChainName = false,
@@ -116,13 +122,13 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
   } = currencyInfo
   const disabled = !!props.disabled || isProviderNetworkUnsupported || isProviderNetworkDeprecated
 
-  const { value: usdAmount } = useUsdAmount(amount)
-  const { value: maxBalanceUsdAmount } = useUsdAmount(maxBalance)
-  const { value: balanceUsdAmount } = useUsdAmount(balance)
+  const { value: usdAmount } = useUsdAmount(skipUsdPricing ? null : amount)
+  const { value: maxBalanceUsdAmount } = useUsdAmount(skipUsdPricing ? null : maxBalance)
+  const { value: balanceUsdAmount } = useUsdAmount(skipUsdPricing ? null : balance)
   const viewAmount = isUsdValuesMode ? formatInputAmount(usdAmount) : formatInputAmount(amount, balance, isIndependent)
   const [typedValue, setTypedValue] = useState(viewAmount)
 
-  const convertUsdToTokenValue = useConvertUsdToTokenValue(currency)
+  const convertUsdToTokenValue = useConvertUsdToTokenValue(skipUsdPricing ? null : currency)
 
   // TODO: Numerical input rerenders because this function changes due to some dep change.
   const onUserInputDispatch = useCallback(
@@ -193,6 +199,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
   const numericalInput = (
     <styledEl.NumericalInput
       data-testid={TEST_IDS.tokenAmountInput}
+      aria-label={inputLabel}
       prependSymbol={isUsdValuesMode ? '$' : ''}
       value={isProviderNetworkUnsupported || isProviderNetworkDeprecated ? '' : typedValue}
       readOnly={inputDisabled || disabled}
@@ -207,6 +214,10 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
         <styledEl.BalanceText data-testid={TEST_IDS.currencyBalanceText}>
           {isUsdValuesMode ? (
             <FiatValue fiatValue={balanceUsdAmount} isBridging={isBridging} />
+          ) : showOnlyCurrencySymbol ? (
+            <Trans>
+              Balance <TokenAmount amount={balance} />
+            </Trans>
           ) : (
             <TokenAmount amount={balance} defaultValue="0" tokenSymbol={currency} />
           )}
@@ -275,15 +286,19 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
             )}
           </div>
           <div>
-            <CurrencySelectButton
-              onClick={onTokenSelectClick}
-              currency={disabled ? undefined : currency || undefined}
-              loading={areCurrenciesLoading || disabled}
-              readonlyMode={tokenSelectorDisabled}
-              displayTokenName={displayTokenName}
-              displayChainName={displayChainName}
-              customSelectTokenButton={customSelectTokenButton}
-            />
+            {showOnlyCurrencySymbol ? (
+              currency?.symbol
+            ) : (
+              <CurrencySelectButton
+                onClick={onTokenSelectClick}
+                currency={disabled ? undefined : currency || undefined}
+                loading={areCurrenciesLoading || disabled}
+                readonlyMode={tokenSelectorDisabled}
+                displayTokenName={displayTokenName}
+                displayChainName={displayChainName}
+                customSelectTokenButton={customSelectTokenButton}
+              />
+            )}
           </div>
         </styledEl.CurrencyInputBox>
 

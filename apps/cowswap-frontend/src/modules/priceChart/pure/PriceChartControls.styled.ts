@@ -2,19 +2,6 @@ import { ContextMenuButton, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
-import { SegmentedControl, SegmentedControlButton } from './PriceChartHeader.styled'
-
-export { SegmentedControlButton }
-
-export const Controls = styled(SegmentedControl)`
-  padding: 2px;
-  max-width: 100%;
-
-  > ${SegmentedControlButton} {
-    padding-block: 6px;
-  }
-`
-
 export const FooterControls = styled.div`
   display: flex;
   align-items: center;
@@ -25,24 +12,6 @@ export const FooterControls = styled.div`
 
   @media (max-width: 600px) {
     display: contents;
-  }
-`
-
-export const ChartTypeControls = styled(SegmentedControl)`
-  padding: 2px;
-  flex-shrink: 0;
-`
-
-export const ChartTypeButton = styled(SegmentedControlButton)`
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 4px;
-
-  > svg {
-    width: 18px;
-    height: 18px;
   }
 `
 
