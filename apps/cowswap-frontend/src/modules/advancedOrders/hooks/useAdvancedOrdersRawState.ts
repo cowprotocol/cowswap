@@ -2,14 +2,23 @@ import { useAtomValue, useSetAtom } from 'jotai'
 
 import { ExtendedTradeRawState } from 'modules/trade'
 
-import { advancedOrdersAtom, updateAdvancedOrdersAtom } from '../state/advancedOrdersAtom'
+import { useAdvancedOrderMode } from './useAdvancedOrderMode'
+
+import {
+  advancedOrdersAtom,
+  dcaOrdersAtom,
+  updateAdvancedOrdersAtom,
+  updateDcaOrdersAtom,
+} from '../state/advancedOrdersAtom'
 
 export function useAdvancedOrdersRawState(): ExtendedTradeRawState {
-  return useAtomValue(advancedOrdersAtom)
+  const mode = useAdvancedOrderMode()
+  return useAtomValue(mode === 'dca' ? dcaOrdersAtom : advancedOrdersAtom)
 }
 
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useUpdateAdvancedOrdersRawState() {
-  return useSetAtom(updateAdvancedOrdersAtom)
+  const mode = useAdvancedOrderMode()
+  return useSetAtom(mode === 'dca' ? updateDcaOrdersAtom : updateAdvancedOrdersAtom)
 }

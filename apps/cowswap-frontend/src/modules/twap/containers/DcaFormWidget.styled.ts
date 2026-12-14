@@ -111,3 +111,78 @@ export const SummaryText = styled.p`
     color: var(${UI.COLOR_TEXT_PAPER});
   }
 `
+
+export const Price = styled.div`
+  border-top: 1px solid var(${UI.COLOR_TEXT_OPACITY_10});
+`
+
+export const PriceNote = styled.p`
+  ${font('FONT_SMALL')};
+  margin: 4px 0 8px;
+  color: var(${UI.COLOR_TEXT_OPACITY_70});
+
+  ${Price} > & {
+    @media (min-width: 381px) {
+      padding-inline-start: 76px;
+    }
+  }
+
+  strong {
+    color: var(${UI.COLOR_TEXT_PAPER});
+  }
+`
+
+export const CustomFields = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+
+  label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1px solid var(${UI.COLOR_TEXT_OPACITY_15});
+    border-radius: 12px;
+    background: var(${UI.COLOR_PAPER});
+    color: var(${UI.COLOR_TEXT_OPACITY_70});
+    ${font('FONT_SMALL')};
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    color: var(${UI.COLOR_TEXT_PAPER});
+  }
+
+  label:focus-within {
+    border-color: var(${UI.COLOR_PRIMARY_PAPER});
+  }
+`
+
+export const PriceInput = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  ${font('FONT_LARGE')};
+  font-weight: 600;
+`
+
+export const PriceSlider = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: var(${UI.COLOR_TEXT_OPACITY_10});
+  ${font('FONT_SMALL')};
+
+  input {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(${UI.COLOR_PRIMARY_PAPER});
+  }
+`

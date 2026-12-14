@@ -4,8 +4,12 @@ import { atomWithStorage } from 'jotai/utils'
 import { getJotaiIsolatedStorage } from '@cowprotocol/core'
 import { OrderKind, SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { DEFAULT_TRADE_DERIVED_STATE, TradeDerivedState } from 'modules/trade/types/TradeDerivedState'
-import { ExtendedTradeRawState, getDefaultTradeRawState } from 'modules/trade/types/TradeRawState'
+import {
+  DEFAULT_TRADE_DERIVED_STATE,
+  getDefaultTradeRawState,
+  type ExtendedTradeRawState,
+  type TradeDerivedState,
+} from 'modules/trade'
 
 export interface AdvancedOrdersDerivedState extends TradeDerivedState {
   readonly isUnlocked: boolean
@@ -30,6 +34,12 @@ export const advancedOrdersAtom = atomWithStorage<AdvancedOrdersRawState>(
   getDefaultAdvancedOrdersState(null),
   getJotaiIsolatedStorage(),
 )
+
+export const dcaOrdersAtom = atom(getDefaultAdvancedOrdersState(null))
+
+export const updateDcaOrdersAtom = atom(null, (_get, set, update: Partial<AdvancedOrdersRawState>) => {
+  set(dcaOrdersAtom, (previous) => ({ ...previous, ...update }))
+})
 
 export const updateAdvancedOrdersAtom = atom(null, (get, set, nextState: Partial<AdvancedOrdersRawState>) => {
   set(advancedOrdersAtom, () => {

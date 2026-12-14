@@ -54,6 +54,7 @@ export interface TradeWidgetProps {
 export interface TradeWidgetSlots {
   settingsWidget: ReactNode
   lockScreen?: ReactNode
+  assetFields?: ReactNode
   topContent?: ReactNode
   middleContent?: ReactNode
   bottomContent?(warnings: ReactNode | null, captcha: ReactNode | null): ReactNode

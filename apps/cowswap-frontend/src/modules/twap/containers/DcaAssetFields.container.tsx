@@ -1,25 +1,38 @@
 import type { ReactNode } from 'react'
 
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
+import { useWalletInfo, useWalletDetails } from '@cowprotocol/wallet'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 
 import { Field } from 'legacy/state/types'
 
+import { useAdvancedOrdersActions, useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
 import { useOpenTokenSelectWidget } from 'modules/tokensList'
 
+import { useIsProviderNetworkDeprecated } from 'common/hooks/useIsProviderNetworkDeprecated'
+import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
 import { CurrencyArrowSeparator } from 'common/pure/CurrencyArrowSeparator'
 import { CurrencyInputPanel } from 'common/pure/CurrencyInputPanel'
 import { CurrencySelectButton } from 'common/pure/CurrencySelectButton'
 
 import * as Styled from './DcaFormWidget.styled'
 
-import type { useDcaAssets } from './useDcaAssets'
-
-export function DcaAssetFields({ assets }: { assets: ReturnType<typeof useDcaAssets> }): ReactNode {
+export function DcaAssetFields(): ReactNode {
   const { t } = useLingui()
   const openTokenPicker = useOpenTokenSelectWidget()
-  const { chainId, sell, buy, sellAmount, balance, fiatAmount, selectAsset } = assets
+  const { chainId } = useWalletInfo()
+  const { allowsOffchainSigning } = useWalletDetails()
+  const unsupported = useIsProviderNetworkUnsupported()
+  const deprecated = useIsProviderNetworkDeprecated()
+  const {
+    inputCurrency: sell,
+    outputCurrency: buy,
+    inputCurrencyAmount: sellAmount,
+    inputCurrencyBalance: balance,
+    inputCurrencyFiatAmount: fiatAmount,
+  } = useAdvancedOrdersDerivedState()
+  const { onUserInput, onCurrencySelection: selectAsset, onSwitchTokens } = useAdvancedOrdersActions()
   const sellLabel = t`Sell each time`
 
   return (
@@ -37,7 +50,7 @@ export function DcaAssetFields({ assets }: { assets: ReturnType<typeof useDcaAss
             }
           />
         </Styled.Asset>
-        <CurrencyArrowSeparator isLoading={false} disabled={!sell || !buy} onSwitchTokens={assets.switchAssets} />
+        <CurrencyArrowSeparator isLoading={false} disabled={!sell || !buy} onSwitchTokens={onSwitchTokens} />
         <Styled.Asset>
           <span>
             <Trans>Buy</Trans>
@@ -57,14 +70,13 @@ export function DcaAssetFields({ assets }: { assets: ReturnType<typeof useDcaAss
         chainId={chainId}
         areCurrenciesLoading={false}
         bothCurrenciesSet={Boolean(sell && buy)}
-        isProviderNetworkUnsupported={false}
-        isProviderNetworkDeprecated={false}
-        allowsOffchainSigning={false}
-        skipUsdPricing
+        isProviderNetworkUnsupported={unsupported}
+        isProviderNetworkDeprecated={deprecated}
+        allowsOffchainSigning={allowsOffchainSigning}
         showOnlyCurrencySymbol
         inputDisabled={!sell}
         onCurrencySelection={selectAsset}
-        onUserInput={assets.updateSellAmount}
+        onUserInput={onUserInput}
         openTokenSelectWidget={(token, field, onSelect) => openTokenPicker(token, field, buy ?? undefined, onSelect)}
         topLabel={sellLabel}
         inputLabel={sellLabel}

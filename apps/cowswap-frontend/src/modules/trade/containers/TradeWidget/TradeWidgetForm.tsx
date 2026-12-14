@@ -264,51 +264,58 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
         ) : (
           <>
             {topContent}
-            <div>
-              <CurrencyInputPanel
-                id="input-currency-input"
-                currencyInfo={inputCurrencyInfo}
-                showSetMax={showSetMax}
-                maxBalance={maxBalance}
-                topLabel={isWrapOrUnwrap ? undefined : inputCurrencyInfo.label}
-                topContent={inputCurrencyInfo.topContent}
-                openTokenSelectWidget={openSellTokenSelect}
-                customSelectTokenButton={params.customSelectTokenButton}
-                {...currencyInputCommonProps}
-              />
-            </div>
-            {!isWrapOrUnwrap && middleContent}
+            {slots.assetFields ?? (
+              <>
+                <div>
+                  <CurrencyInputPanel
+                    id="input-currency-input"
+                    currencyInfo={inputCurrencyInfo}
+                    showSetMax={showSetMax}
+                    maxBalance={maxBalance}
+                    topLabel={isWrapOrUnwrap ? undefined : inputCurrencyInfo.label}
+                    topContent={inputCurrencyInfo.topContent}
+                    openTokenSelectWidget={openSellTokenSelect}
+                    customSelectTokenButton={params.customSelectTokenButton}
+                    {...currencyInputCommonProps}
+                  />
+                </div>
+                {!isWrapOrUnwrap && middleContent}
 
-            <styledEl.CurrencySeparatorBox compactView={compactView}>
-              <CurrencyArrowSeparator
-                isCollapsed={compactView}
-                hasSeparatorLine={!compactView}
-                onSwitchTokens={disableTokensSwitching ? noop : throttledOnSwitchTokens}
-                isLoading={Boolean(sellToken && outputCurrencyInfo.currency && isTradePriceUpdating)}
-                disabled={disableTokensSwitching}
-                isDarkMode={darkMode}
-              />
-            </styledEl.CurrencySeparatorBox>
-            <div>
-              <CurrencyInputPanel
-                id="output-currency-input"
-                inputDisabled={
-                  (isSellingEthSupported && isEoaEthFlow) || isWrapOrUnwrap || isCurrentTradeBridging || disableOutput
-                }
-                inputTooltip={
-                  isSellingEthSupported && isEoaEthFlow
-                    ? t`You cannot edit this field when selling` + ` ${inputCurrencyInfo?.currency?.symbol}`
-                    : undefined
-                }
-                currencyInfo={outputCurrencyInfo}
-                priceImpactParams={!disablePriceImpact ? priceImpact : undefined}
-                topLabel={isWrapOrUnwrap ? undefined : outputCurrencyInfo.label}
-                topContent={outputCurrencyInfo.topContent}
-                openTokenSelectWidget={openBuyTokenSelect}
-                customSelectTokenButton={params.customSelectTokenButton}
-                {...currencyInputCommonProps}
-              />
-            </div>
+                <styledEl.CurrencySeparatorBox compactView={compactView}>
+                  <CurrencyArrowSeparator
+                    isCollapsed={compactView}
+                    hasSeparatorLine={!compactView}
+                    onSwitchTokens={disableTokensSwitching ? noop : throttledOnSwitchTokens}
+                    isLoading={Boolean(sellToken && outputCurrencyInfo.currency && isTradePriceUpdating)}
+                    disabled={disableTokensSwitching}
+                    isDarkMode={darkMode}
+                  />
+                </styledEl.CurrencySeparatorBox>
+                <div>
+                  <CurrencyInputPanel
+                    id="output-currency-input"
+                    inputDisabled={
+                      (isSellingEthSupported && isEoaEthFlow) ||
+                      isWrapOrUnwrap ||
+                      isCurrentTradeBridging ||
+                      disableOutput
+                    }
+                    inputTooltip={
+                      isSellingEthSupported && isEoaEthFlow
+                        ? t`You cannot edit this field when selling` + ` ${inputCurrencyInfo?.currency?.symbol}`
+                        : undefined
+                    }
+                    currencyInfo={outputCurrencyInfo}
+                    priceImpactParams={!disablePriceImpact ? priceImpact : undefined}
+                    topLabel={isWrapOrUnwrap ? undefined : outputCurrencyInfo.label}
+                    topContent={outputCurrencyInfo.topContent}
+                    openTokenSelectWidget={openBuyTokenSelect}
+                    customSelectTokenButton={params.customSelectTokenButton}
+                    {...currencyInputCommonProps}
+                  />
+                </div>
+              </>
+            )}
             {withRecipient && (
               <SetRecipient
                 key={account}

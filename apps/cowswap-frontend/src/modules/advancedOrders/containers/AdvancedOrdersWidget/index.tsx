@@ -61,6 +61,7 @@ export type AdvancedOrdersWidgetProps = {
   params: AdvancedOrdersWidgetParams
   mapCurrencyInfo?: (info: CurrencyInfo) => CurrencyInfo
   confirmContent: ReactElement
+  assetFields?: ReactNode
   topContent?: ReactNode
   children(warnings: ReactNode, captcha: ReactNode | null): ReactNode
 }
@@ -75,6 +76,7 @@ export function AdvancedOrdersWidget({
   confirmContent,
   mapCurrencyInfo,
   topContent,
+  assetFields,
 }: AdvancedOrdersWidgetProps) {
   const { i18n } = useLingui()
   const { title, orderType, buttonText, buttonLink, subtitle } = UNLOCK_SCREEN
@@ -124,6 +126,7 @@ export function AdvancedOrdersWidget({
   }
 
   const slots: TradeWidgetSlots = {
+    assetFields,
     settingsWidget: <AdvancedOrdersSettings />,
     topContent,
     bottomContent(warnings, captcha) {

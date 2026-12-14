@@ -1,5 +1,5 @@
 import { useAtomValue, useSetAtom } from 'jotai'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { maxUint256, type Hex } from 'viem'
 import { useConfig, useWalletClient } from 'wagmi'
@@ -68,6 +68,7 @@ import { buildEoaTwapSigningStepPlan } from '../utils/buildEoaTwapSigningStepPla
 import {
   assertTwapOrderSalt,
   buildTwapOrderParamsStruct,
+  createDcaSalt,
   createTwapOrderSalt,
 } from '../utils/buildTwapOrderParamsStruct'
 import { EoaTwapPlacementCancelledError, startEoaTwapPlacement } from '../utils/eoaTwapPlacementCancel'
@@ -75,6 +76,8 @@ import { getConditionalOrderId } from '../utils/getConditionalOrderId'
 import { getEoaTwapPollerAmountToApprove } from '../utils/getEoaTwapPollerAmountToApprove'
 import { getErrorMessage } from '../utils/parseTwapError'
 import { twapOrderToStruct } from '../utils/twapOrderToStruct'
+
+import type { DcaReview } from '../utils/dcaReview.utils'
 
 interface TwapAnalyticsEvent {
   category: CowSwapAnalyticsCategory.TWAP
@@ -98,10 +101,10 @@ const log = createCowLogger('CreateTwapOrder')
 // TODO: Break down this large function into smaller functions
 // TODO: Add proper return type annotation
 // eslint-disable-next-line max-lines-per-function, @typescript-eslint/explicit-function-return-type
-export function useCreateTwapOrder() {
+export function useCreateTwapOrder(dcaOrder?: DcaReview['order']) {
   const { chainId, account } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
-  const twapOrder = useTwapOrder()
+  const defaultOrder = useTwapOrder()
   const addTwapOrderToList = useSetAtom(addTwapOrderToListAtom)
   const setPlacedOrderHighlight = useSetAtom(placedOrderHighlightAtom)
   const revealOrderInOrdersTable = useRevealOrderInOrdersTable()
@@ -114,9 +117,15 @@ export function useCreateTwapOrder() {
   const { isTwapEoaEnabled } = useFeatureFlags()
   const config = useConfig()
 
-  const { inputCurrencyAmount, outputCurrencyAmount } = useAdvancedOrdersDerivedState()
+  const derived = useAdvancedOrdersDerivedState()
+  const inputCurrencyAmount = dcaOrder?.sellAmount ?? derived.inputCurrencyAmount
+  const outputCurrencyAmount = dcaOrder?.buyAmount ?? derived.outputCurrencyAmount
 
   const appDataInfo = useAppData()
+  const twapOrder = useMemo(
+    () => (dcaOrder && appDataInfo ? { ...dcaOrder, appData: appDataInfo.appDataKeccak256 } : defaultOrder),
+    [dcaOrder, appDataInfo, defaultOrder],
+  )
   const sendSafeTransactions = useSendBatchTransactions()
 
   const amountToSignApprove = useGetAmountToSignApprove()
@@ -124,7 +133,11 @@ export function useCreateTwapOrder() {
   // but we want to approve the poller instead, and it can return null when the form is not ready yet or `0` when the
   // vault relayer already covers the trade.
   // Note permit does not use this value. It always permits the exact TWAP sell (`amountToCover`).
-  const amountToApprove = amountToSignApprove ? BigInt(amountToSignApprove.quotient.toString()) : maxUint256
+  const amountToApprove = dcaOrder
+    ? dcaOrder.sellAmount.quotient
+    : amountToSignApprove
+      ? BigInt(amountToSignApprove.quotient.toString())
+      : maxUint256
   const twapOrderCreationContext = useTwapOrderCreationContext(
     inputCurrencyAmount as Nullish<CurrencyAmount<Token>>,
     amountToApprove,
@@ -244,13 +257,13 @@ export function useCreateTwapOrder() {
 
         const eoaPoller = isEoaTwap ? requireEoaTwapPollerAddress(chainId, pollerAddress) : undefined
 
-        let salt: Hex | undefined
+        let salt: Hex | undefined = dcaOrder ? createDcaSalt() : undefined
         let updatedAppData = appDataInfo
         let updatedTwapOrder = twapOrder
         let isProxyDeployed = false
 
         if (eoaPoller) {
-          salt = assertTwapOrderSalt(createTwapOrderSalt())
+          salt ??= assertTwapOrderSalt(createTwapOrderSalt())
 
           const cowShedSdk = new CowShedSdk(
             undefined,
@@ -509,6 +522,7 @@ export function useCreateTwapOrder() {
       }
     },
     [
+      dcaOrder,
       isTwapEoaEnabled,
       isSafeWallet,
       isEoa,

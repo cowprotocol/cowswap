@@ -4,12 +4,15 @@ import { useMemo } from 'react'
 import { isInjectedWidget } from '@cowprotocol/common-utils'
 import { Percent } from '@cowprotocol/currency'
 
-import { useBuildTradeDerivedState } from 'modules/trade/hooks/useBuildTradeDerivedState'
+import { useBuildTradeDerivedState } from 'modules/trade'
 
 import { TradeType } from 'common/modules/tradeNavigation'
 
+import { useAdvancedOrderMode } from './useAdvancedOrderMode'
+
 import {
   advancedOrdersAtom,
+  dcaOrdersAtom,
   AdvancedOrdersDerivedState,
   advancedOrdersDerivedStateAtom,
 } from '../state/advancedOrdersAtom'
@@ -19,9 +22,11 @@ export function useAdvancedOrdersDerivedState(): AdvancedOrdersDerivedState {
 }
 
 export function useAdvancedOrdersDerivedStateToFill(slippage: Percent): AdvancedOrdersDerivedState {
-  const rawState = useAtomValue(advancedOrdersAtom)
+  const mode = useAdvancedOrderMode()
+  const activeAtom = mode === 'dca' ? dcaOrdersAtom : advancedOrdersAtom
+  const rawState = useAtomValue(activeAtom)
 
-  const derivedState = useBuildTradeDerivedState(advancedOrdersAtom, false)
+  const derivedState = useBuildTradeDerivedState(activeAtom, false)
   const isUnlocked = rawState.isUnlocked || isInjectedWidget()
 
   return useMemo(() => {

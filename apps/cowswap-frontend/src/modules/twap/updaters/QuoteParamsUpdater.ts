@@ -1,5 +1,6 @@
 import { useAtomValue } from 'jotai'
 
+import { useAdvancedOrderMode } from 'modules/advancedOrders'
 import { useSetTradeQuoteParams } from 'modules/tradeQuote'
 
 import { useAdvancedOrdersDerivedState } from '../../advancedOrders'
@@ -17,7 +18,8 @@ export function QuoteParamsUpdater() {
   const { inputCurrencyAmount } = useAdvancedOrdersDerivedState()
   const { numberOfPartsValue } = useAtomValue(twapOrdersSettingsAtom)
 
-  const inputPartAmount = inputCurrencyAmount?.divide(numberOfPartsValue)
+  const mode = useAdvancedOrderMode()
+  const inputPartAmount = mode === 'dca' ? inputCurrencyAmount : inputCurrencyAmount?.divide(numberOfPartsValue)
 
   useSetTradeQuoteParams({ amount: inputPartAmount })
 
