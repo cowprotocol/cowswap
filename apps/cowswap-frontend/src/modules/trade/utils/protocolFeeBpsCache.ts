@@ -1,4 +1,4 @@
-import { getCurrencyAddress } from '@cowprotocol/common-utils'
+import { getWrappedToken } from '@cowprotocol/common-utils'
 import { getAddressKey, OrderKind } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 
@@ -29,13 +29,11 @@ export function getProtocolFeeBpsCacheKey({
   sellCurrency,
   buyCurrency,
 }: ProtocolFeeBpsCacheKeyInput): string {
-  return [
-    orderKind,
-    sellCurrency.chainId,
-    getAddressKey(getCurrencyAddress(sellCurrency)),
-    buyCurrency.chainId,
-    getAddressKey(getCurrencyAddress(buyCurrency)),
-  ].join('-')
+  // A native asset is quoted as its wrapped token, so both addresses share one rate.
+  const sell = getWrappedToken(sellCurrency)
+  const buy = getWrappedToken(buyCurrency)
+
+  return [orderKind, sell.chainId, getAddressKey(sell.address), buy.chainId, getAddressKey(buy.address)].join('-')
 }
 
 export function nextProtocolFeeBpsCache(

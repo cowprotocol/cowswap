@@ -1,6 +1,6 @@
-import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
+import { NATIVE_CURRENCIES, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
-import { OrderKind } from '@cowprotocol/cow-sdk'
+import { OrderKind, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 
 import type { TradeQuoteState } from 'modules/tradeQuote'
@@ -81,6 +81,16 @@ describe('protocolFeeBpsCache', () => {
 
     expect(next[key]).toEqual({ protocolFeeBps: 2, requestedAt: 50 })
     expect(JSON.stringify(next)).not.toContain('12345')
+  })
+
+  it('shares a rate between a native asset and its wrapped token', () => {
+    const nativeKey = getProtocolFeeBpsCacheKey({
+      orderKind: OrderKind.SELL,
+      sellCurrency: NATIVE_CURRENCIES[SupportedChainId.MAINNET],
+      buyCurrency: USDC_MAINNET,
+    })
+
+    expect(nativeKey).toBe(key)
   })
 
   it('keeps sell and buy rates for the same tokens apart', () => {
