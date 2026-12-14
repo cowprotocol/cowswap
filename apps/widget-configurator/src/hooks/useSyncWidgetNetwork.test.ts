@@ -327,6 +327,32 @@ describe('useSyncWidgetNetwork', () => {
     expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.MAINNET)
   })
 
+  it('leaves a Solana pick the user just made alone, even before the widget reports it', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({
+      chainId: SupportedChainId.MAINNET,
+      isConnected: true,
+    } as unknown as ReturnType<typeof useConnection>)
+
+    const { rerender } = renderHook(
+      ({ chainId }: { chainId: SupportedChainId }) =>
+        useSyncWidgetNetwork(chainId, setNetworkControlState, 'dapp', true, null, {
+          // The widget's report lags a pick made in the network control, so it still names the
+          // chain the user just left. That lag is not a reason to take the pick back.
+          chainId: SupportedChainId.MAINNET,
+        }),
+      { initialProps: { chainId: SupportedChainId.MAINNET } },
+    )
+
+    setNetworkControlState.mockClear()
+
+    rerender({ chainId: SupportedChainId.SOLANA })
+
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+  })
+
   it('still follows a chain the widget named before the chain list had it', () => {
     const setNetworkControlState = jest.fn()
 

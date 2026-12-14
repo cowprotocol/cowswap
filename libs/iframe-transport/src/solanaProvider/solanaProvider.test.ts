@@ -158,6 +158,44 @@ describe('Solana iframe provider', () => {
     expect(provider.connectedAccounts).toEqual([])
   })
 
+  it('does not let a connect answer survive a disconnect that overtook it', async () => {
+    let releaseConnect = (): void => void 0
+    const wallet = createHostWallet({
+      connect: jest.fn(
+        async () =>
+          new Promise<string[]>((resolve) => {
+            releaseConnect = () => resolve([ACCOUNT])
+          }),
+      ),
+    })
+
+    bridge.onConnect(wallet)
+
+    const connecting = provider.connect()
+
+    // A provider that implements no events has no other way to say the account is gone, so the
+    // disconnect is all the widget gets — and the connect it overtook must not undo it.
+    await provider.disconnect()
+    releaseConnect()
+
+    await expect(connecting).resolves.toEqual([])
+    expect(provider.connectedAccounts).toEqual([])
+  })
+
+  it('fails a signature asked for before a wallet exists, rather than replaying it later', async () => {
+    const signing = provider.signTransactions(['dHg='])
+
+    await expect(signing).rejects.toThrow(/not connected/)
+
+    // The host turns up afterwards. The queue is for the opening connect only, so nothing is
+    // replayed into the wallet — the person who asked for this signature is long gone.
+    const wallet = createHostWallet()
+    bridge.onConnect(wallet)
+    await provider.connect()
+
+    expect(wallet.signTransactions).not.toHaveBeenCalled()
+  })
+
   it('ignores events from a wallet the host has already given up', async () => {
     // `on` without `removeListener`: a legal host provider, and the one the bridge cannot
     // unsubscribe from — so this subscription outlives the bridge that made it.

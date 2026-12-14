@@ -103,6 +103,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
   let updateInterceptDeepLinks: () => void = () => void 0
   let updateWidgetHooks: () => void = () => void 0
   let cancelWidgetLoading: () => void = () => void 0
+  let restartWidgetLoading: () => void = () => void 0
 
   let iFrameCowEventEmitter: IframeCowEventEmitter | null = null
   let iframeRpcProviderBridge: IframeRpcProviderBridge | null = null
@@ -111,6 +112,11 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
   let heightChangeListeners: WindowListener[] = []
   let widgetHooksListener: WindowListener | null = null
+
+  function reloadWidgetIframe(): void {
+    restartWidgetLoading()
+    reloadIframe(iframe, () => currentParams)
+  }
 
   function setup(): void {
     iframeWindow = iframe.contentWindow
@@ -121,12 +127,8 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
     const contentWindow = iframeWindow
 
-    windowListeners.push(
-      listenToReady(contentWindow, iframeOrigin, () => {
-        onReady?.()
-        onWidgetReady()
-      }),
-    )
+    // Latched, because this is the host's public callback and it means "the widget came up".
+    windowListeners.push(listenToReady(contentWindow, iframeOrigin, () => onReady?.()))
 
     // The widget starts listening for params while its bundle boots, which can be well after the
     // iframe's own `load` — and a reload widens that window, since the document is replaced while
@@ -139,7 +141,12 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
         window,
         contentWindow,
         WidgetMethodsEmit.READY,
-        () => updateParams(contentWindow, iframeOrigin, currentParams, provider),
+        () => {
+          // Every document that comes up, not just the first: a replacement load has its own
+          // deadline running and its own need for the params.
+          onWidgetReady()
+          updateParams(contentWindow, iframeOrigin, currentParams, provider)
+        },
         iframeOrigin,
       ),
     )
@@ -215,6 +222,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     )
 
     cancelWidgetLoading = loadingContext.cancelWidgetLoading
+    restartWidgetLoading = loadingContext.restartWidgetLoading
     const onWidgetReady = loadingContext.onWidgetReady
   }
 
@@ -255,7 +263,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
       applyContainerStyles(container, currentParams, lastDynamicHeight)
       if (shouldReloadIframe) {
-        reloadIframe(iframe, () => currentParams)
+        reloadWidgetIframe()
       } else {
         updateParams(iframeWindow, iframeOrigin, currentParams, provider)
       }
@@ -284,8 +292,13 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
       // The widget reads its Solana account once, while the bundle loads, and this provider has no
       // way to announce a later one unless the host implemented `on`. Reload so the new account
       // cannot stay stale on screen.
-      if (previousSolanaProvider !== newSolanaProvider) {
-        reloadIframe(iframe, () => currentParams)
+      //
+      // Dapp mode only: standalone ignores `solanaProvider` entirely — the widget owns its wallet
+      // there — so reloading for one would throw away a trade the user is in the middle of, for a
+      // wallet that is never going to be used. The provider is still recorded above, ready for a
+      // later switch back into dapp mode.
+      if (previousSolanaProvider !== newSolanaProvider && currentParams.standaloneMode === false) {
+        reloadWidgetIframe()
       }
     },
     closeAllModals: () => {

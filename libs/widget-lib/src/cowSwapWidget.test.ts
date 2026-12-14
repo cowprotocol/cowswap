@@ -613,6 +613,25 @@ describe('createCowSwapWidget Solana in dapp mode', () => {
     expect(iframe.src).toContain('solanaEnabled=true')
   })
 
+  it('keeps the iframe of a standalone widget when the host swaps its Solana wallet', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    const handler = createCowSwapWidget(container, {
+      params: { ...DAPP_MODE_PARAMS, standaloneMode: true },
+      solanaProvider: createHostSolanaProvider(),
+    })
+    widgetHandlers.push(handler)
+
+    const srcBefore = handler.iframe.src
+
+    // Standalone ignores `solanaProvider` — the widget owns its wallet there — so reloading for one
+    // would throw away a trade the user is in the middle of for a wallet nothing will ever use.
+    handler.updateSolanaProvider(createHostSolanaProvider())
+
+    expect(handler.iframe.src).toBe(srcBefore)
+  })
+
   it('keeps the iframe when the host passes the same wallet again', () => {
     const solanaProvider = createHostSolanaProvider()
     const handler = createDappModeWidget(solanaProvider)
@@ -730,6 +749,42 @@ describe('createCowSwapWidget rpcUrls', () => {
     })
 
     expect(iframe.src).toBe(srcBefore)
+  })
+})
+
+describe('createCowSwapWidget loading supervision', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+  })
+
+  it('watches a replacement load, so a document that never comes up still reports an error', () => {
+    const onLoadingError = jest.fn()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'test-app', chainId: 1, tradeType: TradeType.SWAP, standaloneMode: false, enableSolana: true },
+      onLoadingError,
+    })
+    widgetHandlers.push(handler)
+
+    // The first document comes up, which clears the deadline the widget was created with.
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+    jest.advanceTimersByTime(60_000)
+    expect(onLoadingError).not.toHaveBeenCalled()
+
+    // Swapping the host's wallet replaces the document. This one never says READY and never fires
+    // an `error` event — without a deadline of its own the host would never hear about it.
+    handler.updateSolanaProvider({ connect: jest.fn(), disconnect: jest.fn(), signTransactions: jest.fn() })
+    jest.advanceTimersByTime(60_000)
+
+    expect(onLoadingError).toHaveBeenCalled()
   })
 })
 

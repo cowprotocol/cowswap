@@ -112,6 +112,15 @@ export class IframeSolanaProviderBridge {
 
   private processRequestFromWindow = ({ solanaRequest }: SolanaProviderRequestPayload): void => {
     if (!this.solanaProvider) {
+      // Only the opening connect waits. A signature has a person waiting on it and a timeout of its
+      // own, so by the time a wallet turns up the widget has long given the request up — replaying
+      // it then puts a signing prompt in front of someone who cancelled, and the answer comes back
+      // to a request that no longer exists.
+      if (solanaRequest.method !== SolanaProviderMethod.CONNECT) {
+        this.forwardResponseToIframe({ id: solanaRequest.id, error: 'The host wallet is not connected' })
+        return
+      }
+
       this.requestsWaitingForConnection.push(solanaRequest)
       return
     }

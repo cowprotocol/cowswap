@@ -95,6 +95,11 @@ export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
 
   async disconnect(): Promise<void> {
     await this.request(SolanaProviderMethod.DISCONNECT, [])
+
+    // Bumped as well as cleared: a `connect` still in flight was sent before this disconnect, so
+    // its answer is already history. Without this it passes the version check and puts the account
+    // the host has just dropped back on screen.
+    this.accountsVersion++
     this.accounts = []
   }
 

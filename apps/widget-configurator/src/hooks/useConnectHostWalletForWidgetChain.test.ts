@@ -112,6 +112,34 @@ describe('useConnectHostWalletForWidgetChain', () => {
     expect(openModal).not.toHaveBeenCalled()
   })
 
+  it('does not prompt twice when the widget returns to a family a pending attempt was for', async () => {
+    setHostWallet({ evm: true, solana: false })
+
+    const settlers: ((carried: boolean) => void)[] = []
+    connectSameWallet.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          settlers.push(resolve)
+        }),
+    )
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+    // Back on a family the host can sign for, which clears the "already asked" marker.
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+    // And off to Solana again: a second attempt starts while the first is still pending.
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+
+    await act(async () => {
+      settlers.forEach((settle) => settle(false))
+    })
+
+    // Both attempts are for the same namespace, so a name check would let both through and the
+    // user would answer the same wallet list twice.
+    expect(openModal).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps a wallet that covers both families connected', async () => {
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 

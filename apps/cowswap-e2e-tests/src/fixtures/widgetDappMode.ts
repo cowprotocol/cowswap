@@ -37,7 +37,13 @@ export interface WidgetDappModeApi {
    * also what says which wallet the host believes it is lending. Absent while nothing is connected.
    */
   readonly hostAccount: Locator
-  /** The host's own AppKit modal — what a single-family wallet is offered through. */
+  /**
+   * The host's own AppKit wallet list — what a single-family wallet is offered through.
+   *
+   * The card, not `w3m-modal` around it: the modal host stays in the DOM when closed, full screen
+   * at `opacity: 0`, which Playwright still calls visible. Asserting on it passes whether or not
+   * anything opened. The card is rendered only while the list is up.
+   */
   readonly hostWalletList: Locator
   /** Opens the configurator with the widget already in dapp mode, and waits for the iframe to boot. */
   open(): Promise<void>
@@ -88,7 +94,7 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
   return {
     widget,
     hostAccount: page.getByTestId('account-button'),
-    hostWalletList: page.locator('w3m-modal'),
+    hostWalletList: page.locator('[data-testid="w3m-modal-card"]'),
     async open() {
       await page.goto(CONFIGURATOR_URL, { waitUntil: 'domcontentloaded' })
       // The sell field is the first thing a user could act on, so it is what "open" has to mean:

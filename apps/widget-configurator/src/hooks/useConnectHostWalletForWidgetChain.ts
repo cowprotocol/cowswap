@@ -49,8 +49,10 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
   // The widget re-emits its params on every quote refresh, so without this the same namespace would
   // be asked for again every few seconds while a connect prompt is already on screen.
   const attemptedNamespace = useRef<ChainNamespace | null>(null)
-  // The family the widget is on right now, read by an attempt once its await comes back.
-  const targetNamespace = useRef<ChainNamespace | null>(null)
+  // Identifies the attempt in flight, read by that attempt once its await comes back. A counter
+  // rather than the namespace: two attempts for the same family are indistinguishable by name, so
+  // a stale one would pass a name check and prompt the user a second time.
+  const attemptCounter = useRef(0)
   const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
 
   const onTradeParams = useCallback(
@@ -66,13 +68,14 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
       const isEvmTarget = isEvmChain(chainId)
       const namespace: ChainNamespace = isEvmTarget ? 'eip155' : 'solana'
 
-      targetNamespace.current = namespace
-
       const hasAccountForChain = isEvmTarget ? isEvmConnected : Boolean(solanaAddress)
       const hasAccountInOtherFamily = isEvmTarget ? Boolean(solanaAddress) : isEvmConnected
 
       if (hasAccountForChain) {
         attemptedNamespace.current = null
+        // Bumped here too: the family now has an account, so anything still waiting on a prompt for
+        // it is answering a question that has moved on.
+        attemptCounter.current++
         makeNamespaceActive(namespace)
         return
       }
@@ -85,7 +88,9 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
 
       attemptedNamespace.current = namespace
 
-      void connectHostWalletForNamespace(namespace, () => targetNamespace.current === namespace)
+      const attemptId = ++attemptCounter.current
+
+      void connectHostWalletForNamespace(namespace, () => attemptId === attemptCounter.current)
     },
     [widgetMode, isEvmConnected, solanaAddress],
   )
@@ -101,10 +106,9 @@ async function connectHostWalletForNamespace(namespace: ChainNamespace, isStillT
     if (isRejectRequestProviderError(normalizeError(err))) return
   }
 
-  // The await above outlives the move that started it: the user can be back on the other family by
-  // the time a prompt is answered or a connect fails. Everything below is destructive, so a stale
-  // attempt would drop the wallet the widget is signing with right now and open a list for a family
-  // it has already left.
+  // The await above outlives the move that started it: the user can be somewhere else entirely by
+  // the time a prompt is answered or a connect fails. Offering the wallet list for a family they
+  // have left is noise, and two attempts landing together is the same prompt twice.
   if (!isStillTarget()) return
 
   // Offered, never forced: the wallet the host already holds stays connected. AppKit carries both

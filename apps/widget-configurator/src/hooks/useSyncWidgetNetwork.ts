@@ -74,11 +74,13 @@ export function useSyncWidgetNetwork(
     lastSolanaAddressRef.current = solanaAddress
 
     if (widgetMode === 'standalone' || !isSolanaChain(chainId) || solanaAddress) return
-    // Nothing was lost and the widget is the one that asked for Solana: the host answers that by
-    // getting a wallet for it, so moving the selection away would undo the move before the user
-    // has even seen the prompt. A chain left over from a previous session has no such claim, which
-    // is what `widgetChainId` still being unset means.
-    if (!hadSolanaWallet && widgetChainId === chainId) return
+    // Nothing was lost, so there is no wallet to chase away from: Solana is here because somebody
+    // asked for it just now, either the widget (`widgetChainId` agrees) or the user through the
+    // network control (it does not, because the widget's report lags a pick). Both are answered by
+    // getting a wallet, and reverting the selection takes the request back before the user has even
+    // seen the prompt. A chain left over from a previous session makes no such request, which is
+    // what `widgetChainId` still being unset means.
+    if (!hadSolanaWallet && widgetChainId !== undefined) return
 
     const walletSupportedChainId = walletChainId as SupportedChainId
     const fallbackChainId =

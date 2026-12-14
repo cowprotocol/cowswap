@@ -5,6 +5,7 @@ const STYLE_MARKER_ATTRIBUTE = `data-${WIDGET_LOADING_ERROR_CLASS}`
 interface WidgetIframeLoadingContext {
   cancelWidgetLoading(): void
   onWidgetReady(): void
+  restartWidgetLoading(): void
 }
 
 export function widgetIframeLoading(
@@ -58,11 +59,17 @@ export function widgetIframeLoading(
     onLoadingError()
   })
 
-  timeout = window.setTimeout(() => {
-    if (cancelled) return
+  function armLoadingTimeout(): void {
+    if (timeout) clearTimeout(timeout)
 
-    onLoadingError()
-  }, LOADING_TIMEOUT)
+    timeout = window.setTimeout(() => {
+      if (cancelled) return
+
+      onLoadingError()
+    }, LOADING_TIMEOUT)
+  }
+
+  armLoadingTimeout()
 
   return {
     onWidgetReady() {
@@ -73,6 +80,18 @@ export function widgetIframeLoading(
     },
     cancelWidgetLoading() {
       cancelled = true
+    },
+    /**
+     * Puts the deadline back for a document that replaced the first one.
+     *
+     * The timer is cleared the moment the widget first says READY, so without this a replacement
+     * load — swapping the host's wallet reloads the iframe — runs unwatched: a document that never
+     * comes up and never fires an `error` event leaves the host with no `onLoadingError` and the
+     * user with no Reload button.
+     */
+    restartWidgetLoading() {
+      cancelled = false
+      armLoadingTimeout()
     },
   }
 }
