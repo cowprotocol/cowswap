@@ -49,7 +49,8 @@ export function getPriceChartPriceFormat(bars: Candle[]): PriceFormatBuiltIn {
   const smallestPrice = bars.reduce((smallest, bar) => (bar.low > 0 ? Math.min(smallest, bar.low) : smallest), Infinity)
   const precision = smallestPrice < 1 ? Math.min(18, 3 - Math.floor(Math.log10(smallestPrice))) : FIAT_PRECISION
 
-  return { minMove: 1 / 10 ** precision, precision, type: 'price' }
+  const base = 10 ** precision
+  return { base, minMove: 1 / base, precision, type: 'price' }
 }
 
 export function getPriceChartSummary(bars: Candle[]): { change: number; price: number } | undefined {
