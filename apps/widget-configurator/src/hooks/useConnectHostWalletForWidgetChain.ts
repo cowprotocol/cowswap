@@ -107,23 +107,15 @@ async function connectHostWalletForNamespace(namespace: ChainNamespace, isStillT
   // it has already left.
   if (!isStillTarget()) return
 
-  // The wallet covers one family only. The host lends the widget one provider per family, so
-  // leaving this one connected keeps an address on screen that cannot sign anything the widget now
-  // shows. The app confirms this with the user first; the configurator has no modal of its own, so
-  // the disconnect goes out unasked and the wallet list below is what replaces it.
+  // Offered, never forced: the wallet the host already holds stays connected. AppKit carries both
+  // namespaces at once — which is exactly what the dual-family path above relies on — so a second
+  // wallet for the other family is an addition, not a replacement.
   //
-  // Deliberately the whole-instance disconnect rather than `ConnectionController.disconnect({
-  // namespace })`: that one files the wallet under the *other* namespace in AppKit's
-  // `disconnected_connector_ids`, so nothing stops its reconnect sync from picking the wallet
-  // straight back up — the site is still authorized, and the namespace comes back within the
-  // second. Reaching here means the target family has no account, so the one family that is
-  // connected is all there is to drop.
-  try {
-    await reownAppKit.disconnect()
-  } catch (err: unknown) {
-    console.error('Could not disconnect the host wallet', normalizeError(err))
-  }
-
+  // Dropping the first one used to happen here, and it was the one irreversible thing this hook
+  // did. It fires on a report that cannot be told apart from the widget merely echoing the chain
+  // the host just gave it, and a wrong guess cost the user a connection they made by hand. Leaving
+  // a now-unusable address on screen is the smaller problem, and the sidebar's own Disconnect
+  // button is still there for whoever actually wants it.
   void reownAppKit.open({ view: 'Connect', namespace })
 }
 

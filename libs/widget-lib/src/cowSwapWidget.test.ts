@@ -733,6 +733,41 @@ describe('createCowSwapWidget rpcUrls', () => {
   })
 })
 
+describe('createCowSwapWidget params handshake', () => {
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+    jest.restoreAllMocks()
+  })
+
+  it('sends the params again when the widget announces it is listening', () => {
+    const handler = createWidget(undefined, { standaloneMode: false, enableSolana: true })
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+
+    // The widget registers its listener while its bundle boots, which can land after the iframe's
+    // own `load` — and the provider handoff reloads the document, widening that gap. Params posted
+    // into that gap are gone for good, and a widget without them does not know it is in dapp mode.
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+
+    const sentParams = postMessageSpy.mock.calls.filter(([, method]) => method === WidgetMethodsListen.UPDATE_PARAMS)
+
+    expect(sentParams.length).toBeGreaterThan(0)
+  })
+
+  it('answers every READY, so a reloaded document is not left without params', () => {
+    const handler = createWidget(undefined, { standaloneMode: false, enableSolana: true })
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+    const afterFirst = countParamsPosts(postMessageSpy)
+
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+    const afterSecond = countParamsPosts(postMessageSpy)
+
+    expect(afterSecond).toBeGreaterThan(afterFirst)
+  })
+})
+
 describe('createCowSwapWidget param validation', () => {
   afterEach(() => {
     widgetHandlers.splice(0).forEach((handler) => handler.destroy())
@@ -805,6 +840,10 @@ describe('createCowSwapWidget param validation', () => {
     ).toThrow('`disableWindowOpen: true` requires `standaloneMode: false`')
   })
 })
+
+function countParamsPosts(spy: jest.SpyInstance): number {
+  return spy.mock.calls.filter(([, method]) => method === WidgetMethodsListen.UPDATE_PARAMS).length
+}
 
 function createWidget(
   baseUrl?: string,

@@ -58,7 +58,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
     expect(openModal).not.toHaveBeenCalled()
   })
 
-  it('disconnects a Solana-only wallet and asks for an EVM one when the widget moves to an EVM chain', async () => {
+  it('asks for an EVM wallet without dropping the Solana-only one the host already holds', async () => {
     connectSameWallet.mockResolvedValue(false)
 
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
@@ -67,11 +67,14 @@ describe('useConnectHostWalletForWidgetChain', () => {
       result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET))
     })
 
-    expect(disconnect).toHaveBeenCalled()
     expect(openModal).toHaveBeenCalledWith({ view: 'Connect', namespace: 'eip155' })
+    // The one irreversible thing this hook could do, on a report that cannot be told apart from the
+    // widget echoing the chain the host just gave it. AppKit holds both namespaces at once, so the
+    // second wallet is an addition — the first one has no reason to go.
+    expect(disconnect).not.toHaveBeenCalled()
   })
 
-  it('disconnects an EVM-only wallet and asks for a Solana one when the widget moves to Solana', async () => {
+  it('asks for a Solana wallet without dropping the EVM-only one the host already holds', async () => {
     connectSameWallet.mockResolvedValue(false)
     setHostWallet({ evm: true, solana: false })
 
@@ -81,8 +84,8 @@ describe('useConnectHostWalletForWidgetChain', () => {
       result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA))
     })
 
-    expect(disconnect).toHaveBeenCalled()
     expect(openModal).toHaveBeenCalledWith({ view: 'Connect', namespace: 'solana' })
+    expect(disconnect).not.toHaveBeenCalled()
   })
 
   it('leaves the wallet alone when the widget moved back before the attempt settled', async () => {
@@ -129,19 +132,6 @@ describe('useConnectHostWalletForWidgetChain', () => {
     })
 
     expect(disconnect).not.toHaveBeenCalled()
-  })
-
-  it('still asks for a wallet when the disconnect fails', async () => {
-    connectSameWallet.mockResolvedValue(false)
-    disconnect.mockRejectedValue(new Error('no active connection'))
-
-    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
-
-    await act(async () => {
-      result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET))
-    })
-
-    expect(openModal).toHaveBeenCalledWith({ view: 'Connect', namespace: 'eip155' })
   })
 
   it('leaves a rejected prompt alone instead of offering the wallet list', async () => {

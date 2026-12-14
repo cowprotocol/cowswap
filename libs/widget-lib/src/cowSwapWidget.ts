@@ -119,11 +119,29 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
       throw new Error('Iframe does not contain a window!')
     }
 
+    const contentWindow = iframeWindow
+
     windowListeners.push(
-      listenToReady(iframeWindow, iframeOrigin, () => {
+      listenToReady(contentWindow, iframeOrigin, () => {
         onReady?.()
         onWidgetReady()
       }),
+    )
+
+    // The widget starts listening for params while its bundle boots, which can be well after the
+    // iframe's own `load` — and a reload widens that window, since the document is replaced while
+    // the host goes on posting. READY is the widget saying it is listening now, so the params go
+    // out again here. Posting only on `load` leaves a widget that booted slowly with none at all,
+    // and a widget with no params does not know it is in dapp mode: it asks for its own wallet
+    // instead of using the one the host lent it. Unlatched on purpose — every document says READY.
+    windowListeners.push(
+      widgetIframeTransport.listenToMessageFromWindow(
+        window,
+        contentWindow,
+        WidgetMethodsEmit.READY,
+        () => updateParams(contentWindow, iframeOrigin, currentParams, provider),
+        iframeOrigin,
+      ),
     )
 
     // 3. Send appCode (once the widget posts the ACTIVATE message)
@@ -175,6 +193,12 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     // 9. Schedule the uploading of the params, once the iframe is loaded
     iframe.addEventListener('load', () => {
       if (!iframeWindow) return
+      // `reloadIframe` parks the iframe on `about:blank` first, and that parking fires `load` too.
+      // A blank document carries the host page's own origin, so posting there is rejected outright
+      // — a console error for a message no one could have received. The widget gets these params
+      // from the URL that listener rebuilds, and again when it says READY below.
+      if (iframe.src === BLANK_IFRAME_SRC) return
+
       updateParams(iframeWindow, iframeOrigin, currentParams, provider)
     })
 
@@ -441,6 +465,8 @@ function listenToReady(contentWindow: Window, iframeOrigin: string, onReady: () 
   )
 }
 
+const BLANK_IFRAME_SRC = 'about:blank'
+
 function reloadIframe(iframe: HTMLIFrameElement, getParams: () => CowSwapWidgetParams): void {
   iframe.addEventListener(
     'load',
@@ -452,7 +478,7 @@ function reloadIframe(iframe: HTMLIFrameElement, getParams: () => CowSwapWidgetP
     { once: true },
   )
   iframe.setAttribute('sandbox', getIframeSandbox(getParams()))
-  iframe.src = 'about:blank'
+  iframe.src = BLANK_IFRAME_SRC
 }
 
 function requiresIframeReload(

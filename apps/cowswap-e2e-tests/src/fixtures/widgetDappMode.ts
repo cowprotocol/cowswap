@@ -37,6 +37,8 @@ export interface WidgetDappModeApi {
    * also what says which wallet the host believes it is lending. Absent while nothing is connected.
    */
   readonly hostAccount: Locator
+  /** The host's own AppKit modal — what a single-family wallet is offered through. */
+  readonly hostWalletList: Locator
   /** Opens the configurator with the widget already in dapp mode, and waits for the iframe to boot. */
   open(): Promise<void>
   /** Picks a sell token on `chainLabel` inside the widget, the way a user crosses chain families. */
@@ -86,6 +88,7 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
   return {
     widget,
     hostAccount: page.getByTestId('account-button'),
+    hostWalletList: page.locator('w3m-modal'),
     async open() {
       await page.goto(CONFIGURATOR_URL, { waitUntil: 'domcontentloaded' })
       // The sell field is the first thing a user could act on, so it is what "open" has to mean:
