@@ -35,11 +35,23 @@ export const advancedOrdersAtom = atomWithStorage<AdvancedOrdersRawState>(
   getJotaiIsolatedStorage(),
 )
 
-export const dcaOrdersAtom = atom(getDefaultAdvancedOrdersState(null))
-
-export const updateDcaOrdersAtom = atom(null, (_get, set, update: Partial<AdvancedOrdersRawState>) => {
-  set(dcaOrdersAtom, (previous) => ({ ...previous, ...update }))
+const dcaFormAtom = atom(getDefaultAdvancedOrdersState(null))
+const dcaUnlockedAtom = atomWithStorage('dca-unlocked:v1', false, getJotaiIsolatedStorage<boolean>(), {
+  getOnInit: true,
 })
+
+export const dcaOrdersAtom = atom<AdvancedOrdersRawState>((get) => ({
+  ...get(dcaFormAtom),
+  isUnlocked: get(dcaUnlockedAtom),
+}))
+
+export const updateDcaOrdersAtom = atom(
+  null,
+  (_get, set, { isUnlocked, ...update }: Partial<AdvancedOrdersRawState>) => {
+    if (isUnlocked !== undefined) set(dcaUnlockedAtom, isUnlocked)
+    set(dcaFormAtom, (previous) => ({ ...previous, ...update }))
+  },
+)
 
 export const updateAdvancedOrdersAtom = atom(null, (get, set, nextState: Partial<AdvancedOrdersRawState>) => {
   set(advancedOrdersAtom, () => {

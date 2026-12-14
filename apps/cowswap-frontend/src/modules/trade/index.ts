@@ -162,3 +162,5 @@ export { getTakeProfitOrder, getTakeProfitNavigation } from './utils/takeProfit.
 export { useIsWaitAndSaveAvailable } from './hooks/useIsWaitAndSaveAvailable'
 export { lastAdvancedOrderModeAtom } from './state/advancedOrderMode.atom'
 export { getTwapVariant } from './utils/twapVariant.utils'
+
+export { UnlockWidgetScreen } from './pure/UnlockWidgetScreen'

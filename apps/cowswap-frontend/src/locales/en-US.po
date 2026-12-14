@@ -487,6 +487,10 @@ msgstr "Bridge via"
 msgid "Select token"
 msgstr "Select token"
 
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "Cancel anytime"
+msgstr "Cancel anytime"
+
 #: apps/cowswap-frontend/src/modules/trade/pure/LimitOrdersPromoBanner/index.tsx
 #~ msgid "Trade your way - personalize the interface and customize your limit orders"
 #~ msgstr "Trade your way - personalize the interface and customize your limit orders"
@@ -1559,6 +1563,10 @@ msgstr "Limit orders on CoW Swap capture surplus - so if the price moves in your
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/TransactionSlippageInput/TransactionSlippageInput.container.tsx
 msgid "With low slippage, your transaction may expire."
 msgstr "With low slippage, your transaction may expire."
+
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "Stays in wallet"
+msgstr "Stays in wallet"
 
 #: apps/cowswap-frontend/src/modules/tokensList/containers/TokenSearchResults/index.tsx
 #~ msgid "<0>Read our guide</0> on how to add custom tokens."
@@ -2708,6 +2716,10 @@ msgstr "Review TWAP"
 msgid "Need help"
 msgstr "Need help"
 
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "Set up DCA"
+msgstr "Set up DCA"
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/SurplusModal.tsx
 msgid "CoW Swap is the only token exchange that gets you extra tokens."
 msgstr "CoW Swap is the only token exchange that gets you extra tokens."
@@ -3851,6 +3863,10 @@ msgstr "Pool analytics"
 msgid "Approve {symbol} (unlimited)"
 msgstr "Approve {symbol} (unlimited)"
 
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "Buy or sell daily, weekly, or every 30 days to average your price over time."
+msgstr "Buy or sell daily, weekly, or every 30 days to average your price over time."
+
 #: apps/cowswap-frontend/src/modules/ethFlow/pure/EthFlowModalContent/EthFlowModalTopContent.tsx
 msgid "At current gas prices, your remaining {nativeSymbol} balance after confirmation may be only sufficient for<0>up to {txsRemaining} wrapping, unwrapping, or approval operation(s).</0>"
 msgstr "At current gas prices, your remaining {nativeSymbol} balance after confirmation may be only sufficient for<0>up to {txsRemaining} wrapping, unwrapping, or approval operation(s).</0>"
@@ -3896,6 +3912,10 @@ msgstr "Connecting..."
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookTooltip/index.tsx
 msgid "Pre"
 msgstr "Pre"
+
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "MEV-protected"
+msgstr "MEV-protected"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverAuctionResult/SolverAuctionResult.pure.tsx
 msgid "It was the only bid this time."
@@ -4063,6 +4083,10 @@ msgstr "Transaction completed"
 #~ msgid "Waiting for tx"
 #~ msgstr "Waiting for tx"
 
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "How DCA works"
+msgstr "How DCA works"
+
 #: apps/cowswap-frontend/src/modules/swap/containers/SwapConfirmModal/index.tsx
 msgid "Review Swap"
 msgstr "Review Swap"
@@ -4141,6 +4165,10 @@ msgstr "Trade alert settings"
 #: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/AdvancedOrderSelector.container.tsx
 msgid "A little at a time on a recurring schedule"
 msgstr "A little at a time on a recurring schedule"
+
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "Average price"
+msgstr "Average price"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
 msgid "There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
@@ -6682,6 +6710,10 @@ msgstr ""
 "{solverCount, plural, one {# solver competed for my swap on @CoWSwap.} few {# solvers competed for my swap on @CoWSwap.} many {# solvers competed for my swap on @CoWSwap.} other {# solvers competed for my swap on @CoWSwap.}} {winnerName} won 🐮⚡\n"
 "\n"
 "Start swapping on swap.cow.fi"
+
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "Dollar-cost average any token"
+msgstr "Dollar-cost average any token"
 
 #: libs/hook-dapp-lib/src/hookDappsRegistry.ts
 #~ msgid "The swap adapter contracts integrate Aave Flash Loans and CoW Swap to facilitate advanced actions like swapping debt assets. Learn more at https://aave.com/docs/developers/smart-contracts/swap-features."

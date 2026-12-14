@@ -27,7 +27,9 @@ import { TWAP_LEARN_MORE_LINK } from 'modules/twap/const'
 
 import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
 
+import { useAdvancedOrderMode } from '../../hooks/useAdvancedOrderMode'
 import { useUpdateAdvancedOrdersRawState } from '../../hooks/useAdvancedOrdersRawState'
+import { DcaUnlockScreen } from '../../pure/DcaUnlockScreen/DcaUnlockScreen'
 import { AdvancedOrdersSettings } from '../AdvancedOrdersSettings'
 
 const TWAP_BULLETIN_LIST_CONTENT: MessageDescriptor[] = [
@@ -78,8 +80,6 @@ export function AdvancedOrdersWidget({
   topContent,
   assetFields,
 }: AdvancedOrdersWidgetProps) {
-  const { i18n } = useLingui()
-  const { title, orderType, buttonText, buttonLink, subtitle } = UNLOCK_SCREEN
   const { disablePriceImpact } = params
 
   const {
@@ -134,18 +134,7 @@ export function AdvancedOrdersWidget({
     },
     updaters,
     lockScreen: isUnlocked ? undefined : (
-      <UnlockWidgetScreen
-        id="advanced-orders"
-        items={TWAP_BULLETIN_LIST_CONTENT.map((item) => ({
-          content: i18n._(item),
-        }))}
-        buttonLink={buttonLink}
-        title={i18n._(title)}
-        subtitle={i18n._(subtitle)}
-        orderType={i18n._(orderType)}
-        buttonText={i18n._(buttonText)}
-        handleUnlock={() => updateAdvancedOrdersState({ isUnlocked: true })}
-      />
+      <AdvancedOrdersUnlockScreen onUnlock={() => updateAdvancedOrdersState({ isUnlocked: true })} />
     ),
     outerContent: isUnlocked ? <BottomBanners /> : null,
   }
@@ -170,6 +159,26 @@ export function AdvancedOrdersWidget({
       inputCurrencyInfo={mapCurrencyInfo ? mapCurrencyInfo(inputCurrencyInfo) : inputCurrencyInfo}
       outputCurrencyInfo={mapCurrencyInfo ? mapCurrencyInfo(outputCurrencyInfo) : outputCurrencyInfo}
       confirmModal={confirmContent}
+    />
+  )
+}
+
+function AdvancedOrdersUnlockScreen({ onUnlock }: { onUnlock(): void }): ReactNode {
+  const { i18n } = useLingui()
+  const mode = useAdvancedOrderMode()
+  if (mode === 'dca') return <DcaUnlockScreen onUnlock={onUnlock} />
+
+  const { title, orderType, buttonText, buttonLink, subtitle } = UNLOCK_SCREEN
+  return (
+    <UnlockWidgetScreen
+      id="advanced-orders"
+      items={TWAP_BULLETIN_LIST_CONTENT.map((item) => ({ content: i18n._(item) }))}
+      buttonLink={buttonLink}
+      title={i18n._(title)}
+      subtitle={i18n._(subtitle)}
+      orderType={i18n._(orderType)}
+      buttonText={i18n._(buttonText)}
+      handleUnlock={onUnlock}
     />
   )
 }

@@ -1,4 +1,4 @@
-import { Media, UI } from '@cowprotocol/ui'
+import { ExternalLink, font, Media, UI } from '@cowprotocol/ui'
 
 import { transparentize, darken } from 'color2k'
 import styled from 'styled-components/macro'
@@ -115,5 +115,66 @@ export const ControlSection = styled.div`
     margin: 0 0 1.2rem;
     overflow-wrap: normal;
     word-break: normal;
+  }
+`
+
+export const LearnMore = styled(ExternalLink)`
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(${UI.COLOR_PRIMARY_PAPER});
+`
+
+export const IllustratedContainer = styled(Container)`
+  display: grid;
+  gap: 20px;
+  padding: clamp(12px, 4vw, 16px);
+  border-radius: var(${UI.BORDER_RADIUS_NORMAL});
+
+  ${TitleSection} {
+    margin: 12px 0 0;
+
+    > h3 {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      opacity: 1;
+    }
+
+    > strong {
+      display: block;
+      ${font('FONT_NORMAL')};
+      font-weight: 400;
+      max-width: 32ch;
+      margin: 0 auto;
+      color: var(${UI.COLOR_TEXT_OPACITY_70});
+    }
+  }
+
+  ${List} {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 20px;
+    margin: 0;
+    ${font('FONT_SMALL')};
+
+    > li {
+      display: inline-flex;
+      align-items: center;
+      padding: 0;
+    }
+
+    > li > span {
+      --size: 16px;
+    }
+  }
+
+  ${ControlSection} {
+    display: grid;
+    gap: 20px;
   }
 `
