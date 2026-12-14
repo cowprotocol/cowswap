@@ -1,4 +1,13 @@
-import { formatDate, formatDuration } from './format'
+import {
+  formatCompactUsd,
+  formatDate,
+  formatDuration,
+  formatPercent,
+  formatTokenAmount,
+  formatUsd,
+  formatWithMinimum,
+  isBelowPrecision,
+} from './format'
 
 describe('formatDate', () => {
   it('formats an ISO date as day, short month and year in UTC', () => {
@@ -16,5 +25,43 @@ describe('formatDuration', () => {
     expect(formatDuration(24)).toBe('24 min')
     expect(formatDuration(150)).toBe('2h')
     expect(formatDuration(3 * 24 * 60 + 5)).toBe('3d')
+  })
+})
+
+describe('formatWithMinimum', () => {
+  const formatter = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+  it('formats values that round to a non-zero number as usual', () => {
+    expect(formatWithMinimum(0, formatter)).toBe('0.00')
+    expect(formatWithMinimum(0.005, formatter)).toBe('0.01')
+    expect(formatWithMinimum(1.234, formatter)).toBe('1.23')
+  })
+
+  it('shows a bound for a non-zero value that rounds to zero', () => {
+    expect(formatWithMinimum(0.0018, formatter)).toBe('<0.01')
+    expect(formatWithMinimum(-0.0018, formatter)).toBe('-<0.01')
+  })
+})
+
+describe('tiny amounts', () => {
+  it('shows a bound instead of zero', () => {
+    expect(formatUsd(0.004)).toBe('<$0.01')
+    expect(formatCompactUsd(0.004)).toBe('<$0.01')
+    expect(formatPercent(0.0036)).toBe('+<0.01%')
+    expect(formatPercent(-0.0036)).toBe('-<0.01%')
+    expect(formatTokenAmount('100000000000', 18)).toBe('<0.000001')
+  })
+
+  it('keeps zero and larger values', () => {
+    expect(formatUsd(0)).toBe('$0.00')
+    expect(formatPercent(0)).toBe('0.00%')
+    expect(formatPercent(1.5)).toBe('+1.50%')
+    expect(formatPercent(-1.5)).toBe('-1.50%')
+  })
+
+  it('tells a bound from a regular value', () => {
+    expect(isBelowPrecision('<$0.01')).toBe(true)
+    expect(isBelowPrecision('+<0.01%')).toBe(true)
+    expect(isBelowPrecision('$0.01')).toBe(false)
   })
 })

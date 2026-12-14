@@ -23,6 +23,31 @@ const compactUsdFormatter = new Intl.NumberFormat('en-US', {
 
 const tokenAmountFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
 
+const percentFormatter = new Intl.NumberFormat('en-US', {
+  style: 'percent',
+  signDisplay: 'exceptZero',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+const EXACT_SIGNIFICANT_DIGITS = 6
+
+const exactNumberFormatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: EXACT_SIGNIFICANT_DIGITS })
+
+const exactUsdFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumSignificantDigits: EXACT_SIGNIFICANT_DIGITS,
+})
+
+const exactPercentFormatter = new Intl.NumberFormat('en-US', {
+  style: 'percent',
+  signDisplay: 'exceptZero',
+  maximumSignificantDigits: EXACT_SIGNIFICANT_DIGITS,
+})
+
+const BELOW_PRECISION_PATTERN = /^[+-]?</
+
 // `en-GB` writes September as "Sept" in recent ICU, so the "14 Sep 2026" order is built from `en-US` parts
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
@@ -32,7 +57,7 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
 })
 
 export function formatCompactUsd(value: number | null | undefined): string {
-  return value === null || value === undefined ? EMPTY_VALUE : compactUsdFormatter.format(value)
+  return value === null || value === undefined ? EMPTY_VALUE : formatWithMinimum(value, compactUsdFormatter)
 }
 
 /** `14 Sep 2026`, UTC */
@@ -53,12 +78,24 @@ export function formatDuration(minutes: number): string {
   return `${Math.floor(minutes / MINUTES_PER_DAY)}d`
 }
 
+export function formatExactNumber(value: number): string {
+  return exactNumberFormatter.format(value)
+}
+
+export function formatExactPercent(value: number | null | undefined): string {
+  return value === null || value === undefined ? EMPTY_VALUE : exactPercentFormatter.format(value / 100)
+}
+
+export function formatExactTokenAmount(atoms: string, decimals: number | null | undefined): string {
+  return decimals === null || decimals === undefined ? EMPTY_VALUE : formatUnits(BigInt(atoms), decimals)
+}
+
+export function formatExactUsd(value: number | null | undefined): string {
+  return value === null || value === undefined ? EMPTY_VALUE : exactUsdFormatter.format(value)
+}
+
 export function formatPercent(value: number | null | undefined): string {
-  if (value === null || value === undefined) return EMPTY_VALUE
-
-  const sign = value > 0 ? '+' : ''
-
-  return `${sign}${value.toFixed(2)}%`
+  return value === null || value === undefined ? EMPTY_VALUE : formatWithMinimum(value / 100, percentFormatter)
 }
 
 export function formatRange(low: number | null | undefined, high: number | null | undefined): string {
@@ -71,11 +108,24 @@ export function formatRange(low: number | null | undefined, high: number | null 
 export function formatTokenAmount(atoms: string, decimals: number | null | undefined): string {
   if (decimals === null || decimals === undefined) return EMPTY_VALUE
 
-  return tokenAmountFormatter.format(toTokenUnits(atoms, decimals))
+  return formatWithMinimum(toTokenUnits(atoms, decimals), tokenAmountFormatter)
 }
 
 export function formatUsd(value: number | null | undefined): string {
-  return value === null || value === undefined ? EMPTY_VALUE : usdFormatter.format(value)
+  return value === null || value === undefined ? EMPTY_VALUE : formatWithMinimum(value, usdFormatter)
+}
+
+export function formatWithMinimum(value: number, formatter: Intl.NumberFormat): string {
+  if (value === 0 || formatter.format(Math.abs(value)) !== formatter.format(0)) return formatter.format(value)
+
+  const { style, maximumFractionDigits = 0 } = formatter.resolvedOptions()
+  const step = 10 ** -maximumFractionDigits / (style === 'percent' ? 100 : 1)
+
+  return formatter.format(Math.sign(value) * step).replace(/^([+-]?)/, '$1<')
+}
+
+export function isBelowPrecision(text: string): boolean {
+  return BELOW_PRECISION_PATTERN.test(text)
 }
 
 export function shortenAddress(address: string): string {

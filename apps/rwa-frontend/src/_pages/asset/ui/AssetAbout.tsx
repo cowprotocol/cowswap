@@ -8,8 +8,9 @@ import { MarketKindSelector } from './MarketKindSelector'
 import { useAssetPriceStats } from '../model/useAssetPriceStats'
 
 import { RWA_ASSET_TYPE_LABELS, RWA_REGISTRY_EDIT_URL, type RwaAsset } from '@/entities/asset'
-import { formatCompactUsd, formatDate, formatUsd } from '@/shared/lib/format'
+import { formatCompactUsd, formatDate } from '@/shared/lib/format'
 import { ChevronDownIcon, PencilIcon } from '@/shared/ui/icons'
+import { RoundedUsd } from '@/shared/ui/rounded-value'
 import { TokenLogo } from '@/shared/ui/token-logo'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -129,9 +130,13 @@ function RangeStat({ label, low, high, price }: RangeStatProps): ReactNode {
           {position !== null && <span className={styles.dot} style={{ left: `${position * 100}%` }} />}
         </span>
         <span className={styles.rangeLabels}>
-          <span>{formatUsd(low)}</span>
+          <span>
+            <RoundedUsd value={low} />
+          </span>
           <span className={styles.visuallyHidden}> to </span>
-          <span>{formatUsd(high)}</span>
+          <span>
+            <RoundedUsd value={high} />
+          </span>
         </span>
       </dd>
     </div>

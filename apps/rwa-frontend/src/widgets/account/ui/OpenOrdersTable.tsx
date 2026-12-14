@@ -7,7 +7,13 @@ import { OrderActionsCell } from './OrderActionsCell'
 import { StatusBadge } from './StatusBadge'
 import { TokenCell } from './TokenCell'
 
-import { formatLegPrice, formatPaidAmount, formatReceivedAmount } from '../lib/formatTradeLeg'
+import {
+  formatExactPaidAmount,
+  formatExactReceivedAmount,
+  formatLegPrice,
+  formatPaidAmount,
+  formatReceivedAmount,
+} from '../lib/formatTradeLeg'
 import { formatOrderProgress, getOrderStatusLabel } from '../lib/orderProgress'
 import { ORDER_TYPE_LABELS } from '../lib/orderType'
 import { getTwapProgress, type TwapProgress } from '../lib/twapProgress'
@@ -17,6 +23,7 @@ import type { OpenOrder } from '../api/openOrders'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { formatDuration } from '@/shared/lib/format'
+import { RoundedValue } from '@/shared/ui/rounded-value'
 import { StatusMessage } from '@/shared/ui/status-message'
 
 interface OpenOrderRowProps {
@@ -90,9 +97,11 @@ function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
         <span className={styles.secondary}>{ORDER_TYPE_LABELS[order.type]}</span>
       </td>
       <td className={styles.numeric}>
-        <span className={styles.strong}>{formatPaidAmount(order)}</span>
+        <span className={styles.strong}>
+          <RoundedValue exact={formatExactPaidAmount(order)}>{formatPaidAmount(order)}</RoundedValue>
+        </span>
         <span className={styles.secondary}>
-          for {formatReceivedAmount(order)}
+          for <RoundedValue exact={formatExactReceivedAmount(order)}>{formatReceivedAmount(order)}</RoundedValue>
           {order.twapSchedule && ' per part'}
         </span>
       </td>

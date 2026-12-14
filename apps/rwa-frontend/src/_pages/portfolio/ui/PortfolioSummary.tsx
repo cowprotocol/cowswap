@@ -5,8 +5,9 @@ import styles from './Portfolio.module.css'
 import { getPortfolioTotals, type Holding } from '../lib/holdings'
 import { getTotalExclusions } from '../lib/totalExclusions'
 
-import { formatUsd } from '@/shared/lib/format'
+import { formatUsd, isBelowPrecision } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
+import { RoundedUsd } from '@/shared/ui/rounded-value'
 import { Tooltip } from '@/shared/ui/tooltip'
 
 const VALUATION_HINT = 'Estimated from token market prices. Actual sale proceeds may differ.'
@@ -73,6 +74,14 @@ function TotalValue({ value }: { value: number | null }): ReactNode {
   const decimalIndex = formatted.lastIndexOf('.')
 
   if (value === null || decimalIndex === -1) return formatted
+
+  if (isBelowPrecision(formatted)) {
+    return (
+      <>
+        ≈ <RoundedUsd value={value} />
+      </>
+    )
+  }
 
   return (
     <>

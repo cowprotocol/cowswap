@@ -26,10 +26,11 @@ import {
   type RwaTokenNetworkStats,
 } from '@/entities/asset'
 import { getChainLabel, getExplorerAddressUrl } from '@/shared/lib/chain'
-import { formatPercent, formatUsd, shortenAddress } from '@/shared/lib/format'
+import { formatPercent, shortenAddress } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
 import { useNetworkOptions } from '@/shared/ui/network-logos'
 import { ResetFiltersButton } from '@/shared/ui/reset-filters-button'
+import { RoundedUsd } from '@/shared/ui/rounded-value'
 import { Select } from '@/shared/ui/select'
 import { StatusMessage } from '@/shared/ui/status-message'
 import { TokenLogo } from '@/shared/ui/token-logo'
@@ -117,6 +118,7 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
             {(issuer !== null || network !== null) && (
               <ResetFiltersButton
                 variant="small"
+                className={styles.resetFilters}
                 onClick={() => {
                   setIssuer(null)
                   setNetwork(null)
@@ -251,7 +253,8 @@ function StockTokenRow({
         </div>
       </td>
       <td className={tableStyles.numeric}>
-        {typeof price === 'number' ? `≈ ${formatUsd(price)}` : formatUsd(price)}
+        {typeof price === 'number' && '≈ '}
+        <RoundedUsd value={price} />
         {typeof price === 'number' && stockPrice ? (
           <VsStock token={token} sharesPerToken={sharesPerToken} premium={price / stockPrice - 1} />
         ) : null}
