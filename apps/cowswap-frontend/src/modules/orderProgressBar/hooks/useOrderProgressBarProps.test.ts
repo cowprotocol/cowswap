@@ -1,3 +1,5 @@
+import { createStore } from 'jotai'
+
 import { CompetitionOrderStatus, SupportedChainId, getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { Order } from 'legacy/state/orders/actions'
@@ -15,6 +17,11 @@ import {
 } from './useOrderProgressBarProps'
 
 import { OrderProgressBarStepName } from '../constants'
+import {
+  ordersProgressBarStateAtom,
+  updateOrderProgressBarBackendInfo,
+  updateOrderProgressBarStepName,
+} from '../state/atoms'
 import { OrderProgressBarState } from '../types'
 
 jest.mock('api/cowProtocol/api', () => ({
@@ -25,7 +32,41 @@ jest.mock('api/cowProtocol/api', () => ({
 const mockedGetOrderCompetitionStatus = jest.mocked(getOrderCompetitionStatus)
 
 const OPEN_STATUS = 'open' as OrderProgressBarState['backendApiStatus']
+const SCHEDULED_STATUS = 'scheduled' as OrderProgressBarState['backendApiStatus']
+const ACTIVE_STATUS = 'active' as OrderProgressBarState['backendApiStatus']
 const EXECUTING_STATUS = 'executing' as OrderProgressBarState['backendApiStatus']
+
+function recordedStepPasses(
+  store: ReturnType<typeof createStore>,
+  orderId: string,
+  passes: number,
+): OrderProgressBarStepName[] {
+  const steps: OrderProgressBarStepName[] = []
+
+  for (let pass = 0; pass < passes; pass++) {
+    const state = store.get(ordersProgressBarStateAtom)[orderId]
+    const next = getProgressBarStepName(
+      false,
+      false,
+      false,
+      false,
+      undefined,
+      false,
+      state.countdown ?? null,
+      state.backendApiStatus,
+      state.previousBackendApiStatus,
+      state.previousStepName,
+      undefined,
+      false,
+      state.progressBarStepName,
+    )
+
+    steps.push(next)
+    store.set(updateOrderProgressBarStepName, { orderId, value: next })
+  }
+
+  return steps
+}
 
 describe('getProgressBarStepName', () => {
   function callGetProgressBarStepName({
@@ -33,11 +74,13 @@ describe('getProgressBarStepName', () => {
     backendApiStatus,
     previousStepName = OrderProgressBarStepName.SOLVING,
     previousBackendApiStatus,
+    currentStepName,
   }: {
     isUnfillable?: boolean
     backendApiStatus?: OrderProgressBarState['backendApiStatus']
     previousStepName?: OrderProgressBarStepName | undefined
     previousBackendApiStatus?: OrderProgressBarState['previousBackendApiStatus']
+    currentStepName?: OrderProgressBarStepName
   }): OrderProgressBarStepName {
     return getProgressBarStepName(
       isUnfillable,
@@ -52,6 +95,7 @@ describe('getProgressBarStepName', () => {
       previousStepName,
       undefined, // bridgingStatus
       false, // isBridgingTrade
+      currentStepName,
     )
   }
 
@@ -70,6 +114,100 @@ describe('getProgressBarStepName', () => {
     })
 
     expect(result).toBe(OrderProgressBarStepName.SOLVING)
+  })
+
+  it('stays on price change when that step is already showing and the recorded previous step is still initial', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousStepName: OrderProgressBarStepName.INITIAL,
+      currentStepName: OrderProgressBarStepName.UNFILLABLE,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.UNFILLABLE)
+  })
+
+  it('stays on price change while that step is still showing and the order is scheduled', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousStepName: OrderProgressBarStepName.UNFILLABLE,
+      currentStepName: OrderProgressBarStepName.UNFILLABLE,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.UNFILLABLE)
+  })
+
+  it('returns to the countdown when a scheduled order leaves price change', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousStepName: OrderProgressBarStepName.UNFILLABLE,
+      currentStepName: OrderProgressBarStepName.SOLVING,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.INITIAL)
+  })
+
+  it('stays on initial while scheduled and the previous step was still the wait screen', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousStepName: OrderProgressBarStepName.INITIAL,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.INITIAL)
+  })
+
+  it('does not return to initial when scheduled after the backend has left the pre-auction status', () => {
+    const result = callGetProgressBarStepName({
+      backendApiStatus: SCHEDULED_STATUS,
+      previousBackendApiStatus: ACTIVE_STATUS,
+      previousStepName: OrderProgressBarStepName.INITIAL,
+    })
+
+    expect(result).toBe(OrderProgressBarStepName.DELAYED)
+  })
+
+  it('stays on the countdown across repeated updates when balance recovers before the first status', () => {
+    const store = createStore()
+    const orderId = 'order-1'
+
+    store.set(ordersProgressBarStateAtom, {
+      [orderId]: { progressBarStepName: OrderProgressBarStepName.UNFILLABLE },
+    })
+    store.set(updateOrderProgressBarStepName, { orderId, value: OrderProgressBarStepName.SOLVING })
+    store.set(updateOrderProgressBarBackendInfo, {
+      orderId,
+      value: { backendApiStatus: SCHEDULED_STATUS },
+    })
+
+    expect(recordedStepPasses(store, orderId, 4)).toEqual([
+      OrderProgressBarStepName.INITIAL,
+      OrderProgressBarStepName.INITIAL,
+      OrderProgressBarStepName.INITIAL,
+      OrderProgressBarStepName.INITIAL,
+    ])
+  })
+
+  it('stays delayed across repeated updates after the auction has started', () => {
+    const store = createStore()
+    const orderId = 'order-1'
+
+    store.set(ordersProgressBarStateAtom, {
+      [orderId]: { progressBarStepName: OrderProgressBarStepName.SOLVING },
+    })
+    store.set(updateOrderProgressBarBackendInfo, {
+      orderId,
+      value: { backendApiStatus: ACTIVE_STATUS },
+    })
+    store.set(updateOrderProgressBarBackendInfo, {
+      orderId,
+      value: { backendApiStatus: SCHEDULED_STATUS },
+    })
+
+    expect(recordedStepPasses(store, orderId, 4)).toEqual([
+      OrderProgressBarStepName.DELAYED,
+      OrderProgressBarStepName.DELAYED,
+      OrderProgressBarStepName.DELAYED,
+      OrderProgressBarStepName.DELAYED,
+    ])
   })
 
   it('still transitions to executing when the backend reports progress', () => {

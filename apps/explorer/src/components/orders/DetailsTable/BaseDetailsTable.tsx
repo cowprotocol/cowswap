@@ -4,7 +4,6 @@ import { useCowAnalytics } from '@cowprotocol/analytics'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { BridgeProviderType } from '@cowprotocol/sdk-bridging'
 
-import { SimpleTable } from 'components/common/SimpleTable'
 import Spinner from 'components/common/Spinner'
 import { AmountItem } from 'components/orders/DetailsTable/items/AmountItem'
 import { ExecutionTimeItem } from 'components/orders/DetailsTable/items/ExecutionTimeItem'
@@ -22,7 +21,7 @@ import { getUiOrderType, isEoaTwapPartOrder } from 'utils/getUiOrderType'
 import { DetailsTableTooltips } from './detailsTableTooltips'
 import { OrderIdItem } from './items/OrderIdItem'
 import { TxHashItem } from './items/TxHashItem'
-import { WarningRow } from './styled'
+import { DetailsSimpleTable, WarningRow } from './styled'
 
 import { UnsignedOrderWarning } from '../UnsignedOrderWarning'
 
@@ -80,7 +79,7 @@ export function BaseDetailsTable({
   const uiOrderType = getUiOrderType(order)
 
   return (
-    <SimpleTable
+    <DetailsSimpleTable
       columnViewMobile
       body={
         <>

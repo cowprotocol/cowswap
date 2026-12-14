@@ -1,6 +1,7 @@
+import { isSellOrder } from '@cowprotocol/common-utils'
 import { PercentDisplay, TokenAmount } from '@cowprotocol/ui'
 
-import { Trans } from '@lingui/react/macro'
+import { Select, Trans } from '@lingui/react/macro'
 
 import { getFilledAmounts } from 'utils/orderUtils/getFilledAmounts'
 import { ParsedOrder } from 'utils/orderUtils/parseOrder'
@@ -16,11 +17,28 @@ interface Props {
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function FilledField({ order }: Props) {
   const {
+    kind,
     executionData: { filledPercentage, filledPercentDisplay, fullyFilled },
   } = order
-  const { action, mainAmount, formattedFilledAmount, formattedSwappedAmount } = getFilledAmounts(order)
+  const { mainAmount, formattedFilledAmount, formattedSwappedAmount } = getFilledAmounts(order)
 
   const touched = filledPercentage?.gt(0)
+  const side = isSellOrder(kind) ? 'sell' : 'buy'
+  const filled = (
+    <b>
+      <TokenAmount amount={formattedFilledAmount} tokenSymbol={formattedFilledAmount.currency} />
+    </b>
+  )
+  const total = (
+    <b>
+      <TokenAmount amount={mainAmount} tokenSymbol={mainAmount?.currency} />
+    </b>
+  )
+  const swapped = (
+    <b>
+      <TokenAmount amount={formattedSwappedAmount} tokenSymbol={formattedSwappedAmount.currency} />
+    </b>
+  )
 
   return (
     <styledEl.Value>
@@ -35,30 +53,18 @@ export function FilledField({ order }: Props) {
 
       <styledEl.InlineWrapper>
         <span>
-          <b>
-            {/* Executed part (bought/sold tokens) */}
-            <TokenAmount amount={formattedFilledAmount} tokenSymbol={formattedFilledAmount.currency} />
-          </b>{' '}
-          {!fullyFilled && (
-            // Show the total amount to buy/sell. Only for orders that are not 100% executed
-            <>
-              <Trans>of</Trans>{' '}
-              <b>
-                <TokenAmount amount={mainAmount} tokenSymbol={mainAmount?.currency} />
-              </b>{' '}
-            </>
-          )}
-          {action}{' '}
-          {touched && (
-            // Executed part of the trade:
-            //    Total buy tokens you receive (for sell orders)
-            //    Total sell tokens you pay (for buy orders)
-            <>
-              <Trans>for a total of</Trans>{' '}
-              <b>
-                <TokenAmount amount={formattedSwappedAmount} tokenSymbol={formattedSwappedAmount.currency} />
-              </b>
-            </>
+          {fullyFilled ? (
+            <Trans>
+              {filled} <Select value={side} _sell="sold" other="bought" /> for a total of {swapped}
+            </Trans>
+          ) : touched ? (
+            <Trans>
+              {filled} of {total} <Select value={side} _sell="sold" other="bought" /> for a total of {swapped}
+            </Trans>
+          ) : (
+            <Trans>
+              {filled} of {total} <Select value={side} _sell="sold" other="bought" />
+            </Trans>
           )}
         </span>
       </styledEl.InlineWrapper>

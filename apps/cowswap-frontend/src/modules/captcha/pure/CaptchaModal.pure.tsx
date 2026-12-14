@@ -29,8 +29,8 @@ export function CaptchaModal({ isOpen, isError, onDismiss, turnstileTargetRef }:
           <p>
             {isError ? (
               <Trans>
-                Couldn't verify your browser. If you use an ad blocker or firewall, allow challenges.cloudflare.com and
-                reload.
+                Couldn't verify your browser. Browser extensions, ad blockers or a firewall can block the check. Allow
+                challenges.cloudflare.com and reload, or try another browser.
               </Trans>
             ) : (
               <Trans>CoW Swap is limiting requests from this browser. Complete the check below to continue.</Trans>

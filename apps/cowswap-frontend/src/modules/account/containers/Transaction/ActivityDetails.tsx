@@ -289,7 +289,9 @@ export function ActivityDetails(props: {
   const fillabilityWarning =
     fillability && showWarning && orderSummary?.inputAmount ? (
       <SummaryInnerRow>
-        <DangerText>Unfillable</DangerText>
+        <DangerText>
+          <Trans>Unfillable</Trans>
+        </DangerText>
         <OrderFillabilityWarning
           fillability={fillability}
           inputAmount={orderSummary.inputAmount}

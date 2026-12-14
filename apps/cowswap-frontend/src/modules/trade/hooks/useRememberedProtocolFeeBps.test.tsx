@@ -1,44 +1,69 @@
 import { createStore, Provider } from 'jotai'
 import { ReactNode } from 'react'
 
-import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { OrderKind, SupportedChainId, type OrderParameters } from '@cowprotocol/cow-sdk'
-import { Currency, Percent, Token } from '@cowprotocol/currency'
+import { Percent, Token } from '@cowprotocol/currency'
 
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 
 import { useTradeQuote, type TradeQuoteState } from 'modules/tradeQuote'
 
-import { useDisplayedProtocolFee, useRememberedProtocolFeeBps } from './useRememberedProtocolFeeBps'
+import { useDisplayedProtocolFee } from './useRememberedProtocolFeeBps'
 
+import {
+  PROTOCOL_FEE_BPS_CACHE_TTL_MS,
+  protocolFeeBpsCacheAtom,
+  type ProtocolFeeBpsCacheEntry,
+} from '../state/protocolFeeBpsCacheAtom'
 import { getReceiveAmountInfo } from '../utils/getReceiveAmountInfo'
+import { getProtocolFeeBpsCacheKey } from '../utils/protocolFeeBpsCache'
 
 import type { ReceiveAmountInfo } from '../types'
 
-jest.mock('modules/tradeQuote', () => ({
-  useTradeQuote: jest.fn(),
-}))
+jest.mock('modules/tradeQuote', () => {
+  const { atom } = jest.requireActual<typeof import('jotai')>('jotai')
+
+  return {
+    useTradeQuote: jest.fn(),
+    currentTradeQuoteAtom: atom({
+      quote: null,
+      isLoading: false,
+      error: null,
+      pendingQuotes: null,
+      isQuoteOutdated: false,
+    }),
+  }
+})
 
 const mockUseTradeQuote = useTradeQuote as jest.MockedFunction<typeof useTradeQuote>
 
-function renderRemembered(initial: {
-  track: boolean
-  bps: number | undefined
-  hasQuotedFee: boolean
-  sellCurrency: Currency | undefined
-  buyCurrency: Currency | undefined
-}): {
-  result: { current: number | undefined }
-  rerender: (props: typeof initial) => void
-} {
-  const store = createStore()
-  const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
-  const rendered = renderHook((props: typeof initial) => useRememberedProtocolFeeBps(props), {
-    wrapper,
-    initialProps: initial,
+const SELL_TOKEN = new Token(SupportedChainId.MAINNET, '0x0000000000000000000000000000000000000001', 18, 'SELL')
+const BUY_TOKEN = new Token(SupportedChainId.MAINNET, '0x0000000000000000000000000000000000000002', 6, 'BUY')
+
+function cachedRate(protocolFeeBps: number, requestedAt = Date.now()): Record<string, ProtocolFeeBpsCacheEntry> {
+  const key = getProtocolFeeBpsCacheKey({
+    orderKind: OrderKind.SELL,
+    sellCurrency: SELL_TOKEN,
+    buyCurrency: BUY_TOKEN,
   })
 
-  return { result: rendered.result, rerender: rendered.rerender }
+  return { [key]: { protocolFeeBps, requestedAt } }
+}
+
+function feeQuote(protocolFeeBps: number): ReceiveAmountInfo {
+  return getReceiveAmountInfo({
+    orderParams: {
+      kind: OrderKind.SELL,
+      sellAmount: '100000000000000000000',
+      buyAmount: '16000000',
+      feeAmount: '0',
+    } as OrderParameters,
+    inputCurrency: SELL_TOKEN,
+    outputCurrency: BUY_TOKEN,
+    slippagePercent: new Percent(50, 10_000),
+    partnerFeeBps: 0,
+    protocolFeeBps,
+  })
 }
 
 function tradeQuote(overrides: Partial<TradeQuoteState> = {}): TradeQuoteState {
@@ -58,74 +83,45 @@ function tradeQuote(overrides: Partial<TradeQuoteState> = {}): TradeQuoteState {
   }
 }
 
-describe('useRememberedProtocolFeeBps', () => {
-  const quoted = {
-    track: true,
-    bps: 2,
-    hasQuotedFee: true,
-    sellCurrency: WETH_MAINNET,
-    buyCurrency: USDC_MAINNET,
-  }
-
-  it('keeps the quoted rate after the on-quote drops the fee', () => {
-    const { result, rerender } = renderRemembered(quoted)
-
-    expect(result.current).toBe(2)
-
-    rerender({ ...quoted, bps: undefined, hasQuotedFee: false })
-
-    expect(result.current).toBe(2)
-  })
-
-  it('ignores a rate from another pair', () => {
-    const { result, rerender } = renderRemembered(quoted)
-
-    rerender({ ...quoted, sellCurrency: USDC_MAINNET, buyCurrency: WETH_MAINNET, hasQuotedFee: false, bps: undefined })
-
-    expect(result.current).toBeUndefined()
-  })
-})
-
-const SELL_TOKEN = new Token(SupportedChainId.MAINNET, '0x0000000000000000000000000000000000000001', 18, 'SELL')
-const BUY_TOKEN = new Token(SupportedChainId.MAINNET, '0x0000000000000000000000000000000000000002', 6, 'BUY')
-
-function feeQuote(protocolFeeBps: number): ReceiveAmountInfo {
-  return getReceiveAmountInfo({
-    orderParams: {
-      kind: OrderKind.SELL,
-      sellAmount: '100000000000000000000',
-      buyAmount: '16000000',
-      feeAmount: '0',
-    } as OrderParameters,
-    inputCurrency: SELL_TOKEN,
-    outputCurrency: BUY_TOKEN,
-    slippagePercent: new Percent(50, 10_000),
-    partnerFeeBps: 0,
-    protocolFeeBps,
-  })
-}
-
 describe('useDisplayedProtocolFee', () => {
   beforeEach(() => {
     mockUseTradeQuote.mockReturnValue(tradeQuote())
   })
 
-  function renderDisplayed(): {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  function renderDisplayed(cache: Record<string, ProtocolFeeBpsCacheEntry> = cachedRate(2)): {
     result: { current: ReturnType<typeof useDisplayedProtocolFee> }
     rerender: (props: { info: ReceiveAmountInfo; waived: boolean; track: boolean }) => void
+    store: ReturnType<typeof createStore>
   } {
     const store = createStore()
+    store.set(protocolFeeBpsCacheAtom, cache)
     const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
 
-    return renderHook(
+    const rendered = renderHook(
       (props: { info: ReceiveAmountInfo; waived: boolean; track: boolean }) =>
         useDisplayedProtocolFee(props.info, props.track, props.waived),
       { wrapper, initialProps: { info: feeQuote(2), waived: false, track: true } },
     )
+
+    return { result: rendered.result, rerender: rendered.rerender, store }
   }
 
-  it('holds the charged rate only while the quote is refreshing', () => {
+  it('prices the on quote from the cached rate', () => {
     const { result, rerender } = renderDisplayed()
+
+    rerender({ info: feeQuote(0), waived: true, track: true })
+
+    expect(result.current.bps).toBe(2)
+    expect(result.current.amount?.currency).toBe(BUY_TOKEN)
+    expect(result.current.amount?.greaterThan(0)).toBe(true)
+  })
+
+  it('holds the charged rate only while the quote is refreshing', () => {
+    const { result, rerender, store } = renderDisplayed()
 
     expect(result.current.bps).toBe(2)
 
@@ -140,19 +136,13 @@ describe('useDisplayedProtocolFee', () => {
 
     expect(result.current.bps).toBe(0)
 
+    act(() => {
+      store.set(protocolFeeBpsCacheAtom, {})
+    })
     mockUseTradeQuote.mockReturnValue(tradeQuote({ isLoading: true }))
     rerender({ info: feeQuote(0), waived: false, track: true })
 
     expect(result.current.bps).toBe(0)
-  })
-
-  it('keeps a waived rate after a zero-fee quote settles', () => {
-    const { result, rerender } = renderDisplayed()
-
-    rerender({ info: feeQuote(0), waived: true, track: true })
-
-    expect(result.current.bps).toBe(2)
-    expect(result.current.amount?.greaterThan(0)).toBe(true)
   })
 
   it('keeps the quote fee when tracking is off', () => {
@@ -162,5 +152,34 @@ describe('useDisplayedProtocolFee', () => {
     rerender({ info: feeQuote(0), waived: false, track: false })
 
     expect(result.current.bps).toBe(0)
+  })
+
+  it('does not price a quote from another pair', () => {
+    const other = new Token(SupportedChainId.MAINNET, '0x0000000000000000000000000000000000000003', 18, 'OTHER')
+    const { result, rerender } = renderDisplayed({
+      [getProtocolFeeBpsCacheKey({
+        orderKind: OrderKind.SELL,
+        sellCurrency: other,
+        buyCurrency: BUY_TOKEN,
+      })]: { protocolFeeBps: 2, requestedAt: Date.now() },
+    })
+
+    rerender({ info: feeQuote(0), waived: true, track: true })
+
+    expect(result.current.bps).toBe(0)
+  })
+
+  it('stops pricing a rate once the cache expires it', () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(1_000)
+    const { result, rerender, store } = renderDisplayed(cachedRate(2, 1_000))
+
+    act(() => {
+      jest.advanceTimersByTime(PROTOCOL_FEE_BPS_CACHE_TTL_MS)
+    })
+    rerender({ info: feeQuote(0), waived: true, track: true })
+
+    expect(result.current.bps).toBe(0)
+    expect(store.get(protocolFeeBpsCacheAtom)).toEqual({})
   })
 })

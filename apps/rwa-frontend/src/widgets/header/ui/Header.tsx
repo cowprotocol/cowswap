@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+import svgCowSwapSrc from '@cowprotocol/assets/images/logo-cowswap.svg'
+import { COW_SWAP_NAME } from '@cowprotocol/common-const/cowLinks'
+
 import Link from 'next/link'
 
 import styles from './Header.module.css'
@@ -14,13 +17,19 @@ import { ConnectButton } from '@/features/connect-wallet'
 import { CowLogo } from '@/shared/ui/cow-logo'
 
 export function Header(): ReactNode {
+  const wordmarkMask = `url("${svgCowSwapSrc.src}")`
+
   return (
     <>
       <header className={styles.header}>
         <ProductsMenu />
-        <Link className={styles.logo} href="/" aria-label="CoW RWA">
-          <CowLogo />
-          <span className={styles.logoText}>CoW RWA</span>
+        <Link className={styles.logo} href="/" aria-label={COW_SWAP_NAME}>
+          <span
+            className={styles.wordmark}
+            style={{ maskImage: wordmarkMask, WebkitMaskImage: wordmarkMask }}
+            aria-hidden="true"
+          />
+          <CowLogo className={styles.logoIcon} />
         </Link>
         <HeaderNav />
         <div className={styles.search}>

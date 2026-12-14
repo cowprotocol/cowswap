@@ -1,3 +1,4 @@
+import { WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS } from '@cowprotocol/common-const'
 import { MAX_VALID_TO_EPOCH } from '@cowprotocol/common-utils'
 
 import ms from 'ms.macro'
@@ -6,22 +7,30 @@ import type { WaitAndSaveBatchData } from 'modules/appData'
 
 import { getIsFastQuote } from './getIsFastQuote'
 
-import { TradeQuoteState } from '../state/tradeQuoteAtom'
+import type { TradeQuoteState } from '../state/tradeQuoteAtom'
 
 const MAX_EXPIRATION_TIME = ms`1min`
 
 /** Max seconds added to Wait & Save `validTo` for UID uniqueness after soft cancel. */
 const WAIT_AND_SAVE_VALID_TO_ENTROPY_SECONDS = 30
 
+export interface GetOrderValidToOptions {
+  /** Floor for Wait & Save `validTo` as seconds from corrected server now. Ignored without batch data. */
+  minDeadlineSeconds?: number
+}
+
 /**
  * Calculate the validTo timestamp for the order.
- * Wait for CoWs signs the orderbook `nextBatchValidTo`. That value is already after `nextBatch`
- * and includes min validity, so the local `deadline` does not extend it.
+ * Wait for CoWs signs `nextBatchValidTo` plus the auction-build margin
+ * (optionally floored via `minDeadlineSeconds`).
+ * That value is already after `nextBatch` and includes min validity, so the local `deadline`
+ * does not extend it.
  */
 export function getOrderValidTo(
   deadline: number,
   state: TradeQuoteState,
   waitAndSaveBatchData?: WaitAndSaveBatchData,
+  options?: GetOrderValidToOptions,
 ): number {
   const timeOffset = getQuoteTimeOffset(state)
 
@@ -34,7 +43,10 @@ export function getOrderValidTo(
   const waitAndSaveEntropy = serverNowSec % WAIT_AND_SAVE_VALID_TO_ENTROPY_SECONDS
 
   const validTo = waitAndSaveBatchData
-    ? Math.floor(waitAndSaveBatchData.nextBatchValidTo + waitAndSaveEntropy)
+    ? Math.floor(
+        getWaitAndSaveExpiryEpochSec(waitAndSaveBatchData, serverNowSec, options?.minDeadlineSeconds ?? 0) +
+          waitAndSaveEntropy,
+      )
     : Math.floor(deadline + serverNowSec)
 
   // Should not be greater than what the contract supports
@@ -57,6 +69,20 @@ export function getQuoteTimeOffset(state: TradeQuoteState): number | undefined {
   const expectedValidTo = localQuoteTimestamp + validFor
 
   return expectedValidTo - quoteValidTo
+}
+
+/**
+ * `nextBatchValidTo` plus the auction-build margin.
+ * `serverNowSec + minDeadlineSeconds` wins when that floor is later.
+ */
+export function getWaitAndSaveExpiryEpochSec(
+  batchSchedule: Pick<WaitAndSaveBatchData, 'nextBatchValidTo'>,
+  serverNowSec: number,
+  minDeadlineSeconds = 0,
+): number {
+  const batchValidTo = batchSchedule.nextBatchValidTo + WAIT_AND_SAVE_VALID_TO_MARGIN_SECONDS
+
+  return Math.max(batchValidTo, serverNowSec + minDeadlineSeconds)
 }
 
 /**

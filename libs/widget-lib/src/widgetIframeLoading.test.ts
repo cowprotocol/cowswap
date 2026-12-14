@@ -71,6 +71,7 @@ function setup(): { container: HTMLElement; iframe: HTMLIFrameElement; state: Lo
   const state = widgetIframeLoading(
     container,
     iframe,
+    () => iframe.src,
     () => void 0,
     () => void 0,
   )

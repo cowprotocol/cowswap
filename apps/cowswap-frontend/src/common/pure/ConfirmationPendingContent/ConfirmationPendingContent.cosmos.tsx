@@ -15,7 +15,7 @@ const Fixtures = {
           </>
         }
         description={t`Reset USDT allowance to 0 before setting new spending cap`}
-        operationLabel={t`token approval`}
+        operation="approval"
       />
     </CowModal>
   ),

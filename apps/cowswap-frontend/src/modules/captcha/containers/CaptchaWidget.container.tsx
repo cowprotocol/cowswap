@@ -6,7 +6,7 @@ import { DEFAULT_LOCALE } from '@cowprotocol/common-const'
 import { useFeatureFlags, useTheme } from '@cowprotocol/common-hooks'
 import { getJwtTtl, normalizeError } from '@cowprotocol/common-utils'
 
-import { DEFAULT_SCRIPT_ID, Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
+import { DEFAULT_SCRIPT_ID, SCRIPT_URL, Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { setBearerToken } from 'cowSdk'
 import { bffRateLimitedAtom } from 'entities/captcha/state/bffRateLimitedAtom'
 import { captchaErrorAtom } from 'entities/captcha/state/captchaErrorAtom'
@@ -33,6 +33,7 @@ const ignoreCaptchaEvent: typeof trackCaptchaEvent = () => undefined
 
 // Turnstile needs a laid-out container to run its check, so off trade pages it sits off-screen instead of hidden.
 const OFFSCREEN_STYLE = { position: 'fixed', top: 0, left: '-10000px', width: '300px' } as const satisfies CSSProperties
+const VISIBLE_STYLE = { width: '100%', display: 'block' } as const satisfies CSSProperties
 
 /* eslint-disable max-lines-per-function */
 export function CaptchaWidget(): ReactNode {
@@ -62,6 +63,16 @@ export function CaptchaWidget(): ReactNode {
 
     return () => setCaptchaInteractionRequired(false)
   }, [captchaError, captchaJwt, isCaptchaEnabled, setCaptchaInteractionRequired, siteKey, slot])
+
+  // When api.js reloads itself (hourly, or when its iframe asks), it swaps its <script> for one without our id.
+  // react-turnstile then injects api.js again on its next mount, and Cloudflare warns that it was loaded twice.
+  // Runs before Turnstile's own effects, so every mount finds the script.
+  useLayoutEffect(() => {
+    if (document.getElementById(DEFAULT_SCRIPT_ID)) return
+
+    const upgradedScript = document.querySelector(`script[src^="${SCRIPT_URL}"]`)
+    if (upgradedScript) upgradedScript.id = DEFAULT_SCRIPT_ID
+  })
 
   useEffect(() => {
     if (isCaptchaEnabled === undefined) return
@@ -132,15 +143,21 @@ export function CaptchaWidget(): ReactNode {
     }
 
     logCaptcha.error(error, undefined, context)
-    if (reason) trackCaptcha({ action: 'captcha_challenge_failed', reason })
+    if (reason) trackCaptcha({ action: 'captcha_challenge_failed', reason, errorCode: context?.errorCode })
   }
+
+  // After an error, Turnstile shows its failure screen until it retries, often again and again (a browser extension
+  // can break its frame). Quotes already go out without a JWT by then, so the trade form hides it. The modal shows it.
+  const target = (isModalOpen ? modalTarget : null) ?? slot
+  const isHiddenAfterError = !!slot && target === slot && !!captchaError
 
   const turnstile = (
     <Turnstile
       key={siteKey}
       ref={captchaRef}
       siteKey={siteKey}
-      style={{ width: '100%', display: 'block' }}
+      style={isHiddenAfterError ? OFFSCREEN_STYLE : VISIBLE_STYLE}
+      inert={isHiddenAfterError}
       options={{
         theme: theme.darkMode ? 'dark' : 'light',
         // Turnstile matches language codes in lowercase (`en-us`) and warns on the app's `en-US`.
@@ -241,7 +258,6 @@ export function CaptchaWidget(): ReactNode {
     />
   )
 
-  const target = slot ?? (isModalOpen ? modalTarget : null)
   const placedTurnstile = target ? (
     createPortal(turnstile, target)
   ) : (

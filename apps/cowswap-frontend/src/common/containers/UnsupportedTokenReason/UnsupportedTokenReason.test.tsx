@@ -36,8 +36,14 @@ describe('UnsupportedTokenReason', () => {
     expect(renderReason('token is deny listed')).toBe('YAM is unsupported: the token is on the denylist.')
   })
 
-  it('shows any other backend reason as is', () => {
-    expect(renderReason('Token-2022 transfer fee')).toBe('YAM is unsupported: Token-2022 transfer fee')
+  it('explains a Solana mint the settlement program cannot move', () => {
+    expect(renderReason('Token-2022 transfer hook program')).toBe(
+      'YAM is unsupported: Token-2022 transfer hook program',
+    )
+  })
+
+  it.each(['some new reason', 'constructor'])('shows an unknown backend reason as is: %s', (reason) => {
+    expect(renderReason(reason)).toBe(`YAM is unsupported: ${reason}`)
   })
 
   it('prefers the detected transfer fee over the backend reason', () => {

@@ -272,7 +272,7 @@ by hand only when it can't wait for that, and check after the next `update-regis
    ```
 
    - `chainId`: a network CoW Protocol supports. The asset is listed only when at least one of its tokens is on an
-     `RWA_CHAIN_IDS` network (Ethereum, BNB, Base, Arbitrum, Polygon, Avalanche, Plasma, Ink, Gnosis).
+     `RWA_CHAIN_IDS` network (Ethereum, BNB, Base, Arbitrum, Polygon, Avalanche, Plasma, Ink, Gnosis, Robinhood).
    - `address`: the checksummed contract address. Read `decimals` from the contract, not from an explorer label.
    - `issuer`: exactly the name used by the other tokens of that issuer (`Ondo`, `xStocks`, `bStocks`...), since the
      legal link, dividend model and share multiplier are keyed by it. A new issuer needs the setup in

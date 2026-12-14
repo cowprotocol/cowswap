@@ -45,6 +45,7 @@ function renderRow(props: Partial<WaitAndSaveRowProps> = {}): void {
         joinsBatchInRef={createRef()}
         hasError={false}
         isLoading={false}
+        isFeeLoading={false}
         isFetching={false}
         onRetry={jest.fn()}
         {...props}
@@ -61,6 +62,15 @@ describe('WaitAndSaveRow', () => {
     expect(screen.getByTestId('batch-time-skeleton')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
     expect(screen.getByRole('checkbox', { name: 'Wait & save' })).toBeTruthy()
+  })
+
+  it('shows a save-amount skeleton while the fee is loading', () => {
+    renderRow({ isFeeLoading: true })
+
+    expectExactText('Wait & save')
+    expect(screen.getByTestId('save-amount-skeleton')).toBeTruthy()
+    expect(screen.queryByTestId('batch-time-skeleton')).toBeNull()
+    expectExactText('Joins batch in')
   })
 
   it('replaces the toggle with a retry action when the schedule failed', () => {

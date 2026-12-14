@@ -5,6 +5,7 @@ import { Icon, UI } from '@cowprotocol/ui'
 
 import { faHistory } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import styled from 'styled-components/macro'
 
 import { AddressLink } from '../../../common/AddressLink'
 import { DetailRow } from '../../../common/DetailRow'
@@ -33,17 +34,16 @@ export function FromItem({
 }: FromItemProps): ReactNode {
   return (
     <DetailRow label="From" tooltipText={tooltipText ?? DetailsTableTooltips.from}>
-      {isSigning && (
-        <>
-          <Icon image="ALERT" color={UI.COLOR_ALERT_TEXT} />
-          &nbsp;
-        </>
-      )}
-      <RowWithCopyButton
-        textToCopy={owner}
-        onCopy={() => onCopy('ownerAddress')}
-        contentsToDisplay={<AddressLink address={owner} chainId={chainId} showIcon showNetworkName={isBridgingOrder} />}
-      />
+      <AddressWithWarning>
+        {isSigning && <Icon image="ALERT" color={UI.COLOR_ALERT_TEXT} />}
+        <RowWithCopyButton
+          textToCopy={owner}
+          onCopy={() => onCopy('ownerAddress')}
+          contentsToDisplay={
+            <AddressLink address={owner} chainId={chainId} showIcon showNetworkName={isBridgingOrder} />
+          }
+        />
+      </AddressWithWarning>
       <Wrapper>
         <LinkButton to={orderHistoryLink ?? `/address/${owner}`}>
           <FontAwesomeIcon icon={faHistory} />
@@ -53,3 +53,10 @@ export function FromItem({
     </DetailRow>
   )
 }
+
+const AddressWithWarning = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+`

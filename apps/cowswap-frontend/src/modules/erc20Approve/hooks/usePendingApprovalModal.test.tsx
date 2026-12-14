@@ -13,7 +13,7 @@ interface ConfirmationPendingContentProps {
   onDismiss: () => void
   title: ReactNode
   description: ReactNode
-  operationLabel: string
+  operation: string
   modalMode?: boolean
   isPendingInProgress?: boolean
 }
