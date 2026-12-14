@@ -25,7 +25,7 @@ export interface PricePercentageShortcutsProps {
 export function PricePercentageShortcuts(props: PricePercentageShortcutsProps): ReactNode {
   const { isInverted, disabled, selectedPreset, onSelect, getClickEvent, customInput } = props
 
-  const customField = useRef<HTMLDivElement>(null)
+  const customInputRef = useRef<HTMLInputElement>(null)
   const didFocusCustom = useRef(false)
   const focusCustom = customInput?.focus
 
@@ -42,7 +42,7 @@ export function PricePercentageShortcuts(props: PricePercentageShortcutsProps): 
     }
     if (didFocusCustom.current) return
 
-    const input = customField.current?.querySelector('input')
+    const input = customInputRef.current
     if (!input) return
 
     // Defer past navigation/modal teardown so focus isn't immediately stolen.
@@ -56,11 +56,13 @@ export function PricePercentageShortcuts(props: PricePercentageShortcutsProps): 
 
   const sign = isInverted ? '-' : '+'
   const hasCustomValue = Boolean(customInput?.value)
+  const hasCustomSign = Number(customInput?.value) > 0
 
   const handleCustomContainerPointer = (event: MouseEvent<HTMLDivElement>): void => {
-    const input = customField.current?.querySelector('input')
+    const input = customInputRef.current
     if (!input || event.target === input) return
-    // Prevent ancestor <label htmlFor="rate-limit-amount-input"> from stealing focus.
+    // Prevent ancestor <label htmlFor="rate-limit-amount-input"> from stealing focus
+    // and avoid blurring an already-focused input when clicking pill padding or affixes.
     event.preventDefault()
     if (!disabled && document.activeElement !== input) {
       input.focus()
@@ -85,16 +87,16 @@ export function PricePercentageShortcuts(props: PricePercentageShortcutsProps): 
       ))}
       {customInput ? (
         <styledEl.CustomPercentage
-          ref={customField}
           $selected={customInput.selected}
           $invalid={customInput.invalid}
           $disabled={disabled}
           onMouseDown={handleCustomContainerPointer}
           onClick={handleCustomContainerPointer}
         >
-          {hasCustomValue && <styledEl.CustomAffix aria-hidden="true">{sign}</styledEl.CustomAffix>}
+          {hasCustomSign && <styledEl.CustomAffix aria-hidden="true">{sign}</styledEl.CustomAffix>}
           <styledEl.CustomInputSizer $hasValue={hasCustomValue} data-value={customInput.value}>
             <styledEl.CustomInput
+              ref={customInputRef}
               $hasValue={hasCustomValue}
               value={customInput.value}
               onUserInput={(value) => {

@@ -99,6 +99,22 @@ describe('PricePercentageShortcuts', () => {
     expect(getCustomAffixes(getCustomInput(true))).toEqual([])
   })
 
+  it.each([
+    [false, '0'],
+    [true, '0'],
+    [false, '0.0'],
+    [true, '0.'],
+    [true, '.'],
+  ])('omits the sign prefix for zero or non-positive values (isInverted=%s, value=%s)', (isInverted, value) => {
+    renderShortcuts(isInverted)
+
+    const input = getCustomInput(isInverted)
+    fireEvent.change(input, { target: { value } })
+
+    expect(input.value).toBe(value)
+    expect(getCustomAffixes(input)).toEqual(['%'])
+  })
+
   it('shows a minus sign before and percent after the custom input when inverted', () => {
     renderShortcuts(true)
 
