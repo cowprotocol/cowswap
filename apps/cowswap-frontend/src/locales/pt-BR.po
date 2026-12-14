@@ -8,7 +8,7 @@ msgstr ""
 "Language: pt\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-11 12:58\n"
+"PO-Revision-Date: 2026-12-14 08:50\n"
 "Last-Translator: \n"
 "Language-Team: Portuguese, Brazilian\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -4422,6 +4422,10 @@ msgstr "Muito <0>ocupado</0> <1/>para votar?"
 #~ msgid "{typeLabel} hooks are integrated code and part of the CoW Swap codebase."
 #~ msgstr "{typeLabel} hooks are integrated code and part of the CoW Swap codebase."
 
+#: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
+msgid "Try TWAP"
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Header/ordersTableHeader.constants.tsx
 msgid "Expiration"
 msgstr "Validade"
@@ -8162,6 +8166,10 @@ msgstr "URL inválida no manifesto. Somente URLs http(s) são permitidas, com ht
 msgid "Sell amount too small to bridge"
 msgstr "Valor de venda muito baixo para fazer ponte"
 
+#: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
+msgid "No Safe needed."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/DeadlineSelector/deadlines.ts
 msgid "1 Year (max)"
 msgstr "1 Ano (máximo)"
@@ -8763,6 +8771,7 @@ msgstr "Volume referido"
 #: apps/cowswap-frontend/src/common/constants/routes.ts
 #: apps/cowswap-frontend/src/common/constants/routes.ts
 #: apps/cowswap-frontend/src/modules/account/containers/AccountDetails/index.tsx
+#: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
 msgid "New"
 msgstr "Novo"
 
@@ -10788,6 +10797,10 @@ msgstr "Como este contrato detém fundos temporariamente, existe a possibilidade
 msgid "Best price found!"
 msgstr "Melhor preço encontrado!"
 
+#: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
+msgid "TWAP now works with all wallets."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.ts
 #~ msgid "TWAP setup signed"
 #~ msgstr "TWAP setup signed"
@@ -11165,6 +11178,10 @@ msgstr "Digite um código para copiar o link de indicação"
 #: apps/cowswap-frontend/src/modules/trade/pure/CompatibilityIssuesWarning/index.tsx
 msgid "<0>CoW Swap requires offline signatures, which is currently not supported by some wallets.</0><1>Read more in the <2>FAQ</2>.</1>"
 msgstr "<0>O CoW Swap requer assinaturas offline, o que atualmente não é suportado por algumas carteiras.</0><1>Leia mais nas <2>Perguntas Frequentes</2>.</1>"
+
+#: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
+msgid "Dismiss TWAP announcement"
+msgstr ""
 
 #: apps/cowswap-frontend/src/common/containers/UnsupportedTokenReason/index.tsx
 msgid "{symbol} is unsupported: Token-2022 non-transferable extension"
