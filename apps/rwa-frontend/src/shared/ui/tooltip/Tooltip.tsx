@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  type CSSProperties,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -29,13 +30,16 @@ interface TooltipProps {
 
 const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]'
 
+interface FocusAncestor {
+  focusAncestor: HTMLElement | null
+  isAncestorFocused: boolean
+}
+
 interface FocusAncestorParams {
   triggerRef: RefObject<HTMLSpanElement | null>
   children: ReactNode
   isOpen: boolean
   tooltipId: string
-  onFocus: () => void
-  onBlur: () => void
 }
 
 export function Tooltip({ content, children, className }: TooltipProps): ReactNode {
@@ -54,16 +58,7 @@ export function Tooltip({ content, children, className }: TooltipProps): ReactNo
     setPosition(null)
   }, [])
 
-  const onFocus = useCallback((): void => {
-    isFocusedRef.current = true
-    setIsOpen(true)
-  }, [])
-  const onBlur = useCallback((): void => {
-    isFocusedRef.current = false
-    if (!isHoveredRef.current) close()
-  }, [close])
-
-  const focusAncestor = useFocusAncestor({ triggerRef, children, isOpen, tooltipId, onFocus, onBlur })
+  const { focusAncestor, isAncestorFocused } = useFocusAncestor({ triggerRef, children, isOpen, tooltipId })
 
   useLayoutEffect(() => {
     setHasFocusableChild(!!triggerRef.current?.querySelector(FOCUSABLE_SELECTOR))
@@ -111,6 +106,14 @@ export function Tooltip({ content, children, className }: TooltipProps): ReactNo
     isHoveredRef.current = false
     if (!isFocusedRef.current) close()
   }
+  const onFocus = (): void => {
+    isFocusedRef.current = true
+    setIsOpen(true)
+  }
+  const onBlur = (): void => {
+    isFocusedRef.current = false
+    if (!isHoveredRef.current) close()
+  }
   const onClick = (event: MouseEvent): void => {
     if (isTapOpeningRef.current && focusAncestor instanceof HTMLAnchorElement) event.preventDefault()
     isTapOpeningRef.current = false
@@ -131,14 +134,14 @@ export function Tooltip({ content, children, className }: TooltipProps): ReactNo
       >
         {children}
       </span>
-      {isOpen &&
+      {(isOpen || isAncestorFocused) &&
         createPortal(
           <div
             ref={tooltipRef}
             id={tooltipId}
-            className={styles.tooltip}
-            role="tooltip"
-            style={position ? { top: position.top, left: position.left } : { visibility: 'hidden' }}
+            className={isOpen ? styles.tooltip : styles.visuallyHidden}
+            role={isOpen ? 'tooltip' : undefined}
+            style={getPopupStyle(isOpen, position)}
           >
             {content}
           </div>,
@@ -148,15 +151,16 @@ export function Tooltip({ content, children, className }: TooltipProps): ReactNo
   )
 }
 
-function useFocusAncestor({
-  triggerRef,
-  children,
-  isOpen,
-  tooltipId,
-  onFocus,
-  onBlur,
-}: FocusAncestorParams): HTMLElement | null {
+function getPopupStyle(isOpen: boolean, position: TooltipPosition | null): CSSProperties | undefined {
+  if (!isOpen) return undefined
+
+  return position ? { top: position.top, left: position.left } : { visibility: 'hidden' }
+}
+
+function useFocusAncestor({ triggerRef, children, isOpen, tooltipId }: FocusAncestorParams): FocusAncestor {
   const [focusAncestor, setFocusAncestor] = useState<HTMLElement | null>(null)
+  const [isAncestorFocused, setIsAncestorFocused] = useState(false)
+  const isDescribing = isOpen || isAncestorFocused
 
   useLayoutEffect(() => {
     setFocusAncestor(triggerRef.current?.parentElement?.closest<HTMLElement>(FOCUSABLE_SELECTOR) ?? null)
@@ -165,6 +169,9 @@ function useFocusAncestor({
   useEffect(() => {
     if (!focusAncestor) return
 
+    const onFocus = (): void => setIsAncestorFocused(true)
+    const onBlur = (): void => setIsAncestorFocused(false)
+
     focusAncestor.addEventListener('focus', onFocus)
     focusAncestor.addEventListener('blur', onBlur)
 
@@ -172,10 +179,10 @@ function useFocusAncestor({
       focusAncestor.removeEventListener('focus', onFocus)
       focusAncestor.removeEventListener('blur', onBlur)
     }
-  }, [focusAncestor, onFocus, onBlur])
+  }, [focusAncestor])
 
   useEffect(() => {
-    if (!focusAncestor || !isOpen) return
+    if (!focusAncestor || !isDescribing) return
 
     const describedBy = focusAncestor.getAttribute('aria-describedby')
     focusAncestor.setAttribute('aria-describedby', describedBy ? `${describedBy} ${tooltipId}` : tooltipId)
@@ -188,7 +195,7 @@ function useFocusAncestor({
       if (ids.length) focusAncestor.setAttribute('aria-describedby', ids.join(' '))
       else focusAncestor.removeAttribute('aria-describedby')
     }
-  }, [focusAncestor, isOpen, tooltipId])
+  }, [focusAncestor, isDescribing, tooltipId])
 
-  return focusAncestor
+  return { focusAncestor, isAncestorFocused }
 }

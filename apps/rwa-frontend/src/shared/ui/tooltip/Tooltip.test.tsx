@@ -95,7 +95,7 @@ describe('Tooltip', () => {
     expect(screen.getByText('$649.71').tabIndex).toBe(0)
   })
 
-  it('opens and describes the link when the enclosing link gets focus', () => {
+  it('describes the enclosing link while it has focus, without showing a popup', () => {
     render(
       <a href="/asset/NVDA">
         NVIDIA <Tooltip content="+1.23456%">+1.23%</Tooltip>
@@ -105,14 +105,43 @@ describe('Tooltip', () => {
 
     fireEvent.focus(link)
 
-    const tooltip = screen.getByRole('tooltip')
-    expect(tooltip.textContent).toBe('+1.23456%')
-    expect(link.getAttribute('aria-describedby')).toBe(tooltip.id)
+    expect(screen.queryByRole('tooltip')).toBe(null)
+    expect(document.getElementById(link.getAttribute('aria-describedby') ?? '')?.textContent).toBe('+1.23456%')
 
     fireEvent.blur(link)
 
-    expect(screen.queryByRole('tooltip')).toBe(null)
     expect(link.hasAttribute('aria-describedby')).toBe(false)
+  })
+
+  it('shows no popups over the values when a button holding several tooltips gets focus', () => {
+    render(
+      <button type="button">
+        <Tooltip content="$649.7123">$649.71</Tooltip>
+        <Tooltip content="Premium note">+0.12% vs stock</Tooltip>
+      </button>,
+    )
+    const button = screen.getByRole('button')
+
+    fireEvent.focus(button)
+
+    expect(screen.queryByRole('tooltip')).toBe(null)
+    const descriptions = (button.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+    expect(descriptions).toEqual(['$649.7123', 'Premium note'])
+  })
+
+  it('shows the popup on hover while the enclosing link has focus', () => {
+    render(
+      <a href="/asset/NVDA">
+        NVIDIA <Tooltip content="+1.23456%">+1.23%</Tooltip>
+      </a>,
+    )
+
+    fireEvent.focus(screen.getByRole('link'))
+    fireEvent.pointerEnter(screen.getByText('+1.23%'), { pointerType: 'mouse' })
+
+    expect(screen.getByRole('tooltip').textContent).toBe('+1.23456%')
   })
 
   it('opens on the first tap inside a link without following it, and follows it on the next tap', () => {
