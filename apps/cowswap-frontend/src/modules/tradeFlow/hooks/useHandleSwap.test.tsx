@@ -1,9 +1,24 @@
-import { getDefaultStore } from 'jotai'
+import { getDefaultStore, useSetAtom } from 'jotai'
+import type { ReactElement } from 'react'
 
-import { act, renderHook } from '@testing-library/react'
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
 
+import { useCountdown } from '@cowprotocol/common-hooks'
+
+import { act, fireEvent, render, renderHook } from '@testing-library/react'
+import { ThemeProvider } from 'styled-components/macro'
+import { getCowswapTheme } from 'theme'
+
+import { ethFlow, useEthFlowContext } from 'modules/ethFlow'
 import { callWidgetHook } from 'modules/injectedWidget'
-import { signedOrderValidToAtom, tradeConfirmStateAtom } from 'modules/trade'
+import {
+  setConfirmingTradeConfirmAtom,
+  signedOrderValidToAtom,
+  tradeConfirmStateAtom,
+  useTradeConfirmState,
+} from 'modules/trade'
+import { RowDeadline } from 'modules/tradeWidgetAddons/containers/RowDeadline'
 
 import { TradeAmounts } from 'common/types'
 
@@ -15,20 +30,33 @@ import { swapFlow } from '../services/swapFlow'
 import { FlowType } from '../types/TradeFlowContext'
 
 jest.mock('wagmi', () => ({ useConfig: jest.fn() }))
-jest.mock('@cowprotocol/common-hooks', () => ({ useFeatureFlags: () => ({}) }))
+jest.mock('@cowprotocol/common-hooks', () => ({
+  ...jest.requireActual('@cowprotocol/common-hooks'),
+  useFeatureFlags: () => ({}),
+  useCountdown: jest.fn(),
+  useLocalTimeOffset: () => 0,
+}))
 jest.mock('modules/ethFlow', () => ({ ethFlow: jest.fn(), useEthFlowContext: jest.fn() }))
 jest.mock('modules/injectedWidget', () => ({
   buildTradeWidgetHookPayload: jest.fn(),
   callWidgetHook: jest.fn(),
 }))
+jest.mock('modules/appData', () => ({
+  useWaitAndSaveBatchData: () => ({ nextBatch: 1_700_000_000, nextBatchValidTo: 1_700_000_100 }),
+}))
+jest.mock('modules/tradeQuote', () => jest.requireActual('modules/tradeQuote/utils/quoteDeadline'))
 jest.mock('modules/trade', () => ({
   ...jest.requireActual('modules/trade/state/tradeConfirmStateAtom'),
   ...jest.requireActual('modules/trade/state/signedOrderValidToAtom'),
+  ...jest.requireActual('modules/trade/hooks/useTradeConfirmState'),
+  ...jest.requireActual('modules/trade/hooks/useFreezeWhileConfirming'),
   logTradeFlow: jest.fn(),
   useDerivedTradeState: jest.fn(),
   useTradeFlowAnalytics: jest.fn(),
   useTradePriceImpact: jest.fn(),
   useWalletAcceptsForeignFeePayer: () => true,
+  useIsEoaEthFlow: () => true,
+  useIsWrapOrUnwrap: () => false,
 }))
 jest.mock('common/hooks/useConfirmPriceImpactWithoutFee', () => ({
   useConfirmPriceImpactWithoutFee: () => ({ confirmPriceImpactWithoutFee: jest.fn() }),
@@ -41,8 +69,10 @@ jest.mock('./useTradeFlowType', () => ({ useTradeFlowType: jest.fn() }))
 jest.mock('../services/safeBundleFlow', () => ({ safeBundleApprovalFlow: jest.fn(), safeBundleEthFlow: jest.fn() }))
 jest.mock('../services/solanaFlow', () => ({ solanaFlow: jest.fn() }))
 jest.mock('../services/swapFlow', () => ({ swapFlow: jest.fn() }))
+jest.mock('lib/hooks/useNativeCurrency', () => ({ __esModule: true, default: () => ({ symbol: 'ETH' }) }))
 
 const mockSwapFlow = swapFlow as jest.MockedFunction<typeof swapFlow>
+const useCountdownMock = jest.mocked(useCountdown)
 const store = getDefaultStore()
 
 function setModalOpen(isOpen: boolean): void {
@@ -67,6 +97,28 @@ const widgetActions = {
   onChangeRecipient: jest.fn(),
   onCurrencySelection: jest.fn(),
   onSwitchTokens: jest.fn(),
+}
+
+function ConfirmHarness(): ReactElement {
+  const { callback } = useHandleSwap({ deadline: 1_800 }, widgetActions)
+  const { sessionId } = useTradeConfirmState()
+  const setConfirming = useSetAtom(setConfirmingTradeConfirmAtom)
+
+  return (
+    <I18nProvider i18n={i18n}>
+      <ThemeProvider theme={getCowswapTheme(false)}>
+        <RowDeadline deadline={1_800} />
+        <button
+          onClick={() => {
+            setConfirming({ isConfirming: true, sessionId })
+            return callback()
+          }}
+        >
+          Confirm
+        </button>
+      </ThemeProvider>
+    </I18nProvider>
+  )
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
@@ -100,6 +152,40 @@ describe('useHandleSwap', () => {
     unmount()
 
     expect(store.get(signedOrderValidToAtom)).toBe(undefined)
+  })
+
+  it('counts down to the validTo passed to ethFlow after the context changes before confirm', async () => {
+    ;(useTradeFlowType as jest.Mock).mockReturnValue(FlowType.EOA_ETH_FLOW)
+    ;(useEthFlowContext as jest.Mock).mockReturnValue({})
+    ;(ethFlow as jest.Mock).mockReturnValue(new Promise(() => undefined))
+    ;(useTradeFlowContext as jest.Mock).mockReturnValue({
+      ...tradeFlowContext,
+      orderParams: { validTo: 1_700_000_100 },
+    })
+
+    const { rerender } = render(<ConfirmHarness />)
+
+    ;(useTradeFlowContext as jest.Mock).mockReturnValue({
+      ...tradeFlowContext,
+      orderParams: { validTo: 1_700_000_900 },
+    })
+    rerender(<ConfirmHarness />)
+
+    await act(async () => {
+      fireEvent.click(document.querySelector('button') as HTMLButtonElement)
+      await Promise.resolve()
+    })
+
+    const signedValidTo = (ethFlow as jest.Mock).mock.calls[0][0].tradeContext.orderParams.validTo
+    expect(signedValidTo).toBe(1_700_000_900)
+    expect(useCountdownMock).toHaveBeenLastCalledWith(expect.objectContaining({ targetEpochSec: signedValidTo }))
+    ;(useTradeFlowContext as jest.Mock).mockReturnValue({
+      ...tradeFlowContext,
+      orderParams: { validTo: 1_700_001_500 },
+    })
+    rerender(<ConfirmHarness />)
+
+    expect(useCountdownMock).toHaveBeenLastCalledWith(expect.objectContaining({ targetEpochSec: signedValidTo }))
   })
 
   it('ignores a second confirm while the first flow is still pending', async () => {
