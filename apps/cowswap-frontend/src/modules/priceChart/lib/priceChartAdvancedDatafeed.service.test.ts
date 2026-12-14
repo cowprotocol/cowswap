@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 
 import { USDC_MAINNET } from '@cowprotocol/common-const'
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 
 import { createPriceChartDatafeed } from './priceChartAdvancedDatafeed.service'
@@ -110,6 +111,35 @@ describe('TradingView datafeed', () => {
     expect(onPrice).toHaveBeenCalledWith(expect.objectContaining({ close: 2 }))
     expect(onCirculating).toHaveBeenCalledWith(expect.objectContaining({ close: 20 }))
     expect(onTotal).toHaveBeenCalledWith(expect.objectContaining({ close: 40 }))
+    controller.dispose()
+  })
+
+  it('loads and refreshes the selected token ratio without USD volume', async () => {
+    jest.useFakeTimers({ now: PERIOD.to * 1000 })
+    const quote = new Token(CURRENCY.chainId, '0x0000000000000000000000000000000000000001', 18, 'QUOTE')
+    const currencies = [CURRENCY, quote]
+    expect(createChartSymbols(currencies).some((symbol) => symbol.quoteCurrency)).toBe(false)
+    const symbols = createChartSymbols(currencies, true)
+    const [ratio] = symbols.filter((symbol) => symbol.quoteCurrency)
+    expect(ratio.librarySymbolInfo.description).toBe('USDC/QUOTE')
+    mockedFetchPriceHistory.mockImplementation(async ({ address }) =>
+      areAddressesEqual(address, quote.address) ? [{ ...BAR, close: 1 }] : [{ ...BAR, volume: 100 }],
+    )
+
+    const controller = createPriceChartDatafeed({ queryClient, symbols })
+    const onResult = jest.fn()
+    const onRealtime = jest.fn()
+    const onError = jest.fn()
+    const expected = { time: BAR.timestamp * 1000, open: 1, high: 3, low: 1 / 3, close: 2 }
+
+    controller.datafeed.getBars(ratio.librarySymbolInfo, '60', PERIOD, onResult, onError)
+    await jest.advanceTimersByTimeAsync(0)
+    expect(onResult).toHaveBeenCalledWith([expected], { noData: false })
+    expect(onError).not.toHaveBeenCalled()
+
+    controller.datafeed.subscribeBars(ratio.librarySymbolInfo, '60', onRealtime, 'ratio', jest.fn())
+    await jest.advanceTimersByTimeAsync(30_000)
+    expect(onRealtime).toHaveBeenCalledWith(expected)
     controller.dispose()
   })
 

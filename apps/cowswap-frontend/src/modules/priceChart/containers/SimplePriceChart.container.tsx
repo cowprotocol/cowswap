@@ -6,6 +6,7 @@ import type { Currency } from '@cowprotocol/currency'
 
 import { useLingui } from '@lingui/react/macro'
 
+import { FALLBACK_TOKEN_SYMBOL } from '../config/priceChart.constants'
 import { usePriceChartHistory } from '../hooks/usePriceChartHistory'
 import { getPriceChartSummary } from '../lib/priceChart.utils'
 import { PriceChartControls } from '../pure/PriceChartControls'
@@ -30,7 +31,9 @@ export interface SimplePriceChartProps {
   currencies: Currency[]
   metric: ChartMetric
   onSelectMetric: (metric: ChartMetric) => void
-  onSelectCurrency: (currency: Currency) => void
+  onSelectCurrency: (currency: Currency, isRatio: boolean) => void
+  showRatios: boolean
+  quoteCurrency?: Currency
   onClose?: () => void
   sizeControl?: ExpansionControl
   supplyVariant: SupplyVariant
@@ -46,6 +49,8 @@ export function SimplePriceChart({
   metric,
   onSelectMetric,
   onSelectCurrency,
+  showRatios,
+  quoteCurrency,
   onClose,
   sizeControl,
   currencies,
@@ -62,7 +67,7 @@ export function SimplePriceChart({
     data = EMPTY_CANDLES,
     isPending,
     isError,
-  } = usePriceChartHistory(activeCurrency, period, metric, supplyVariant)
+  } = usePriceChartHistory(activeCurrency, period, metric, supplyVariant, quoteCurrency)
   const showStatus = isPending || isError || data.length === 0
   const priceSummary = useMemo(() => getPriceChartSummary(data), [data])
 
@@ -84,6 +89,8 @@ export function SimplePriceChart({
         metric={metric}
         onSelectMetric={onSelectMetric}
         onSelectCurrency={onSelectCurrency}
+        showRatios={showRatios}
+        quoteCurrency={quoteCurrency}
         onClose={onClose}
         price={priceSummary?.price}
         sizeControl={sizeControl}
@@ -98,6 +105,7 @@ export function SimplePriceChart({
           referenceLines={referenceLines}
           chartType={chartType}
           metric={metric}
+          quoteSymbol={quoteCurrency ? quoteCurrency.symbol || FALLBACK_TOKEN_SYMBOL : undefined}
           showTooltip={!showStatus}
           locale={i18n.locale}
         />

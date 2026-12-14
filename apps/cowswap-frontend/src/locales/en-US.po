@@ -2284,6 +2284,10 @@ msgstr "Want TWAP with this wallet? Let us know"
 msgid "The winning solution contained only your order. There’s no separate gain to show."
 msgstr "The winning solution contained only your order. There’s no separate gain to show."
 
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
+msgid "Show each token's price in the other token. Candlestick highs and lows are estimates."
+msgstr "Show each token's price in the other token. Candlestick highs and lows are estimates."
+
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaOrderNotPlaced/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaSigningCountdown/index.tsx
 msgid "Back to review"
@@ -3977,6 +3981,10 @@ msgstr "Align the QR code in the frame."
 #: apps/cowswap-frontend/src/pages/Account/Affiliate.tsx
 #~ msgid "Referral link"
 #~ msgstr "Referral link"
+
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
+msgid "Token price ratios"
+msgstr "Token price ratios"
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderActivityTable.tsx
 #: apps/cowswap-frontend/src/modules/application/containers/AppMenu/index.tsx

@@ -12,6 +12,7 @@ import { PriceChartSettingsDropdown } from './PriceChartSettingsDropdown'
 
 import { FALLBACK_TOKEN_SYMBOL } from '../config/priceChart.constants'
 import { formatPercentageChange, formatPriceChartValue } from '../lib/priceChart.utils'
+import { getChartAssets } from '../lib/priceChartCurrency.utils'
 
 import type { ChartMetric, ExpansionControl } from '../lib/priceChart.types'
 
@@ -20,7 +21,9 @@ interface PriceChartHeaderProps {
   change?: number
   metric: ChartMetric
   onSelectMetric: (metric: ChartMetric) => void
-  onSelectCurrency: (currency: Currency) => void
+  onSelectCurrency: (currency: Currency, isRatio: boolean) => void
+  showRatios: boolean
+  quoteCurrency?: Currency
   onClose?: () => void
   price?: number
   sizeControl?: ExpansionControl
@@ -34,6 +37,8 @@ export function PriceChartHeader({
   metric,
   onSelectMetric,
   onSelectCurrency,
+  showRatios,
+  quoteCurrency,
   onClose,
   price,
   sizeControl,
@@ -41,7 +46,8 @@ export function PriceChartHeader({
   controls,
 }: PriceChartHeaderProps): ReactNode {
   const { i18n, t } = useLingui()
-  const formattedValue = price === undefined ? undefined : formatPriceChartValue(price, i18n.locale)
+  const quoteSymbol = quoteCurrency ? quoteCurrency.symbol || FALLBACK_TOKEN_SYMBOL : undefined
+  const formattedValue = price === undefined ? undefined : formatPriceChartValue(price, i18n.locale, quoteSymbol)
 
   return (
     <styledEl.Header>
@@ -80,16 +86,16 @@ export function PriceChartHeader({
       <styledEl.Toolbar>
         {currencies.length > 1 ? (
           <styledEl.SegmentedControl aria-label={t`Price chart asset`} role="group">
-            {currencies.map((currency) => (
+            {getChartAssets(currencies, showRatios).map(({ currency, quoteCurrency: quote, label }) => (
               <styledEl.SegmentedControlButton
-                $isActive={Boolean(activeCurrency?.equals(currency))}
-                aria-pressed={Boolean(activeCurrency?.equals(currency))}
-                key={`${currency.chainId}:${getAddressKey(getCurrencyAddress(currency))}`}
-                onClick={() => onSelectCurrency(currency)}
-                title={currency.symbol || FALLBACK_TOKEN_SYMBOL}
+                $isActive={Boolean(activeCurrency?.equals(currency) && quote === quoteCurrency)}
+                aria-pressed={Boolean(activeCurrency?.equals(currency) && quote === quoteCurrency)}
+                key={`${currency.chainId}:${getAddressKey(getCurrencyAddress(currency))}:${quote ? 'ratio' : 'usd'}`}
+                onClick={() => onSelectCurrency(currency, !!quote)}
+                title={label}
                 type="button"
               >
-                {currency.symbol || FALLBACK_TOKEN_SYMBOL}
+                {label}
               </styledEl.SegmentedControlButton>
             ))}
           </styledEl.SegmentedControl>
