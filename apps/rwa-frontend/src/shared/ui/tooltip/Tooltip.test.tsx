@@ -81,6 +81,20 @@ describe('Tooltip', () => {
     expect(screen.getByRole('button', { name: 'Light' }).parentElement?.hasAttribute('tabindex')).toBe(false)
   })
 
+  it('leaves the trigger out of the tab order inside a link', () => {
+    render(
+      <>
+        <a href="/asset/NVDA">
+          NVIDIA <Tooltip content="+1.23456%">+1.23%</Tooltip>
+        </a>
+        <Tooltip content="$649.712">$649.71</Tooltip>
+      </>,
+    )
+
+    expect(screen.getByText('+1.23%').hasAttribute('tabindex')).toBe(false)
+    expect(screen.getByText('$649.71').tabIndex).toBe(0)
+  })
+
   it('closes on Escape', () => {
     render(<Tooltip content="Hint">Label</Tooltip>)
 
