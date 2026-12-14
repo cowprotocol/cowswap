@@ -8,7 +8,7 @@ msgstr ""
 "Language: ru\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-14 08:50\n"
+"PO-Revision-Date: 2026-12-14 14:41\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
 "Plural-Forms: nplurals=4; plural=((n%10==1 && n%100!=11) ? 0 : ((n%10 >= 2 && n%10 <=4 && (n%100 < 12 || n%100 > 14)) ? 1 : ((n%10 == 0 || (n%10 >= 5 && n%10 <=9)) || (n%100 >= 11 && n%100 <= 14)) ? 2 : 3));\n"
@@ -8165,10 +8165,6 @@ msgstr "Неверный URL сайта в манифесте. Допускаю�
 msgid "Sell amount too small to bridge"
 msgstr "Сумма продажи слишком мала для бриджинга"
 
-#: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
-msgid "No Safe needed."
-msgstr ""
-
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/DeadlineSelector/deadlines.ts
 msgid "1 Year (max)"
 msgstr "1 год (макс.)"
@@ -8770,6 +8766,7 @@ msgstr "Реферальный объем"
 #: apps/cowswap-frontend/src/common/constants/routes.ts
 #: apps/cowswap-frontend/src/common/constants/routes.ts
 #: apps/cowswap-frontend/src/modules/account/containers/AccountDetails/index.tsx
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/TwapTabMoment/TwapTabMoment.container.tsx
 #: apps/cowswap-frontend/src/modules/trade/containers/TwapWalletAnnouncement/TwapWalletAnnouncement.container.tsx
 msgid "New"
 msgstr "Новинка"
