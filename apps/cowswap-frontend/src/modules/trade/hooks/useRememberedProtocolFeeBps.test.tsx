@@ -1,6 +1,7 @@
 import { createStore, Provider } from 'jotai'
 import { ReactNode } from 'react'
 
+import { NATIVE_CURRENCIES, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { OrderKind, SupportedChainId, type OrderParameters } from '@cowprotocol/cow-sdk'
 import { Percent, Token } from '@cowprotocol/currency'
 
@@ -109,6 +110,37 @@ describe('useDisplayedProtocolFee', () => {
 
     return { result: rendered.result, rerender: rendered.rerender, store }
   }
+
+  it('prices a waived native sell from the rate stored for its wrapped token', () => {
+    const { result, rerender } = renderDisplayed({
+      [getProtocolFeeBpsCacheKey({
+        orderKind: OrderKind.SELL,
+        sellCurrency: NATIVE_CURRENCIES[SupportedChainId.MAINNET],
+        buyCurrency: USDC_MAINNET,
+      })]: { protocolFeeBps: 2, requestedAt: Date.now() },
+    })
+
+    rerender({
+      info: getReceiveAmountInfo({
+        orderParams: {
+          kind: OrderKind.SELL,
+          sellAmount: '1000000000000000000',
+          buyAmount: '16000000',
+          feeAmount: '0',
+        } as OrderParameters,
+        inputCurrency: WETH_MAINNET,
+        outputCurrency: USDC_MAINNET,
+        slippagePercent: new Percent(50, 10_000),
+        partnerFeeBps: 0,
+        protocolFeeBps: 0,
+      }),
+      waived: true,
+      track: true,
+    })
+
+    expect(result.current.bps).toBe(2)
+    expect(result.current.amount?.greaterThan(0)).toBe(true)
+  })
 
   it('prices the on quote from the cached rate', () => {
     const { result, rerender } = renderDisplayed()

@@ -15,6 +15,7 @@ import {
   useDisplayedProtocolFee,
   useGetReceiveAmountInfo,
   useIsProtocolFeeQuoteRefreshing,
+  useIsWaitAndSaveAccountTypePending,
   useIsWaitAndSaveAvailable,
   waitAndSaveEnabledAtom,
   waitAndSaveProtocolFeeAtom,
@@ -30,6 +31,7 @@ import { WaitAndSaveRow } from '../../pure/WaitAndSaveRow/WaitAndSaveRow.pure'
 export function WaitAndSaveRowContainer(): ReactNode {
   const [isEnabled, setEnabled] = useAtom(waitAndSaveEnabledAtom)
   const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
+  const isAccountTypePending = useIsWaitAndSaveAccountTypePending()
   const protocolFeeWaived = isWaitAndSaveAvailable && isEnabled
   const receiveAmountInfo = useGetReceiveAmountInfo()
   const { amount: protocolFeeAmount } = useDisplayedProtocolFee(
@@ -48,7 +50,8 @@ export function WaitAndSaveRowContainer(): ReactNode {
   const intervalSeconds = useAtomValue(canonicalBatchIntervalSecondsAtom)
   const hasError = useAtomValue(isCanonicalBatchScheduleErrorAtom)
   const { refetch, isFetching } = useAtomValue(canonicalBatchScheduleQueryAtom)
-  const isLoading = !hasError && countdownTargetEpochSec === undefined
+  const isScheduleLoading = !hasError && countdownTargetEpochSec === undefined
+  const isLoading = isScheduleLoading || isAccountTypePending
   const trade = useDerivedTradeState()
   const usdLoadingGate = Boolean(protocolFeeAmount) && isUsdLoading
   const hasSettledQuoteError = Boolean(quoteError) && !isQuoteLoading && pendingQuotes === null
@@ -98,8 +101,10 @@ export function WaitAndSaveRowContainer(): ReactNode {
   }, [format])
 
   const toggle = useCallback(() => {
+    if (isAccountTypePending) return
+
     setEnabled(!isEnabled)
-  }, [isEnabled, setEnabled])
+  }, [isAccountTypePending, isEnabled, setEnabled])
 
   const onRetry = useCallback(() => {
     void refetch()
@@ -112,6 +117,7 @@ export function WaitAndSaveRowContainer(): ReactNode {
       joinsBatchInRef={joinsBatchInRef}
       hasError={hasError}
       isLoading={isLoading}
+      isToggleDisabled={isAccountTypePending}
       isFeeLoading={isFeeLoading}
       isFetching={isFetching}
       onRetry={onRetry}

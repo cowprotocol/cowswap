@@ -10,9 +10,15 @@ import { WaitAndSaveRow, WaitAndSaveRowProps } from './WaitAndSaveRow.pure'
 jest.mock('@cowprotocol/ui', () => ({
   ...jest.requireActual('@cowprotocol/ui'),
   TooltipIcon: () => null,
-  Toggle: ({ checked, 'aria-label': ariaLabel }: { checked: boolean; 'aria-label'?: string }) => (
-    <input type="checkbox" checked={checked} aria-label={ariaLabel} readOnly />
-  ),
+  Toggle: ({
+    checked,
+    disabled,
+    'aria-label': ariaLabel,
+  }: {
+    checked: boolean
+    disabled?: boolean
+    'aria-label'?: string
+  }) => <input type="checkbox" checked={checked} disabled={disabled} aria-label={ariaLabel} readOnly />,
 }))
 jest.mock('react-inlinesvg', () => () => null)
 
@@ -61,7 +67,14 @@ describe('WaitAndSaveRow', () => {
     expectExactText('Joins batch in')
     expect(screen.getByTestId('batch-time-skeleton')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
-    expect(screen.getByRole('checkbox', { name: 'Wait & save' })).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'Wait & save' })).toHaveProperty('disabled', false)
+  })
+
+  it('disables the toggle while the account-type lookup is still running', () => {
+    renderRow({ isLoading: true, isToggleDisabled: true })
+
+    expect(screen.getByTestId('batch-time-skeleton')).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'Wait & save' })).toHaveProperty('disabled', true)
   })
 
   it('shows a save-amount skeleton while the fee is loading', () => {

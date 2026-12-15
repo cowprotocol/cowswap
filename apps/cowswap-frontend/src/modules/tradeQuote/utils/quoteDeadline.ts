@@ -12,7 +12,7 @@ import type { TradeQuoteState } from '../state/tradeQuoteAtom'
 const MAX_EXPIRATION_TIME = ms`1min`
 
 /** Max seconds added to Wait & Save `validTo` for UID uniqueness after soft cancel. */
-const WAIT_AND_SAVE_VALID_TO_ENTROPY_SECONDS = 30
+export const WAIT_AND_SAVE_VALID_TO_ENTROPY_SECONDS = 30
 
 export interface GetOrderValidToOptions {
   /** Floor for Wait & Save `validTo` as seconds from corrected server now. Ignored without batch data. */

@@ -1,4 +1,4 @@
-import { getCurrencyAddress, isFractionFalsy } from '@cowprotocol/common-utils'
+import { getWrappedToken, isFractionFalsy } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
@@ -49,6 +49,14 @@ export function isWaitAndSaveFeePlaceholderBlocked(validations: readonly TradeFo
   return validations.some((validation) => blocked.has(validation))
 }
 
+// A native asset is quoted as its wrapped token, and the response may echo either address.
+function currenciesMatch(quoteCurrency: Currency, tradeCurrency: Currency): boolean {
+  return (
+    quoteCurrency.chainId === tradeCurrency.chainId &&
+    areAddressesEqual(getWrappedToken(quoteCurrency).address, getWrappedToken(tradeCurrency).address)
+  )
+}
+
 function currenciesMatchTrade(
   sell: Currency | undefined,
   buy: Currency | undefined,
@@ -56,12 +64,8 @@ function currenciesMatchTrade(
   output: Currency | null | undefined,
 ): boolean {
   if (!sell || !buy || !input || !output) return false
-  if (sell.chainId !== input.chainId || buy.chainId !== output.chainId) return false
 
-  return (
-    areAddressesEqual(getCurrencyAddress(sell), getCurrencyAddress(input)) &&
-    areAddressesEqual(getCurrencyAddress(buy), getCurrencyAddress(output))
-  )
+  return currenciesMatch(sell, input) && currenciesMatch(buy, output)
 }
 
 function getFeePlaceholderBlockedValidations(): ReadonlySet<TradeFormValidation> {
