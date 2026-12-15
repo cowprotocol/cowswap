@@ -25,17 +25,14 @@ const SOLANA_ORDER: SolanaRawOrder = {
   orderPda: 'Aim7u7pMEFGFCEJNk9L3VgeTfwKVwuTPTCphAwTA9hzH',
   creationDate: '2026-09-10T19:04:55.119331Z',
   executedSellAmount: '0',
-  executedSellAmountBeforeFees: '0',
   executedBuyAmount: '0',
-  executedFee: '0',
-  executedFeeToken: 'So11111111111111111111111111111111111111112',
   status: 'expired',
 }
 
 /** A wallet other than the order owner, which the book reports as `receiver` when placement named it. */
 const CUSTOM_RECEIVER = '3de7xiRK7hV6jnu5B1m9nLHdt7iPUunJoSxsZb1fSf35'
 
-/** A real `GET /api/v2/trades?orderUid=…` entry, from before volume fees were switched on. */
+/** A real `GET /api/v2/trades?orderUid=…` entry, unedited. */
 const SOLANA_TRADE: SolanaRawTrade = {
   orderUid: '0x7dcc25777cc80edcf5dcbb2d3a78df351a2e61eee9cf0373727a11452f26917f',
   owner: '2c1E71jPXqgM8nJXiQpCEwGhXSVA8GTN4a1qTS1ibyLa',
@@ -46,12 +43,6 @@ const SOLANA_TRADE: SolanaRawTrade = {
   txSignature: '4UFoT7qLyRLezurQpgZB3qW3LEBcU2JYfEgb6hkpaU3cd2KgxY5q8SA1sJAGagFoVbvq3ySJSVjCNUA1U9i6jPc9',
   instructionIndex: 0,
   slot: 444862995,
-}
-
-/** The same fill carrying the fee shape the book returns under the 2 bps volume policy. */
-const SOLANA_TRADE_WITH_FEE: SolanaRawTrade = {
-  ...SOLANA_TRADE,
-  executedProtocolFees: [{ policy: { volume: { factor: 0.0002 } }, amount: '1365', token: SOLANA_TRADE.buyToken }],
 }
 
 describe('toRawOrder', () => {
@@ -102,18 +93,16 @@ describe('toRawOrder', () => {
     expect(transformOrder(toRawOrder(SOLANA_ORDER)).solana?.orderPda).toBe(SOLANA_ORDER.orderPda)
   })
 
-  it('reports the fee the solver took, and leaves the signed fee at zero', () => {
-    const order = toRawOrder({ ...SOLANA_ORDER, executedFee: '24612' })
+  it('zeroes every fee, because no component in the Solana flow charges one', () => {
+    const order = toRawOrder(SOLANA_ORDER)
 
-    expect(order.executedFee).toBe('24612')
-    expect(order.executedFeeToken).toBe(SOLANA_ORDER.executedFeeToken)
-    expect(order.totalFee).toBe('24612')
     expect(order.feeAmount).toBe('0')
     expect(order.executedFeeAmount).toBe('0')
+    expect(order.totalFee).toBe('0')
   })
 
-  it('carries the before-fees sell amount the book reports', () => {
-    const order = toRawOrder({ ...SOLANA_ORDER, executedSellAmount: '12345', executedSellAmountBeforeFees: '12345' })
+  it('reports the executed sell amount as its own before-fees amount', () => {
+    const order = toRawOrder({ ...SOLANA_ORDER, executedSellAmount: '12345' })
 
     expect(order.executedSellAmount).toBe('12345')
     expect(order.executedSellAmountBeforeFees).toBe('12345')
@@ -136,18 +125,6 @@ describe('toRawOrder', () => {
 describe('toRawOrder feeding transformOrder', () => {
   it('derives Filled when the sell side is fully withdrawn', () => {
     const filled = toRawOrder({ ...SOLANA_ORDER, status: 'fulfilled', executedSellAmount: SOLANA_ORDER.sellAmount })
-
-    expect(transformOrder(filled).status).toBe(OrderStatus.Filled)
-  })
-
-  it('still derives Filled once a fee is charged on the fill', () => {
-    const filled = toRawOrder({
-      ...SOLANA_ORDER,
-      status: 'fulfilled',
-      executedSellAmount: SOLANA_ORDER.sellAmount,
-      executedSellAmountBeforeFees: SOLANA_ORDER.sellAmount,
-      executedFee: '24612',
-    })
 
     expect(transformOrder(filled).status).toBe(OrderStatus.Filled)
   })
@@ -189,10 +166,6 @@ describe('toRawTrade', () => {
 
     expect(trade.sellAmount).toBe(SOLANA_TRADE.sellAmount)
     expect(trade.sellAmountBeforeFees).toBe(SOLANA_TRADE.sellAmount)
-  })
-
-  it('carries the protocol fees the fill was charged', () => {
-    expect(toRawTrade(SOLANA_TRADE_WITH_FEE).executedProtocolFees).toEqual(SOLANA_TRADE_WITH_FEE.executedProtocolFees)
   })
 
   it('stands in for a slot that is not indexed yet', () => {

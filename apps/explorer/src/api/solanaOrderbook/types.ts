@@ -1,5 +1,3 @@
-import type { ExecutedProtocolFee } from '@cowprotocol/cow-sdk'
-
 /**
  * Wire shapes of the Solana order book — a separate service whose paths mirror the EVM ones but
  * whose payloads do not. See `cowprotocol/services`, `crates/solana-orderbook/openapi.yml`.
@@ -56,13 +54,7 @@ export interface SolanaRawOrder {
   orderPda: string
   creationDate: string
   executedSellAmount: string
-  /** The book reports the same value as `executedSellAmount`; it does not net the fee out here. */
-  executedSellAmountBeforeFees: string
   executedBuyAmount: string
-  /** Protocol fee plus execution cost, in `executedFeeToken`. `0` while the order is unfilled. */
-  executedFee: string
-  /** The token the fee was captured in, which is the sell token. */
-  executedFeeToken: string
   status: SolanaOrderStatus
 }
 
@@ -80,6 +72,4 @@ export interface SolanaRawTrade {
   instructionIndex: number
   /** `null` until the settlement row is indexed. */
   slot: number | null
-  /** Each fee in the token it was taken in, which is not necessarily the sell token. */
-  executedProtocolFees?: ExecutedProtocolFee[]
 }

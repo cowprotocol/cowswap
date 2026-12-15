@@ -60,10 +60,7 @@ export function toRawOrder(order: SolanaRawOrder): RawOrder {
     fullAppData,
     creationDate,
     executedSellAmount,
-    executedSellAmountBeforeFees,
     executedBuyAmount,
-    executedFee,
-    executedFeeToken,
     status,
   } = order
 
@@ -84,14 +81,12 @@ export function toRawOrder(order: SolanaRawOrder): RawOrder {
     executedBuyAmount,
     status: ORDER_STATUS[status],
     receiver: buyTokenAccount,
+    // Nothing charges a fee on Solana today; revisit when that changes, `isOrderFilled` subtracts
+    // `executedFeeAmount` and only a zero makes it match the book's own fill check.
     feeAmount: '0',
-    // The deprecated user-signed fee, which no Solana order carries. `isOrderFilled` subtracts it
-    // from `executedSellAmount`, so the fee the solver took must not be reported here.
     executedFeeAmount: '0',
-    totalFee: executedFee,
-    executedFee,
-    executedFeeToken,
-    executedSellAmountBeforeFees,
+    totalFee: '0',
+    executedSellAmountBeforeFees: executedSellAmount,
     invalidated: status === 'cancelled',
     // Authorised on-chain by `CreateOrder`, which is what presign means on EVM.
     signingScheme: SigningScheme.PRESIGN,
@@ -110,18 +105,7 @@ export function toRawOrder(order: SolanaRawOrder): RawOrder {
  * `web3.eth.getBlock`. `0` stands in for a settlement that is not indexed yet.
  */
 export function toRawTrade(trade: SolanaRawTrade): RawTrade {
-  const {
-    orderUid,
-    owner,
-    sellToken,
-    buyToken,
-    sellAmount,
-    buyAmount,
-    txSignature,
-    instructionIndex,
-    slot,
-    executedProtocolFees,
-  } = trade
+  const { orderUid, owner, sellToken, buyToken, sellAmount, buyAmount, txSignature, instructionIndex, slot } = trade
 
   return {
     orderUid,
@@ -130,9 +114,8 @@ export function toRawTrade(trade: SolanaRawTrade): RawTrade {
     buyToken,
     sellAmount,
     buyAmount,
-    // The book nets no fee out of the sell side, so the fill amount is its own before-fees amount.
+    // No fee charged, so this is already the before-fees amount.
     sellAmountBeforeFees: sellAmount,
-    executedProtocolFees,
     // Base58 signature, not a 0x hash.
     txHash: txSignature,
     logIndex: instructionIndex,
