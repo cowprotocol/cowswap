@@ -167,16 +167,15 @@ export function InjectedWidgetUpdater(): ReactNode {
       clearCachedWidgetMessage(method)
     })
 
+    // Do not wrap this in `requestAnimationFrame`, as it does not run while this iframe is `display: none`, which is how the host shows the load error:
     const parent = window.parent !== window.self ? window.parent : null
-    const frameId = window.requestAnimationFrame(() => {
-      if (!parent || isReadySentRef.current) return
 
+    if (parent && !isReadySentRef.current) {
       isReadySentRef.current = true
       widgetIframeTransport.postMessageToWindow(parent, WidgetMethodsEmit.READY, void 0, parentOrigin)
-    })
+    }
 
     return () => {
-      window.cancelAnimationFrame(frameId)
       widgetIframeTransport.stopListeningWindowListener(window, updateParamsListener)
       widgetIframeTransport.stopListeningWindowListener(window, updateAppDataListener)
     }
