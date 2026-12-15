@@ -3,10 +3,7 @@ import { useMemo } from 'react'
 import type { SolanaProvider } from '@cowprotocol/widget-lib'
 
 import { useAppKitAccount, useAppKitProvider } from '@reown/appkit/react'
-import { useDisconnect } from '@reown/appkit-controllers/react'
 import { VersionedTransaction } from '@solana/web3.js'
-
-import { reownAppKit } from '../wagmiConfig'
 
 import type { Provider as AppKitSolanaProvider } from '@reown/appkit-adapter-solana/react'
 
@@ -51,21 +48,6 @@ export function useHostSolanaWallet(): HostSolanaWallet {
 
     return { address, solanaProvider: toSolanaProvider(walletProvider, address) }
   }, [walletProvider, address])
-}
-
-export function useHostSolanaWalletControls(): {
-  openConnectModal: () => void
-  disconnect: () => Promise<void>
-} {
-  const { disconnect } = useDisconnect()
-
-  return useMemo(
-    () => ({
-      openConnectModal: () => void reownAppKit.open({ view: 'Connect', namespace: 'solana' }),
-      disconnect: () => disconnect({ namespace: 'solana' }),
-    }),
-    [disconnect],
-  )
 }
 
 /**

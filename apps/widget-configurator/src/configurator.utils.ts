@@ -132,7 +132,7 @@ export function getSolanaDappModeNotice(
 
   if (hasSolanaProvider) return undefined
 
-  return 'In dapp mode the host app owns the wallet. Connect a Solana wallet below to lend it to the widget.'
+  return 'In dapp mode the host app owns the wallet. Connect a Solana wallet with the button at the top to lend it to the widget.'
 }
 
 export function getSolanaFeeNotice({ enableSolana, partnerFeeBps }: ConfiguratorFormValues): string | undefined {

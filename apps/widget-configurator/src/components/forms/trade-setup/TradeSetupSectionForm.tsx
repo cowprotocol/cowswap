@@ -6,8 +6,6 @@ import { useAvailableChains } from '@cowprotocol/common-hooks'
 import { isChainDeprecated, isSolanaChain, type SupportedChainId } from '@cowprotocol/cow-sdk'
 import { TradeType } from '@cowprotocol/widget-lib'
 
-import { HostSolanaWalletControl } from './HostSolanaWalletControl'
-
 import { TRADE_MODES_OPTIONS, TRADE_TYPE_OPTIONS } from '../../../configurator.constants'
 import {
   getCrossChainBlockedReason,
@@ -26,7 +24,6 @@ import type { SidebarSectionFormProps } from '../forms.types'
 
 export function TradeSetupSectionForm({ values, onChange }: SidebarSectionFormProps): ReactNode {
   const { solanaProvider } = useHostSolanaWallet()
-  const isDappMode = values.widgetMode !== 'standalone'
   const availableChains = useAvailableChains({ excludeSolana: !isSolanaSelectable(values) })
   const crossChainBlockedReason = getCrossChainBlockedReason(values)
   const solanaHelperText = getSolanaDappModeNotice(values, !!solanaProvider) ?? getSolanaFeeNotice(values)
@@ -105,8 +102,6 @@ export function TradeSetupSectionForm({ values, onChange }: SidebarSectionFormPr
         helperText={solanaHelperText}
         onChange={(enabled) => onChange('enableSolana', enabled)}
       />
-
-      {values.enableSolana && isDappMode && values.sdkVersion === 'local' ? <HostSolanaWalletControl /> : null}
     </>
   )
 }
