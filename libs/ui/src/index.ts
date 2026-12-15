@@ -1,5 +1,6 @@
 'use client'
 
+export { Dialog as BaseDialog } from '@base-ui/react/dialog'
 export { Popover as BasePopover } from '@base-ui/react/popover'
 export { Radio } from '@base-ui/react/radio'
 export { RadioGroup } from '@base-ui/react/radio-group'

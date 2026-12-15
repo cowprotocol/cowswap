@@ -6203,6 +6203,7 @@ msgstr "draw on the wall — cost updates live"
 msgid "View account"
 msgstr "View account"
 
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/CompactTradeMenu.container.tsx
 #: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/index.tsx
 msgid "TWAP is not available on Solana yet"
 msgstr "TWAP is not available on Solana yet"
@@ -6678,6 +6679,10 @@ msgstr "Market:"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTableContainer/NoOrdersContent.tsx
 #~ msgid "No orders"
 #~ msgstr "No orders"
+
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/CompactTradeMenu.container.tsx
+msgid "Tokenized stocks"
+msgstr "Tokenized stocks"
 
 #: apps/cowswap-frontend/src/modules/tokensList/pure/TokenTags/index.tsx
 msgid "This token is unsupported as it does not operate optimally with CoW Protocol. Please refer to the FAQ for more information."
@@ -8721,7 +8726,7 @@ msgstr "Loading captcha"
 msgid "Unlike on other exchanges, you won't be charged for this! Feel free to <0>place a new order</0> without worry."
 msgstr "Unlike on other exchanges, you won't be charged for this! Feel free to <0>place a new order</0> without worry."
 
-#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/index.tsx
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/CompactTradeMenu.container.tsx
 msgid "Trading mode"
 msgstr "Trading mode"
 
@@ -9589,6 +9594,10 @@ msgstr "Your trade will be executed in 2 stops. First, you swap on <0>{COW_PROTO
 msgid "Download referral QR code"
 msgstr "Download referral QR code"
 
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/CompactTradeMenu.container.tsx
+msgid "Trade at your target price"
+msgstr "Trade at your target price"
+
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
 msgid "Executes at"
 msgstr "Executes at"
@@ -10161,6 +10170,10 @@ msgstr "Add custom hook"
 msgid "Approve {symbol}"
 msgstr "Approve {symbol}"
 
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/CompactTradeMenu.container.tsx
+msgid "Instant market swap"
+msgstr "Instant market swap"
+
 #: apps/cowswap-frontend/src/modules/notifications/containers/NotificationSettings.tsx
 msgid "Order fills"
 msgstr "Order fills"
@@ -10220,6 +10233,10 @@ msgstr "Operation in progress!"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
 msgid "If your orders often expire, consider increasing your slippage or contact us on <0>Discord</0> or send us an email at <1>help@cow.fi</1> so we can investigate the problem."
 msgstr "If your orders often expire, consider increasing your slippage or contact us on <0>Discord</0> or send us an email at <1>help@cow.fi</1> so we can investigate the problem."
+
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/CompactTradeMenu.container.tsx
+msgid "Split a large order over time"
+msgstr "Split a large order over time"
 
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 msgid "Request is being rate limited"
@@ -10431,8 +10448,8 @@ msgid "{ordersCount, plural, one {Cancelling # order} few {Cancelling # orders} 
 msgstr "{ordersCount, plural, one {Cancelling # order} few {Cancelling # orders} many {Cancelling # orders} other {Cancelling # orders}}"
 
 #: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/index.tsx
-msgid "select"
-msgstr "select"
+#~ msgid "select"
+#~ msgstr "select"
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerStats.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderStats.tsx
@@ -11755,6 +11772,10 @@ msgstr "Back home"
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartTooltip.tsx
 msgid "High"
 msgstr "High"
+
+#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/CompactTradeMenu.container.tsx
+msgid "Buy or sell on a recurring schedule"
+msgstr "Buy or sell on a recurring schedule"
 
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/BridgingProgressContent/FailedBridgingContent/index.tsx
 msgid "Refund started"

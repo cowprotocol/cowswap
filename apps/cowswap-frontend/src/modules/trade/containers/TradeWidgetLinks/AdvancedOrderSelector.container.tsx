@@ -1,5 +1,5 @@
-import { useAtomValue, useSetAtom } from 'jotai'
-import { useCallback, useEffect, useId, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useAtomValue } from 'jotai'
+import { useCallback, useId, type CSSProperties, type ReactNode, type RefObject } from 'react'
 
 import { BasePopover, Radio, RadioGroup } from '@cowprotocol/ui'
 
@@ -10,8 +10,8 @@ import { useSearchParams } from 'react-router'
 
 import * as Styled from './AdvancedOrderSelector.styled'
 
-import { twapVariantAtom, lastTwapVariantAtom } from '../../state/twapVariant.atoms'
-import { getTwapVariant, setTwapVariant, TWAP_VARIANT_PARAM, type TwapVariant } from '../../utils/twapVariant.utils'
+import { twapVariantAtom } from '../../state/twapVariant.atoms'
+import { setTwapVariant, TWAP_VARIANT_PARAM, type TwapVariant } from '../../utils/twapVariant.utils'
 
 const VARIANTS = {
   twap: {
@@ -26,22 +26,10 @@ const VARIANTS = {
   },
 } as const
 
-export function AdvancedOrderSelector({
-  anchor,
-  children,
-}: {
-  anchor: RefObject<HTMLDivElement | null>
-  children?: ReactNode
-}): ReactNode {
+export function AdvancedOrderSelector({ anchor }: { anchor: RefObject<HTMLDivElement | null> }): ReactNode {
   const [params, setParams] = useSearchParams()
   const chooserId = useId()
-  const urlVariant = getTwapVariant(params)
   const variant = useAtomValue(twapVariantAtom)
-  const rememberVariant = useSetAtom(lastTwapVariantAtom)
-
-  useEffect(() => {
-    if (urlVariant) rememberVariant(urlVariant)
-  }, [urlVariant, rememberVariant])
 
   const choose = useCallback(
     (next: TwapVariant): void => {
@@ -82,7 +70,6 @@ export function AdvancedOrderSelector({
                 />
               ))}
             </RadioGroup>
-            {children}
           </Styled.Chooser>
         </Styled.Positioner>
       </BasePopover.Portal>

@@ -39,6 +39,15 @@ export const ContainerBox = styled.div`
     max-width: 100%;
   }
 
+  &:has(#trading-mode-select-menu) {
+    background: transparent;
+    box-shadow: none;
+
+    > :not(:has(#trading-mode-select-menu)) {
+      visibility: hidden;
+    }
+  }
+
   .modalMode & {
     box-shadow: none;
   }
