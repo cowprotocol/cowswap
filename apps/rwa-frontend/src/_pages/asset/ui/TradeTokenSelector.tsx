@@ -6,6 +6,7 @@ import { type ReactNode, useId, useState } from 'react'
 import { useIsMutating } from '@tanstack/react-query'
 import { useConnection, useSwitchChain } from 'wagmi'
 
+import { TokenStat } from './TokenStat'
 import {
   isQuoteUnavailable,
   isUnverifiedQuote,
@@ -17,7 +18,6 @@ import styles from './TradeTokenSelector.module.css'
 
 import { TRADE_SIDES } from '../config/tradeSides'
 import { getBestQuoteLabel, getCollapsedQuotedTokens, isRankedQuote } from '../lib/quotedTokens'
-import { formatTokenStat } from '../lib/tokenStat'
 import { trackTradeTokenSelect } from '../lib/tradeAnalytics'
 import { tradeTokenKeyAtom } from '../model/tradeSelectionAtoms'
 import { useIsWalletOffTradeNetwork, useSelectTradeNetwork, useSelectTradeSide } from '../model/useSelectTradeToken'
@@ -237,11 +237,17 @@ function TradeTokenOption({
         <TradeTokenName quoted={quoted} bestQuoteLabel={bestQuoteLabel} />
         <span className={styles.stats}>
           <span>
-            Tokenized market cap <strong>{formatTokenStat(marketCap)}</strong>
+            Tokenized market cap{' '}
+            <strong>
+              <TokenStat value={marketCap} />
+            </strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            24h vol <strong>{formatTokenStat(stats?.dexVolume24h)}</strong>
+            24h vol{' '}
+            <strong>
+              <TokenStat value={stats?.dexVolume24h} />
+            </strong>
           </span>
         </span>
       </span>

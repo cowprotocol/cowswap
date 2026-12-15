@@ -5,7 +5,7 @@ import styles from './Portfolio.module.css'
 import { getPortfolioTotals, type Holding } from '../lib/holdings'
 import { getTotalExclusions } from '../lib/totalExclusions'
 
-import { formatUsd } from '@/shared/lib/format'
+import { formatExactUsd, formatUsd } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -76,8 +76,11 @@ function TotalValue({ value }: { value: number | null }): ReactNode {
 
   return (
     <>
-      ≈ {formatted.slice(0, decimalIndex)}
-      <span className={styles.cents}>{formatted.slice(decimalIndex)}</span>
+      ≈{' '}
+      <Tooltip content={formatExactUsd(value)}>
+        {formatted.slice(0, decimalIndex)}
+        <span className={styles.cents}>{formatted.slice(decimalIndex)}</span>
+      </Tooltip>
     </>
   )
 }
