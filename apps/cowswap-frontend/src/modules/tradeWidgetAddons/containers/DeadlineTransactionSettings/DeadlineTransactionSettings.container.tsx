@@ -16,6 +16,7 @@ import {
   useIsWaitAndSaveAvailable,
   waitAndSaveEnabledAtom,
 } from 'modules/trade'
+import { getWaitAndSaveExpiryEpochSec } from 'modules/tradeQuote'
 
 import { getNativeOrderDeadlineTooltip, getNonNativeOrderDeadlineTooltip } from 'common/utils/tradeSettingsTooltips'
 import useNativeCurrency from 'lib/hooks/useNativeCurrency'
@@ -33,7 +34,7 @@ export function DeadlineTransactionSettings({ deadlineState }: DeadlineSettingsP
   const { inputCurrency } = useDerivedTradeState() || {}
   const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
   const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
-  const nextBatchValidTo = useAtomValue(canonicalBatchScheduleAtom)?.nextBatchValidTo
+  const batchSchedule = useAtomValue(canonicalBatchScheduleAtom)
 
   const showWaitForCows = isWaitAndSaveAvailable && isWaitAndSaveEnabled
   const timeOffsetSec = useLocalTimeOffset() ?? 0
@@ -41,8 +42,8 @@ export function DeadlineTransactionSettings({ deadlineState }: DeadlineSettingsP
   const ethFlowMinDeadlineSeconds =
     inputCurrency && getIsNativeToken(inputCurrency) ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : 0
   const expiryEpochSec =
-    showWaitForCows && !error && nextBatchValidTo !== undefined
-      ? Math.max(nextBatchValidTo, getServerNowSec(timeOffsetSec) + ethFlowMinDeadlineSeconds)
+    showWaitForCows && !error && batchSchedule
+      ? getWaitAndSaveExpiryEpochSec(batchSchedule, getServerNowSec(timeOffsetSec), ethFlowMinDeadlineSeconds)
       : undefined
   const [, setExpiryRevision] = useState(0)
   const autoExpiryLabel =

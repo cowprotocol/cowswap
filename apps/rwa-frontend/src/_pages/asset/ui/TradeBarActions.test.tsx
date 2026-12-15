@@ -12,7 +12,6 @@ import { mockViewport } from '@/shared/lib/testing'
 
 jest.mock('wagmi', () => ({ useChainId: jest.fn(), useConnection: jest.fn(), useSwitchChain: jest.fn() }))
 jest.mock('@/widgets/header', () => ({
-  WALLET_BAR_HEIGHT: 56,
   WalletBarSlot: ({ children }: { children: ReactNode }) => <div data-testid="wallet-bar">{children}</div>,
 }))
 

@@ -49,7 +49,7 @@ export function CancellationModal(props: CancellationModalProps): ReactElement |
               <em>{orderSummary}</em>
             </Trans>
           }
-          description={t`Canceling your order`}
+          description={t`Cancelling your order`}
           operation="cancellation"
         />
       )

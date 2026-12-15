@@ -2,6 +2,7 @@ import { ReactNode } from 'react'
 
 import { capitalizeFirstLetter, ExplorerDataType, getExplorerLink, shortenAddress } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import type { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
 import { ExternalLink, Icon, IconType, TokenAmount, UI } from '@cowprotocol/ui'
 
@@ -13,6 +14,11 @@ import type { Order } from 'legacy/state/orders/actions'
 import { ShimmerWrapper, SummaryRow } from 'common/pure/OrderSummaryRow'
 
 import { SwapAndBridgeContext, SwapAndBridgeOverview, SwapAndBridgeStatus } from '../../types'
+
+interface AmountOnChainProps {
+  amount: CurrencyAmount<Currency>
+  chainName: string
+}
 
 interface BridgeSummaryHeaderProps {
   order: Order
@@ -41,8 +47,7 @@ export function BridgeSummaryHeader({
         </b>
         <i>
           <TokenLogo token={sourceAmounts.sellAmount.currency} size={20} />
-          <TokenAmount amount={sourceAmounts.sellAmount} tokenSymbol={sourceAmounts.sellAmount.currency} />{' '}
-          <Trans>on</Trans> {capitalizeFirstLetter(sourceChainName)}
+          <AmountOnChain amount={sourceAmounts.sellAmount} chainName={capitalizeFirstLetter(sourceChainName)} />
         </i>
       </SummaryRow>
 
@@ -53,8 +58,7 @@ export function BridgeSummaryHeader({
           {targetAmount ? (
             <>
               <TokenLogo token={targetAmount.currency} size={20} />
-              <TokenAmount amount={targetAmount} tokenSymbol={targetAmount.currency} /> <Trans>on</Trans>{' '}
-              {capitalizeFirstLetter(targetChainName)}
+              <AmountOnChain amount={targetAmount} chainName={capitalizeFirstLetter(targetChainName)} />
             </>
           ) : (
             <ShimmerWrapper />
@@ -80,5 +84,13 @@ export function BridgeSummaryHeader({
         </SummaryRow>
       )}
     </>
+  )
+}
+
+function AmountOnChain({ amount, chainName }: AmountOnChainProps): ReactNode {
+  return (
+    <Trans>
+      <TokenAmount amount={amount} tokenSymbol={amount.currency} /> on {chainName}
+    </Trans>
   )
 }

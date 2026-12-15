@@ -15,8 +15,9 @@ import { Description } from '../../sharedStyled'
 import { StepsWrapper } from '../StepsWrapper'
 
 interface CancelButtonProps {
-  showCancellationModal: Command | null
+  showCancellationModal: Command
   cancelEventData: ReturnType<typeof toCowSwapGtmEvent>
+  children?: ReactNode
 }
 
 interface SolvingStepProps {
@@ -34,12 +35,10 @@ interface StepDescriptionProps {
   cancelEventData: ReturnType<typeof toCowSwapGtmEvent>
 }
 
-function CancelButton({ showCancellationModal, cancelEventData }: CancelButtonProps): ReactNode {
-  if (!showCancellationModal) return null
-
+function CancelButton({ showCancellationModal, cancelEventData, children }: CancelButtonProps): ReactNode {
   return (
     <styledEl.CancelButton data-click-event={cancelEventData} onClick={showCancellationModal}>
-      <Trans>cancel the order</Trans>
+      {children}
     </styledEl.CancelButton>
   )
 }
@@ -68,28 +67,31 @@ function DelayedDescription({
   showCancellationModal,
   cancelEventData,
 }: Omit<StepDescriptionProps, 'stepName'>): ReactNode {
-  const cancellationModal = showCancellationModal ? (
-    <Trans>
-      {' '}
-      or <CancelButton showCancellationModal={showCancellationModal} cancelEventData={cancelEventData} />
-    </Trans>
-  ) : (
-    '.'
-  )
-
   if (isSolanaChain(chainId)) {
-    return (
+    return showCancellationModal ? (
       <Trans>
-        There may be a network issue that is delaying your order. You can wait for the issue to resolve
-        {cancellationModal}
+        There may be a network issue that is delaying your order. You can wait for the issue to resolve or{' '}
+        <CancelButton showCancellationModal={showCancellationModal} cancelEventData={cancelEventData}>
+          cancel the order
+        </CancelButton>
       </Trans>
+    ) : (
+      <Trans>There may be a network issue that is delaying your order. You can wait for the issue to resolve.</Trans>
     )
   }
 
-  return (
+  return showCancellationModal ? (
     <Trans>
       There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to
-      resolve{cancellationModal}
+      resolve or{' '}
+      <CancelButton showCancellationModal={showCancellationModal} cancelEventData={cancelEventData}>
+        cancel the order
+      </CancelButton>
+    </Trans>
+  ) : (
+    <Trans>
+      There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to
+      resolve.
     </Trans>
   )
 }
@@ -127,19 +129,16 @@ function UnfillableDescription({
   showCancellationModal,
   cancelEventData,
 }: Omit<StepDescriptionProps, 'stepName'>): ReactNode {
-  const cancellationModal = showCancellationModal ? (
+  return showCancellationModal ? (
     <Trans>
-      {' '}
-      or <CancelButton showCancellationModal={showCancellationModal} cancelEventData={cancelEventData} />
+      Uh oh! The market price has moved outside of your slippage tolerance. You can wait for prices to change or{' '}
+      <CancelButton showCancellationModal={showCancellationModal} cancelEventData={cancelEventData}>
+        cancel the order
+      </CancelButton>
     </Trans>
   ) : (
-    '.'
-  )
-
-  return (
     <Trans>
-      Uh oh! The market price has moved outside of your slippage tolerance. You can wait for prices to change
-      {cancellationModal}
+      Uh oh! The market price has moved outside of your slippage tolerance. You can wait for prices to change.
     </Trans>
   )
 }

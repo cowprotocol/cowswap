@@ -46,6 +46,12 @@
       "import": "./src/cowprotocolTokenLogoUrl.ts",
       "require": "./src/cowprotocolTokenLogoUrl.ts",
       "default": "./src/cowprotocolTokenLogoUrl.ts"
+    },
+    "./isHttpsUrl": {
+      "types": "./src/isHttpsUrl.ts",
+      "import": "./src/isHttpsUrl.ts",
+      "require": "./src/isHttpsUrl.ts",
+      "default": "./src/isHttpsUrl.ts"
     }
   },
   "publishConfig": {

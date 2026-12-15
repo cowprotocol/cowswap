@@ -5,13 +5,26 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 20px;
   width: 332px;
-  padding: 20px 16px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-bg);
   box-shadow: var(--shadow-widget);
+}
+
+.panel[data-placement='above'] {
+  top: auto;
+  bottom: calc(100% - 8px);
+  overflow: hidden;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 20px 16px;
+  overflow-y: auto;
 }
 
 .panel[hidden] {

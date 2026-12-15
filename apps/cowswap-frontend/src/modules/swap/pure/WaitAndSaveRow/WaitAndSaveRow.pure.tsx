@@ -17,9 +17,12 @@ export interface WaitAndSaveRowProps {
   joinsBatchInRef: RefObject<HTMLElement | null>
   hasError: boolean
   isLoading: boolean
+  isFeeLoading: boolean
   isFetching: boolean
   onRetry: () => void
   saveAmount?: string
+  batchIntervalLabel?: string
+  isToggleDisabled?: boolean
 }
 
 export function WaitAndSaveRow({
@@ -28,9 +31,12 @@ export function WaitAndSaveRow({
   joinsBatchInRef,
   hasError,
   isLoading,
+  isFeeLoading,
   isFetching,
   onRetry,
   saveAmount,
+  batchIntervalLabel,
+  isToggleDisabled = false,
 }: WaitAndSaveRowProps): ReactNode {
   const { t } = useLingui()
   const [starSpinKey, setStarSpinKey] = useState(0)
@@ -50,7 +56,12 @@ export function WaitAndSaveRow({
         </styledEl.Icon>
 
         <styledEl.TextColumn>
-          <WaitAndSaveTitle hasError={hasError} saveAmount={saveAmount} />
+          <WaitAndSaveTitle
+            hasError={hasError}
+            isFeeLoading={isFeeLoading}
+            saveAmount={saveAmount}
+            batchIntervalLabel={batchIntervalLabel}
+          />
           <WaitAndSaveDescription
             hasError={hasError}
             isEnabled={isEnabled}
@@ -68,6 +79,7 @@ export function WaitAndSaveRow({
           id="wait-and-save-toggle"
           checked={isEnabled}
           toggle={handleToggle}
+          disabled={isToggleDisabled}
           variant="success"
           aria-label={t`Wait & save`}
         />
@@ -157,9 +169,20 @@ function WaitAndSaveDescription({
   )
 }
 
-function WaitAndSaveTitle({ hasError, saveAmount }: { hasError: boolean; saveAmount?: string }): ReactNode {
+function WaitAndSaveTitle({
+  hasError,
+  isFeeLoading,
+  saveAmount,
+  batchIntervalLabel,
+}: {
+  hasError: boolean
+  isFeeLoading: boolean
+  saveAmount?: string
+  batchIntervalLabel?: string
+}): ReactNode {
   const { t } = useLingui()
   const visibleAmount = saveAmount && !hasError ? saveAmount : undefined
+  const showAmountSlot = Boolean(visibleAmount) || (isFeeLoading && !hasError)
 
   const tooltip = (
     <styledEl.TitleTooltip>
@@ -167,14 +190,14 @@ function WaitAndSaveTitle({ hasError, saveAmount }: { hasError: boolean; saveAmo
         type="info"
         title={t`Wait & save`}
         interactive
-        content={<WaitAndSaveTooltipContent saveAmount={visibleAmount} />}
+        content={<WaitAndSaveTooltipContent saveAmount={visibleAmount} batchIntervalLabel={batchIntervalLabel} />}
       />
     </styledEl.TitleTooltip>
   )
 
   return (
     <styledEl.TitleRow>
-      {visibleAmount ? (
+      {showAmountSlot ? (
         <>
           <Trans>Wait & save</Trans>{' '}
         </>
@@ -184,9 +207,9 @@ function WaitAndSaveTitle({ hasError, saveAmount }: { hasError: boolean; saveAmo
         </Trans>
       )}
 
-      {visibleAmount ? (
+      {showAmountSlot ? (
         <styledEl.TitleAmount className="noBreak">
-          {visibleAmount}
+          {visibleAmount ?? <styledEl.SaveAmountSkeleton aria-hidden data-testid="save-amount-skeleton" />}
           {'\u00A0'}
           {tooltip}
         </styledEl.TitleAmount>

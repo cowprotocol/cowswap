@@ -1,7 +1,7 @@
 'use client'
 
 import { useAtomValue, useSetAtom } from 'jotai'
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import styles from './AssetsFiltersPanel.module.css'
 
@@ -13,6 +13,7 @@ import {
 } from '../model/assetsFiltersAtoms'
 import { assetsPageQueryAtom } from '../model/assetsQueryAtoms'
 
+import { getVisibleViewportBottom } from '@/shared/config'
 import { getChainLabel } from '@/shared/lib/chain'
 import { formatCompactUsd } from '@/shared/lib/format'
 import { SearchIcon } from '@/shared/ui/icons'
@@ -21,6 +22,8 @@ import { SearchIcon } from '@/shared/ui/icons'
 const SHORT_LIST_SIZE = 6
 const MARKET_CAP_THRESHOLDS = [null, 1_000_000, 10_000_000, 100_000_000]
 const VOLUME_THRESHOLDS = [null, 100_000, 1_000_000, 10_000_000]
+const PANEL_OVERLAP = 8
+const BELOW: PanelLayout = { placement: 'below' }
 
 interface AssetsFiltersPanelProps {
   id: string
@@ -46,6 +49,11 @@ interface OptionsSectionProps<T> {
   onChange(selected: T[]): void
 }
 
+interface PanelLayout {
+  placement: 'below' | 'above'
+  maxHeight?: number
+}
+
 interface ThresholdSectionProps {
   title: string
   thresholds: (number | null)[]
@@ -54,13 +62,52 @@ interface ThresholdSectionProps {
 }
 
 export function AssetsFiltersPanel({ id, hidden }: AssetsFiltersPanelProps): ReactNode {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [layout, setLayout] = useState<PanelLayout>(BELOW)
+  const [viewportVersion, setViewportVersion] = useState(0)
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+
+    setLayout(hidden || !panel ? BELOW : getPanelLayout(panel))
+  }, [hidden, viewportVersion])
+
+  useEffect(() => {
+    if (hidden) return
+
+    const remeasure = (): void => {
+      setLayout(BELOW)
+      setViewportVersion((version) => version + 1)
+    }
+
+    window.addEventListener('resize', remeasure)
+
+    return () => window.removeEventListener('resize', remeasure)
+  }, [hidden])
+
+  useLayoutEffect(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0
+  }, [layout])
+
   return (
-    <div id={id} className={styles.panel} role="dialog" aria-label="Filters" hidden={hidden}>
-      <div className={styles.header}>
-        <h2 className={styles.title}>Filters</h2>
-        <ClearAllFiltersButton />
+    <div
+      ref={panelRef}
+      id={id}
+      className={styles.panel}
+      role="dialog"
+      aria-label="Filters"
+      data-placement={layout.placement}
+      style={{ maxHeight: layout.maxHeight }}
+      hidden={hidden}
+    >
+      <div ref={contentRef} className={styles.content}>
+        <div className={styles.header}>
+          <h2 className={styles.title}>Filters</h2>
+          <ClearAllFiltersButton />
+        </div>
+        <AssetsFiltersSections />
       </div>
-      <AssetsFiltersSections />
     </div>
   )
 }
@@ -117,6 +164,20 @@ export function ClearAllFiltersButton(): ReactNode {
       Clear all
     </button>
   )
+}
+
+function getPanelLayout(panel: HTMLElement): PanelLayout {
+  const { top, bottom } = panel.getBoundingClientRect()
+  const overflowBelow = bottom - getVisibleViewportBottom()
+
+  if (overflowBelow <= 0) return BELOW
+
+  const anchorTop = panel.offsetParent?.getBoundingClientRect().top ?? 0
+  const overflowAbove = bottom - top - anchorTop
+
+  if (overflowAbove >= overflowBelow) return BELOW
+
+  return { placement: 'above', maxHeight: anchorTop + PANEL_OVERLAP }
 }
 
 function OptionsSection<T extends string | number>({

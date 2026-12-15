@@ -1,4 +1,4 @@
-import { getFlowType } from './useTradeFlowType'
+import { flowTypeForWaitAndSave, getFlowType } from './useTradeFlowType'
 
 import { FlowType } from '../types/TradeFlowContext'
 
@@ -23,5 +23,23 @@ describe('getFlowType', () => {
   it('returns REGULAR when none of the special flows apply', () => {
     expect(getFlowType(false, false, false, false, false)).toBe(FlowType.REGULAR)
     expect(getFlowType(false, true, false, false, true)).toBe(FlowType.REGULAR) // isSafeBundle but permit required
+  })
+})
+
+describe('flowTypeForWaitAndSave', () => {
+  it('keeps the Safe bundle path when Wait & Save is off', () => {
+    expect(flowTypeForWaitAndSave(FlowType.SAFE_BUNDLE_APPROVAL, false, false)).toBe(FlowType.SAFE_BUNDLE_APPROVAL)
+    expect(flowTypeForWaitAndSave(FlowType.SAFE_BUNDLE_ETH, false, false)).toBe(FlowType.SAFE_BUNDLE_ETH)
+  })
+
+  it('keeps the Safe bundle path for Safe wallets even when Wait & Save is on', () => {
+    expect(flowTypeForWaitAndSave(FlowType.SAFE_BUNDLE_APPROVAL, true, true)).toBe(FlowType.SAFE_BUNDLE_APPROVAL)
+    expect(flowTypeForWaitAndSave(FlowType.SAFE_BUNDLE_ETH, true, true)).toBe(FlowType.SAFE_BUNDLE_ETH)
+  })
+
+  it('signs Wait & Save orders off-chain on non-Safe wallets instead of bundling a presign', () => {
+    expect(flowTypeForWaitAndSave(FlowType.SAFE_BUNDLE_APPROVAL, true, false)).toBe(FlowType.REGULAR)
+    expect(flowTypeForWaitAndSave(FlowType.SAFE_BUNDLE_ETH, true, false)).toBe(FlowType.EOA_ETH_FLOW)
+    expect(flowTypeForWaitAndSave(FlowType.REGULAR, true, false)).toBe(FlowType.REGULAR)
   })
 })

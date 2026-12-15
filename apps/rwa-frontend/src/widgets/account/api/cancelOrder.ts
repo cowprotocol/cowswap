@@ -4,7 +4,7 @@ import { getConnection, getPublicClient, getWalletClient, switchChain } from 'wa
 import { TradingSdk } from '@cowprotocol/cow-sdk'
 import { ViemAdapter } from '@cowprotocol/sdk-viem-adapter'
 
-import { APP_CODE } from '@/shared/config'
+import { APP_CODE, getPageBackendEnv } from '@/shared/config'
 
 /** `soft` signs an off-chain cancellation, `hard` sends an on-chain transaction */
 export type CancellationType = 'soft' | 'hard'
@@ -38,7 +38,7 @@ async function submitCancellation({ config, chainId, orderUid, type }: CancelOrd
 
   const walletClient = await getWalletClient(config, { chainId })
   const sdk = new TradingSdk(
-    { chainId, appCode: APP_CODE },
+    { chainId, appCode: APP_CODE, env: getPageBackendEnv() },
     {},
     new ViemAdapter({ provider: publicClient, walletClient }),
   )

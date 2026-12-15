@@ -1,51 +1,13 @@
+import { i18n, MessageDescriptor } from '@lingui/core'
+
+import { msg } from '@lingui/core/macro'
+
 export interface ApiErrorObject {
   errorType: ApiErrorCodes
   description: string
   // TODO: Replace any with proper type definitions
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data?: any
-}
-
-export enum ApiErrorCodeDetails {
-  AlreadyCancelled = 'Order is already cancelled.',
-  AmountIsZero = 'Cannot place order with 0 amounts.',
-  AppDataHashMismatch = 'AppDataHashMismatch',
-  AppdataFromMismatch = 'AppdataFromMismatch',
-  DuplicatedOrder = 'There was another identical order already submitted. Please try again.',
-  ExcessiveValidTo = 'Order expiration too far in the future. Please try again with a shorter expiration.',
-  IncompatibleSigningScheme = 'IncompatibleSigningScheme',
-  InsufficientAllowance = 'The account needs to approve the selling token in order to trade.',
-  InsufficientBalance = "The account doesn't have enough funds.",
-  InsufficientFee = "The signed fee is insufficient. It's possible that is higher now due to a change in the gas price, ether price, or the sell token price. Please try again to get an updated fee quote.",
-  InsufficientValidTo = 'The order you are signing is already expired. This can happen if you set a short expiration in the settings and waited too long before signing the transaction. Please try again.',
-  InvalidAppData = 'InvalidAppData',
-  InvalidEip1271Signature = 'InvalidEip1271Signature',
-  InvalidNativeSellToken = 'InvalidNativeSellToken',
-  InvalidQuote = 'InvalidQuote',
-  InvalidSignature = 'The order signature is invalid. Check whether your Wallet app supports off-chain signing.',
-  MissingFrom = 'MissingFrom',
-  MissingOrderData = 'The order has missing information.',
-  NoLiquidity = 'Token pair selected has insufficient liquidity.',
-  NotFound = 'Token is not found.',
-  OrderExpired = 'Order is expired.',
-  OrderFullyExecuted = 'Order is already filled.',
-  OrderNotFound = 'The order you are trying to cancel does not exist.',
-  QuoteNotFound = 'Quote expired. Please try again and sign the order faster.',
-  SameBuyAndSellToken = 'Sell and buy token can not be the same.',
-  SellAmountDoesNotCoverFee = 'Sell amount does not sufficiently cover the current fee.',
-  SellAmountOverflow = 'SellAmountOverflow',
-  TooManyLimitOrders = 'The limit of open limit orders has been reached. You can currently have up to 50 open limit orders.',
-  TransferEthToContract = 'Sending native currency to smart contract wallets is not currently supported.',
-  TransferSimulationFailed = 'Transfer simulation of native currency failed. This is likely due to the current unsupported state of smart contract wallets.',
-  UnsupportedBuyTokenDestination = 'Buy token destination is unsupported. Please try again with a different destination.',
-  UnsupportedOrderType = 'Order type unsupported. Please try again with a different order type.',
-  UnsupportedSellTokenSource = 'Sell token source is unsupported. Please try again with a different source.',
-  UnsupportedToken = 'One of the tokens you are trading is unsupported. Please read the FAQ for more info.',
-  WrongOwner = "The signature is invalid.\n\nIt's likely that the signing method provided by your wallet doesn't comply with the standards required by CoW Swap.\n\nCheck whether your Wallet app supports off-chain signing (EIP-712 or ETHSIGN).",
-  ZeroAmount = 'Order amount cannot be zero.',
-  UNHANDLED_GET_ERROR = 'Order fetch failed. This may be due to a server or network connectivity issue. Please try again later.',
-  UNHANDLED_CREATE_ERROR = 'The order was not accepted by the network.',
-  UNHANDLED_DELETE_ERROR = 'The order cancellation was not accepted by the network.',
 }
 
 // Conforms to backend API
@@ -92,6 +54,42 @@ export enum ApiErrorCodes {
   UNHANDLED_DELETE_ERROR = 'UNHANDLED_DELETE_ERROR',
 }
 
+const API_ERROR_MESSAGES: Partial<Record<ApiErrorCodes, MessageDescriptor>> = {
+  [ApiErrorCodes.AlreadyCancelled]: msg`Order is already cancelled.`,
+  [ApiErrorCodes.AmountIsZero]: msg`Cannot place order with 0 amounts.`,
+  [ApiErrorCodes.DuplicatedOrder]: msg`There was another identical order already submitted. Please try again.`,
+  [ApiErrorCodes.ExcessiveValidTo]: msg`Order expiration too far in the future. Please try again with a shorter expiration.`,
+  [ApiErrorCodes.InsufficientAllowance]: msg`The account needs to approve the selling token in order to trade.`,
+  [ApiErrorCodes.InsufficientBalance]: msg`The account doesn't have enough funds.`,
+  [ApiErrorCodes.InsufficientFee]: msg`The signed fee is insufficient. It's possible that is higher now due to a change in the gas price, ether price, or the sell token price. Please try again to get an updated fee quote.`,
+  [ApiErrorCodes.InsufficientValidTo]: msg`The order you are signing is already expired. This can happen if you set a short expiration in the settings and waited too long before signing the transaction. Please try again.`,
+  [ApiErrorCodes.InvalidSignature]: msg`The order signature is invalid. Check whether your Wallet app supports off-chain signing.`,
+  [ApiErrorCodes.MissingOrderData]: msg`The order has missing information.`,
+  [ApiErrorCodes.NoLiquidity]: msg`Token pair selected has insufficient liquidity.`,
+  [ApiErrorCodes.NotFound]: msg`Token is not found.`,
+  [ApiErrorCodes.OrderExpired]: msg`Order is expired.`,
+  [ApiErrorCodes.OrderFullyExecuted]: msg`Order is already filled.`,
+  [ApiErrorCodes.OrderNotFound]: msg`The order you are trying to cancel does not exist.`,
+  [ApiErrorCodes.QuoteNotFound]: msg`Quote expired. Please try again and sign the order faster.`,
+  [ApiErrorCodes.SameBuyAndSellToken]: msg`Sell and buy token can not be the same.`,
+  [ApiErrorCodes.SellAmountDoesNotCoverFee]: msg`Sell amount does not sufficiently cover the current fee.`,
+  [ApiErrorCodes.TooManyLimitOrders]: msg`The limit of open limit orders has been reached. You can currently have up to 50 open limit orders.`,
+  [ApiErrorCodes.TransferEthToContract]: msg`Sending native currency to smart contract wallets is not currently supported.`,
+  [ApiErrorCodes.TransferSimulationFailed]: msg`Transfer simulation of native currency failed. This is likely due to the current unsupported state of smart contract wallets.`,
+  [ApiErrorCodes.UnsupportedBuyTokenDestination]: msg`Buy token destination is unsupported. Please try again with a different destination.`,
+  [ApiErrorCodes.UnsupportedOrderType]: msg`Order type unsupported. Please try again with a different order type.`,
+  [ApiErrorCodes.UnsupportedSellTokenSource]: msg`Sell token source is unsupported. Please try again with a different source.`,
+  [ApiErrorCodes.UnsupportedToken]: msg`One of the tokens you are trading is unsupported. Please read the FAQ for more info.`,
+  [ApiErrorCodes.WrongOwner]: msg({
+    message:
+      "The signature is invalid.\n\nIt's likely that the signing method provided by your wallet doesn't comply with the standards required by CoW Swap.\n\nCheck whether your Wallet app supports off-chain signing (EIP-712 or ETHSIGN).",
+  }),
+  [ApiErrorCodes.ZeroAmount]: msg`Order amount cannot be zero.`,
+  [ApiErrorCodes.UNHANDLED_GET_ERROR]: msg`Order fetch failed. This may be due to a server or network connectivity issue. Please try again later.`,
+  [ApiErrorCodes.UNHANDLED_CREATE_ERROR]: msg`The order was not accepted by the network.`,
+  [ApiErrorCodes.UNHANDLED_DELETE_ERROR]: msg`The order cancellation was not accepted by the network.`,
+}
+
 export class OperatorError extends Error {
   name = 'OperatorError'
   type: ApiErrorCodes
@@ -102,9 +100,7 @@ export class OperatorError extends Error {
 
     this.type = apiError.errorType
     this.description = apiError.description
-    const message = ApiErrorCodeDetails[apiError.errorType]
-    // In case we don't have a custom message, use the one provided by the backend in the description.
-    // An error code the backend added since this enum was written has none at all.
-    this.message = message && message !== this.type.toString() ? message : this.description
+    const message = API_ERROR_MESSAGES[apiError.errorType]
+    this.message = message ? i18n._(message) : this.description
   }
 }

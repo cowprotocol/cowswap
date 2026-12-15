@@ -11,9 +11,6 @@ import { walletBarSlotAtom } from '../model/walletBarSlotAtom'
 
 import { ConnectButton } from '@/features/connect-wallet'
 
-/** In px, for JS that measures against the bar. CSS reads `--wallet-bar-height` */
-export const WALLET_BAR_HEIGHT = 56
-
 export function WalletBar(): ReactNode {
   const setSlot = useSetAtom(walletBarSlotAtom)
 
