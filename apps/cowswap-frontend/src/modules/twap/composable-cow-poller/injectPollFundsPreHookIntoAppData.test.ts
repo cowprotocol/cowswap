@@ -32,11 +32,14 @@ const EXISTING_POST_HOOK: CowHook = {
   dappId: 'existing-post',
 }
 
-function buildAppData(hooks?: AppDataInfo['doc']['metadata']['hooks']): AppDataInfo {
+function buildAppData(
+  hooks?: AppDataInfo['doc']['metadata']['hooks'],
+  referrer?: AppDataInfo['doc']['metadata']['referrer'],
+): AppDataInfo {
   const doc: AppDataInfo['doc'] = {
     version: LATEST_APP_DATA_VERSION,
     appCode: 'CoW Swap',
-    metadata: hooks ? { hooks } : {},
+    metadata: { hooks, referrer },
   }
   const fullAppData = JSON.stringify(doc)
 
@@ -77,6 +80,17 @@ describe('injectPollFundsPreHookIntoAppData()', () => {
     })
 
     expect(result.doc.metadata.hooks?.pre).toEqual([expectedPollFundsHook(), EXISTING_PRE_HOOK])
+  })
+
+  it('keeps the referral code in the signed app data when CoW Shed funds each trade', async () => {
+    const appData = buildAppData(undefined, { code: 'DCA123' })
+    const result = await injectPollFundsPreHookIntoAppData(appData, {
+      pollerAddress: POLLER_ADDRESS,
+      scheduleId: SCHEDULE_ID,
+    })
+
+    expect(JSON.parse(result.fullAppData).metadata.referrer).toEqual({ code: 'DCA123' })
+    expect(result.appDataKeccak256).toBe(toKeccak256(result.fullAppData))
   })
 
   it('keeps existing post-hooks unchanged', async () => {

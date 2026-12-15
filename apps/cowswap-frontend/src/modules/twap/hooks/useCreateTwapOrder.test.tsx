@@ -2,10 +2,13 @@ import { getDefaultStore, type PrimitiveAtom, useSetAtom } from 'jotai'
 
 import { maxUint256 } from 'viem'
 import { useWalletClient } from 'wagmi'
+import { getTransactionReceipt } from 'wagmi/actions'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
+import { USDC_MAINNET, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { CurrencyAmount } from '@cowprotocol/currency'
 import {
   isEoaAtom,
   isSafeAppAtom,
@@ -48,9 +51,12 @@ import {
 import { placeEoaTwapOrder } from '../services/twap/eoa/placeEoaTwapOrder'
 import { placeSafeTwapOrder } from '../services/twap/safe/placeSafeTwapOrder'
 import { EoaTwapSigningPhase, EoaTwapSigningSteps } from '../state/eoaTwapSigningStepAtom'
+import { createDcaSalt } from '../utils/buildTwapOrderParamsStruct'
+import { cancelEoaTwapPlacement } from '../utils/eoaTwapPlacementCancel'
 import { getConditionalOrderId } from '../utils/getConditionalOrderId'
 import { waitForTwapEventId } from '../utils/waitForTwapEventId'
 
+jest.mock('wagmi/actions', () => ({ getTransactionReceipt: jest.fn() }))
 jest.mock('../utils/waitForTwapEventId', () => ({ waitForTwapEventId: jest.fn() }))
 
 jest.mock('jotai', () => ({ ...jest.requireActual('jotai'), useSetAtom: jest.fn() }))
@@ -97,9 +103,12 @@ jest.mock('modules/ordersTable', () => ({
   placedOrderHighlightAtom: jest.requireActual('modules/ordersTable/state/placedOrderHighlightAtom')
     .placedOrderHighlightAtom,
 }))
+jest.mock('modules/restrictedAddresses', () => ({ RestrictedAddressError: class extends Error {} }))
+jest.mock('modules/zeroApproval', () => ({ shouldZeroApprove: jest.fn() }))
 jest.mock('modules/permit', () => ({ useGeneratePermitHook: jest.fn(), usePermitInfo: jest.fn() }))
 jest.mock('modules/sounds', () => ({ getCowSoundSend: jest.fn() }))
 jest.mock('modules/trade', () => ({
+  ...jest.requireActual('modules/trade/utils/tradeFlowAnalytics'),
   useTradeConfirmActions: jest.fn(),
   useTradePriceImpact: jest.fn(),
 }))
@@ -156,6 +165,7 @@ jest.mock('modules/accountProxy', () => ({
 jest.mock('../state/twapOrdersListAtom', () => ({ addTwapOrderToListAtom: {} }))
 jest.mock('../utils/buildTwapOrderParamsStruct', () => ({
   buildTwapOrderParamsStruct: jest.fn(() => ({})),
+  createDcaSalt: jest.fn(() => '0xdca0beefcafe0001' + '1'.repeat(48)),
   createTwapOrderSalt: jest.fn(() => '0xsalt'),
   assertTwapOrderSalt: jest.fn((salt: string) => salt),
 }))
@@ -286,6 +296,117 @@ describe('useCreateTwapOrder', () => {
     ;(uploadAppDataDocOrderbookApi as jest.MockedFunction<typeof uploadAppDataDocOrderbookApi>).mockResolvedValue(
       undefined,
     )
+  })
+
+  const dcaOrder = {
+    receiver: '0x0000000000000000000000000000000000000002',
+    sellAmount: CurrencyAmount.fromRawAmount(USDC_MAINNET, 700_000_000n),
+    buyAmount: CurrencyAmount.fromRawAmount(WRAPPED_NATIVE_CURRENCIES[1], 70_000_000_000_000_000n),
+    numOfParts: 7,
+    timeInterval: 86_400,
+    startTime: 0,
+    span: 0,
+  }
+
+  it('honors finite DCA approval and ignores a second confirmation while placing', async () => {
+    mockedUseGetAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(USDC_MAINNET, 800_000_000n))
+    mockedGetEoaTwapApprovalNeeds.mockResolvedValueOnce({ needsApproval: true, needsZeroApproval: false })
+    const { result } = renderHook(() => useCreateTwapOrder(dcaOrder))
+    await act(async () => {
+      await Promise.all([result.current(false), result.current(false)])
+    })
+    expect(createDcaSalt).toHaveBeenCalledTimes(1)
+    expect(mockedEnsureEoaTwapSpenderAllowance).toHaveBeenCalledWith(
+      expect.objectContaining({ amountToPermitOrApprove: 800_000_000n, sellTokenAmount: 700_000_000n }),
+    )
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledTimes(1)
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ isDca: true, twapOrder: expect.objectContaining(dcaOrder) }),
+    )
+  })
+
+  it('covers the whole DCA plan in a Safe batch even if the quote covers one installment', async () => {
+    getDefaultStore().set(writableIsSafeWalletAtom, true)
+    getDefaultStore().set(writableIsEoaAtom, false)
+    getDefaultStore().set(writableIsSafeViaWcAtom, true)
+    mockedUseExtensibleFallbackContext.mockReturnValue({} as ReturnType<typeof useExtensibleFallbackContext>)
+    mockedUseGetAmountToSignApprove.mockReturnValue(dcaOrder.sellAmount.divide(7))
+    const { result } = renderHook(() => useCreateTwapOrder(dcaOrder))
+    await act(async () => {
+      await result.current(true)
+    })
+    expect(mockedPlaceSafeTwapOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ amountToApprove: 700_000_000n, fallbackHandlerIsNotSet: true }),
+    )
+    expect(mockedPlaceEoaTwapOrder).not.toHaveBeenCalled()
+  })
+
+  it('recovers a late Safe proposal without requesting a second signature', async () => {
+    getDefaultStore().set(writableIsSafeWalletAtom, true)
+    getDefaultStore().set(writableIsEoaAtom, false)
+    getDefaultStore().set(writableIsSafeViaWcAtom, true)
+    mockedUseExtensibleFallbackContext.mockReturnValue({} as ReturnType<typeof useExtensibleFallbackContext>)
+    const onSuccess = jest.fn()
+    mockedUseTradeConfirmActions.mockReturnValue({
+      onSign: jest.fn(),
+      onSuccess,
+      onError: jest.fn(),
+    } as unknown as ReturnType<typeof useTradeConfirmActions>)
+    const safeTxHash = '0x' + '1'.repeat(64)
+    mockedPlaceSafeTwapOrder.mockImplementationOnce(async () => {
+      cancelEoaTwapPlacement()
+      return { safeTxHash, safeAddress: dcaOrder.receiver }
+    })
+    const { result } = renderHook(() => useCreateTwapOrder(dcaOrder))
+    await act(async () => {
+      await result.current(false)
+      expect(onSuccess).not.toHaveBeenCalled()
+      await result.current(false)
+    })
+    expect(onSuccess).toHaveBeenCalledWith(safeTxHash)
+    expect(mockedPlaceSafeTwapOrder).toHaveBeenCalledTimes(1)
+    expect(getTransactionReceipt).not.toHaveBeenCalled()
+  })
+
+  it('retries a failed approval without losing the DCA plan', async () => {
+    mockedGetEoaTwapApprovalNeeds.mockResolvedValueOnce({ needsApproval: true, needsZeroApproval: false })
+    const onError = jest.fn()
+    mockedUseTradeConfirmActions.mockReturnValue({
+      onSign: jest.fn(),
+      onSuccess: jest.fn(),
+      onError,
+    } as unknown as ReturnType<typeof useTradeConfirmActions>)
+    mockedEnsureEoaTwapSpenderAllowance.mockRejectedValueOnce(new Error('RPC failure'))
+    const { result } = renderHook(() => useCreateTwapOrder(dcaOrder))
+    await act(async () => {
+      await result.current(false)
+    })
+    expect(onError).toHaveBeenCalledWith(expect.stringContaining('approval failed'))
+    expect(mockedPlaceEoaTwapOrder).not.toHaveBeenCalled()
+    await act(async () => {
+      await result.current(false)
+    })
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['success', 'reverted'] as const)('checks a previous DCA setup before retrying (%s)', async (status) => {
+    const hash = '0x1212121212121212121212121212121212121212121212121212121212121212'
+    mockedPlaceEoaTwapOrder.mockImplementationOnce(async ({ onSubmitted }) => {
+      onSubmitted?.(hash)
+      throw new Error('RPC timeout')
+    })
+    const receipt = jest.mocked(getTransactionReceipt)
+    receipt.mockRejectedValueOnce(new Error('pending'))
+    receipt.mockResolvedValueOnce({ status } as Awaited<ReturnType<typeof getTransactionReceipt>>)
+    const { result } = renderHook(() => useCreateTwapOrder(dcaOrder))
+    await act(async () => {
+      expect(await result.current(false)).toBe(false)
+      expect(await result.current(false)).toBe(false)
+      expect(createDcaSalt).toHaveBeenCalledTimes(1)
+      expect(await result.current(false)).toBe(true)
+    })
+    expect(receipt).toHaveBeenCalledWith(expect.anything(), { chainId: 1, hash })
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledTimes(status === 'success' ? 1 : 2)
   })
 
   it('tracks isEoaTwap true on EOA TWAP placement events', async () => {

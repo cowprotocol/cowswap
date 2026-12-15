@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 
@@ -6,14 +6,11 @@ import { useAmountsToSignFromQuote } from 'modules/trade'
 
 import { useGetUserApproveAmountState } from '../state'
 
-/**
- * Returns the partial amount to sign for the approval transaction/permit
- * It compares the maximum maximumSendSellAmount amount with the amount set by the user
- * and returns the higher of the two.
- * If the user hasn't set an amount, it returns the maximum maximumSendSellAmount amount.
- */
+// A recurring order quotes one trade, but its approval must cover the entire plan.
+export const ApprovalAmountContext = createContext<CurrencyAmount<Currency> | undefined>(undefined)
+
 export function useGetPartialAmountToSignApprove(): CurrencyAmount<Currency> | null {
-  const { maximumSendSellAmount } = useAmountsToSignFromQuote() || {}
+  const maximumSendSellAmount = useMinimumApprovalAmount()
   const { amountSetByUser } = useGetUserApproveAmountState() || {}
 
   return useMemo(() => {
@@ -28,4 +25,10 @@ export function useGetPartialAmountToSignApprove(): CurrencyAmount<Currency> | n
 
     return areCurrenciesEqualAndUserAmountIsHigher ? amountSetByUser : maximumSendSellAmount
   }, [maximumSendSellAmount, amountSetByUser])
+}
+
+export function useMinimumApprovalAmount(): CurrencyAmount<Currency> | undefined {
+  const planAmount = useContext(ApprovalAmountContext)
+  const quote = useAmountsToSignFromQuote()
+  return planAmount ?? quote?.maximumSendSellAmount
 }

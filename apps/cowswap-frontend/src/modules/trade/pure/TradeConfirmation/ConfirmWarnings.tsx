@@ -2,7 +2,7 @@ import { ReactNode } from 'react'
 
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { Nullish } from '@cowprotocol/types'
-import { BannerOrientation } from '@cowprotocol/ui'
+import { BannerOrientation, StatusColorVariant } from '@cowprotocol/ui'
 
 import { CustomRecipientWarningBanner } from 'common/pure/CustomRecipientWarningBanner'
 
@@ -11,6 +11,7 @@ import { PriceUpdatedBanner } from '../PriceUpdatedBanner'
 interface ConfirmWarningsProps {
   resetPriceChanged(): void
   recipient: Nullish<string>
+  recipientWarning?: ReactNode
   account: string | undefined
   ensName: string | undefined
   isPriceChanged: boolean
@@ -20,6 +21,7 @@ interface ConfirmWarningsProps {
 export function ConfirmWarnings({
   resetPriceChanged,
   recipient,
+  recipientWarning,
   account,
   ensName,
   isPriceChanged,
@@ -33,7 +35,14 @@ export function ConfirmWarnings({
 
   return (
     <>
-      {showRecipientWarning && <CustomRecipientWarningBanner orientation={BannerOrientation.Horizontal} />}
+      {showRecipientWarning && (
+        <CustomRecipientWarningBanner
+          orientation={BannerOrientation.Horizontal}
+          bannerType={recipientWarning ? StatusColorVariant.Warning : undefined}
+        >
+          {recipientWarning}
+        </CustomRecipientWarningBanner>
+      )}
       {isPriceChanged && !isPriceStatic && <PriceUpdatedBanner onClick={resetPriceChanged} />}
     </>
   )

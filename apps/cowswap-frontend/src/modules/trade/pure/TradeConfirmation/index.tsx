@@ -32,6 +32,8 @@ export interface TradeConfirmationProps extends CommonTradeConfirmContext {
   title?: ReactElement | string
   isPriceStatic?: boolean
   recipient?: string | null
+  recipientWarning?: ReactNode
+  minimumReceive?: string
   buttonText?: ReactNode
   children?: (restContent: ReactElement) => ReactElement
   confirmClickEvent?: string
@@ -88,6 +90,7 @@ export function TradeConfirmation(_props: TradeConfirmationProps): ReactNode {
     props.inputCurrencyInfo.amount?.toExact(),
     props.outputCurrencyInfo.amount?.toExact(),
     forcePriceConfirmation,
+    props.minimumReceive,
   )
 
   // Ignore amount changes while confirming (e.g. TWAP switching to after-fees display) — not a quote refresh.
@@ -140,6 +143,7 @@ export function TradeConfirmation(_props: TradeConfirmationProps): ReactNode {
               account={props.account}
               ensName={props.ensName}
               recipient={props.recipient}
+              recipientWarning={props.recipientWarning}
               isPriceChanged={isPriceChangeActionable}
               isPriceStatic={isPriceStatic}
               resetPriceChanged={resetPriceChanged}

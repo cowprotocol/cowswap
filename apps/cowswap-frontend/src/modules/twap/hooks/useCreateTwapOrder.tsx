@@ -1,7 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useMemo } from 'react'
 
-import { maxUint256, type Hex } from 'viem'
+import { isHash, type Hex } from 'viem'
 import { useConfig, useWalletClient } from 'wagmi'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
@@ -25,6 +25,7 @@ import {
 } from '@cowprotocol/wallet'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
 
+import { t } from '@lingui/core/macro'
 import { useSetOptimisticAllowance } from 'entities/optimisticAllowance/useSetOptimisticAllowance'
 import { OrderTabId } from 'entities/routes/routes.atom'
 import { Nullish } from 'types'
@@ -38,8 +39,12 @@ import { emitPostedOrderEvent } from 'modules/orders'
 import { placedOrderHighlightAtom, useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
 import { getCowSoundSend } from 'modules/sounds'
-import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
-import { TradeFlowAnalyticsContext, useTradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
+import {
+  useTradeConfirmActions,
+  useTradePriceImpact,
+  TradeFlowAnalyticsContext,
+  useTradeFlowAnalytics,
+} from 'modules/trade'
 
 import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
@@ -54,6 +59,7 @@ import { useTwapOrderCreationContext } from './useTwapOrderCreationContext'
 import { COMPOSABLE_COW_POLLER_ADDRESS } from '../composable-cow-poller/composable-cow-poller.constants'
 import { injectPollFundsPreHookIntoAppData } from '../composable-cow-poller/injectPollFundsPreHookIntoAppData'
 import { DEFAULT_TWAP_EXECUTION, TWAP_HANDLER_ADDRESS } from '../const'
+import { reserveDcaPlacement } from '../services/twap/dcaPlacement'
 import {
   canUseEoaTwapPermit,
   ensureEoaTwapSpenderAllowance,
@@ -73,7 +79,7 @@ import {
 } from '../utils/buildTwapOrderParamsStruct'
 import { EoaTwapPlacementCancelledError, startEoaTwapPlacement } from '../utils/eoaTwapPlacementCancel'
 import { getConditionalOrderId } from '../utils/getConditionalOrderId'
-import { getEoaTwapPollerAmountToApprove } from '../utils/getEoaTwapPollerAmountToApprove'
+import { getEoaTwapPollerAmountToApprove, getTwapApprovalAmount } from '../utils/getEoaTwapPollerAmountToApprove'
 import { getErrorMessage } from '../utils/parseTwapError'
 import { twapOrderToStruct } from '../utils/twapOrderToStruct'
 
@@ -123,21 +129,13 @@ export function useCreateTwapOrder(dcaOrder?: DcaReview['order']) {
 
   const appDataInfo = useAppData()
   const twapOrder = useMemo(
-    () => (dcaOrder && appDataInfo ? { ...dcaOrder, appData: appDataInfo.appDataKeccak256 } : defaultOrder),
+    () => (dcaOrder ? appDataInfo && { ...dcaOrder, appData: appDataInfo.appDataKeccak256 } : defaultOrder),
     [dcaOrder, appDataInfo, defaultOrder],
   )
   const sendSafeTransactions = useSendBatchTransactions()
 
   const amountToSignApprove = useGetAmountToSignApprove()
-  // The line above can be misleading because `useGetAmountToSignApprove` checks against the vault relayer allowance,
-  // but we want to approve the poller instead, and it can return null when the form is not ready yet or `0` when the
-  // vault relayer already covers the trade.
-  // Note permit does not use this value. It always permits the exact TWAP sell (`amountToCover`).
-  const amountToApprove = dcaOrder
-    ? dcaOrder.sellAmount.quotient
-    : amountToSignApprove
-      ? BigInt(amountToSignApprove.quotient.toString())
-      : maxUint256
+  const amountToApprove = getTwapApprovalAmount(amountToSignApprove?.quotient, dcaOrder?.sellAmount.quotient)
   const twapOrderCreationContext = useTwapOrderCreationContext(
     inputCurrencyAmount as Nullish<CurrencyAmount<Token>>,
     amountToApprove,
@@ -236,9 +234,37 @@ export function useCreateTwapOrder(dcaOrder?: DcaReview['order']) {
         isEoaTwap,
       }
 
+      const placement = dcaOrder && reserveDcaPlacement(chainId, account, dcaOrder, isEoaTwap)
+      if (dcaOrder && !placement) return false
       const placementSignal = startEoaTwapPlacement()
+      let approving = false
 
       try {
+        if (placement) {
+          const previous = await placement.previousStatus(config)
+          if (placementSignal.aborted) return
+          if (previous === 'pending') {
+            tradeConfirmActions.onError(
+              t`Your previous DCA setup is still unconfirmed. Check your wallet before trying again.`,
+            )
+            return false
+          }
+          if (previous && typeof previous === 'object') {
+            tradeConfirmActions.onSuccess(previous.safeTxHash)
+            placement.onSubmitted(null)
+            return true
+          }
+          if (previous === 'success') {
+            updateEoaTwapFlow({
+              step: EoaTwapSigningSteps.Success,
+              phase: EoaTwapSigningPhase.Confirmed,
+              lockDismiss: false,
+            })
+            placement.onSubmitted(null)
+            return true
+          }
+        }
+
         const isWidgetHookPassed = await callWidgetHook(
           WidgetHookEvents.ON_BEFORE_TRADE,
           buildTradeWidgetHookPayload({
@@ -341,9 +367,10 @@ export function useCreateTwapOrder(dcaOrder?: DcaReview['order']) {
           const pollerAmountToApprove = getEoaTwapPollerAmountToApprove({
             amountToApprove,
             sellAmount: sellAmountAtoms,
-            isDaiLikePermit: pollerPermitInfo?.type === 'dai-like',
+            isDaiLikePermit: !dcaOrder && pollerPermitInfo?.type === 'dai-like',
           })
 
+          approving = true
           const pollerApprovalNeeds = await getEoaTwapApprovalNeeds({
             config,
             account: account as `0x${string}`,
@@ -370,7 +397,7 @@ export function useCreateTwapOrder(dcaOrder?: DcaReview['order']) {
           let pollerPermitData: PermitHookData | null = null
 
           if (pollerApprovalNeeds.needsApproval) {
-            // EIP-2612 permits the exact TWAP sell. Dai-like finite amounts use on-chain approve.
+            // A finite Dai-like approval must go on-chain.
             pollerPermitData = await ensureEoaTwapSpenderAllowance({
               config,
               chainId,
@@ -390,12 +417,17 @@ export function useCreateTwapOrder(dcaOrder?: DcaReview['order']) {
             })
           }
 
+          approving = false
+          if (placementSignal.aborted) return
+
           const {
             proxyAddress,
             setupTxHash,
             setupBlockNumber,
             eventId: eventIdParam,
           } = await placeEoaTwapOrder({
+            isDca: !!dcaOrder,
+            onSubmitted: placement?.onSubmitted,
             isProxyDeployed,
             chainId,
             account: account as `0x${string}`,
@@ -436,6 +468,7 @@ export function useCreateTwapOrder(dcaOrder?: DcaReview['order']) {
             sendSafeTransactions,
             amountToApprove,
           })
+          if (placement && isHash(safeTxHash)) placement.onSubmitted(safeTxHash)
           orderCreationHash = safeTxHash
           confirmModalHash = safeTxHash
           safeAddressOrCowShedAddress = safeAddress // === account
@@ -498,6 +531,7 @@ export function useCreateTwapOrder(dcaOrder?: DcaReview['order']) {
           tradeConfirmActions.onSuccess(confirmModalHash)
         }
 
+        placement?.onSubmitted(null)
         revealOrderInOrdersTable(orderIdToReveal, ordersTableTab)
 
         // Keep the confirm modal frozen (quote countdown hidden, amounts locked) while the EOA
@@ -512,13 +546,15 @@ export function useCreateTwapOrder(dcaOrder?: DcaReview['order']) {
         const error = normalizeError(err)
 
         log.error(error)
-        const errorMessage = getErrorMessage(error)
+        const errorMessage = getErrorMessage(error, !!dcaOrder, approving)
         updateEoaTwapFlow(null)
         tradeConfirmActions.onError(errorMessage)
         tradeFlowAnalytics.error(error, errorMessage, twapFlowAnalyticsContext)
         sendTwapConversionAnalytics('rejected', fallbackHandlerIsNotSet, isEoaTwap)
 
         return false
+      } finally {
+        placement?.release()
       }
     },
     [

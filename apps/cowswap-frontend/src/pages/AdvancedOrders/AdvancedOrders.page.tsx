@@ -20,6 +20,7 @@ import {
   useAdvancedOrdersDerivedStateToFill,
 } from 'modules/advancedOrders'
 import { PageTitle } from 'modules/application'
+import { ApprovalAmountContext } from 'modules/erc20Approve'
 import { limitOrdersSettingsAtom } from 'modules/limitOrders'
 import { OrdersTableWidget, ordersTableStateAtom, useOrdersTable } from 'modules/ordersTable'
 import { PriceChart } from 'modules/priceChart'
@@ -34,12 +35,13 @@ import {
 } from 'modules/trade'
 import {
   DcaForm,
-  DcaReviewPanel,
+  DcaConfirmModal,
   DcaAssetFields,
   SetupFallbackHandlerWarning,
   TwapConfirmModal,
   TwapFormWidget,
   TwapUpdaters,
+  useDcaApprovalAmount,
   useIsFallbackHandlerRequired,
   useMapTwapCurrencyInfo,
   useScaledReceiveAmountInfo,
@@ -50,6 +52,7 @@ import {
 } from 'modules/twap'
 
 import { Routes } from 'common/constants/routes'
+import { featureFlagsStatusAtom } from 'common/state/featureFlagsState'
 import { HydrateAtom } from 'common/state/HydrateAtom'
 import { isTwapSupportedChain } from 'common/utils/isTwapSupportedChain'
 
@@ -63,6 +66,7 @@ export function AdvancedOrdersPage(): ReactNode {
   const [search] = useSearchParams()
   const mode = useAdvancedOrderMode()
   const isDca = mode === 'dca'
+  const waitForDca = useWaitForDca(getTwapVariant(search))
   const rememberMode = useSetAtom(lastAdvancedOrderModeAtom)
   useEffect(() => {
     if (getTwapVariant(search) === mode) rememberMode(mode)
@@ -95,6 +99,7 @@ export function AdvancedOrdersPage(): ReactNode {
   const advancedWidgetParams = { disablePriceImpact }
   const advancedOrdersDerivedStateToFill = useAdvancedOrdersDerivedStateToFill(twapSlippage)
   const { inputCurrency, outputCurrency, isUnlocked } = advancedOrdersDerivedStateToFill
+  const dcaApprovalAmount = useDcaApprovalAmount(isDca ? advancedOrdersDerivedStateToFill.inputCurrencyAmount : null)
   const receiveAmountInfo = useScaledReceiveAmountInfo()
   const worstAcceptablePrice = useMemo(
     () => (receiveAmountInfo ? getLimitPriceFromReceiveAmount(receiveAmountInfo) : null),
@@ -120,9 +125,12 @@ export function AdvancedOrdersPage(): ReactNode {
     return <TradeRouteRedirect route={Routes.SWAP} />
   }
 
+  // Don't apply a DCA deep link to the TWAP draft while LaunchDarkly is starting.
+  if (waitForDca) return <Loading />
+
   return (
     <HydrateAtom atom={advancedOrdersDerivedStateAtom} state={advancedOrdersDerivedStateToFill}>
-      <PageTitle title={i18n._(PAGE_TITLES.ADVANCED)} />
+      <PageTitle title={isDca ? t`DCA` : i18n._(PAGE_TITLES.ADVANCED)} />
       {!isDca && <SetupAdvancedOrderAmountsFromUrlUpdater />}
       <styledEl.PageWrapper
         isUnlocked={isUnlocked}
@@ -132,17 +140,23 @@ export function AdvancedOrdersPage(): ReactNode {
       >
         <styledEl.PrimaryWrapper>
           {isFallbackHandlerRequired && pendingOrders.length > 0 && <SetupFallbackHandlerWarning />}
-          <AdvancedOrdersWidget
-            updaters={<TwapUpdaters />}
-            confirmContent={isDca ? <DcaReviewPanel /> : <TwapConfirmModal />}
-            params={advancedWidgetParams}
-            mapCurrencyInfo={isDca ? undefined : mapTwapCurrencyInfo}
-            assetFields={isDca ? <DcaAssetFields /> : undefined}
-          >
-            {(tradeWarnings, captcha) =>
-              isDca ? <DcaForm captcha={captcha} /> : <TwapFormWidget tradeWarnings={tradeWarnings} captcha={captcha} />
-            }
-          </AdvancedOrdersWidget>
+          <ApprovalAmountContext.Provider value={dcaApprovalAmount}>
+            <AdvancedOrdersWidget
+              updaters={<TwapUpdaters />}
+              confirmContent={isDca ? <DcaConfirmModal /> : <TwapConfirmModal />}
+              params={advancedWidgetParams}
+              mapCurrencyInfo={isDca ? undefined : mapTwapCurrencyInfo}
+              assetFields={isDca ? <DcaAssetFields /> : undefined}
+            >
+              {(tradeWarnings, captcha) =>
+                isDca ? (
+                  <DcaForm captcha={captcha} />
+                ) : (
+                  <TwapFormWidget tradeWarnings={tradeWarnings} captcha={captcha} />
+                )
+              }
+            </AdvancedOrdersWidget>
+          </ApprovalAmountContext.Provider>
         </styledEl.PrimaryWrapper>
 
         {isUnlocked && (
@@ -164,7 +178,7 @@ export function AdvancedOrdersPage(): ReactNode {
                   {isUpToMedium && (
                     <Modal.Header
                       sticky
-                      title={t`TWAP orders`}
+                      title={t`Advanced orders`}
                       titleAs={Dialog.Title}
                       onClose={() => setOrdersTableDrawerOpen(false)}
                     />
@@ -182,4 +196,9 @@ export function AdvancedOrdersPage(): ReactNode {
       </styledEl.PageWrapper>
     </HydrateAtom>
   )
+}
+
+function useWaitForDca(variant: ReturnType<typeof getTwapVariant>): boolean {
+  const status = useAtomValue(featureFlagsStatusAtom)
+  return variant === 'dca' && status === 'loading'
 }

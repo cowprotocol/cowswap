@@ -12,20 +12,21 @@ import { useTradeConfirmState } from './useTradeConfirmState'
  * info, quote id, bridge quote amounts, ...) so the review screen can never display a different
  * amount than what the user actually confirmed/signed.
  */
-export function useFreezeWhileConfirming<T>(value: T): T {
+export function useFreezeWhileConfirming<T>(value: T, keepPrevious = false): T {
   const { isConfirming } = useTradeConfirmState()
+  const frozen = isConfirming || keepPrevious
   const frozenRef = useRef(value)
 
   // Only commit the snapshot once the render has actually committed, never during render itself -
   // otherwise a render React later discards (e.g. under concurrent rendering) could still leak an
   // uncommitted value into the frozen snapshot.
   useEffect(() => {
-    if (!isConfirming) {
+    if (!frozen) {
       frozenRef.current = value
     }
-  }, [isConfirming, value])
+  }, [frozen, value])
 
-  if (!isConfirming) {
+  if (!frozen) {
     return value
   }
 

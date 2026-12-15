@@ -17,6 +17,8 @@ import { useEoaTwapSigningStep } from '../../hooks/useEoaTwapSigningStep'
 import { useScaledReceiveAmountInfo } from '../../hooks/useScaledReceiveAmountInfo'
 import { useTwapFormState } from '../../hooks/useTwapFormState'
 
+import type { DcaReview } from '../../utils/dcaReview.utils'
+
 interface UseTwapConfirmCurrencyPreviewReturn {
   inputCurrencyInfo: CurrencyPreviewInfo
   inputSymbolLabel: string
@@ -29,7 +31,7 @@ interface UseTwapConfirmCurrencyPreviewReturn {
 }
 
 // eslint-disable-next-line complexity
-export function useTwapConfirmCurrencyPreview(): UseTwapConfirmCurrencyPreviewReturn {
+export function useTwapConfirmCurrencyPreview(dcaReview?: DcaReview): UseTwapConfirmCurrencyPreviewReturn {
   const {
     inputCurrencyAmount,
     inputCurrencyFiatAmount,
@@ -38,45 +40,55 @@ export function useTwapConfirmCurrencyPreview(): UseTwapConfirmCurrencyPreviewRe
     outputCurrencyFiatAmount,
     outputCurrencyBalance,
   } = useAdvancedOrdersDerivedState()
-  const liveReceiveAmountInfo = useScaledReceiveAmountInfo()
+  const dcaOrder = dcaReview?.order
+  const scaledReceiveAmountInfo = useScaledReceiveAmountInfo()
+  const liveReceiveAmountInfo = dcaReview?.quote ?? scaledReceiveAmountInfo
   const receiveAmountInfo = useFreezeWhileConfirming(liveReceiveAmountInfo)
-  const localFormValidation = useTwapFormState()
+  const localFormValidation = useTwapFormState(
+    dcaOrder && { partTime: dcaOrder.timeInterval, numberOfParts: dcaOrder.numOfParts, isPerTrade: true },
+  )
   const { isConfirming, pendingTrade } = useTradeConfirmState()
   const eoaTwapSigningStep = useEoaTwapSigningStep()
   const isSafeWallet = useAtomValue(isSafeWalletAtom)
   const isSafeViaWc = useAtomValue(isSafeViaWcAtom) === true
   const { isTwapEoaEnabled } = useFeatureFlags()
-  const isInsufficientBalance = !useHasEnoughBalanceForAmount(inputCurrencyAmount)
+  const hasEnoughBalance = useHasEnoughBalanceForAmount(inputCurrencyAmount)
+  const isInsufficientBalance = !dcaOrder && !hasEnoughBalance
+  const sellEach = dcaOrder?.sellAmount.divide(dcaOrder.numOfParts)
+  const sellEachUsd = useUsdAmount(sellEach).value
   const { amountAfterFees, amountAfterSlippage } = receiveAmountInfo
     ? getOrderTypeReceiveAmounts(receiveAmountInfo)
     : { amountAfterFees: null, amountAfterSlippage: null }
   const amountAfterFeesUsd = useUsdAmount(amountAfterFees).value
 
-  const inputSymbolLabel = inputCurrencyAmount?.currency?.symbol || t`token`
+  const inputSymbolLabel = (dcaOrder?.sellAmount ?? inputCurrencyAmount)?.currency?.symbol || t`token`
   const isConfirmDisabled = !!localFormValidation || isInsufficientBalance
   const isEoaTwap = isTwapEoaEnabled && !isSafeWallet && !isSafeViaWc
   const showExpectedToReceive = isEoaTwap && (isConfirming || !!pendingTrade || !!eoaTwapSigningStep)
 
   const inputCurrencyInfo = {
-    amount: inputCurrencyAmount,
-    fiatAmount: inputCurrencyFiatAmount,
+    amount: sellEach ?? inputCurrencyAmount,
+    fiatAmount: dcaOrder ? (isConfirming ? null : sellEachUsd) : inputCurrencyFiatAmount,
     balance: inputCurrencyBalance,
-    label: t`Sell amount`,
+    label: dcaOrder ? t`Sell each time` : t`Sell amount`,
   } satisfies CurrencyPreviewInfo
 
-  const outputCurrencyInfo = (
-    showExpectedToReceive
+  const minimum = dcaReview ? (isConfirming ? dcaReview.minimumPerTrade : null) : amountAfterSlippage
+  const outputCurrencyInfo: CurrencyPreviewInfo =
+    dcaReview || showExpectedToReceive
       ? {
           amount: amountAfterFees,
           fiatAmount: amountAfterFeesUsd,
           balance: outputCurrencyBalance,
-          label: t`Expected to receive`,
+          label: dcaReview ? t`Expected per trade` : t`Expected to receive`,
           prefix: '≈',
-          secondaryAmount: amountAfterSlippage
+          secondaryAmount: minimum
             ? {
-                amount: amountAfterSlippage,
+                amount: minimum,
                 prefix: `${t`Min.`} `,
-                tooltip: t`Minimum total if all parts fill. Parts that can't meet your price limit are skipped, so you may receive less overall and keep the unsold tokens.`,
+                tooltip: dcaReview
+                  ? t`Minimum received after costs for each trade. Trades below this minimum are skipped.`
+                  : t`Minimum total if all parts fill. Parts that can't meet your price limit are skipped, so you may receive less overall and keep the unsold tokens.`,
               }
             : undefined,
         }
@@ -86,9 +98,11 @@ export function useTwapConfirmCurrencyPreview(): UseTwapConfirmCurrencyPreviewRe
           balance: outputCurrencyBalance,
           label: t`Receive (before fees)`,
         }
-  ) satisfies CurrencyPreviewInfo
 
-  const rateInfoParams = useRateInfoParams(inputCurrencyInfo.amount, outputCurrencyInfo.amount)
+  const rateInfoParams = useRateInfoParams(
+    inputCurrencyInfo.amount,
+    dcaReview?.quote.beforeAllFees.buyAmount ?? outputCurrencyInfo.amount,
+  )
 
   return {
     inputCurrencyInfo,

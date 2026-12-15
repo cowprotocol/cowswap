@@ -1,12 +1,21 @@
-import { atom, useAtom, useSetAtom, useAtomValue } from 'jotai'
-import { type ReactNode, useState, useRef } from 'react'
+import { useAtom, useSetAtom, useAtomValue } from 'jotai'
+import { type ReactNode, useState } from 'react'
 
 import type { MessageDescriptor } from '@lingui/core'
 
 import { WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { getIsNativeToken } from '@cowprotocol/common-utils'
-import { ButtonPrimary, ButtonSize, InlineBanner, SegmentedRadioGroup } from '@cowprotocol/ui'
-import { useWalletInfo } from '@cowprotocol/wallet'
+import { CurrencyAmount } from '@cowprotocol/currency'
+import {
+  BannerOrientation,
+  ButtonPrimary,
+  ButtonSecondary,
+  ButtonSize,
+  InlineBanner,
+  SegmentedRadioGroup,
+  StatusColorVariant,
+} from '@cowprotocol/ui'
+import { isSafeWalletAtom, isSafeViaWcAtom, useWalletInfo } from '@cowprotocol/wallet'
 
 import { msg } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
@@ -20,38 +29,43 @@ import {
   useComposableCowContractData,
 } from 'modules/advancedOrders'
 import { AffiliateTraderRewardsRow, useIsRewardsRowEnabled } from 'modules/affiliate'
-import { TradeRows, useGetReceiveAmountInfo, useTradeConfirmActions, useWrapNativeFlow } from 'modules/trade'
-import { TradeTotalCostsDetails } from 'modules/trade/containers/TradeTotalCostsDetails'
-import { NetworkCostsRow } from 'modules/trade/pure/NetworkCostsRow'
-import { getTotalCosts } from 'modules/trade/utils/getTotalCosts'
+import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
+import {
+  TradeRows,
+  TradeNumberInput,
+  useGetReceiveAmountInfo,
+  useConfirmTradeWithRwaCheck,
+  useWrapNativeFlow,
+  TradeTotalCostsDetails,
+  NetworkCostsRow,
+  getTotalCosts,
+} from 'modules/trade'
+import { TradeFormButtons, useTradeFormButtonContext } from 'modules/tradeFormValidation'
 
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
 
 import * as Styled from './DcaFormWidget.styled'
+import { DcaTopUp } from './DcaTopUp'
 
-import { useCreateTwapOrder } from '../hooks/useCreateTwapOrder'
 import { useDcaSetup } from '../hooks/useDcaSetup'
-import { useIsFallbackHandlerRequired } from '../hooks/useFallbackHandlerVerification'
 import { useTwapFormState } from '../hooks/useTwapFormState'
 import { StyledTradeSelect } from '../pure/DeadlineSelector/DeadlineSelector.styled'
 import { PrimaryActionButton } from '../pure/PrimaryActionButton/PrimaryActionButton.pure'
-import { dcaDraftAtom } from '../state/dcaDraft.atoms'
+import { dcaDraftAtom, dcaReviewAtom } from '../state/dcaDraft.atoms'
+import {
+  CADENCE_SUMMARY,
+  isValidDcaTradeCount,
+  type DcaCadenceKey,
+  type DcaScheduleError,
+} from '../utils/dcaSchedule.utils'
 
 import type { DcaReview } from '../utils/dcaReview.utils'
-import type { DcaCadenceKey } from '../utils/dcaSchedule.utils'
 
 const CADENCE_LABELS: Record<DcaCadenceKey, MessageDescriptor> = {
   every1day: msg`Day`,
   every1week: msg`Week`,
   every2weeks: msg`2 weeks`,
   every30days: msg`30 days`,
-}
-
-const CADENCE_SUMMARY: Record<DcaCadenceKey, MessageDescriptor> = {
-  every1day: msg`every day`,
-  every1week: msg`every week`,
-  every2weeks: msg`every 2 weeks`,
-  every30days: msg`every 30 days`,
 }
 
 const TERM_LABELS: Record<DcaCadenceKey, Record<number, MessageDescriptor>> = {
@@ -63,13 +77,13 @@ const TERM_LABELS: Record<DcaCadenceKey, Record<number, MessageDescriptor>> = {
 
 type DcaSetup = ReturnType<typeof useDcaSetup>
 
-const reviewAtom = atom<{ plan: DcaReview; owner: string } | null>(null)
-
 export function DcaForm({ captcha }: { captcha: ReactNode }): ReactNode {
-  const setReview = useSetAtom(reviewAtom)
+  const setReview = useSetAtom(dcaReviewAtom)
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
   const { account } = useWalletInfo()
-  const confirm = useTradeConfirmActions()
+  const isSafe = useAtomValue(isSafeWalletAtom)
+  const isSafeViaWc = useAtomValue(isSafeViaWcAtom)
+  const { confirmTrade } = useConfirmTradeWithRwaCheck()
   const setup = useDcaSetup()
   const validation = useTwapFormState({
     partTime: setup.interval / 1000,
@@ -77,15 +91,23 @@ export function DcaForm({ captcha }: { captcha: ReactNode }): ReactNode {
     isPerTrade: true,
   })
   const connect = useToggleWalletModal()
+  const { t } = useLingui()
+  const context = useTradeFormButtonContext(t`DCA plan`, openReview, true)
   function openReview(): void {
-    if (!account || !setup.review) return
+    if (!account || !setup.review || setup.validation !== null) return
     setReview({ plan: setup.review, owner: account })
-    confirm.onOpen()
+    confirmTrade()
   }
   return (
-    <Styled.Setup aria-label="DCA plan">
+    <Styled.Setup aria-label={t`DCA plan`}>
+      <style>{Styled.dcaFieldRowStackCss}</style>
       <DcaScheduleFields setup={setup} />
       <DcaPlanSummary setup={setup} />
+      {setup.review && (
+        <TradeRows>
+          <TradeApproveWithAffectedOrderList approvalTarget={isSafe || isSafeViaWc ? 'vault-relayer' : 'poller'} />
+        </TradeRows>
+      )}
       {isRewardsRowEnabled && (
         <TradeRows>
           <AffiliateTraderRewardsRow />
@@ -98,114 +120,18 @@ export function DcaForm({ captcha }: { captcha: ReactNode }): ReactNode {
         </ButtonPrimary>
       ) : validation ? (
         <PrimaryActionButton state={validation} context={{ confirmTrade: openReview }} />
+      ) : setup.validation !== null && context ? (
+        <TradeFormButtons confirmText={t`Review DCA plan`} validation={setup.validation} context={context} />
       ) : (
-        <ButtonPrimary buttonSize={ButtonSize.BIG} disabled={!setup.review} onClick={() => openReview()}>
+        <ButtonPrimary
+          buttonSize={ButtonSize.BIG}
+          disabled={!setup.review || setup.validation !== null}
+          onClick={() => openReview()}
+        >
           <Trans>Review DCA plan</Trans>
         </ButtonPrimary>
       )}
     </Styled.Setup>
-  )
-}
-
-export function DcaReviewPanel(): ReactNode {
-  const snapshot = useAtomValue(reviewAtom)
-  const { account, chainId } = useWalletInfo()
-  const { onDismiss } = useTradeConfirmActions()
-  const setup = useDcaSetup()
-  const place = useCreateTwapOrder(snapshot?.plan.order)
-  const fallback = useIsFallbackHandlerRequired()
-  const pending = useRef(false)
-  const [status, setStatus] = useState<'idle' | 'pending' | 'success' | 'error'>('idle')
-  if (!snapshot) return null
-  const review = snapshot.plan
-  const latest = setup.review?.order
-  const current =
-    account === snapshot.owner &&
-    chainId === review.order.sellAmount.currency.chainId &&
-    latest &&
-    latest.receiver === review.order.receiver &&
-    latest.startTime === review.order.startTime &&
-    latest.numOfParts === review.order.numOfParts &&
-    latest.timeInterval === review.order.timeInterval &&
-    latest.sellAmount.currency.equals(review.order.sellAmount.currency) &&
-    latest.sellAmount.equalTo(review.order.sellAmount) &&
-    latest.buyAmount.currency.equals(review.order.buyAmount.currency) &&
-    latest.buyAmount.equalTo(review.order.buyAmount)
-
-  async function submit(): Promise<void> {
-    if (!current || pending.current || status === 'success') return
-    pending.current = true
-    setStatus('pending')
-    try {
-      setStatus((await place(fallback)) ? 'success' : 'error')
-    } catch {
-      setStatus('error')
-    } finally {
-      pending.current = false
-    }
-  }
-  const { minimumPerTrade, order, schedule } = review
-  return (
-    <section aria-label="Review DCA">
-      <h3>
-        <Trans>Review DCA</Trans>
-      </h3>
-      <dl>
-        <dt>
-          <Trans>Trade count</Trans>
-        </dt>
-        <dd>{order.numOfParts}</dd>
-        <dt>
-          <Trans>Interval</Trans>
-        </dt>
-        <dd>
-          <Trans>{order.timeInterval / 86_400} days</Trans>
-        </dd>
-        <dt>
-          <Trans>Last window starts around</Trans>
-        </dt>
-        <dd>{new Date(schedule.lastWindowStart * 1000).toLocaleString()}</dd>
-        <dt>
-          <Trans>Minimum per trade</Trans>
-        </dt>
-        <dd>
-          {minimumPerTrade.toExact()} {minimumPerTrade.currency.symbol}
-        </dd>
-        <dt>
-          <Trans>Sell each time</Trans>
-        </dt>
-        <dd>
-          {order.sellAmount.divide(order.numOfParts).toExact()} {order.sellAmount.currency.symbol}
-        </dd>
-        <dt>
-          <Trans>Maximum spend</Trans>
-        </dt>
-        <dd>
-          {order.sellAmount.toExact()} {order.sellAmount.currency.symbol}
-        </dd>
-        <dt>
-          <Trans>Recipient</Trans>
-        </dt>
-        <dd>{order.receiver}</dd>
-      </dl>
-      {status === 'success' ? (
-        <p role="status">
-          <Trans>Plan submitted</Trans>
-        </p>
-      ) : (
-        <button type="button" disabled={!current || status === 'pending'} onClick={() => void submit()}>
-          <Trans>Place DCA order</Trans>
-        </button>
-      )}
-      {status === 'error' && (
-        <p role="alert">
-          <Trans>Order submission did not complete.</Trans>
-        </p>
-      )}
-      <button type="button" disabled={status === 'pending'} onClick={onDismiss}>
-        <Trans>Back to form</Trans>
-      </button>
-    </section>
   )
 }
 
@@ -215,44 +141,174 @@ function DcaNativeActions(): ReactNode {
   const { inputCurrency } = useAdvancedOrdersDerivedState()
   const { chainId } = useComposableCowContractData()
   const wrapped = chainId ? WRAPPED_NATIVE_CURRENCIES[chainId] : undefined
+  const symbol = wrapped?.symbol
+  return (
+    <InlineBanner>
+      <Trans>DCA needs a wrapped sell token.</Trans>{' '}
+      {wrapped && inputCurrency && getIsNativeToken(inputCurrency) && (
+        <ButtonSecondary
+          buttonSize={ButtonSize.SMALL}
+          type="button"
+          onClick={() => onCurrencySelection(Field.INPUT, wrapped)}
+        >
+          <Trans>Switch to {symbol}</Trans>
+        </ButtonSecondary>
+      )}{' '}
+      <ButtonSecondary buttonSize={ButtonSize.SMALL} type="button" onClick={() => void wrap()}>
+        <Trans>Wrap native token</Trans>
+      </ButtonSecondary>
+    </InlineBanner>
+  )
+}
+
+const SCHEDULE_ERRORS: Record<Exclude<DcaScheduleError, 'tradeCount'>, MessageDescriptor> = {
+  intervalMs: msg`Choose a different trading interval.`,
+  startTime: msg`Choose a valid start date and time.`,
+  validTo: msg`The plan ends too far in the future. Shorten it or start earlier.`,
+  sellPerTrade: msg`Enter a positive amount to sell each time.`,
+  totalSellAmount: msg`The total is too large. Reduce the amount or shorten the plan.`,
+}
+
+function DcaDurationFields({ setup }: { setup: DcaSetup }): ReactNode {
+  const [draft, setDraft] = useAtom(dcaDraftAtom)
+  const { t, i18n } = useLingui()
+  const valid = isValidDcaTradeCount(setup.tradeCount)
+  if (setup.widgetDeadline !== undefined) {
+    return valid ? (
+      <Styled.ScheduleRow>
+        <span>
+          <Trans>For</Trans>
+        </span>
+        <span>
+          <Plural value={setup.tradeCount} one="# trade (set by widget)" other="# trades (set by widget)" />
+        </span>
+      </Styled.ScheduleRow>
+    ) : (
+      <InlineBanner>
+        <Trans>The widget duration must fit at least two whole intervals. Choose another frequency or use TWAP.</Trans>
+      </InlineBanner>
+    )
+  }
+  const everyTwoWeeks = draft.cadence === 'every2weeks'
+  const lengthLabel =
+    draft.cadence === 'every1day'
+      ? t`Length in days`
+      : draft.cadence === 'every30days'
+        ? t`Length in 30-day periods`
+        : t`Length in weeks`
+
   return (
     <>
-      {
-        <p>
-          DCA needs a wrapped sell token.{' '}
-          {wrapped && inputCurrency && getIsNativeToken(inputCurrency) && (
-            <button type="button" onClick={() => onCurrencySelection(Field.INPUT, wrapped)}>
-              <Trans>Switch to {wrapped.symbol}</Trans>
-            </button>
-          )}{' '}
-          <button type="button" onClick={() => void wrap()}>
-            <Trans>Wrap native token</Trans>
-          </button>
-        </p>
-      }
+      <Styled.ScheduleRow>
+        <span>
+          <Trans>For</Trans>
+        </span>
+        <SegmentedRadioGroup<number | 'custom'>
+          label={t`For`}
+          variant="fullWidth"
+          options={[
+            ...setup.tradePresets.map((value) => ({ value, label: i18n._(TERM_LABELS[draft.cadence][value]) })),
+            { value: 'custom', label: t`Custom` },
+          ]}
+          value={draft.term ?? setup.tradeCount}
+          onChange={(term) =>
+            setDraft({
+              ...draft,
+              term,
+              startsAt: term === 'custom' ? draft.startsAt : '',
+              customUnits: String(setup.tradeCount * (everyTwoWeeks ? 2 : 1)),
+            })
+          }
+        />
+      </Styled.ScheduleRow>
+      {draft.term === 'custom' && (
+        <Styled.CustomFields>
+          <label>
+            <span>
+              <Trans>Starts (your time)</Trans>
+            </span>
+            <input
+              type="datetime-local"
+              value={draft.startsAt}
+              onChange={(e) => setDraft({ ...draft, startsAt: e.target.value })}
+            />
+            {draft.startsAt && (
+              <button type="button" onClick={() => setDraft({ ...draft, startsAt: '' })}>
+                <Trans>Now</Trans>
+              </button>
+            )}
+          </label>
+          <TradeNumberInput
+            label={lengthLabel}
+            inputLabel={lengthLabel}
+            value={draft.customUnits ? Number(draft.customUnits) : null}
+            step={everyTwoWeeks ? 2 : 1}
+            max={null}
+            error={
+              valid
+                ? null
+                : {
+                    type: 'error',
+                    text: everyTwoWeeks
+                      ? t`Enter an even number of weeks, at least 4.`
+                      : t`Choose a duration of at least two trades.`,
+                  }
+            }
+            onUserInput={(units) => setDraft({ ...draft, customUnits: units?.toString() ?? '' })}
+          />
+        </Styled.CustomFields>
+      )}
     </>
   )
 }
 
+function DcaFunding({ schedule, funded }: { schedule: DcaReview['schedule']; funded: bigint }): ReactNode {
+  const { inputCurrencyBalance: balance } = useAdvancedOrdersDerivedState()
+  const { onUserInput } = useAdvancedOrdersActions()
+  const { sellAmount, numOfParts } = schedule.orderFields
+  const split =
+    balance?.currency.equals(sellAmount.currency) && balance.equalTo(sellAmount.divide(numOfParts))
+      ? CurrencyAmount.fromRawAmount(balance.currency, balance.quotient / BigInt(numOfParts))
+      : undefined
+
+  return (
+    <InlineBanner
+      bannerType={StatusColorVariant.Warning}
+      orientation={BannerOrientation.Horizontal}
+      customContent={
+        split?.greaterThan(0n) && (
+          <ButtonSecondary
+            buttonSize={ButtonSize.SMALL}
+            type="button"
+            onClick={() => onUserInput(Field.INPUT, split.toExact())}
+          >
+            <Trans>Split my balance across {numOfParts} trades</Trans>
+          </ButtonSecondary>
+        )
+      }
+    >
+      <Plural value={Number(funded)} one="Your balance covers # trade." other="Your balance covers # trades." />{' '}
+      <DcaTopUp schedule={schedule} funded={funded} />
+    </InlineBanner>
+  )
+}
+
 function DcaPlanSummary({ setup }: { setup: DcaSetup }): ReactNode {
+  const { i18n } = useLingui()
   const schedule = setup.schedule && !('error' in setup.schedule) ? setup.schedule : undefined
+  const scheduleError = setup.schedule && 'error' in setup.schedule ? setup.schedule.error : undefined
   return (
     <Styled.Summary>
-      {schedule && <DcaSummaryText setup={setup} schedule={schedule} />}
-      {setup.schedule && 'error' in setup.schedule && (
-        <p role="status">
-          <Trans>Check the plan inputs ({setup.schedule.error}).</Trans>
-        </p>
+      {schedule && !setup.startInPast && <DcaSummaryText setup={setup} schedule={schedule} />}
+      {scheduleError && scheduleError !== 'tradeCount' && (
+        <InlineBanner>{i18n._(SCHEDULE_ERRORS[scheduleError])}</InlineBanner>
       )}
-      {schedule && setup.funded !== undefined && setup.funded < BigInt(schedule.orderFields.numOfParts) && (
-        <InlineBanner>
-          <Plural
-            value={Number(setup.funded)}
-            one="Your balance covers # trade."
-            other="Your balance covers # trades."
-          />
-        </InlineBanner>
-      )}
+      {schedule &&
+        !setup.startInPast &&
+        setup.funded !== undefined &&
+        setup.funded < BigInt(schedule.orderFields.numOfParts) && (
+          <DcaFunding schedule={schedule} funded={setup.funded} />
+        )}
       <DcaRateSummary setup={setup} />
       {setup.nativeSell && <DcaNativeActions />}
     </Styled.Summary>
@@ -261,14 +317,14 @@ function DcaPlanSummary({ setup }: { setup: DcaSetup }): ReactNode {
 
 function DcaPriceFields({ setup }: { setup: DcaSetup }): ReactNode {
   const [draft, setDraft] = useAtom(dcaDraftAtom)
-  const side = setup.limit?.side ?? 'cap'
+  const side = setup.side
   const isCap = side === 'cap'
   const { base, quote } = getPriceUnits(setup, isCap)
   const { t } = useLingui()
   const capLabel = t`Maximum buy price`
   const floorLabel = t`Minimum sell price`
   const priceLabel = isCap ? t`Max price vs market` : t`Min price vs market`
-  const selected = setup.limit ? (setup.limit.preset ?? 'custom') : 50
+  const selected = setup.pricePreset
   const presets = isCap ? [25, 50, 100] : [20, 30, 50]
   const updateLimit = (nextSide: 'cap' | 'floor', value: string, preset?: number): void =>
     setDraft({ ...draft, limit: { pair: setup.pair, side: nextSide, value, preset } })
@@ -353,33 +409,57 @@ function DcaPriceSlider({
   isCap: boolean
   onChange(value: string): void
 }): ReactNode {
+  const { t } = useLingui()
   const market = setup.marketPrice
   if (!market) return null
 
   const direction = isCap ? 1 : -1
   const max = isCap ? 100 : 99
-  const percent = setup.price ? Math.round((Number(setup.price.divide(market).toFixed(4)) - 1) * 100 * direction) : 0
+  const delta = setup.price
+    ?.divide(market)
+    .subtract(1)
+    .multiply(100 * direction)
+  const percent = delta ? Math.round(Number(delta.toFixed(4))) : 0
   return (
-    <Styled.PriceSlider>
-      <span>{isCap ? <Trans>Buys</Trans> : <Trans>Sells</Trans>}</span>
-      <input
-        type="range"
-        min={0}
-        max={max}
-        value={Math.min(max, Math.max(0, percent))}
-        aria-label={isCap ? 'Maximum price above market (%)' : 'Minimum price below market (%)'}
-        onChange={(event) => {
-          const value = market
-            .multiply(100 + Number(event.target.value) * direction)
-            .divide(100)
-            .toSignificant(12)
-          onChange(value)
-        }}
-      />
-      <span>
-        <Trans>Skipped</Trans>
-      </span>
-    </Styled.PriceSlider>
+    <>
+      <Styled.PriceSlider>
+        <span>{isCap ? <Trans>Buys</Trans> : <Trans>Sells</Trans>}</span>
+        <input
+          type="range"
+          min={0}
+          max={max}
+          value={Math.min(max, Math.max(0, percent))}
+          aria-label={isCap ? t`Maximum price above market (%)` : t`Minimum price below market (%)`}
+          onChange={(event) => {
+            const value = market
+              .multiply(100 + Number(event.target.value) * direction)
+              .divide(100)
+              .toSignificant(12)
+            onChange(value)
+          }}
+        />
+        <span>
+          <Trans>Skipped</Trans>
+        </span>
+      </Styled.PriceSlider>
+      {!setup.price?.greaterThan(0) ? (
+        <InlineBanner>
+          <Trans>Enter a price above zero.</Trans>
+        </InlineBanner>
+      ) : delta?.lessThan(0) ? (
+        <InlineBanner bannerType={StatusColorVariant.Warning} orientation={BannerOrientation.Horizontal}>
+          {isCap ? (
+            <Trans>Your maximum is below market. Buys will wait for the price to fall.</Trans>
+          ) : (
+            <Trans>Your minimum is above market. Sales will wait for the price to rise.</Trans>
+          )}
+        </InlineBanner>
+      ) : delta?.greaterThan(max) ? (
+        <InlineBanner bannerType={StatusColorVariant.Warning} orientation={BannerOrientation.Horizontal}>
+          <Trans>This price is outside the slider range. The plan uses your entered price.</Trans>
+        </InlineBanner>
+      ) : null}
+    </>
   )
 }
 
@@ -427,63 +507,7 @@ function DcaScheduleFields({ setup }: { setup: DcaSetup }): ReactNode {
           }
         />
       </Styled.ScheduleRow>
-      <Styled.ScheduleRow>
-        <span>
-          <Trans>For</Trans>
-        </span>
-        <SegmentedRadioGroup<number | 'custom'>
-          label={t`For`}
-          variant="fullWidth"
-          options={[
-            ...setup.tradePresets.map((value) => ({ value, label: i18n._(TERM_LABELS[draft.cadence][value]) })),
-            { value: 'custom', label: t`Custom` },
-          ]}
-          value={draft.term ?? setup.tradeCount ?? null}
-          onChange={(term) =>
-            setDraft({
-              ...draft,
-              term,
-              startsAt: term === 'custom' ? draft.startsAt : '',
-              customUnits: String((setup.tradeCount ?? 2) * (draft.cadence === 'every2weeks' ? 2 : 1)),
-            })
-          }
-        />
-      </Styled.ScheduleRow>
-      {draft.term === 'custom' && (
-        <Styled.CustomFields>
-          <label>
-            <span>
-              <Trans>Starts (your time)</Trans>
-            </span>
-            <input
-              type="datetime-local"
-              value={draft.startsAt}
-              onChange={(e) => setDraft({ ...draft, startsAt: e.target.value })}
-            />
-            {draft.startsAt && (
-              <button type="button" onClick={() => setDraft({ ...draft, startsAt: '' })}>
-                <Trans>Now</Trans>
-              </button>
-            )}
-          </label>
-          <label>
-            <span>
-              {draft.cadence === 'every1day'
-                ? t`Length in days`
-                : draft.cadence === 'every30days'
-                  ? t`Length in 30-day periods`
-                  : t`Length in weeks`}
-            </span>
-            <input
-              type="number"
-              min={draft.cadence === 'every2weeks' ? 4 : 2}
-              step={draft.cadence === 'every2weeks' ? 2 : 1}
-              value={draft.customUnits}
-              onChange={(e) => setDraft({ ...draft, customUnits: e.target.value })}
-            />
-          </label>
-        </Styled.CustomFields>
-      )}
+      <DcaDurationFields setup={setup} />
       {setup.startInPast && (
         <Styled.PriceNote role="status">
           <Trans>Choose a future start.</Trans>
@@ -508,22 +532,34 @@ function DcaSummaryText({ setup, schedule }: { setup: DcaSetup; schedule: DcaRev
   const sellEach = schedule.orderFields.sellAmount.divide(parts).toSignificant(8)
   const sellSymbol = setup.sellToken?.symbol
   const buySymbol = setup.buyToken?.symbol
-  const endDate =
-    schedule &&
-    new Date(schedule.lastWindowStart * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const endDate = new Date(schedule.validTo * 1000).toLocaleDateString(i18n.locale, { month: 'short', day: 'numeric' })
   return (
     <Styled.SummaryText>
-      <Trans>
-        You buy {buySymbol} with{' '}
-        <strong>
-          {sellEach} {sellSymbol} {cadence}, {parts} times
-        </strong>
-        , until about <strong>{endDate}</strong>. You spend at most{' '}
-        <strong>
-          {maxSpend} {sellSymbol}
-        </strong>
-        .
-      </Trans>
+      {setup.side === 'floor' ? (
+        <Trans>
+          You sell{' '}
+          <strong>
+            {sellEach} {sellSymbol} {cadence}, {parts} times
+          </strong>{' '}
+          for {buySymbol}, until about <strong>{endDate}</strong>. You spend at most{' '}
+          <strong>
+            {maxSpend} {sellSymbol}
+          </strong>
+          .
+        </Trans>
+      ) : (
+        <Trans>
+          You buy {buySymbol} with{' '}
+          <strong>
+            {sellEach} {sellSymbol} {cadence}, {parts} times
+          </strong>
+          , until about <strong>{endDate}</strong>. You spend at most{' '}
+          <strong>
+            {maxSpend} {sellSymbol}
+          </strong>
+          .
+        </Trans>
+      )}
     </Styled.SummaryText>
   )
 }

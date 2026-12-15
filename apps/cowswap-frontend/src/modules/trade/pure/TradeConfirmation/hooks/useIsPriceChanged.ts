@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 interface PriceChangedResult {
   isPriceChanged: boolean
@@ -9,30 +9,28 @@ export function useIsPriceChanged(
   inputAmount: string | undefined,
   outputAmount: string | undefined,
   defaultState: boolean = false,
+  minimum?: string,
 ): PriceChangedResult {
-  const initialAmounts = useRef<{ inputAmount?: string; outputAmount?: string }>({})
+  const initialAmounts = useRef({ inputAmount, outputAmount, minimum })
 
   const [isPriceChanged, setIsPriceChanged] = useState(defaultState)
 
   const resetPriceChanged = useCallback(() => {
-    initialAmounts.current = { inputAmount, outputAmount }
+    initialAmounts.current = { inputAmount, outputAmount, minimum }
     setIsPriceChanged(false)
-  }, [inputAmount, outputAmount])
+  }, [inputAmount, outputAmount, minimum])
 
-  useEffect(() => {
-    resetPriceChanged()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    if (!initialAmounts.current) return
-
+  useLayoutEffect(() => {
     const { inputAmount: initialInputAmount, outputAmount: initialOutputAmount } = initialAmounts.current
 
-    if (inputAmount !== initialInputAmount || outputAmount !== initialOutputAmount) {
+    if (
+      inputAmount !== initialInputAmount ||
+      outputAmount !== initialOutputAmount ||
+      minimum !== initialAmounts.current.minimum
+    ) {
       setIsPriceChanged(true)
     }
-  }, [inputAmount, outputAmount])
+  }, [inputAmount, outputAmount, minimum])
 
   useEffect(() => {
     setIsPriceChanged(defaultState)

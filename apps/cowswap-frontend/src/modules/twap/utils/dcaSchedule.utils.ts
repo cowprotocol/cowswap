@@ -1,20 +1,30 @@
+import type { MessageDescriptor } from '@lingui/core'
 import { maxUint32 } from 'viem'
 
 import { isValidIntegerFactory } from '@cowprotocol/common-utils'
-import { safeFromRawAmount, type CurrencyAmount, type Token } from '@cowprotocol/currency'
+import { safeFromRawAmount, type Currency, type CurrencyAmount, type Token } from '@cowprotocol/currency'
 import { MAX_FREQUENCY } from '@cowprotocol/sdk-composable'
 
+import { msg } from '@lingui/core/macro'
 import ms from 'ms.macro'
 
 import { getTwapPartWindow } from './getTwapPartStartTime.utils'
 
+import type { DcaDraft } from '../state/dcaDraft.atoms'
 import type { TWAPOrder } from '../types'
 
 const MAX_UINT32 = Number(maxUint32)
-const isValidTradeCount = isValidIntegerFactory(2, MAX_UINT32)
+export const isValidDcaTradeCount = isValidIntegerFactory(2, MAX_UINT32)
 const isValidIntervalSeconds = isValidIntegerFactory(1, Number(MAX_FREQUENCY))
 
 export type DcaCadenceKey = 'every1day' | 'every1week' | 'every2weeks' | 'every30days'
+
+export const CADENCE_SUMMARY: Record<DcaCadenceKey, MessageDescriptor> = {
+  every1day: msg`every day`,
+  every1week: msg`every week`,
+  every2weeks: msg`every 2 weeks`,
+  every30days: msg`every 30 days`,
+}
 
 /** A DCA “Every” option. The interval is the time in milliseconds between consecutive TWAP window starts. */
 interface DcaCadence {
@@ -39,6 +49,14 @@ export interface DcaSchedule {
   validTo: number
 }
 
+export type DcaScheduleError =
+  | 'tradeCount'
+  | 'intervalMs'
+  | 'startTime'
+  | 'validTo'
+  | 'sellPerTrade'
+  | 'totalSellAmount'
+
 export interface DcaScheduleInput {
   sellPerTrade: CurrencyAmount<Token>
   tradeCount: number
@@ -47,8 +65,6 @@ export interface DcaScheduleInput {
   start: { kind: 'now' | 'scheduled'; timestampSeconds: number }
 }
 
-type DcaScheduleError = 'tradeCount' | 'intervalMs' | 'startTime' | 'validTo' | 'sellPerTrade' | 'totalSellAmount'
-
 export function buildDcaSchedule({
   sellPerTrade,
   tradeCount,
@@ -56,7 +72,7 @@ export function buildDcaSchedule({
   start,
 }: DcaScheduleInput): DcaSchedule | { error: DcaScheduleError } {
   const intervalSeconds = intervalMs / 1000
-  if (!isValidTradeCount(tradeCount)) return { error: 'tradeCount' }
+  if (!isValidDcaTradeCount(tradeCount)) return { error: 'tradeCount' }
   if (!isValidIntervalSeconds(intervalSeconds)) return { error: 'intervalMs' }
 
   const firstWindowStart = start.timestampSeconds
@@ -70,7 +86,7 @@ export function buildDcaSchedule({
 
   const unitsPerTrade = sellPerTrade.quotient
   if (unitsPerTrade <= 0n || !sellPerTrade.equalTo(unitsPerTrade)) return { error: 'sellPerTrade' }
-  const sellAmount = safeFromRawAmount(sellPerTrade.currency, unitsPerTrade * BigInt(tradeCount))
+  const sellAmount = getDcaSellTotal(sellPerTrade, tradeCount)
   if (!sellAmount) return { error: 'totalSellAmount' }
 
   return {
@@ -85,4 +101,19 @@ export function buildDcaSchedule({
     lastWindowStart,
     validTo,
   }
+}
+
+export function getDcaSellTotal<T extends Currency>(
+  sellPerTrade: CurrencyAmount<T>,
+  tradeCount: number,
+): CurrencyAmount<T> | undefined {
+  if (!isValidDcaTradeCount(tradeCount)) return undefined
+  return safeFromRawAmount(sellPerTrade.currency, sellPerTrade.quotient * BigInt(tradeCount))
+}
+
+export function getDcaTradeCount(draft: DcaDraft, deadlineMinutes?: number): number {
+  const { interval, tradePresets } = DCA_CADENCES[draft.cadence]
+  if (deadlineMinutes !== undefined) return (deadlineMinutes * ms`1m`) / interval
+  if (draft.term === 'custom') return Number(draft.customUnits) / (draft.cadence === 'every2weeks' ? 2 : 1)
+  return draft.term ?? tradePresets[draft.cadence === 'every1day' ? 2 : 0]
 }

@@ -2,6 +2,8 @@ import { font, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
+import { TWAP_FIELD_ROW_STACK_MAX_WIDTH } from './twapFieldRowStack.constants'
+
 export const Setup = styled.section`
   display: grid;
   gap: 8px;
@@ -56,11 +58,6 @@ export const Asset = styled.div`
     }
   }
 
-  @media (max-width: 380px) {
-    padding-inline: 8px;
-    gap: 2px;
-  }
-
   &:last-child {
     padding-inline-start: 20px;
   }
@@ -86,11 +83,6 @@ export const ScheduleRow = styled.div`
   > span {
     ${font('FONT_SMALL')};
     color: var(${UI.COLOR_TEXT_OPACITY_70});
-  }
-
-  @media (max-width: 380px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
   }
 `
 
@@ -122,9 +114,7 @@ export const PriceNote = styled.p`
   color: var(${UI.COLOR_TEXT_OPACITY_70});
 
   ${Price} > & {
-    @media (min-width: 381px) {
-      padding-inline-start: 76px;
-    }
+    padding-inline-start: 76px;
   }
 
   strong {
@@ -185,4 +175,29 @@ export const PriceSlider = styled.label`
     min-width: 0;
     accent-color: var(${UI.COLOR_PRIMARY_PAPER});
   }
+`
+
+// Use plain CSS for container queries, as in TWAP's field rows.
+export const dcaFieldRowStackCss = `
+@container trade-form (max-width: ${TWAP_FIELD_ROW_STACK_MAX_WIDTH}) {
+  ${ScheduleRow}${ScheduleRow} {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  ${Price} > ${PriceNote} {
+    padding-inline-start: 0;
+  }
+
+  ${Asset}${Asset} {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  ${Asset} .open-currency-select-button {
+    padding-inline: 0;
+    gap: 4px;
+  }
+}
 `

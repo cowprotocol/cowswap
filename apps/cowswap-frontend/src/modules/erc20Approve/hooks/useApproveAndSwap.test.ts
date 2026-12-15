@@ -11,7 +11,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { useIsInfiniteApproveDisabledInWidget } from 'modules/injectedWidget'
 import { useDerivedTradeState } from 'modules/trade'
 
-import { TradeType } from 'common/modules/tradeNavigation'
+import { TradeType } from 'common/modules/tradeNavigation/consts'
 
 import { useApproveAndSwap } from './useApproveAndSwap'
 import { useApproveCurrency } from './useApproveCurrency'
@@ -33,20 +33,17 @@ jest.mock('@cowprotocol/wallet', () => ({
   useWalletInfo: jest.fn(),
 }))
 
-jest.mock('./useApproveCurrency')
-jest.mock('./useGeneratePermitInAdvanceToTrade')
-jest.mock('../../permit')
-jest.mock('../state')
+jest.mock('./useApproveCurrency', () => ({ useApproveCurrency: jest.fn() }))
+jest.mock('./useGeneratePermitInAdvanceToTrade', () => ({ useGeneratePermitInAdvanceToTrade: jest.fn() }))
+jest.mock('../../permit', () => ({ useTokenSupportsPermit: jest.fn() }))
+jest.mock('../state', () => ({
+  useIsPartialApproveSelectedByUser: jest.fn(),
+  useUpdateApproveProgressModalState: jest.fn(),
+}))
 jest.mock('modules/injectedWidget', () => ({
   useIsInfiniteApproveDisabledInWidget: jest.fn(),
 }))
 jest.mock('modules/trade', () => ({
-  TradeType: {
-    SWAP: 'SWAP',
-    LIMIT_ORDER: 'LIMIT_ORDER',
-    ADVANCED_ORDERS: 'ADVANCED_ORDERS',
-    YIELD: 'YIELD',
-  },
   useDerivedTradeState: jest.fn(),
 }))
 
@@ -86,15 +83,7 @@ describe('useApproveAndSwap', () => {
     return {
       status: 'success',
       blockNumber: 123456n,
-      transactionHash: '0xtxhash' as `0x${string}`,
-      to: COW_PROTOCOL_SETTLEMENT_CONTRACT_ADDRESS[SupportedChainId.MAINNET],
-      from: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
-      contractAddress: mockToken.address,
-      transactionIndex: 1,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      gasUsed: { toString: () => '21000' } as any,
-      logsBloom: '0x',
-      blockHash: '0xblockhash',
+      transactionHash: '0xtxhash',
       logs: [],
     }
   }

@@ -3,9 +3,9 @@ import { ExternalLink, InlineBanner, StatusColorVariant } from '@cowprotocol/ui'
 import { Trans } from '@lingui/react/macro'
 import styled from 'styled-components/macro'
 
-import { UNSUPPORTED_SAFE_LINK } from 'modules/twap/const'
-
 import { CowSwapAnalyticsCategory, toCowSwapGtmEvent } from 'common/analytics/types'
+
+import { UNSUPPORTED_SAFE_LINK } from '../../../const'
 
 const Wrapper = styled.div`
   display: flex;
@@ -53,6 +53,7 @@ const WarningCheckbox = styled.label`
 const InlineBannerWithCheckbox = styled(InlineBanner)``
 
 interface FallbackHandlerWarningProps {
+  isDca?: boolean
   isFallbackHandlerSetupAccepted: boolean
 
   toggleFallbackHandlerSetupFlag(isChecked: boolean): void
@@ -61,6 +62,7 @@ interface FallbackHandlerWarningProps {
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function FallbackHandlerWarning({
+  isDca,
   isFallbackHandlerSetupAccepted,
   toggleFallbackHandlerSetupFlag,
 }: FallbackHandlerWarningProps) {
@@ -98,10 +100,14 @@ export function FallbackHandlerWarning({
             <Trans>Your Safe needs a modification</Trans>
           </strong>
           <p>
-            <Trans>
-              TWAP orders require a one-time update to your Safe to enable automated execution of scheduled
-              transactions.
-            </Trans>
+            {isDca ? (
+              <Trans>DCA plans require a one-time update to your Safe to enable scheduled trades.</Trans>
+            ) : (
+              <Trans>
+                TWAP orders require a one-time update to your Safe to enable automated execution of scheduled
+                transactions.
+              </Trans>
+            )}
           </p>
           <ExternalLink href={UNSUPPORTED_SAFE_LINK}>
             <Trans>Learn more</Trans>

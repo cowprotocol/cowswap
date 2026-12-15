@@ -18,3 +18,9 @@ export function getEoaTwapPollerAmountToApprove({
 
   return amountToApprove > 0n ? amountToApprove : sellAmount
 }
+
+/** DCA must cover every installment even if an allowance or quote changes during review. */
+export function getTwapApprovalAmount(selected?: bigint, planTotal?: bigint): bigint {
+  if (planTotal !== undefined && (selected === undefined || selected < planTotal)) return planTotal
+  return selected === undefined ? maxUint256 : BigInt(selected)
+}

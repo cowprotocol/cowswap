@@ -1,10 +1,11 @@
 import { useSetAtom } from 'jotai'
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 
 import { isSellOrder } from '@cowprotocol/common-utils'
 
 import { useDerivedTradeState } from 'modules/trade'
 
+import { ApprovalAmountContext } from '../../hooks/useGetPartialAmountToSignApprove'
 import { useIsInfiniteApproveDisabled } from '../../hooks/useIsInfiniteApproveDisabled'
 import { useSetUserApproveAmountModalState } from '../../state'
 import { isPartialApproveEnabledAtom } from '../../state/isPartialApproveEnabledAtom'
@@ -26,7 +27,8 @@ export function Erc20ApproveWidget({ isPartialApprovalEnabled }: Erc20ApprovePro
     outputCurrencyAmount &&
     orderKind &&
     (isSellOrder(orderKind) ? inputCurrencyAmount : outputCurrencyAmount)
-  const targetAmountRaw = targetAmount?.quotient.toString()
+  const planAmount = useContext(ApprovalAmountContext)
+  const targetAmountRaw = (planAmount ?? targetAmount)?.quotient.toString()
 
   // Reset custom amount every time sell/but amount changes
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { atom } from 'jotai'
 
+import type { DcaReview } from '../utils/dcaReview.utils'
 import type { DcaCadenceKey } from '../utils/dcaSchedule.utils'
 
 export interface DcaDraft {
@@ -17,3 +18,5 @@ export const dcaDraftAtom = atom<DcaDraft>({
   startsAt: '',
   limit: null,
 })
+
+export const dcaReviewAtom = atom<{ plan: DcaReview; owner: string } | null>(null)

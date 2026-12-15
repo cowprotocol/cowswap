@@ -1,7 +1,5 @@
 import { useCallback, useMemo } from 'react'
 
-import { maxUint256 } from 'viem'
-
 import { isEvmChain } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
@@ -14,7 +12,7 @@ import { TradeType } from 'common/modules/tradeNavigation'
 
 import { COMPOSABLE_COW_POLLER_ADDRESS } from '../../composable-cow-poller/composable-cow-poller.constants'
 import { useEoaTwapFlowUpdater, useEoaTwapSigningStep } from '../../hooks/useEoaTwapSigningStep'
-import { useTwapOrder } from '../../hooks/useTwapOrder'
+import { canUseEoaTwapPermit } from '../../services/twap/eoa/ensureEoaTwapSpenderAllowance'
 import { EoaTwapSigningSteps } from '../../state/eoaTwapSigningStepAtom'
 import {
   buildEoaTwapConfirmationPendingSteps,
@@ -23,14 +21,24 @@ import {
   getEoaTwapCurrentStepBadge,
   getEoaTwapCurrentStepButton,
 } from '../../utils/buildEoaTwapConfirmationPendingSteps'
-import { getEoaTwapPollerAmountToApprove } from '../../utils/getEoaTwapPollerAmountToApprove'
+import { getEoaTwapPollerAmountToApprove, getTwapApprovalAmount } from '../../utils/getEoaTwapPollerAmountToApprove'
+
+import type { TWAPOrder } from '../../types'
+
+export interface TwapApprovalPreview {
+  amount: CurrencyAmount<Currency> | null
+  canUsePermit: boolean
+}
 
 interface UseEoaTwapPlanParams {
   inputToken: Currency | undefined
   inputSymbolLabel: string
+  sellAmount: TWAPOrder['sellAmount'] | undefined
+  isDca: boolean
 }
 
 interface UseEoaTwapPlanReturn {
+  approval: TwapApprovalPreview
   badgeProps: EoaTwapCurrentStepBadgeProps | null
   buttonProps: EoaTwapCurrentStepButtonProps | null
   hasSigningPlan: boolean
@@ -39,59 +47,38 @@ interface UseEoaTwapPlanReturn {
   steps: ReturnType<typeof buildEoaTwapConfirmationPendingSteps>
 }
 
-export function useEoaTwapPlan({ inputToken, inputSymbolLabel }: UseEoaTwapPlanParams): UseEoaTwapPlanReturn {
+export function useEoaTwapPlan({
+  inputToken,
+  inputSymbolLabel,
+  sellAmount,
+  isDca,
+}: UseEoaTwapPlanParams): UseEoaTwapPlanReturn {
   const eoaTwapSigningStep = useEoaTwapSigningStep()
   const { chainId } = useWalletInfo()
   const tradeConfirmActions = useTradeConfirmActions()
   const updateEoaTwapFlow = useEoaTwapFlowUpdater()
-  const amountToSignApprove = useGetAmountToSignApprove()
-  const twapOrder = useTwapOrder()
-  const sellAmount = twapOrder?.sellAmount
-
-  // ADVANCED_ORDERS disables permit for the trade spender; look up the poller as SWAP + custom spender.
-  const pollerAddress = chainId && isEvmChain(chainId) ? COMPOSABLE_COW_POLLER_ADDRESS[chainId] : undefined
-  const pollerPermitInfo = usePermitInfo(inputToken ?? sellAmount?.currency, TradeType.SWAP, pollerAddress)
-
-  // `useGetAmountToSignApprove` is vault-relayer oriented (0 when that spender is already covered, null when the
-  // form is not ready). Stepper labels must match the poller wallet request instead: same zero→sell and Dai-like
-  // unlimited normalization as `useCreateTwapOrder`.
-  const pollerAmountToApprove = useMemo(() => {
-    const currency = sellAmount?.currency ?? amountToSignApprove?.currency ?? inputToken
-
-    if (!currency) {
-      return null
-    }
-
-    if (!sellAmount) {
-      return amountToSignApprove
-    }
-
-    const amountToApproveRaw = amountToSignApprove ? BigInt(amountToSignApprove.quotient.toString()) : maxUint256
-    const normalized = getEoaTwapPollerAmountToApprove({
-      amountToApprove: amountToApproveRaw,
-      sellAmount: BigInt(sellAmount.quotient.toString()),
-      isDaiLikePermit: pollerPermitInfo?.type === 'dai-like',
-    })
-
-    return CurrencyAmount.fromRawAmount(currency, normalized.toString())
-  }, [amountToSignApprove, inputToken, pollerPermitInfo?.type, sellAmount])
-
-  const amountToApprove = useFreezeWhileConfirming(pollerAmountToApprove)
+  const approval = useApprovalPreview({ inputToken, sellAmount, isDca }, chainId)
+  const amountToApprove = approval.amount
 
   const steps = useMemo(() => {
     return eoaTwapSigningStep
       ? buildEoaTwapConfirmationPendingSteps({
           chainId,
           signingStep: eoaTwapSigningStep,
+          isDca,
           token: inputToken,
           amountToApprove,
         })
       : null
-  }, [amountToApprove, chainId, eoaTwapSigningStep, inputToken])
+  }, [amountToApprove, chainId, eoaTwapSigningStep, inputToken, isDca])
 
   const { badgeProps, buttonProps } = useMemo(() => {
     const currentStep = eoaTwapSigningStep?.step
     const currentOrderStepStatus = steps?.find((step) => step.id === currentStep)?.status
+
+    if (currentStep === EoaTwapSigningSteps.Success && isDca) {
+      return { badgeProps: getEoaTwapCurrentStepBadge(currentStep, 'success'), buttonProps: null }
+    }
 
     if (!currentStep || !currentOrderStepStatus) {
       return {
@@ -102,9 +89,15 @@ export function useEoaTwapPlan({ inputToken, inputSymbolLabel }: UseEoaTwapPlanP
 
     return {
       badgeProps: getEoaTwapCurrentStepBadge(currentStep, currentOrderStepStatus),
-      buttonProps: getEoaTwapCurrentStepButton(currentStep, currentOrderStepStatus, inputSymbolLabel, amountToApprove),
+      buttonProps: getEoaTwapCurrentStepButton(
+        currentStep,
+        currentOrderStepStatus,
+        inputSymbolLabel,
+        amountToApprove,
+        isDca,
+      ),
     }
-  }, [amountToApprove, steps, eoaTwapSigningStep, inputSymbolLabel])
+  }, [amountToApprove, steps, eoaTwapSigningStep, inputSymbolLabel, isDca])
 
   const onDismiss = useCallback(() => {
     updateEoaTwapFlow(null)
@@ -115,6 +108,7 @@ export function useEoaTwapPlan({ inputToken, inputSymbolLabel }: UseEoaTwapPlanP
   const isEoaTwapSuccess = eoaTwapSigningStep?.step === EoaTwapSigningSteps.Success
 
   return {
+    approval,
     badgeProps,
     buttonProps,
     hasSigningPlan,
@@ -122,4 +116,32 @@ export function useEoaTwapPlan({ inputToken, inputSymbolLabel }: UseEoaTwapPlanP
     onDismiss,
     steps,
   }
+}
+
+function useApprovalPreview(
+  { inputToken, sellAmount, isDca }: Omit<UseEoaTwapPlanParams, 'inputSymbolLabel'>,
+  chainId: ReturnType<typeof useWalletInfo>['chainId'],
+): TwapApprovalPreview {
+  const amountToSignApprove = useGetAmountToSignApprove()
+
+  // ADVANCED_ORDERS disables permit for the trade spender; look up the poller as SWAP + custom spender.
+  const pollerAddress = chainId && isEvmChain(chainId) ? COMPOSABLE_COW_POLLER_ADDRESS[chainId] : undefined
+  const pollerPermitInfo = usePermitInfo(inputToken ?? sellAmount?.currency, TradeType.SWAP, pollerAddress)
+
+  const pollerAmountToApprove = useMemo(() => {
+    if (!sellAmount) return amountToSignApprove
+
+    const normalized = getEoaTwapPollerAmountToApprove({
+      amountToApprove: getTwapApprovalAmount(amountToSignApprove?.quotient, isDca ? sellAmount.quotient : undefined),
+      sellAmount: BigInt(sellAmount.quotient.toString()),
+      isDaiLikePermit: !isDca && pollerPermitInfo?.type === 'dai-like',
+    })
+
+    return CurrencyAmount.fromRawAmount(sellAmount.currency, normalized)
+  }, [amountToSignApprove, pollerPermitInfo?.type, isDca, sellAmount])
+
+  return useFreezeWhileConfirming({
+    amount: pollerAmountToApprove,
+    canUsePermit: !!pollerAmountToApprove && canUseEoaTwapPermit(pollerPermitInfo, pollerAmountToApprove.quotient),
+  })
 }

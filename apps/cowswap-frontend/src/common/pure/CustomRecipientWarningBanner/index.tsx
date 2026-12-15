@@ -15,10 +15,12 @@ const RecipientBannerContent = styled.div`
 
   > p {
     margin: 0;
+    overflow-wrap: anywhere;
   }
 `
 
 export function CustomRecipientWarningBanner({
+  children,
   bannerType,
   borderRadius,
   orientation,
@@ -41,7 +43,7 @@ export function CustomRecipientWarningBanner({
           <strong>
             <Trans>Caution</Trans>:
           </strong>{' '}
-          <Trans>Order recipient address differs from order owner!</Trans>
+          {children ?? <Trans>Order recipient address differs from order owner!</Trans>}
         </p>
         {onDismiss && (
           <ButtonSecondary

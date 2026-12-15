@@ -26,7 +26,6 @@ import { t } from '@lingui/core/macro'
 import { estimateGas } from 'viem/actions'
 
 import { ADVANCED_ORDERS_ACCOUNT_PROXY_CONFIG } from 'modules/accountProxy'
-import { waitForTwapEventId } from 'modules/twap/utils/waitForTwapEventId'
 import { shouldZeroApprove } from 'modules/zeroApproval'
 
 import { TransactionNotBroadcastError } from 'common/hooks/useGetReceipt'
@@ -44,6 +43,8 @@ import { EoaTwapSigningPhase, EoaTwapSigningSteps } from '../../../state/eoaTwap
 import { ConditionalOrderParams, TWAPOrder } from '../../../types'
 import { replaceSubmitTwapWithSlowInPlan } from '../../../utils/buildEoaTwapSigningStepPlan'
 import { assertTwapOrderSalt } from '../../../utils/buildTwapOrderParamsStruct'
+import { DcaSetupError } from '../../../utils/dcaSetupError'
+import { waitForTwapEventId } from '../../../utils/waitForTwapEventId'
 import { getCreateTwapOrderCalldata } from '../../getTwapCreateCalldata'
 
 import type { ComposableCowPollerSchedule } from '../../../composable-cow-poller/composable-cow-poller.types'
@@ -101,6 +102,8 @@ export interface GetProxyAllowancesResult {
 }
 
 export interface PlaceEoaTwapOrderParams {
+  isDca?: boolean
+  onSubmitted?(hash: Hex | null): void
   isProxyDeployed: boolean
   chainId: SupportedChainId
   account: AccountAddress
@@ -260,6 +263,8 @@ export function getEoaTwapOrderShedCalls({
  */
 // eslint-disable-next-line max-lines-per-function
 export async function placeEoaTwapOrder({
+  isDca,
+  onSubmitted,
   isProxyDeployed,
   chainId,
   account,
@@ -372,6 +377,7 @@ export async function placeEoaTwapOrder({
   )
   const setupTxHash = await walletClient.sendTransaction({ ...transaction, gas })
 
+  onSubmitted?.(setupTxHash)
   eoaTwapDebugLog('Setup tx submitted', setupTxHash)
 
   onSigningStep({
@@ -391,6 +397,11 @@ export async function placeEoaTwapOrder({
   const { receipt, eventId } = await slowPromiseHandler(
     waitForEoaTwapTxReceipt(config, setupTxHash, chainId)
       .then(async (receipt) => {
+        if (receipt.status !== 'success') {
+          onSubmitted?.(null)
+          if (isDca) throw new DcaSetupError(t`The DCA setup transaction failed. Review the plan before you try again.`)
+          throw new Error('TWAP setup transaction reverted')
+        }
         const eventId = await waitForTwapEventId(twapOrderHash, account, chainId)
 
         return { receipt, eventId }
@@ -399,6 +410,11 @@ export async function placeEoaTwapOrder({
         const error = normalizeError(err)
 
         if (error instanceof TransactionNotBroadcastError) {
+          onSubmitted?.(null)
+          if (isDca)
+            throw new DcaSetupError(
+              t`The wallet did not send the DCA setup transaction. Review the plan before you try again.`,
+            )
           throw new Error(t`TWAP setup was cancelled or not broadcast. Please try again.`)
         }
 
@@ -419,10 +435,6 @@ export async function placeEoaTwapOrder({
       fakeDelay: EOA_TWAP_FAKE_RECEIPT_DELAY_MS,
     },
   )
-
-  if (receipt.status !== 'success') {
-    throw new Error('TWAP setup transaction reverted')
-  }
 
   onSigningStep({
     step: submitTwapStep,

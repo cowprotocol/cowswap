@@ -52,7 +52,7 @@ export function TradeApproveWithAffectedOrderList({
 
   const showAffectedOrders =
     (isApproveRequired === ApproveRequiredReason.Eip2612PermitRequired ||
-      (approvalTarget === 'poller' && isApproveOrPartialPermitRequired)) &&
+      (!!approvalTarget && isApproveOrPartialPermitRequired)) &&
     !isMaxAmountToApprove(finalAmountToApprove)
 
   const showApproveToggle = !isDaiLikePermit && (isApproveOrPartialPermitRequired || showAffectedOrders)

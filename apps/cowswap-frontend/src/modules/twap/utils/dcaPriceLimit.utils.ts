@@ -1,4 +1,15 @@
+import { STABLECOINS } from '@cowprotocol/common-const'
+import { isSupportedChainId } from '@cowprotocol/common-utils'
+import { getAddressKey } from '@cowprotocol/cow-sdk'
 import { Fraction, safeFromRawAmount, type CurrencyAmount, type Token } from '@cowprotocol/currency'
+
+import type { DcaCadenceKey } from './dcaSchedule.utils'
+
+export function getDcaDefaultLimit(side: 'cap' | 'floor', cadence: DcaCadenceKey, tradeCount: number): number {
+  if (side === 'cap' && cadence === 'every30days' && tradeCount === 3) return 100
+  if (side === 'floor' && cadence === 'every1day') return 30
+  return 50
+}
 
 /** Price is expressed in whole tokens. A cap is sell/buy, and a floor is buy/sell. */
 export function getDcaMinimumPerTrade(
@@ -15,4 +26,12 @@ export function getDcaMinimumPerTrade(
   const minimum = (atoms.numerator + atoms.denominator - 1n) / atoms.denominator
 
   return safeFromRawAmount(buyToken, minimum)
+}
+
+export function getDcaPriceSide(sell?: Token, buy?: Token, buyPerSell?: Fraction): 'cap' | 'floor' {
+  if (!sell || !buy || !isSupportedChainId(sell.chainId)) return 'cap'
+  const stablecoins = STABLECOINS[sell.chainId]
+  if (stablecoins.has(getAddressKey(sell.address))) return 'cap'
+  if (stablecoins.has(getAddressKey(buy.address))) return 'floor'
+  return buyPerSell?.greaterThan(1) ? 'floor' : 'cap'
 }

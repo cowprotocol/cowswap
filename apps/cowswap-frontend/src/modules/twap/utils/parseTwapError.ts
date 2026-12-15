@@ -6,24 +6,23 @@ import { t } from '@lingui/core/macro'
 
 import { RestrictedAddressError } from 'modules/restrictedAddresses'
 
+import { DcaSetupError } from './dcaSetupError'
+
 const MAX_ERROR_DEPTH = 8
 
-export function getErrorMessage(error: unknown): string {
-  const DEFAULT_ERROR_MESSAGE = t`Something went wrong creating your order`
-
-  if (isUserRejectionError(error)) {
-    return t`User rejected transaction`
-  }
-
+export function getErrorMessage(error: unknown, isDca = false, approving = false): string {
   const restrictedAddressError = findRestrictedAddressError(error)
-
-  if (restrictedAddressError) {
-    return restrictedAddressError.shortMessage
-  }
+  if (restrictedAddressError) return restrictedAddressError.shortMessage
+  if (isDca) return getDcaErrorMessage(error, approving)
+  if (isUserRejectionError(error)) return t`User rejected transaction`
 
   const flat = collectErrorMessages(error)
-
-  return getInvalidArgumentError(flat) || getWalletRequestExpiredMessage(flat) || flat || DEFAULT_ERROR_MESSAGE
+  return (
+    getInvalidArgumentError(flat) ||
+    getWalletRequestExpiredMessage(flat) ||
+    flat ||
+    t`Something went wrong creating your order`
+  )
 }
 
 function collectErrorMessageFromObject(error: object): string {
@@ -59,6 +58,17 @@ function findRestrictedAddressError(error: unknown): RestrictedAddressError | un
   const found = error.walk((e) => e instanceof RestrictedAddressError)
 
   return found instanceof RestrictedAddressError ? found : undefined
+}
+
+function getDcaErrorMessage(error: unknown, approving: boolean): string {
+  if (isUserRejectionError(error)) {
+    return approving
+      ? t`You rejected the approval. Review the spending limit and try again.`
+      : t`You rejected DCA setup. Review the plan and try again.`
+  }
+  if (approving) return t`Token approval failed. Check your wallet and retry approval before setting up DCA.`
+  if (error instanceof DcaSetupError) return error.message
+  return t`DCA setup failed. Look for your plan in Orders before you try again.`
 }
 
 function getInvalidArgumentError(flatMessage: string): string | undefined {

@@ -57,6 +57,46 @@ export interface TwapTradeConfirmationDetailsProps {
   className?: string
 }
 
+export function TwapDetailsPanel({
+  children,
+  className,
+  isCollapsible,
+}: {
+  children: ReactNode
+  className?: string
+  isCollapsible: boolean
+}): ReactNode {
+  const [isExpanded, setIsExpanded] = useState(!isCollapsible)
+
+  useEffect(() => {
+    setIsExpanded(!isCollapsible)
+  }, [isCollapsible])
+
+  return (
+    <styledEl.Root className={className}>
+      <Collapsible.Root
+        disabled={!isCollapsible}
+        open={!isCollapsible || isExpanded}
+        onOpenChange={(open) => {
+          if (!isCollapsible) return
+          setIsExpanded(open)
+        }}
+        $isCollapsible={isCollapsible}
+      >
+        <styledEl.TriggerSlot $isVisible={isCollapsible} aria-hidden={!isCollapsible}>
+          <Collapsible.Trigger>
+            <Trans>Order details</Trans>
+            <Collapsible.Chevron aria-hidden />
+          </Collapsible.Trigger>
+        </styledEl.TriggerSlot>
+        <Collapsible.Panel keepMounted>
+          <styledEl.Body $withTopPadding={isCollapsible}>{children}</styledEl.Body>
+        </Collapsible.Panel>
+      </Collapsible.Root>
+    </styledEl.Root>
+  )
+}
+
 export function TwapTradeConfirmationDetails({
   rateInfoParams,
   receiveAmountInfo,
@@ -74,15 +114,8 @@ export function TwapTradeConfirmationDetails({
   const confirmModalConfig = getConfirmModalConfig()
   const { allowsOffchainSigning } = useWalletDetails()
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
-  const [isExpanded, setIsExpanded] = useState(!isCollapsible)
-
-  useEffect(() => {
-    // Keep content visible outside collapsible mode; start collapsed when entering it.
-    setIsExpanded(!isCollapsible)
-  }, [isCollapsible])
-
-  const details = (
-    <>
+  return (
+    <TwapDetailsPanel className={className} isCollapsible={isCollapsible}>
       <TradeBasicConfirmDetails
         rateInfoParams={rateInfoParams}
         receiveAmountInfo={receiveAmountInfo}
@@ -119,30 +152,6 @@ export function TwapTradeConfirmationDetails({
         partDuration={partDuration}
         totalDuration={totalDuration}
       />
-    </>
-  )
-
-  return (
-    <styledEl.Root className={className}>
-      <Collapsible.Root
-        disabled={!isCollapsible}
-        open={!isCollapsible || isExpanded}
-        onOpenChange={(open) => {
-          if (!isCollapsible) return
-          setIsExpanded(open)
-        }}
-        $isCollapsible={isCollapsible}
-      >
-        <styledEl.TriggerSlot $isVisible={isCollapsible} aria-hidden={!isCollapsible}>
-          <Collapsible.Trigger>
-            <Trans>Order details</Trans>
-            <Collapsible.Chevron aria-hidden />
-          </Collapsible.Trigger>
-        </styledEl.TriggerSlot>
-        <Collapsible.Panel keepMounted>
-          <styledEl.Body $withTopPadding={isCollapsible}>{details}</styledEl.Body>
-        </Collapsible.Panel>
-      </Collapsible.Root>
-    </styledEl.Root>
+    </TwapDetailsPanel>
   )
 }

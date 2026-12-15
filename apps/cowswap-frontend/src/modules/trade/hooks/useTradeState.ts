@@ -1,14 +1,9 @@
 import { useCallback, useMemo } from 'react'
 
-import {
-  useAdvancedOrdersRawState,
-  useUpdateAdvancedOrdersRawState,
-} from 'modules/advancedOrders/hooks/useAdvancedOrdersRawState'
-import { useLimitOrdersRawState, useUpdateLimitOrdersRawState } from 'modules/limitOrders/hooks/useLimitOrdersRawState'
-import { useSwapRawState } from 'modules/swap/hooks/useSwapRawState'
-import { useUpdateSwapRawState } from 'modules/swap/hooks/useUpdateSwapRawState'
-import { useUpdateYieldRawState } from 'modules/yield/hooks/useUpdateYieldRawState'
-import { useYieldRawState } from 'modules/yield/hooks/useYieldRawState'
+import { useAdvancedOrdersRawState, useUpdateAdvancedOrdersRawState } from 'modules/advancedOrders'
+import { useLimitOrdersRawState, useUpdateLimitOrdersRawState } from 'modules/limitOrders'
+import { useSwapRawState, useUpdateSwapRawState } from 'modules/swap'
+import { useUpdateYieldRawState, useYieldRawState } from 'modules/yield'
 
 import { Routes, RoutesValues } from 'common/constants/routes'
 import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
@@ -95,6 +90,7 @@ export function useTradeState(): {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     JSON.stringify(yieldRawState),
     updateSwapState,
+    updateAdvancedOrdersState,
     updateLimitOrdersState,
     updateYieldRawState,
   ])

@@ -15,6 +15,7 @@ import { InlineWarningCheckboxContainer, InlineWarningTextContainer } from './st
 
 interface HighFeeWarningProps {
   readonlyMode?: boolean
+  acceptLabel?: string
 }
 
 const BannerTypeMap: Record<number, StatusColorVariant> = {
@@ -23,7 +24,7 @@ const BannerTypeMap: Record<number, StatusColorVariant> = {
   [LOW_TIER_FEE]: StatusColorVariant.Alert,
 }
 
-export function HighFeeWarning({ readonlyMode }: HighFeeWarningProps): React.ReactNode | null {
+export function HighFeeWarning({ readonlyMode, acceptLabel }: HighFeeWarningProps): React.ReactNode | null {
   const { account } = useWalletInfo()
   const { isHighFee, feePercentage, feeWarningAccepted, setFeeWarningAccepted, isHighBridgeFee, bridgeFeePercentage } =
     useHighFeeWarning()
@@ -67,7 +68,7 @@ export function HighFeeWarning({ readonlyMode }: HighFeeWarningProps): React.Rea
               onChange={toggleSwapFeeWarningAccepted}
               checked={feeWarningAccepted}
             />{' '}
-            <Trans>Swap anyway</Trans>
+            {acceptLabel ?? <Trans>Swap anyway</Trans>}
           </InlineWarningCheckboxContainer>
         )
       }
