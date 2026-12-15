@@ -7,9 +7,11 @@ import { walletInfoAtom } from '@cowprotocol/wallet'
 import { advancedOrdersDerivedStateAtom } from 'modules/advancedOrders'
 import { getAppData } from 'modules/appData'
 import { appDataInfoAtom } from 'modules/appData/state/atoms'
+import { twapVariantAtom } from 'modules/trade'
 
 import { useScaledReceiveAmountInfo } from './useScaledReceiveAmountInfo'
 
+import { dcaReviewAtom } from '../state/dcaDraft.atoms'
 import { twapTimeIntervalAtom } from '../state/twapOrderAtom'
 import { twapOrdersSettingsAtom } from '../state/twapOrdersSettingsAtom'
 import { TWAPOrder } from '../types'
@@ -22,7 +24,7 @@ export function useTwapOrder(): TWAPOrder | null {
   const { inputCurrencyAmount, recipient, recipientAddress } = useAtomValue(advancedOrdersDerivedStateAtom)
   const receiveAmountInfo = useScaledReceiveAmountInfo()
 
-  return useMemo(() => {
+  const twapOrder = useMemo(() => {
     if (!inputCurrencyAmount || !receiveAmountInfo) return null
 
     const { sellAmount, buyAmount } = receiveAmountInfo.amountsToSign
@@ -47,4 +49,13 @@ export function useTwapOrder(): TWAPOrder | null {
     recipientAddress,
     timeInterval,
   ])
+
+  const variant = useAtomValue(twapVariantAtom)
+  const reviewedDcaOrder = useAtomValue(dcaReviewAtom)?.plan.order
+  const dcaOrder = useMemo(() => {
+    if (!reviewedDcaOrder || !appDataInfo) return null
+    return { ...reviewedDcaOrder, appData: appDataInfo.appDataKeccak256 }
+  }, [reviewedDcaOrder, appDataInfo])
+
+  return variant === 'dca' ? dcaOrder : twapOrder
 }

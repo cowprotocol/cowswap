@@ -38,7 +38,7 @@ import { emitPostedOrderEvent } from 'modules/orders'
 import { placedOrderHighlightAtom, useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
 import { getCowSoundSend } from 'modules/sounds'
-import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
+import { twapVariantAtom, useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
 import { TradeFlowAnalyticsContext, useTradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
 
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
@@ -67,6 +67,7 @@ import { buildEoaTwapSigningStepPlan } from '../utils/buildEoaTwapSigningStepPla
 import {
   assertTwapOrderSalt,
   buildTwapOrderParamsStruct,
+  createDcaSalt,
   createTwapOrderSalt,
 } from '../utils/buildTwapOrderParamsStruct'
 import { EoaTwapPlacementCancelledError, startEoaTwapPlacement } from '../utils/eoaTwapPlacementCancel'
@@ -101,6 +102,7 @@ export function useCreateTwapOrder() {
   const { chainId, account } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
   const twapOrder = useTwapOrder()
+  const isDca = useAtomValue(twapVariantAtom) === 'dca'
   const addTwapOrderToList = useSetAtom(addTwapOrderToListAtom)
   const setPlacedOrderHighlight = useSetAtom(placedOrderHighlightAtom)
   const revealOrderInOrdersTable = useRevealOrderInOrdersTable()
@@ -113,8 +115,10 @@ export function useCreateTwapOrder() {
   const { isTwapEoaEnabled } = useFeatureFlags()
   const config = useConfig()
 
-  const { inputCurrencyAmount, outputCurrencyAmount, tradeType } = useAdvancedOrdersDerivedState()
-  const analyticsCategory = tradeType ?? TradeType.TWAP
+  const derived = useAdvancedOrdersDerivedState()
+  const inputCurrencyAmount = isDca ? twapOrder?.sellAmount : derived.inputCurrencyAmount
+  const outputCurrencyAmount = isDca ? twapOrder?.buyAmount : derived.outputCurrencyAmount
+  const analyticsCategory = derived.tradeType ?? TradeType.TWAP
 
   const appDataInfo = useAppData()
   const sendSafeTransactions = useSendBatchTransactions()
@@ -244,13 +248,13 @@ export function useCreateTwapOrder() {
 
         const eoaPoller = isEoaTwap ? requireEoaTwapPollerAddress(chainId, pollerAddress) : undefined
 
-        let salt: Hex | undefined
+        let salt: Hex | undefined = isDca ? createDcaSalt() : undefined
         let updatedAppData = appDataInfo
         let updatedTwapOrder = twapOrder
         let isProxyDeployed = false
 
         if (eoaPoller) {
-          salt = assertTwapOrderSalt(createTwapOrderSalt())
+          salt ??= assertTwapOrderSalt(createTwapOrderSalt())
 
           const cowShedSdk = new CowShedSdk(
             undefined,
@@ -509,6 +513,7 @@ export function useCreateTwapOrder() {
       }
     },
     [
+      isDca,
       isTwapEoaEnabled,
       isSafeWallet,
       isEoa,

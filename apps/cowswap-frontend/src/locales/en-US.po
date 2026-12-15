@@ -6284,8 +6284,8 @@ msgid "Expected sell amount"
 msgstr "Expected sell amount"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
-msgid "Minimum sell price"
-msgstr "Minimum sell price"
+#~ msgid "Minimum sell price"
+#~ msgstr "Minimum sell price"
 
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/ActiveOrdersWithAffectedPermit/ActiveOrdersWithAffectedPermit.tsx
 #~ msgid "orders"
@@ -10523,8 +10523,8 @@ msgstr "<0>What do I save?</0> {saveAmount}, because CoW Swap doesn’t take a p
 #~ msgstr "This wallet has already traded on CoW Swap. Referral rewards are for new wallets only."
 
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
-msgid "Limit type"
-msgstr "Limit type"
+#~ msgid "Limit type"
+#~ msgstr "Limit type"
 
 #: apps/cowswap-frontend/src/modules/trade/const/common.ts
 msgid "When enabled, the orders table will be displayed on the left side on desktop screens. On mobile, the orders table will always be stacked below."
@@ -11935,8 +11935,8 @@ msgid "View cancellation"
 msgstr "View cancellation"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
-msgid "Maximum buy price"
-msgstr "Maximum buy price"
+#~ msgid "Maximum buy price"
+#~ msgstr "Maximum buy price"
 
 #: apps/cowswap-frontend/src/modules/wallet/pure/StatusIcon/index.tsx
 msgid "Base Account"
