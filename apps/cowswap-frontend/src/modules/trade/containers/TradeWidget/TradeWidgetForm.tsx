@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import React, { type CSSProperties, ReactNode, useCallback, useMemo } from 'react'
+import React, { type CSSProperties, ReactNode, useCallback, useMemo, useRef } from 'react'
 
 import svgOrdersSrc from '@cowprotocol/assets/svg/orders.svg'
 import { useMediaQuery, useTheme, useThrottledCallback } from '@cowprotocol/common-hooks'
@@ -180,6 +180,7 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
     ((isConnectedMarketOrderWidget && standaloneMode !== true && !lockScreen) ||
       (!isMarketOrderWidget && isUpToMedium && !lockScreen))
 
+  const headerRef = useRef<HTMLDivElement>(null)
   const showDropdown = shouldShowMyOrdersButton || isInjectedWidgetMode || isMobile
 
   const currencyInputCommonProps = {
@@ -236,8 +237,12 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
   return (
     <>
       <styledEl.ContainerBox id="card" style={isInjectedWidgetMode ? (cardStyle as CSSProperties) : undefined}>
-        <styledEl.Header>
-          {shouldLockForAlternativeOrder ? <div></div> : <TradeWidgetLinks isDropdown={showDropdown} />}
+        <styledEl.Header ref={headerRef}>
+          {shouldLockForAlternativeOrder ? (
+            <div></div>
+          ) : (
+            <TradeWidgetLinks isDropdown={showDropdown} selectorAnchor={headerRef} />
+          )}
           {isInjectedWidgetMode && standaloneMode !== false && (
             <WalletStatusButton variant="widget" onWalletClick={toggleAccountModal} />
           )}

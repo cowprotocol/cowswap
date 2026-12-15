@@ -1,5 +1,9 @@
 'use client'
 
+export { Popover as BasePopover } from '@base-ui/react/popover'
+export { Radio } from '@base-ui/react/radio'
+export { RadioGroup } from '@base-ui/react/radio-group'
+
 export { loadingOpacityMixin, LoadingRows, LoadingRowSmall } from './pure/Loader/styled'
 export * from './colors'
 export * from './consts'
