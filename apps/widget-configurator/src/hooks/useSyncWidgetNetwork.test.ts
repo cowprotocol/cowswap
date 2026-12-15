@@ -2,6 +2,7 @@ import { useConnection, useSwitchChain } from 'wagmi'
 
 import { useAvailableChains } from '@cowprotocol/common-hooks'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { canSameWalletCoverNamespace } from '@cowprotocol/reown-utils'
 
 import { renderHook } from '@testing-library/react'
 
@@ -16,9 +17,14 @@ jest.mock('@cowprotocol/common-hooks', () => ({
   useAvailableChains: jest.fn(),
 }))
 
+jest.mock('@cowprotocol/reown-utils', () => ({
+  canSameWalletCoverNamespace: jest.fn(() => false),
+}))
+
 const mockedUseConnection = jest.mocked(useConnection)
 const mockedUseSwitchChain = jest.mocked(useSwitchChain)
 const mockedUseAvailableChains = jest.mocked(useAvailableChains)
+const mockedCanSameWalletCoverNamespace = jest.mocked(canSameWalletCoverNamespace)
 
 const UNSUPPORTED_WALLET_CHAIN_ID = 999
 
@@ -33,6 +39,7 @@ describe('useSyncWidgetNetwork', () => {
 
     mockedUseSwitchChain.mockReturnValue({ mutate: jest.fn() } as unknown as ReturnType<typeof useSwitchChain>)
     mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.GNOSIS_CHAIN])
+    mockedCanSameWalletCoverNamespace.mockReturnValue(false)
   })
 
   it('does not mutate configurator chainId when wallet is on an unsupported chain', () => {
@@ -445,5 +452,67 @@ describe('useSyncWidgetNetwork, while the host is moving the widget itself', () 
 
     // Handing that back would undo the host's own pick before it has even reached the iframe.
     expect(setNetworkControlState).not.toHaveBeenCalled()
+  })
+})
+
+describe('useSyncWidgetNetwork, when a wallet arrives for the other chain family', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+
+    mockedUseSwitchChain.mockReturnValue({ mutate: jest.fn() } as unknown as ReturnType<typeof useSwitchChain>)
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedCanSameWalletCoverNamespace.mockReturnValue(false)
+  })
+
+  /** The host sits on Solana, where the widget already is, and an EVM wallet turns up. */
+  function connectEvmWallet(setNetworkControlState: jest.Mock, solanaAddress: string | null): void {
+    const { rerender } = renderHook(
+      ({ evm }: { evm: boolean }) => {
+        mockedUseConnection.mockReturnValue({
+          chainId: evm ? SupportedChainId.MAINNET : undefined,
+          isConnected: evm,
+        } as unknown as ReturnType<typeof useConnection>)
+
+        return useSyncWidgetNetwork(
+          SupportedChainId.SOLANA,
+          setNetworkControlState,
+          'dapp',
+          true,
+          solanaAddress,
+          asWidgetState(SupportedChainId.SOLANA),
+        )
+      },
+      { initialProps: { evm: false } },
+    )
+
+    rerender({ evm: true })
+  }
+
+  it('moves the widget to the wallet chain when an EVM-only wallet connects while it sits on Solana', () => {
+    const setNetworkControlState = jest.fn()
+
+    connectEvmWallet(setNetworkControlState, null)
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.MAINNET)
+  })
+
+  it('leaves the widget on Solana when the wallet covers it too', () => {
+    mockedCanSameWalletCoverNamespace.mockReturnValue(true)
+
+    const setNetworkControlState = jest.fn()
+
+    connectEvmWallet(setNetworkControlState, null)
+
+    // Carrying that wallet into Solana is `useConnectHostWalletForWidgetChain`'s job, and it keeps
+    // the chain the user is on.
+    expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.MAINNET)
+  })
+
+  it('leaves the widget on Solana when the host already holds a Solana account', () => {
+    const setNetworkControlState = jest.fn()
+
+    connectEvmWallet(setNetworkControlState, 'So1anaAddress')
+
+    expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.MAINNET)
   })
 })

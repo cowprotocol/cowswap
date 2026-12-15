@@ -4,6 +4,7 @@ import { useConnection, useSwitchChain } from 'wagmi'
 
 import { useAvailableChains } from '@cowprotocol/common-hooks'
 import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { canSameWalletCoverNamespace } from '@cowprotocol/reown-utils'
 
 import { WidgetMode } from '../configurator.types'
 
@@ -29,9 +30,9 @@ export function useSyncWidgetNetwork(
   const availableChains = useAvailableChains({ excludeSolana: !isSolanaEnabled })
   const walletChainIdRef = useRef(walletChainId)
   const currentChainIdRef = useRef(chainId)
-  const previousSolanaAddressRef = useRef(solanaAddress)
-  // A second copy of the address above, not a duplicate: each effect has to see the transition for
-  // itself, and whichever ran first would otherwise consume it for both.
+  // The address as the fallback below last saw it. A copy of what the arriving-wallet hook keeps,
+  // not a duplicate: each has to see the transition for itself, and whichever ran first would
+  // otherwise consume it for both.
   const lastSolanaAddressRef = useRef(solanaAddress)
   // eslint-disable-next-line react-hooks/refs
   walletChainIdRef.current = walletChainId
@@ -53,18 +54,16 @@ export function useSyncWidgetNetwork(
     setNetworkControlState(walletSupportedChainId)
   }, [availableChains, isConnected, walletChainId, setNetworkControlState, widgetMode])
 
-  // Counterpart of the binding above for the Solana namespace, which has no wallet chain to report.
-  // Keyed on the connect itself rather than on staying connected, so picking an EVM chain afterwards
-  // is not pulled back to Solana.
-  useEffect(() => {
-    const justConnected = !previousSolanaAddressRef.current && !!solanaAddress
-    previousSolanaAddressRef.current = solanaAddress
+  useFollowAnArrivingSolanaWallet(widgetMode, isSolanaEnabled, setNetworkControlState, currentChainIdRef, solanaAddress)
 
-    if (!justConnected || widgetMode === 'standalone' || !isSolanaEnabled) return
-
-    currentChainIdRef.current = SupportedChainId.SOLANA
-    setNetworkControlState(SupportedChainId.SOLANA)
-  }, [solanaAddress, widgetMode, isSolanaEnabled, setNetworkControlState])
+  useFollowAnArrivingEvmWallet(
+    chainId,
+    availableChains,
+    widgetMode,
+    setNetworkControlState,
+    currentChainIdRef,
+    solanaAddress,
+  )
 
   // The widget now offers Solana whether or not a wallet is lent, so losing the host's Solana wallet
   // no longer makes the chain unavailable inside the iframe — nothing there would move the widget off
@@ -147,6 +146,79 @@ function useFallbackFromUnavailableChain(
 
     setNetworkControlState(isWalletChainAvailable ? walletSupportedChainId : SupportedChainId.MAINNET)
   }, [availableChains, chainId, isConnected, walletChainId, setNetworkControlState, widgetMode])
+}
+
+/**
+ * Counterpart of the Solana connect in `useSyncWidgetNetwork`, the other way round.
+ *
+ * A wallet that cannot sign on Solana leaves a widget sitting there with nothing to trade through,
+ * and dapp mode gives the widget no connect button of its own — so the host is the only one that
+ * can move it. Keyed on the connect itself rather than on staying connected, so a Solana chain
+ * picked afterwards is not pulled back.
+ */
+function useFollowAnArrivingEvmWallet(
+  chainId: SupportedChainId,
+  availableChains: SupportedChainId[],
+  widgetMode: WidgetMode,
+  setNetworkControlState: (chainId: SupportedChainId) => void,
+  currentChainIdRef: MutableRefObject<SupportedChainId>,
+  solanaAddress?: string | null,
+): void {
+  const { chainId: walletChainId, isConnected } = useConnection()
+  const previousEvmReadyRef = useRef(isConnected && Boolean(walletChainId))
+
+  useEffect(() => {
+    const isEvmReady = isConnected && Boolean(walletChainId)
+    const justConnected = !previousEvmReadyRef.current && isEvmReady
+
+    previousEvmReadyRef.current = isEvmReady
+
+    if (!justConnected || widgetMode === 'standalone' || solanaAddress || !isSolanaChain(chainId)) return
+    // A wallet covering Solana as well is carried into it by `useConnectHostWalletForWidgetChain`
+    // instead, so moving the widget off Solana would take away a chain this page can in fact sign on.
+    if (canSameWalletCoverNamespace('solana')) return
+
+    const walletSupportedChainId = walletChainId as SupportedChainId
+
+    if (!availableChains.includes(walletSupportedChainId)) return
+
+    currentChainIdRef.current = walletSupportedChainId
+    setNetworkControlState(walletSupportedChainId)
+  }, [
+    availableChains,
+    chainId,
+    currentChainIdRef,
+    isConnected,
+    setNetworkControlState,
+    solanaAddress,
+    walletChainId,
+    widgetMode,
+  ])
+}
+
+/**
+ * Moves the widget to Solana when a Solana wallet turns up, the namespace having no wallet chain of
+ * its own to report. Keyed on the connect itself rather than on staying connected, so picking an EVM
+ * chain afterwards is not pulled back to Solana.
+ */
+function useFollowAnArrivingSolanaWallet(
+  widgetMode: WidgetMode,
+  isSolanaEnabled: boolean,
+  setNetworkControlState: (chainId: SupportedChainId) => void,
+  currentChainIdRef: MutableRefObject<SupportedChainId>,
+  solanaAddress?: string | null,
+): void {
+  const previousSolanaAddressRef = useRef(solanaAddress)
+
+  useEffect(() => {
+    const justConnected = !previousSolanaAddressRef.current && !!solanaAddress
+    previousSolanaAddressRef.current = solanaAddress
+
+    if (!justConnected || widgetMode === 'standalone' || !isSolanaEnabled) return
+
+    currentChainIdRef.current = SupportedChainId.SOLANA
+    setNetworkControlState(SupportedChainId.SOLANA)
+  }, [solanaAddress, widgetMode, isSolanaEnabled, setNetworkControlState, currentChainIdRef])
 }
 
 /**

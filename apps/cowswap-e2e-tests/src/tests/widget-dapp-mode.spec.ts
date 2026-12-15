@@ -2,6 +2,7 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { TEST_IDS } from '@cowprotocol/test-ids'
 
 import { test, expect } from '../fixtures/widgetDappMode'
+import { E2E_WALLET_INFO } from '../mockWallet/injectedShim'
 import { PUBLIC_ANVIL_KEY, TEST_SOLANA_SECRET_KEY } from '../mockWallet/testKeys'
 
 const COW_MAINNET = '0xDEf1CA1fb7FBcDC777520aa7f396b4E015F497aB'
@@ -145,6 +146,32 @@ test.describe('Widget in dapp mode, connecting a Solana-only wallet from the hos
     ).toBeVisible()
     await expect(widgetDappMode.hostAccount).toBeVisible()
     await expect.poll(() => widgetDappMode.disconnectedWallets('solana')).toEqual([])
+  })
+})
+
+test.describe('Widget in dapp mode, connecting an EVM-only wallet from the host', () => {
+  test.use({ mockWalletNamespaces: 'eip155', mockWalletAutoConnect: false })
+
+  test('[WDG-08] moves the widget off Solana rather than leaving it with a wallet that cannot sign there', async ({
+    widgetDappMode,
+  }) => {
+    await widgetDappMode.open()
+
+    // On Solana with nothing connected: the widget offers the chain whether or not a wallet is lent.
+    await widgetDappMode.selectSellToken('Solana', 'WSOL')
+
+    await widgetDappMode.connectHostWallet({ walletName: E2E_WALLET_INFO.name })
+
+    // Crossing families re-seeds the pair from the new chain's defaults, so the move is pinned on
+    // WSOL being gone rather than on a particular token arriving.
+    await expect(widgetDappMode.widget.locator(selectedToken('WSOL'))).toHaveCount(0)
+    // Not the balance row the other specs use: the widget lands on the wallet's own chain, which
+    // this one gives no balance fixture. The form's button is the account signal instead —
+    // `validateTradeForm` puts "Connect Wallet" there for a missing account, and dapp mode leaves
+    // the widget no way to get one, so the only account it can be showing is the host's.
+    await expect(widgetDappMode.widget.getByRole('button', { name: /connect wallet/i })).toHaveCount(0)
+    await expect(widgetDappMode.hostAccount).toBeVisible()
+    await expect.poll(() => widgetDappMode.disconnectedWallets('eip155')).toEqual([])
   })
 })
 
