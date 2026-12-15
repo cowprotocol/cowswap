@@ -53,7 +53,7 @@
   "browserslist": [
     "chrome 111",
     "edge 111",
-    "firefox 111",
+    "firefox 121",
     "safari 16.4"
   ]
 }
