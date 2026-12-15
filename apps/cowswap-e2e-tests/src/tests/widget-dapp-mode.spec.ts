@@ -51,6 +51,7 @@ test.describe('Widget in dapp mode, with a wallet covering both chain families',
     mocks.balances.set(wallet.address, SupportedChainId.MAINNET, { [COW_MAINNET]: '5000000000000000000' })
 
     await widgetDappMode.open()
+    await widgetDappMode.settleOnSolana()
 
     await widgetDappMode.selectSellToken('Ethereum', 'COW')
 
@@ -77,16 +78,13 @@ test.describe('Widget in dapp mode, with a wallet covering both chain families',
 
   test('[WDG-06] still has the host wallet when the widget comes back to Solana', async ({
     mocks,
-    page,
     wallet,
     widgetDappMode,
   }) => {
-    page.on('console', (m) => {
-      if (m.text().includes('[PROBE]')) console.log(m.text())
-    })
     mocks.balances.set(wallet.address, SupportedChainId.MAINNET, { [COW_MAINNET]: '5000000000000000000' })
 
     await widgetDappMode.open()
+    await widgetDappMode.settleOnSolana()
 
     // Out to the other family and back. Once the host holds an account in both namespaces, the one
     // the widget needs is no longer the one AppKit has active — and the widget has to keep getting
@@ -125,6 +123,32 @@ test.describe('Widget in dapp mode, with a wallet covering both chain families o
 })
 
 /**
+ * The drop below answers a move the widget made. A wallet connected while the widget is standing
+ * still is the opposite case: the widget's report is older than the wallet, so reading it as a move
+ * disconnects the wallet the user picked a moment ago.
+ */
+test.describe('Widget in dapp mode, connecting a Solana-only wallet from the host', () => {
+  test.use({ mockWalletNamespaces: 'solana', mockWalletAutoConnect: false })
+
+  test('[WDG-07] keeps the wallet while the widget is still reporting the EVM chain it came up on', async ({
+    widgetDappMode,
+  }) => {
+    await widgetDappMode.open()
+
+    await widgetDappMode.connectHostWallet()
+
+    // The host moves the widget to the family its new wallet can sign for, and the balance row is
+    // what says the widget actually got that wallet — `CurrencyInputPanel` renders it only for a
+    // resolved account, and in dapp mode the only account there can be is the host's.
+    await expect(
+      widgetDappMode.widget.locator(`#input-currency-input [data-testid="${TEST_IDS.currencyBalanceText}"]`),
+    ).toBeVisible()
+    await expect(widgetDappMode.hostAccount).toBeVisible()
+    await expect.poll(() => widgetDappMode.disconnectedWallets('solana')).toEqual([])
+  })
+})
+
+/**
  * A wallet covering one family cannot be carried into the other, and the host lends the widget one
  * provider per family — so an address that can no longer sign for what the widget shows has to go.
  * The host stops there: picking the next wallet is its own UI's job, which is what keeps an
@@ -155,6 +179,7 @@ test.describe('Widget in dapp mode, with a Solana-only wallet', () => {
 
   test('[WDG-05] disconnects the host wallet when the widget moves to an EVM chain', async ({ widgetDappMode }) => {
     await widgetDappMode.open()
+    await widgetDappMode.settleOnSolana()
 
     await widgetDappMode.selectSellToken('Ethereum', 'COW')
 

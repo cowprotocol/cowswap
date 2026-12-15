@@ -53,6 +53,8 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
   // rather than the namespace: two attempts for the same family are indistinguishable by name, so
   // a stale one would pass a name check and prompt the user a second time.
   const attemptCounter = useRef(0)
+  // The family the widget last reported, so a report can be told from a move.
+  const reportedNamespace = useRef<ChainNamespace | null>(null)
   const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
 
   const onTradeParams = useCallback(
@@ -67,6 +69,11 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
 
       const isEvmTarget = isEvmChain(chainId)
       const namespace: ChainNamespace = isEvmTarget ? 'eip155' : 'solana'
+
+      // Recorded before any of the exits below, so the families the widget passed through while the
+      // host had nothing to lend still count as where it was.
+      const previousNamespace = reportedNamespace.current
+      reportedNamespace.current = namespace
 
       const hasAccountForChain = isEvmTarget ? isEvmConnected : Boolean(solanaAddress)
       const hasAccountInOtherFamily = isEvmTarget ? Boolean(solanaAddress) : isEvmConnected
@@ -89,8 +96,11 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
       attemptedNamespace.current = namespace
 
       const attemptId = ++attemptCounter.current
+      // `null` is the widget's opening report: it came up on this family rather than moving to it,
+      // and a host wallet restored alongside it is not an answer to anything the user just did.
+      const movedFamily = previousNamespace !== null && previousNamespace !== namespace
 
-      void connectHostWalletForNamespace(namespace, () => attemptId === attemptCounter.current)
+      void connectHostWalletForNamespace(namespace, movedFamily, () => attemptId === attemptCounter.current)
     },
     [widgetMode, isEvmConnected, solanaAddress],
   )
@@ -98,7 +108,11 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
   return { onTradeParams, widgetTradeState }
 }
 
-async function connectHostWalletForNamespace(namespace: ChainNamespace, isStillTarget: () => boolean): Promise<void> {
+async function connectHostWalletForNamespace(
+  namespace: ChainNamespace,
+  movedFamily: boolean,
+  isStillTarget: () => boolean,
+): Promise<void> {
   try {
     if (await connectSameWalletForNamespace(namespace)) return
   } catch (err: unknown) {
@@ -110,6 +124,11 @@ async function connectHostWalletForNamespace(namespace: ChainNamespace, isStillT
   // the time a prompt is answered or a connect fails. What follows is destructive, so a stale
   // attempt would drop the wallet the widget is signing with right now.
   if (!isStillTarget()) return
+
+  // Only a move the widget made can cost the host its wallet. The widget re-emits its params on
+  // every quote refresh, so a wallet connected while it sits on the other family arrives to a
+  // report that predates it — and dropping on that one disconnects the wallet the user just picked.
+  if (!movedFamily) return
 
   // The wallet covers one family only, and the host lends the widget one provider per family — so
   // an address that cannot sign what the widget now shows has to go.

@@ -176,14 +176,18 @@ function useFollowWidgetTrade(
     // count it as already handled, and the move would be lost for good once the list caught up.
     if (!availableChains.includes(widgetChainId)) return
 
-    const widgetMoved = previousWidgetChainIdRef.current !== widgetChainId
+    const previousWidgetChainId = previousWidgetChainIdRef.current
     previousWidgetChainIdRef.current = widgetChainId
 
+    // The widget's opening report says where it came up, which is not a move it made. Reading it as
+    // one hands the host back the chain it sent the widget a moment ago, undoing a pick of its own
+    // that has not reached the iframe yet — the Solana wallet just connected being the case that
+    // bites, and a race, since the two orders differ only by which message lands first.
+    if (previousWidgetChainId === undefined) return
+
     if (widgetChainId === chainId) {
-      // Mirrored only once the widget has reported this chain before: its opening report is a move
-      // from nothing, and adopting that would let the widget's defaults overwrite the pair the
-      // configurator was set up with before the iframe ever loaded.
-      if (!widgetMoved) setNetworkControlState(widgetChainId, widgetTradeState)
+      // Mirrored only once the widget has reported this chain before, for the same reason.
+      if (previousWidgetChainId === widgetChainId) setNetworkControlState(widgetChainId, widgetTradeState)
 
       return
     }
@@ -191,7 +195,7 @@ function useFollowWidgetTrade(
     // Keyed on the widget reporting a new chain rather than on the two merely differing, so that a
     // move the host makes on its own — connecting a Solana wallet — is not undone by the chain the
     // widget named before it.
-    if (!widgetMoved) return
+    if (previousWidgetChainId === widgetChainId) return
 
     currentChainIdRef.current = widgetChainId
     // With the widget's own tokens, not the new chain's defaults: the user picked one of these to

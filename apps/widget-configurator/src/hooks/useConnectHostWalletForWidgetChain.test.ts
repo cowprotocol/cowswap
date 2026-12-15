@@ -63,6 +63,9 @@ describe('useConnectHostWalletForWidgetChain', () => {
 
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
 
+    // Where the widget was before the move — a drop answers a move, never a standing report.
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+
     await act(async () => {
       result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET))
     })
@@ -78,6 +81,8 @@ describe('useConnectHostWalletForWidgetChain', () => {
     setHostWallet({ evm: true, solana: false })
 
     const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
 
     await act(async () => {
       result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA))
@@ -137,6 +142,27 @@ describe('useConnectHostWalletForWidgetChain', () => {
     // Both attempts are for the same namespace, so a name check would let both through and the
     // host would disconnect twice over.
     expect(disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the wallet the host just connected while the widget is still on the other family', async () => {
+    connectSameWallet.mockResolvedValue(false)
+    // The widget came up on an EVM chain with nothing connected, which is where it still is.
+    setHostWallet({ evm: false, solana: false })
+
+    const { result, rerender } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+
+    // The user connects a Solana-only wallet from the host's own button. The widget has not moved;
+    // its next report is the same EVM chain, carried over from before the wallet existed.
+    setHostWallet({ evm: false, solana: true })
+    rerender()
+
+    await act(async () => {
+      result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET))
+    })
+
+    expect(disconnect).not.toHaveBeenCalled()
   })
 
   it('keeps a wallet that covers both families connected', async () => {

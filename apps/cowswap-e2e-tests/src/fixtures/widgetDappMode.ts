@@ -2,6 +2,8 @@ import { expect, type FrameLocator, type Locator, type Page } from '@playwright/
 
 import { test as mockWalletTest } from './mockWallet'
 
+import { E2E_SOLANA_WALLET_INFO } from '../mockWallet/solanaStandardShim'
+
 const CONFIGURATOR_URL = 'http://localhost:4200'
 const WIDGET_APP_URL = 'http://localhost:3000'
 
@@ -47,6 +49,19 @@ export interface WidgetDappModeApi {
   readonly hostWalletList: Locator
   /** Opens the configurator with the widget already in dapp mode, and waits for the iframe to boot. */
   open(): Promise<void>
+  /**
+   * Waits for the widget to arrive on Solana, where a connected Solana wallet puts it.
+   *
+   * `open()` only means the form is there, and the host's move to Solana reaches the widget a
+   * moment later — a token picked in between is thrown away by the navigation that follows it.
+   */
+  settleOnSolana(): Promise<void>
+  /**
+   * Connects a wallet through the host's own button — the only connect a dapp-mode page has, since
+   * the widget is given none. `namespace` answers the "Select Chain" step AppKit shows for a wallet
+   * registered in more than one of them.
+   */
+  connectHostWallet(opts?: { walletName?: string; namespace?: 'eip155' | 'solana' }): Promise<void>
   /** Picks a sell token on `chainLabel` inside the widget, the way a user crosses chain families. */
   selectSellToken(chainLabel: string, symbol: string): Promise<void>
   /** The wallet ids AppKit has recorded a disconnect for in `namespace`. */
@@ -100,6 +115,20 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
       // The sell field is the first thing a user could act on, so it is what "open" has to mean:
       // the iframe exists long before its bundle has booted inside it.
       await widget.locator('#input-currency-input').waitFor({ timeout: 60_000 })
+    },
+    async settleOnSolana() {
+      await expect(widget.locator('#input-currency-input [aria-label="Selected token: WSOL"]')).toBeVisible()
+    },
+    async connectHostWallet({ walletName = E2E_SOLANA_WALLET_INFO.name, namespace } = {}) {
+      await page.getByTestId('connect-button').click()
+      // AppKit renders its wallet list as `<w3m-list-wallet name="...">` inside a shadow root,
+      // which Playwright pierces. Matching the `name` attribute rather than the rendered text
+      // avoids also hitting the "installed" badge and the wallet image beside it.
+      await page.locator(`w3m-list-wallet[name="${walletName}"]`).first().click()
+
+      if (namespace) await page.getByTestId(`wui-list-chain-${namespace}`).click()
+
+      await expect(page.getByTestId('account-button')).toBeVisible()
     },
     async selectSellToken(chainLabel, symbol) {
       await widget.locator('#input-currency-input .open-currency-select-button').click()

@@ -374,6 +374,8 @@ describe('useSyncWidgetNetwork', () => {
       { initialProps: { widgetChainId: undefined as SupportedChainId | undefined } },
     )
 
+    // Where the widget came up, which is the chain the host sent it.
+    rerender({ widgetChainId: SupportedChainId.MAINNET })
     rerender({ widgetChainId: SupportedChainId.SOLANA })
 
     expect(setNetworkControlState).not.toHaveBeenCalled()
@@ -404,11 +406,44 @@ describe('useSyncWidgetNetwork', () => {
       { initialProps: { widget: undefined as typeof widgetState | undefined } },
     )
 
+    // The widget comes up on the chain the host sent it, then the user picks a token on another one.
+    rerender({ widget: { ...widgetState, chainId: SupportedChainId.SOLANA } })
     rerender({ widget: widgetState })
 
     expect(setNetworkControlState).toHaveBeenCalledWith(
       SupportedChainId.MAINNET,
       expect.objectContaining({ sellToken: widgetState.sellToken, buyToken: widgetState.buyToken }),
     )
+  })
+})
+
+describe('useSyncWidgetNetwork, while the host is moving the widget itself', () => {
+  it('leaves a chain the host has just chosen alone when the widget is still reporting the old one', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    // The host has moved itself to Solana — a wallet connecting is what does this — while the widget
+    // is still booting on the chain it was handed before that.
+    const { rerender } = renderHook(
+      ({ widgetChainId }: { widgetChainId?: SupportedChainId }) =>
+        useSyncWidgetNetwork(
+          SupportedChainId.SOLANA,
+          setNetworkControlState,
+          'dapp',
+          true,
+          'So1anaAddress',
+          asWidgetState(widgetChainId),
+        ),
+      { initialProps: { widgetChainId: undefined as SupportedChainId | undefined } },
+    )
+
+    rerender({ widgetChainId: SupportedChainId.MAINNET })
+
+    // Handing that back would undo the host's own pick before it has even reached the iframe.
+    expect(setNetworkControlState).not.toHaveBeenCalled()
   })
 })
