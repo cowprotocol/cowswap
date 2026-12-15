@@ -1,6 +1,7 @@
 export * from './containers/AdvancedOrdersWidget'
 export { useComposableCowContractData, type ComposableCowContractData } from './hooks/useComposableCowContract'
 export * from './hooks/useAdvancedOrdersRawState'
+export { useAdvancedOrdersActions } from './hooks/useAdvancedOrdersActions'
 export * from './hooks/useAdvancedOrdersDerivedState'
 export * from './state/advancedOrdersAtom'
 export { advancedOrdersSettingsAtom } from './state/advancedOrdersSettingsAtom'

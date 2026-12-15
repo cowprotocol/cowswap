@@ -8,13 +8,9 @@ import { useLingui } from '@lingui/react/macro'
 import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { useIsInfiniteApproveDisabledInWidget } from 'modules/injectedWidget'
-import {
-  limitOrdersSettingsAtom,
-  updateLimitOrdersSettingsAtom,
-} from 'modules/limitOrders/state/limitOrdersSettingsAtom'
+import { limitOrdersSettingsAtom, updateLimitOrdersSettingsAtom } from 'modules/limitOrders'
 import { PriceChartSettings } from 'modules/priceChart'
-import { getOrdersTableSettings } from 'modules/trade/const/common'
-import { SettingsContainer } from 'modules/trade/pure/Settings'
+import { twapVariantAtom, getOrdersTableSettings, SettingsContainer } from 'modules/trade'
 
 import { AdvancedOrdersSettingsState } from '../../state/advancedOrdersSettingsAtom'
 
@@ -24,6 +20,7 @@ export interface SettingsProps {
 }
 
 export function AdvancedOrdersSettingsDropdown({ state, onStateChanged }: SettingsProps): ReactNode {
+  const isDca = useAtomValue(twapVariantAtom) === 'dca'
   const { showRecipient, enablePartialApprovalBySettings } = state
   // TODO: we should use limit orders settings in Advanced Orders!
   const limitOrdersSettings = useAtomValue(limitOrdersSettingsAtom)
@@ -35,7 +32,7 @@ export function AdvancedOrdersSettingsDropdown({ state, onStateChanged }: Settin
 
   return (
     <SettingsContainer>
-      <SettingsDropdownSection title={t`TWAP Settings`}>
+      <SettingsDropdownSection title={isDca ? t`DCA Settings` : t`TWAP Settings`}>
         {!disableCustomRecipient && (
           <SettingsBox
             title={t`Custom Recipient`}
@@ -54,7 +51,7 @@ export function AdvancedOrdersSettingsDropdown({ state, onStateChanged }: Settin
         />
       </SettingsDropdownSection>
 
-      <SettingsDropdownSection title={t`TWAP Interface`}>
+      <SettingsDropdownSection title={isDca ? t`DCA Interface` : t`TWAP Interface`}>
         <SettingsBox
           title={i18n._(LEFT_ALIGNED.title)}
           tooltip={i18n._(LEFT_ALIGNED.tooltip)}

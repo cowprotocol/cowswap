@@ -95,6 +95,7 @@ export function useTradeState(): {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     JSON.stringify(yieldRawState),
     updateSwapState,
+    updateAdvancedOrdersState,
     updateLimitOrdersState,
     updateYieldRawState,
   ])

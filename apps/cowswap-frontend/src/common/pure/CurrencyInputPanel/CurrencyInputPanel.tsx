@@ -38,6 +38,9 @@ export interface CurrencyInputPanelProps extends Partial<BuiltItProps> {
   isBridging?: boolean
   disabled?: boolean
   inputDisabled?: boolean
+  inputLabel?: string
+  showOnlyCurrencySymbol?: boolean
+  showBalanceLabel?: boolean
   tokenSelectorDisabled?: boolean
   displayTokenName?: boolean
   displayChainName?: boolean
@@ -82,6 +85,9 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
     maxBalance,
     isBridging = false,
     inputDisabled = false,
+    inputLabel,
+    showOnlyCurrencySymbol = false,
+    showBalanceLabel = false,
     tokenSelectorDisabled = false,
     displayTokenName = false,
     displayChainName = false,
@@ -193,6 +199,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
   const numericalInput = (
     <styledEl.NumericalInput
       data-testid={TEST_IDS.tokenAmountInput}
+      aria-label={inputLabel}
       prependSymbol={isUsdValuesMode ? '$' : ''}
       value={isProviderNetworkUnsupported || isProviderNetworkDeprecated ? '' : typedValue}
       readOnly={inputDisabled || disabled}
@@ -207,6 +214,10 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
         <styledEl.BalanceText data-testid={TEST_IDS.currencyBalanceText}>
           {isUsdValuesMode ? (
             <FiatValue fiatValue={balanceUsdAmount} isBridging={isBridging} />
+          ) : showBalanceLabel ? (
+            <Trans>
+              Balance <TokenAmount amount={balance} />
+            </Trans>
           ) : (
             <TokenAmount amount={balance} defaultValue="0" tokenSymbol={currency} />
           )}
@@ -275,15 +286,19 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
             )}
           </div>
           <div>
-            <CurrencySelectButton
-              onClick={onTokenSelectClick}
-              currency={disabled ? undefined : currency || undefined}
-              loading={areCurrenciesLoading || disabled}
-              readonlyMode={tokenSelectorDisabled}
-              displayTokenName={displayTokenName}
-              displayChainName={displayChainName}
-              customSelectTokenButton={customSelectTokenButton}
-            />
+            {showOnlyCurrencySymbol ? (
+              currency?.symbol
+            ) : (
+              <CurrencySelectButton
+                onClick={onTokenSelectClick}
+                currency={disabled ? undefined : currency || undefined}
+                loading={areCurrenciesLoading || disabled}
+                readonlyMode={tokenSelectorDisabled}
+                displayTokenName={displayTokenName}
+                displayChainName={displayChainName}
+                customSelectTokenButton={customSelectTokenButton}
+              />
+            )}
           </div>
         </styledEl.CurrencyInputBox>
 

@@ -38,6 +38,7 @@ export { CloseModalsOnWidgetRequestUpdater } from './updaters/CloseModalsOnWidge
 export * from './containers/TradeConfirmModal'
 export * from './containers/TradeWidgetLinks'
 export { UnlockWidgetScreen } from './pure/UnlockWidgetScreen'
+export { TradeNumberInput } from './pure/TradeNumberInput'
 export * from './containers/TradeFeesAndCosts'
 export * from './containers/SolanaAccountRentRow'
 export * from './containers/TradeTotalCostsDetails'
