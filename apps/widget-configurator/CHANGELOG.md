@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.1.0...widget-configurator-v4.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.15.0
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/ui@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/widget-lib@5.2.0
+  - @cowprotocol/analytics@4.1.1
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/types@5.1.1
+  - @cowprotocol/widget-react@3.3.12
+  - @cowprotocol/events@5.1.1
+
 ## [4.1.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.0.0...widget-configurator-v4.1.0) (2026-12-10)
 
 ### Minor Changes

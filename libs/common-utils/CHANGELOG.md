@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/common-utils-v4.1.0...common-utils-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- fix(i18n): internationalization pt3 - fix more strings (#8776)
+
+- fix(i18n): internationalization pt2 - make more stuff translatable (#8766)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/types@5.1.1
+
 ## [4.1.0](https://github.com/cowprotocol/cowswap/compare/common-utils-v4.0.0...common-utils-v4.1.0) (2026-12-10)
 
 ### Minor Changes
