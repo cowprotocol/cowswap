@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.2.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.1.0...widget-lib-v5.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.1.1
+  - @cowprotocol/iframe-transport@2.3.20
+
 ## [5.1.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.0.0...widget-lib-v5.1.0) (2026-12-10)
 
 ### Minor Changes

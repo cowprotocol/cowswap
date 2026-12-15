@@ -1,5 +1,69 @@
 # Changelog
 
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v4.1.0...cowswap-v4.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat: make the dispayed expiration match for eth flow (#8791)
+
+- feat(rwa): align Stocks branding with CoW Swap
+
+- feat: show wait and save amounts in post-trade confirmation (#8756)
+
+- feat: extend wait n save valid to by 30 seconds (#8772)
+
+- feat: show savings even when wait and save is on, using an opposite quote if needed (#8748)
+
+- feat: enable wait & save for smart wallets (#8796)
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+- feat: twap wallet announcement (#8773)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+- feat: update Wait and save tooltip (#8784)
+
+### Patch Changes
+
+- fix: fix the savings amount not being displayed for native ETH (#8798)
+
+- fix(price-chart): prevent crashes due to precision edge case (#8803)
+
+- fix(i18n): internationalization pt3 - fix more strings (#8776)
+
+- fix: fix wait & save savings calculation (#8795)
+
+- fix(approve): show approval options expanded in the account modal (#8760)
+
+- fix(captcha): hide captcha check on failure and let it retry by itself (#8781)
+
+- fix(i18n): internationalization pt2 - make more stuff translatable (#8766)
+
+- fix: fix Wait & save counter screen skip if unfillable status blips (#8786)
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.15.0
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/ui@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/wallet@4.2.0
+  - @cowprotocol/widget-lib@5.2.0
+  - @cowprotocol/analytics@4.1.1
+  - @cowprotocol/balances-and-allowances@4.1.1
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/core@4.1.1
+  - @cowprotocol/ens@4.1.1
+  - @cowprotocol/multicall@4.1.1
+  - @cowprotocol/tokens@4.1.1
+  - @cowprotocol/snackbars@2.3.28
+  - @cowprotocol/types@5.1.1
+  - @cowprotocol/events@5.1.1
+  - @cowprotocol/iframe-transport@2.3.20
+  - @cowprotocol/hook-dapp-lib@2.5.8
+  - @cowprotocol/permit-utils@4.1.1
+
 ## [4.1.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v4.0.0...cowswap-v4.1.0) (2026-12-10)
 
 ### Minor Changes
