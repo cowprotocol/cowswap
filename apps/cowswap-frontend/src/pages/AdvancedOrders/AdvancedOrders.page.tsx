@@ -2,13 +2,13 @@ import { useAtom, useAtomValue } from 'jotai'
 import { ReactNode, Suspense, useCallback, useMemo } from 'react'
 
 import { PAGE_TITLES } from '@cowprotocol/common-const'
-import { useFeatureFlags, useMediaQuery } from '@cowprotocol/common-hooks'
+import { useMediaQuery } from '@cowprotocol/common-hooks'
 import { Dialog, DialogOrInline, Media, Modal } from '@cowprotocol/ui'
 
 import { useLingui } from '@lingui/react/macro'
 import { useInjectedWidgetParams } from 'entities/injectedWidget'
 import { TabOrderTypes } from 'entities/routes/routes.atom'
-import { useParams, useSearchParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { Loading } from 'legacy/components/FlashingLoading'
 
@@ -26,7 +26,7 @@ import * as styledEl from 'modules/trade'
 import {
   TradeRouteRedirect,
   getLimitPriceFromReceiveAmount,
-  getTwapVariant,
+  twapVariantAtom,
   useOrdersTableDrawerState,
   useSetOrdersTableDrawerOpen,
 } from 'modules/trade'
@@ -56,9 +56,7 @@ export function AdvancedOrdersPage(): ReactNode {
   useOrdersTable(TabOrderTypes.ADVANCED)
 
   const params = useParams()
-  const [search] = useSearchParams()
-  const { isDcaEnabled } = useFeatureFlags()
-  const isDca = isDcaEnabled && getTwapVariant(search) === 'dca'
+  const isDca = useAtomValue(twapVariantAtom) === 'dca'
   const { i18n, t } = useLingui()
   const [isInverted, setIsInverted] = useAtom(twapRateInvertedAtom)
   const { ordersTableOnLeft } = useAtomValue(limitOrdersSettingsAtom)

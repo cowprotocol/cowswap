@@ -25,6 +25,10 @@ export function getDefaultAdvancedOrdersState(chainId: SupportedChainId | null):
   }
 }
 
+export const dcaUnlockedAtom = atomWithStorage('dca-unlocked:v1', false, getJotaiIsolatedStorage<boolean>(), {
+  getOnInit: true,
+})
+
 export const advancedOrdersAtom = atomWithStorage<AdvancedOrdersRawState>(
   'advanced-orders-atom:v1',
   getDefaultAdvancedOrdersState(null),

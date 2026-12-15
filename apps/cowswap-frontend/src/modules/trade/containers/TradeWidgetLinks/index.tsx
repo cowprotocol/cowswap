@@ -1,7 +1,6 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { ReactNode, useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
 
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { Command } from '@cowprotocol/types'
 import { Badge, BadgeTypes, HoverTooltip, Modal } from '@cowprotocol/ui'
 import type { TradeType } from '@cowprotocol/widget-lib'
@@ -20,6 +19,7 @@ import {
   parameterizeTradeRoute,
   useTradeTypeInfoFromUrl,
 } from 'common/modules/tradeNavigation'
+import { featureFlagsAtom } from 'common/state/featureFlagsState'
 import { isTwapSupportedChain } from 'common/utils/isTwapSupportedChain'
 
 import { AdvancedOrderSelector } from './AdvancedOrderSelector.container'
@@ -30,7 +30,7 @@ import { TwapTabMoment } from './TwapTabMoment/TwapTabMoment.container'
 import { useGetTradeUrlParams } from '../../hooks/useGetTradeUrlParams'
 import { useTradeRouteContext } from '../../hooks/useTradeRouteContext'
 import { useGetTradeStateByRoute } from '../../hooks/useTradeState'
-import { lastAdvancedOrderModeAtom } from '../../state/advancedOrderMode.atom'
+import { lastTwapVariantAtom } from '../../state/twapVariant.atoms'
 import { getDefaultTradeRawState } from '../../types'
 import { setTwapVariant } from '../../utils/twapVariant.utils'
 
@@ -189,9 +189,9 @@ function useAdvancedOrderLinks(
   canPromote: boolean
 } {
   const activeRoute = useTradeTypeInfoFromUrl()?.route
-  const { isDcaEnabled } = useFeatureFlags()
+  const { isDcaEnabled } = useAtomValue(featureFlagsAtom)
   const canSelect = !!isDcaEnabled && isTwapSupportedChain(Number(chainId))
-  const rememberDca = useAtomValue(lastAdvancedOrderModeAtom) === 'dca' && canSelect
+  const rememberDca = useAtomValue(lastTwapVariantAtom) === 'dca' && canSelect
   const setTwapVisited = useSetAtom(twapVisitedAtom)
 
   useEffect(() => {

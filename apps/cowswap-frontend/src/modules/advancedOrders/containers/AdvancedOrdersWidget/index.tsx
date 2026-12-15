@@ -1,12 +1,7 @@
-import { useAtomValue } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { ReactElement, ReactNode } from 'react'
 
-import { MessageDescriptor } from '@lingui/core'
-
 import { isSellOrder } from '@cowprotocol/common-utils'
-
-import { msg } from '@lingui/core/macro'
-import { useLingui } from '@lingui/react/macro'
 
 import { Field } from 'legacy/state/types'
 
@@ -15,42 +10,22 @@ import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders/hooks/useA
 import { BottomBanners } from 'modules/advancedOrders/pure/BottomBanners/BottomBanners.pure'
 import { advancedOrdersSettingsAtom } from 'modules/advancedOrders/state/advancedOrdersSettingsAtom'
 import {
+  twapVariantAtom,
   TradeWidget,
   TradeWidgetSlots,
   useTradePriceImpact,
   useGetReceiveAmountInfo,
   TradeWidgetParams,
 } from 'modules/trade'
-import { UnlockWidgetScreen } from 'modules/trade/pure/UnlockWidgetScreen'
 import { useTradeQuote } from 'modules/tradeQuote'
-import { TWAP_LEARN_MORE_LINK } from 'modules/twap/const'
 
 import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
 
 import { useUpdateAdvancedOrdersRawState } from '../../hooks/useAdvancedOrdersRawState'
+import { DcaUnlockScreen } from '../../pure/DcaUnlockScreen/DcaUnlockScreen'
+import { TwapUnlockScreen } from '../../pure/TwapUnlockScreen/TwapUnlockScreen.pure'
+import { dcaUnlockedAtom } from '../../state/advancedOrdersAtom'
 import { AdvancedOrdersSettings } from '../AdvancedOrdersSettings'
-
-const TWAP_BULLETIN_LIST_CONTENT: MessageDescriptor[] = [
-  msg`Get the Time-Weighted Average Price by splitting your large order into parts`,
-  msg`Customize your order size, expiration, and number of parts`,
-  msg`Receive surplus of your order`,
-  msg`Reduce your slippage by breaking big orders into smaller ones`,
-]
-
-const UNLOCK_SCREEN: {
-  buttonLink: string
-  buttonText: MessageDescriptor
-  orderType: MessageDescriptor
-  subtitle: MessageDescriptor
-  title: MessageDescriptor
-} = {
-  title: msg`Unlock the Power of TWAP Orders`,
-  subtitle: msg`Begin with TWAP Today!`,
-  orderType: msg`TWAP`,
-  buttonText: msg`Unlock TWAP orders`,
-  // TODO: add actual link before deploy to PROD
-  buttonLink: TWAP_LEARN_MORE_LINK,
-}
 
 export type AdvancedOrdersWidgetParams = {
   disablePriceImpact: boolean
@@ -76,8 +51,6 @@ export function AdvancedOrdersWidget({
   mapCurrencyInfo,
   topContent,
 }: AdvancedOrdersWidgetProps) {
-  const { i18n } = useLingui()
-  const { title, orderType, buttonText, buttonLink, subtitle } = UNLOCK_SCREEN
   const { disablePriceImpact } = params
 
   const {
@@ -99,6 +72,8 @@ export function AdvancedOrdersWidget({
   const priceImpact = useTradePriceImpact()
   const receiveAmountInfo = useGetReceiveAmountInfo()
 
+  const variant = useAtomValue(twapVariantAtom)
+  const setDcaUnlocked = useSetAtom(dcaUnlockedAtom)
   const updateAdvancedOrdersState = useUpdateAdvancedOrdersRawState()
 
   const isSell = isSellOrder(orderKind)
@@ -130,19 +105,10 @@ export function AdvancedOrdersWidget({
       return children(warnings, captcha)
     },
     updaters,
-    lockScreen: isUnlocked ? undefined : (
-      <UnlockWidgetScreen
-        id="advanced-orders"
-        items={TWAP_BULLETIN_LIST_CONTENT.map((item) => ({
-          content: i18n._(item),
-        }))}
-        buttonLink={buttonLink}
-        title={i18n._(title)}
-        subtitle={i18n._(subtitle)}
-        orderType={i18n._(orderType)}
-        buttonText={i18n._(buttonText)}
-        handleUnlock={() => updateAdvancedOrdersState({ isUnlocked: true })}
-      />
+    lockScreen: isUnlocked ? undefined : variant === 'dca' ? (
+      <DcaUnlockScreen onUnlock={() => setDcaUnlocked(true)} />
+    ) : (
+      <TwapUnlockScreen onUnlock={() => updateAdvancedOrdersState({ isUnlocked: true })} />
     ),
     outerContent: isUnlocked ? <BottomBanners /> : null,
   }

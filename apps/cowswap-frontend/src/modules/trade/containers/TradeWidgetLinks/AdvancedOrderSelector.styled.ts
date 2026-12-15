@@ -292,7 +292,7 @@ export const Check = styled.span`
   background: var(${UI.COLOR_PRIMARY_PAPER});
 `
 
-export const ModeName = styled.span`
+export const VariantName = styled.span`
   ${font('FONT_SMALL', 'bold')};
   margin: 0 4px 7px;
   padding: 1px 9px;

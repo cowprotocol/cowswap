@@ -1,4 +1,4 @@
-import { useSetAtom } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useEffect, useId, type CSSProperties, type ReactNode, type RefObject } from 'react'
 
 import { BasePopover, Radio, RadioGroup } from '@cowprotocol/ui'
@@ -10,10 +10,10 @@ import { useSearchParams } from 'react-router'
 
 import * as Styled from './AdvancedOrderSelector.styled'
 
-import { lastAdvancedOrderModeAtom } from '../../state/advancedOrderMode.atom'
+import { twapVariantAtom, lastTwapVariantAtom } from '../../state/twapVariant.atoms'
 import { getTwapVariant, setTwapVariant, TWAP_VARIANT_PARAM, type TwapVariant } from '../../utils/twapVariant.utils'
 
-const MODES = {
+const VARIANTS = {
   twap: {
     label: 'TWAP',
     title: msg`Split a large trade`,
@@ -35,13 +35,13 @@ export function AdvancedOrderSelector({
 }): ReactNode {
   const [params, setParams] = useSearchParams()
   const chooserId = useId()
-  const variant = getTwapVariant(params)
-  const mode = variant ?? 'twap'
-  const rememberMode = useSetAtom(lastAdvancedOrderModeAtom)
+  const urlVariant = getTwapVariant(params)
+  const variant = useAtomValue(twapVariantAtom)
+  const rememberVariant = useSetAtom(lastTwapVariantAtom)
 
   useEffect(() => {
-    if (variant) rememberMode(variant)
-  }, [variant, rememberMode])
+    if (urlVariant) rememberVariant(urlVariant)
+  }, [urlVariant, rememberVariant])
 
   const choose = useCallback(
     (next: TwapVariant): void => {
@@ -58,7 +58,7 @@ export function AdvancedOrderSelector({
     <BasePopover.Root>
       <BasePopover.Trigger render={<Styled.Trigger type="button" />}>
         <Styled.TriggerLabel>
-          <span key={mode}>{MODES[mode].label}</span>
+          <span key={variant}>{VARIANTS[variant].label}</span>
         </Styled.TriggerLabel>
         <ChevronDown size={16} aria-hidden="true" />
       </BasePopover.Trigger>
@@ -71,14 +71,14 @@ export function AdvancedOrderSelector({
             <RadioGroup<TwapVariant>
               render={<Styled.Choices />}
               aria-labelledby={chooserId + '-heading'}
-              value={mode}
+              value={variant}
               onValueChange={choose}
             >
               {(['twap', 'dca'] as const).map((option) => (
-                <ModeChoice
+                <VariantChoice
                   key={option}
-                  mode={option}
-                  onActivate={mode === option ? () => choose(option) : undefined}
+                  variant={option}
+                  onActivate={variant === option ? () => choose(option) : undefined}
                 />
               ))}
             </RadioGroup>
@@ -96,25 +96,25 @@ function illustrationMarks(count: number): ReactNode {
   ))
 }
 
-function ModeChoice({ mode, onActivate }: { mode: TwapVariant; onActivate?: () => void }): ReactNode {
+function VariantChoice({ variant, onActivate }: { variant: TwapVariant; onActivate?: () => void }): ReactNode {
   const { i18n } = useLingui()
-  const { label, title, description } = MODES[mode]
+  const { label, title, description } = VARIANTS[variant]
   return (
     <Radio.Root
-      value={mode}
+      value={variant}
       nativeButton
       render={<BasePopover.Close render={<Styled.Choice type="button" />} />}
       onClick={onActivate}
     >
       <Styled.Art aria-hidden="true">
-        {mode === 'twap' ? (
+        {variant === 'twap' ? (
           <Styled.Parts>{illustrationMarks(6)}</Styled.Parts>
         ) : (
           <Styled.Calendar>{illustrationMarks(14)}</Styled.Calendar>
         )}
         <Radio.Indicator render={<Styled.Check />}>✓</Radio.Indicator>
       </Styled.Art>
-      <Styled.ModeName>{label}</Styled.ModeName>
+      <Styled.VariantName>{label}</Styled.VariantName>
       <Styled.ChoiceTitle>{i18n._(title)}</Styled.ChoiceTitle>
       <Styled.ChoiceCopy>{i18n._(description)}</Styled.ChoiceCopy>
     </Radio.Root>
