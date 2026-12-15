@@ -1,8 +1,9 @@
-const LOADING_TIMEOUT = 30_000
+const LOADING_TIMEOUT = 60_000
 const WIDGET_LOADING_ERROR_CLASS = 'cow-widget-loading-error'
 const STYLE_MARKER_ATTRIBUTE = `data-${WIDGET_LOADING_ERROR_CLASS}`
 
 interface WidgetIframeLoadingContext {
+  dismissLoadingError(): void
   cancelWidgetLoading(): void
   onWidgetReady(): void
 }
@@ -17,9 +18,43 @@ export function widgetIframeLoading(
 ): WidgetIframeLoadingContext {
   let cancelled = false
   let timeout: number | null = null
+  let iframeDisplayBeforeHide: string | null = null
+
+  function clearLoadingTimeout(): void {
+    if (timeout === null) return
+
+    clearTimeout(timeout)
+    timeout = null
+  }
+
+  function dismissLoadingError(): void {
+    if (iframeDisplayBeforeHide !== null) {
+      iframe.style.display = iframeDisplayBeforeHide
+      iframeDisplayBeforeHide = null
+    }
+
+    container.querySelectorAll(`.${WIDGET_LOADING_ERROR_CLASS}`).forEach((node) => {
+      node.remove()
+    })
+  }
+
+  function cancelWidgetLoading(): void {
+    cancelled = true
+    clearLoadingTimeout()
+  }
+
+  function onWidgetReady(): void {
+    clearLoadingTimeout()
+    dismissLoadingError()
+  }
 
   function onLoadingError(): void {
+    clearLoadingTimeout()
     onWidgetLoadingError?.()
+
+    if (iframeDisplayBeforeHide === null) {
+      iframeDisplayBeforeHide = iframe.style.display
+    }
 
     iframe.style.display = 'none'
     ensureLoadingErrorStyles()
@@ -34,6 +69,7 @@ export function widgetIframeLoading(
       destroy(true)
       iframe.src = 'about:blank'
       iframe.style.display = ''
+      iframeDisplayBeforeHide = null
 
       setTimeout(() => {
         iframe.src = getSrc()
@@ -65,15 +101,9 @@ export function widgetIframeLoading(
   }, LOADING_TIMEOUT)
 
   return {
-    onWidgetReady() {
-      if (timeout) clearTimeout(timeout)
-
-      const loadingContainer = document.getElementsByClassName(WIDGET_LOADING_ERROR_CLASS)[0]
-      if (loadingContainer) container.removeChild(loadingContainer)
-    },
-    cancelWidgetLoading() {
-      cancelled = true
-    },
+    dismissLoadingError,
+    cancelWidgetLoading,
+    onWidgetReady,
   }
 }
 
