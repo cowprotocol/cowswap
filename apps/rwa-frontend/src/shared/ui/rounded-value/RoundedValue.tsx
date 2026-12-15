@@ -7,6 +7,7 @@ import {
   formatExactUsd,
   formatPercent,
   formatUsd,
+  isSameFormattedValue,
 } from '@/shared/lib/format'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -47,5 +48,9 @@ export function RoundedUsd({ value, approximate = false }: RoundedUsdProps): Rea
 }
 
 export function RoundedValue({ children, exact }: RoundedValueProps): ReactNode {
-  return children === EMPTY_VALUE || children === exact ? children : <Tooltip content={exact}>{children}</Tooltip>
+  return children === EMPTY_VALUE || isSameFormattedValue(children, exact) ? (
+    children
+  ) : (
+    <Tooltip content={exact}>{children}</Tooltip>
+  )
 }

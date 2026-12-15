@@ -28,7 +28,7 @@ const HOLDINGS: Holding[] = [
     asset: { ticker: 'NVDA', title: 'NVIDIA', type: 'stock', tokens: [NVDAX, NVDAON] },
     price: 225,
     tokens: [
-      { token: NVDAX, balance: '3000000000000000000', shares: 3, value: 675 },
+      { token: NVDAX, balance: '3000012345000000000', shares: 3, value: 675 },
       { token: NVDAON, balance: '2000000000000000000', shares: 2.11, value: 474.65 },
     ],
     shares: 5.11,
@@ -59,7 +59,15 @@ describe('HoldingsTable', () => {
 
     fireEvent.focus(screen.getByText('3.0000'))
 
-    expect(screen.getByRole('tooltip').textContent).toBe('3')
+    expect(screen.getByRole('tooltip').textContent).toBe('3.000012345')
+  })
+
+  it('has no tooltip on an amount that is not rounded', () => {
+    render(<HoldingsTable holdings={HOLDINGS} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+
+    const cell = screen.getByText(cellStartingWith('2.0000 NVDAon'))
+
+    expect(cell.querySelector('[tabindex]')).toBe(null)
   })
 
   it('shows a dash without the approximation sign for an unpriced asset, and toggles its tokens', () => {
