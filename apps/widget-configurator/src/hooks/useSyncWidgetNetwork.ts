@@ -30,10 +30,6 @@ export function useSyncWidgetNetwork(
   const availableChains = useAvailableChains({ excludeSolana: !isSolanaEnabled })
   const walletChainIdRef = useRef(walletChainId)
   const currentChainIdRef = useRef(chainId)
-  // The address as the fallback below last saw it. A copy of what the arriving-wallet hook keeps,
-  // not a duplicate: each has to see the transition for itself, and whichever ran first would
-  // otherwise consume it for both.
-  const lastSolanaAddressRef = useRef(solanaAddress)
   // eslint-disable-next-line react-hooks/refs
   walletChainIdRef.current = walletChainId
   // eslint-disable-next-line react-hooks/refs
@@ -65,40 +61,15 @@ export function useSyncWidgetNetwork(
     solanaAddress,
   )
 
-  // The widget now offers Solana whether or not a wallet is lent, so losing the host's Solana wallet
-  // no longer makes the chain unavailable inside the iframe — nothing there would move the widget off
-  // a chain it can no longer sign for. The host has to do it.
-  useEffect(() => {
-    const hadSolanaWallet = Boolean(lastSolanaAddressRef.current)
-    lastSolanaAddressRef.current = solanaAddress
-
-    if (widgetMode === 'standalone' || !isSolanaChain(chainId) || solanaAddress) return
-    // Nothing was lost, so there is no wallet to chase away from: Solana is here because somebody
-    // asked for it just now, either the widget (`widgetChainId` agrees) or the user through the
-    // network control (it does not, because the widget's report lags a pick). Both are answered by
-    // getting a wallet, and reverting the selection takes the request back before the user has even
-    // seen the prompt. A chain left over from a previous session makes no such request, which is
-    // what `widgetChainId` still being unset means.
-    if (!hadSolanaWallet && widgetChainId !== undefined) return
-
-    const walletSupportedChainId = walletChainId as SupportedChainId
-    const fallbackChainId =
-      isConnected && availableChains.includes(walletSupportedChainId)
-        ? walletSupportedChainId
-        : SupportedChainId.MAINNET
-
-    currentChainIdRef.current = fallbackChainId
-    setNetworkControlState(fallbackChainId)
-  }, [
-    availableChains,
+  useFallbackFromSolanaWithoutAWallet(
     chainId,
-    isConnected,
-    setNetworkControlState,
-    solanaAddress,
-    walletChainId,
-    widgetChainId,
+    availableChains,
     widgetMode,
-  ])
+    setNetworkControlState,
+    currentChainIdRef,
+    solanaAddress,
+    widgetChainId,
+  )
 
   useFallbackFromUnavailableChain(chainId, availableChains, widgetMode, setNetworkControlState)
 
@@ -126,6 +97,74 @@ export function useSyncWidgetNetwork(
 
     switchChain({ chainId })
   }, [availableChains, chainId, isConnected, switchChain, setNetworkControlState, widgetMode])
+}
+
+/**
+ * Moves the host off Solana once the wallet lending it is gone.
+ *
+ * The widget offers Solana whether or not a wallet is lent, so losing the host's Solana wallet no
+ * longer makes the chain unavailable inside the iframe — nothing there would move the widget off a
+ * chain it can no longer sign for. The host has to do it.
+ */
+function useFallbackFromSolanaWithoutAWallet(
+  chainId: SupportedChainId,
+  availableChains: SupportedChainId[],
+  widgetMode: WidgetMode,
+  setNetworkControlState: (chainId: SupportedChainId) => void,
+  currentChainIdRef: MutableRefObject<SupportedChainId>,
+  solanaAddress?: string | null,
+  widgetChainId?: SupportedChainId,
+): void {
+  const { chainId: walletChainId, isConnected } = useConnection()
+  // The address as this hook last saw it. A copy of what the arriving-wallet hook keeps, not a
+  // duplicate: each has to see the transition for itself, and whichever ran first would otherwise
+  // consume it for both.
+  const lastSolanaAddressRef = useRef(solanaAddress)
+  const isFirstSyncRef = useRef(true)
+
+  // The widget now offers Solana whether or not a wallet is lent, so losing the host's Solana wallet
+  // no longer makes the chain unavailable inside the iframe — nothing there would move the widget off
+  // a chain it can no longer sign for. The host has to do it.
+  useEffect(() => {
+    const hadSolanaWallet = Boolean(lastSolanaAddressRef.current)
+    lastSolanaAddressRef.current = solanaAddress
+    const isFirstSync = isFirstSyncRef.current
+    isFirstSyncRef.current = false
+
+    if (widgetMode === 'standalone' || !isSolanaChain(chainId) || solanaAddress) return
+    // An earlier effect this render has already chosen somewhere else, and it saw newer state.
+    if (currentChainIdRef.current !== chainId) return
+    // Nothing was lost, so there is no wallet to chase away from: Solana is here because somebody
+    // asked for it just now, either the widget (`widgetChainId` agrees) or the user through the
+    // network control (it does not, because the widget's report lags a pick). Both are answered by
+    // getting a wallet, and reverting the selection takes the request back before the user has even
+    // seen the prompt.
+    //
+    // A chain left over from a previous session makes no such request, and that is what the first
+    // run with no report yet means. Later runs are a live pick, however quiet the widget still is —
+    // the network control stays enabled throughout, so the user can reach Solana before the iframe
+    // has said anything at all.
+    if (!hadSolanaWallet && !(isFirstSync && widgetChainId === undefined)) return
+
+    const walletSupportedChainId = walletChainId as SupportedChainId
+    const fallbackChainId =
+      isConnected && availableChains.includes(walletSupportedChainId)
+        ? walletSupportedChainId
+        : SupportedChainId.MAINNET
+
+    currentChainIdRef.current = fallbackChainId
+    setNetworkControlState(fallbackChainId)
+  }, [
+    availableChains,
+    chainId,
+    currentChainIdRef,
+    isConnected,
+    setNetworkControlState,
+    solanaAddress,
+    walletChainId,
+    widgetChainId,
+    widgetMode,
+  ])
 }
 
 /** Persisted configurator state may still hold a chain that is no longer available (e.g. Solana). */
@@ -179,11 +218,15 @@ function useFollowAnArrivingEvmWallet(
     if (canSameWalletCoverNamespace('solana')) return
 
     const walletSupportedChainId = walletChainId as SupportedChainId
+    // AppKit lets a wallet stay on a chain this app does not offer, and the connect is the only
+    // edge this hook gets: returning here would leave the widget on Solana for good, with no Solana
+    // wallet and no second chance, since switching that wallet afterwards is not another arrival.
+    const targetChainId = availableChains.includes(walletSupportedChainId)
+      ? walletSupportedChainId
+      : SupportedChainId.MAINNET
 
-    if (!availableChains.includes(walletSupportedChainId)) return
-
-    currentChainIdRef.current = walletSupportedChainId
-    setNetworkControlState(walletSupportedChainId)
+    currentChainIdRef.current = targetChainId
+    setNetworkControlState(targetChainId)
   }, [
     availableChains,
     chainId,
@@ -258,8 +301,14 @@ function useFollowWidgetTrade(
     if (previousWidgetChainId === undefined) return
 
     if (widgetChainId === chainId) {
-      // Mirrored only once the widget has reported this chain before, for the same reason.
-      if (previousWidgetChainId === widgetChainId) setNetworkControlState(widgetChainId, widgetTradeState)
+      // Mirrored only once the widget has reported this chain before, for the same reason — and only
+      // while nothing else has moved the host this render. An arriving wallet runs before this hook
+      // and sets the ref without `chainId` catching up until the next one, so a snapshot taken from
+      // the chain being left would put the host straight back on it, and the widget's next report
+      // would bring it here again: the two take turns and neither settles.
+      if (previousWidgetChainId === widgetChainId && currentChainIdRef.current === chainId) {
+        setNetworkControlState(widgetChainId, widgetTradeState)
+      }
 
       return
     }

@@ -460,16 +460,24 @@ describe('useSyncWidgetNetwork, when a wallet arrives for the other chain family
     jest.clearAllMocks()
 
     mockedUseSwitchChain.mockReturnValue({ mutate: jest.fn() } as unknown as ReturnType<typeof useSwitchChain>)
-    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseAvailableChains.mockReturnValue([
+      SupportedChainId.MAINNET,
+      SupportedChainId.GNOSIS_CHAIN,
+      SupportedChainId.SOLANA,
+    ])
     mockedCanSameWalletCoverNamespace.mockReturnValue(false)
   })
 
   /** The host sits on Solana, where the widget already is, and an EVM wallet turns up. */
-  function connectEvmWallet(setNetworkControlState: jest.Mock, solanaAddress: string | null): void {
+  function connectEvmWallet(
+    setNetworkControlState: jest.Mock,
+    solanaAddress: string | null,
+    walletChainId: SupportedChainId = SupportedChainId.GNOSIS_CHAIN,
+  ): void {
     const { rerender } = renderHook(
       ({ evm }: { evm: boolean }) => {
         mockedUseConnection.mockReturnValue({
-          chainId: evm ? SupportedChainId.MAINNET : undefined,
+          chainId: evm ? walletChainId : undefined,
           isConnected: evm,
         } as unknown as ReturnType<typeof useConnection>)
 
@@ -493,7 +501,19 @@ describe('useSyncWidgetNetwork, when a wallet arrives for the other chain family
 
     connectEvmWallet(setNetworkControlState, null)
 
-    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.MAINNET)
+    // The last word, not merely one of them: the token snapshot that follows in the same render
+    // used to put the host straight back on Solana, and a "was called with" check never saw it.
+    expect(setNetworkControlState).toHaveBeenLastCalledWith(SupportedChainId.GNOSIS_CHAIN)
+  })
+
+  it('falls back to Mainnet when the arriving wallet sits on a chain this app does not offer', () => {
+    const setNetworkControlState = jest.fn()
+
+    connectEvmWallet(setNetworkControlState, null, SupportedChainId.SEPOLIA)
+
+    // The connect is the only edge this hook gets, so returning empty-handed would strand the widget
+    // on Solana with nothing to sign there.
+    expect(setNetworkControlState).toHaveBeenLastCalledWith(SupportedChainId.MAINNET)
   })
 
   it('leaves the widget on Solana when the wallet covers it too', () => {
@@ -505,7 +525,7 @@ describe('useSyncWidgetNetwork, when a wallet arrives for the other chain family
 
     // Carrying that wallet into Solana is `useConnectHostWalletForWidgetChain`'s job, and it keeps
     // the chain the user is on.
-    expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.MAINNET)
+    expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.GNOSIS_CHAIN)
   })
 
   it('leaves the widget on Solana when the host already holds a Solana account', () => {
@@ -513,6 +533,44 @@ describe('useSyncWidgetNetwork, when a wallet arrives for the other chain family
 
     connectEvmWallet(setNetworkControlState, 'So1anaAddress')
 
-    expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.MAINNET)
+    expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.GNOSIS_CHAIN)
+  })
+})
+
+describe('useSyncWidgetNetwork, with no Solana wallet to lend', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+
+    mockedUseSwitchChain.mockReturnValue({ mutate: jest.fn() } as unknown as ReturnType<typeof useSwitchChain>)
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+  })
+
+  it('drops a Solana chain left over from a previous session', () => {
+    const setNetworkControlState = jest.fn()
+
+    renderHook(() => useSyncWidgetNetwork(SupportedChainId.SOLANA, setNetworkControlState, 'dapp', true, null))
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.MAINNET)
+  })
+
+  it('keeps a Solana chain the user picks before the widget has reported anything', () => {
+    const setNetworkControlState = jest.fn()
+
+    // Mounted where the session left off, then moved to Solana through the network control — which
+    // stays enabled while the iframe is still quiet, so the pick can land before the first report.
+    const { rerender } = renderHook(
+      ({ chainId }: { chainId: SupportedChainId }) =>
+        useSyncWidgetNetwork(chainId, setNetworkControlState, 'dapp', true, null),
+      { initialProps: { chainId: SupportedChainId.MAINNET } },
+    )
+
+    rerender({ chainId: SupportedChainId.SOLANA })
+
+    // Taking it back answers a request the user has only just made, before they have even been
+    // offered a wallet for it.
+    expect(setNetworkControlState).not.toHaveBeenCalled()
   })
 })

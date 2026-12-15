@@ -1,11 +1,11 @@
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
-import { TEST_IDS } from '@cowprotocol/test-ids'
 
 import { test, expect } from '../fixtures/widgetDappMode'
 import { E2E_WALLET_INFO } from '../mockWallet/injectedShim'
 import { PUBLIC_ANVIL_KEY, TEST_SOLANA_SECRET_KEY } from '../mockWallet/testKeys'
 
 const COW_MAINNET = '0xDEf1CA1fb7FBcDC777520aa7f396b4E015F497aB'
+const WETH_SEPOLIA = '0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14'
 
 test.use({
   mockWalletKey: PUBLIC_ANVIL_KEY,
@@ -27,10 +27,8 @@ test.describe('Widget in dapp mode', () => {
     // `standaloneMode !== false`), so the sell balance is the signal instead: `CurrencyInputPanel`
     // renders that row only for a resolved account, and here the only account there can be is the
     // host's.
-    await expect(
-      widgetDappMode.widget.locator(`#input-currency-input [data-testid="${TEST_IDS.currencyBalanceText}"]`),
-    ).toBeVisible()
-    await expect(widgetDappMode.widget.getByRole('button', { name: /connect wallet/i })).toHaveCount(0)
+    await expect(widgetDappMode.widgetSellBalance).toBeVisible()
+    await expect(widgetDappMode.widgetConnectWallet).toHaveCount(0)
   })
 })
 
@@ -60,14 +58,12 @@ test.describe('Widget in dapp mode, with a wallet covering both chain families',
     // reads "Select a token", and a failed quote outranks the wallet check in `validateTradeForm` —
     // so it would pass for reasons that have nothing to do with this fix. The balance is the
     // positive signal.
-    await expect(
-      widgetDappMode.widget.locator(`[data-testid="${TEST_IDS.currencyBalanceText}"]`).filter({ hasText: '5 COW' }),
-    ).toBeVisible()
+    await expect(widgetDappMode.balanceReading('5 COW')).toBeVisible()
 
     // Pinned to the sell field on purpose. COW is also Ethereum's default *buy* token, so an
     // assertion that merely finds COW somewhere passes while the host overwrites the user's pick
     // with the chain defaults — which is exactly how that bug stayed hidden here.
-    await expect(widgetDappMode.widget.locator(`#input-currency-input ${selectedToken('COW')}`)).toBeVisible()
+    await expect(widgetDappMode.selectedSellToken('COW')).toBeVisible()
 
     // The host has to end up showing the wallet it now lends, not the one it lent before: AppKit
     // keeps the namespace the last connect left active, and the configurator's whole wallet UI
@@ -91,16 +87,12 @@ test.describe('Widget in dapp mode, with a wallet covering both chain families',
     // the widget needs is no longer the one AppKit has active — and the widget has to keep getting
     // the Solana wallet regardless of which namespace the host is currently showing.
     await widgetDappMode.selectSellToken('Ethereum', 'COW')
-    await expect(
-      widgetDappMode.widget.locator(`[data-testid="${TEST_IDS.currencyBalanceText}"]`).filter({ hasText: '5 COW' }),
-    ).toBeVisible()
+    await expect(widgetDappMode.balanceReading('5 COW')).toBeVisible()
 
     await widgetDappMode.selectSellToken('Solana', 'WSOL')
 
-    await expect(
-      widgetDappMode.widget.locator(`#input-currency-input [data-testid="${TEST_IDS.currencyBalanceText}"]`),
-    ).toBeVisible()
-    await expect(widgetDappMode.widget.getByRole('button', { name: /connect wallet/i })).toHaveCount(0)
+    await expect(widgetDappMode.widgetSellBalance).toBeVisible()
+    await expect(widgetDappMode.widgetConnectWallet).toHaveCount(0)
   })
 })
 
@@ -141,9 +133,7 @@ test.describe('Widget in dapp mode, connecting a Solana-only wallet from the hos
     // The host moves the widget to the family its new wallet can sign for, and the balance row is
     // what says the widget actually got that wallet — `CurrencyInputPanel` renders it only for a
     // resolved account, and in dapp mode the only account there can be is the host's.
-    await expect(
-      widgetDappMode.widget.locator(`#input-currency-input [data-testid="${TEST_IDS.currencyBalanceText}"]`),
-    ).toBeVisible()
+    await expect(widgetDappMode.widgetSellBalance).toBeVisible()
     await expect(widgetDappMode.hostAccount).toBeVisible()
     await expect.poll(() => widgetDappMode.disconnectedWallets('solana')).toEqual([])
   })
@@ -151,6 +141,11 @@ test.describe('Widget in dapp mode, connecting a Solana-only wallet from the hos
 
 test.describe('Widget in dapp mode, connecting an EVM-only wallet from the host', () => {
   test.use({ mockWalletNamespaces: 'eip155', mockWalletAutoConnect: false })
+
+  // The mock wallet boots on Sepolia, so that is where the widget lands once it has to leave Solana.
+  test.beforeEach(async ({ mocks, wallet }) => {
+    mocks.balances.set(wallet.address, SupportedChainId.SEPOLIA, { [WETH_SEPOLIA]: '1000000000000000000' })
+  })
 
   test('[WDG-08] moves the widget off Solana rather than leaving it with a wallet that cannot sign there', async ({
     widgetDappMode,
@@ -164,12 +159,12 @@ test.describe('Widget in dapp mode, connecting an EVM-only wallet from the host'
 
     // Crossing families re-seeds the pair from the new chain's defaults, so the move is pinned on
     // WSOL being gone rather than on a particular token arriving.
-    await expect(widgetDappMode.widget.locator(selectedToken('WSOL'))).toHaveCount(0)
+    await expect(widgetDappMode.selectedToken('WSOL')).toHaveCount(0)
     // Not the balance row the other specs use: the widget lands on the wallet's own chain, which
     // this one gives no balance fixture. The form's button is the account signal instead —
     // `validateTradeForm` puts "Connect Wallet" there for a missing account, and dapp mode leaves
     // the widget no way to get one, so the only account it can be showing is the host's.
-    await expect(widgetDappMode.widget.getByRole('button', { name: /connect wallet/i })).toHaveCount(0)
+    await expect(widgetDappMode.widgetConnectWallet).toHaveCount(0)
     await expect(widgetDappMode.hostAccount).toBeVisible()
     await expect.poll(() => widgetDappMode.disconnectedWallets('eip155')).toEqual([])
   })
@@ -197,7 +192,7 @@ test.describe('Widget in dapp mode, with an EVM-only wallet', () => {
     // user just picked — the wallet list that opens is for Solana. Not pinned to a field: crossing
     // families re-seeds the pair with the new chain's defaults, which can leave the picked token on
     // either side.
-    await expect(widgetDappMode.widget.locator(selectedToken('WSOL'))).toBeVisible()
+    await expect(widgetDappMode.selectedToken('WSOL')).toBeVisible()
   })
 })
 
@@ -212,15 +207,11 @@ test.describe('Widget in dapp mode, with a Solana-only wallet', () => {
 
     await expect.poll(() => widgetDappMode.disconnectedWallets('solana')).not.toEqual([])
     await expect(widgetDappMode.hostWalletList).toHaveCount(0)
-    await expect(widgetDappMode.widget.locator(selectedToken('COW'))).toBeVisible()
+    await expect(widgetDappMode.selectedToken('COW')).toBeVisible()
   })
 })
 
 /** AppKit stores the address as the wallet checksummed it; the mock hands it back in its own case. */
 function addressPattern(address: string): RegExp {
   return new RegExp(`^${address}$`, 'i')
-}
-
-function selectedToken(symbol: string): string {
-  return `[aria-label="Selected token: ${symbol}"]`
 }

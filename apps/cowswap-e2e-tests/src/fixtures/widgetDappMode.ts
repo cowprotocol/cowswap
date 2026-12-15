@@ -1,3 +1,5 @@
+import { TEST_IDS } from '@cowprotocol/test-ids'
+
 import { expect, type FrameLocator, type Locator, type Page } from '@playwright/test'
 
 import { test as mockWalletTest } from './mockWallet'
@@ -47,6 +49,13 @@ export interface WidgetDappModeApi {
    * anything opened. The card is rendered only while the list is up.
    */
   readonly hostWalletList: Locator
+  /**
+   * The widget's own trade-form button when it has no account to trade with. Dapp mode gives the
+   * widget no way to get one, so its absence says the host's wallet arrived.
+   */
+  readonly widgetConnectWallet: Locator
+  /** The widget's sell balance row, which `CurrencyInputPanel` renders only for a resolved account. */
+  readonly widgetSellBalance: Locator
   /** Opens the configurator with the widget already in dapp mode, and waits for the iframe to boot. */
   open(): Promise<void>
   /**
@@ -66,6 +75,12 @@ export interface WidgetDappModeApi {
   selectSellToken(chainLabel: string, symbol: string): Promise<void>
   /** The wallet ids AppKit has recorded a disconnect for in `namespace`. */
   disconnectedWallets(namespace: string): Promise<string[]>
+  /** A balance row in the widget reading `amount`, on whichever side carries it. */
+  balanceReading(amount: string): Locator
+  /** A token selected on either side of the widget's form. */
+  selectedToken(symbol: string): Locator
+  /** The same, pinned to the sell field, for a symbol the buy side could also be showing. */
+  selectedSellToken(symbol: string): Locator
 }
 
 interface WidgetDappModeFixtures {
@@ -110,6 +125,17 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
     widget,
     hostAccount: page.getByTestId('account-button'),
     hostWalletList: page.locator('[data-testid="w3m-modal-card"]'),
+    widgetConnectWallet: widget.getByRole('button', { name: /connect wallet/i }),
+    widgetSellBalance: widget.locator(`#input-currency-input [data-testid="${TEST_IDS.currencyBalanceText}"]`),
+    balanceReading(amount) {
+      return widget.getByTestId(TEST_IDS.currencyBalanceText).filter({ hasText: amount })
+    },
+    selectedToken(symbol) {
+      return widget.locator(selectedTokenSelector(symbol))
+    },
+    selectedSellToken(symbol) {
+      return widget.locator(`#input-currency-input ${selectedTokenSelector(symbol)}`)
+    },
     async open() {
       await page.goto(CONFIGURATOR_URL, { waitUntil: 'domcontentloaded' })
       // The sell field is the first thing a user could act on, so it is what "open" has to mean:
@@ -117,7 +143,7 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
       await widget.locator('#input-currency-input').waitFor({ timeout: 60_000 })
     },
     async settleOnSolana() {
-      await expect(widget.locator('#input-currency-input [aria-label="Selected token: WSOL"]')).toBeVisible()
+      await expect(widget.locator(`#input-currency-input ${selectedTokenSelector('WSOL')}`)).toBeVisible()
     },
     async connectHostWallet({ walletName = E2E_SOLANA_WALLET_INFO.name, namespace } = {}) {
       await page.getByTestId('connect-button').click()
@@ -153,6 +179,10 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
       return ids.filter(Boolean).sort()
     },
   }
+}
+
+function selectedTokenSelector(symbol: string): string {
+  return `[aria-label="Selected token: ${symbol}"]`
 }
 
 export { expect }
