@@ -22,6 +22,7 @@ export interface WaitAndSaveRowProps {
   onRetry: () => void
   saveAmount?: string
   batchIntervalLabel?: string
+  isToggleDisabled?: boolean
 }
 
 export function WaitAndSaveRow({
@@ -35,6 +36,7 @@ export function WaitAndSaveRow({
   onRetry,
   saveAmount,
   batchIntervalLabel,
+  isToggleDisabled = false,
 }: WaitAndSaveRowProps): ReactNode {
   const { t } = useLingui()
   const [starSpinKey, setStarSpinKey] = useState(0)
@@ -77,6 +79,7 @@ export function WaitAndSaveRow({
           id="wait-and-save-toggle"
           checked={isEnabled}
           toggle={handleToggle}
+          disabled={isToggleDisabled}
           variant="success"
           aria-label={t`Wait & save`}
         />

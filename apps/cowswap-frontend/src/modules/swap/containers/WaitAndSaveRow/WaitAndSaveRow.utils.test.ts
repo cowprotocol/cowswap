@@ -1,4 +1,5 @@
-import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
+import { NATIVE_CURRENCIES, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount } from '@cowprotocol/currency'
 
 import { TradeFormValidation } from 'modules/tradeFormValidation'
@@ -13,6 +14,7 @@ jest.mock('modules/tradeFormValidation', () => ({
   TradeFormValidation: jest.requireActual('modules/tradeFormValidation/types').TradeFormValidation,
 }))
 
+const nativeEth = NATIVE_CURRENCIES[SupportedChainId.MAINNET]
 const sellAmount = CurrencyAmount.fromRawAmount(WETH_MAINNET, 10n ** 18n)
 const buyAmount = CurrencyAmount.fromRawAmount(USDC_MAINNET, 1_000000n)
 
@@ -129,6 +131,41 @@ describe('isWaitAndSaveFeeLoading', () => {
 
   it('shows a skeleton while the quote is in flight', () => {
     expect(isWaitAndSaveFeeLoading({ ...settledQuote, quoteInFlight: true })).toBe(true)
+  })
+
+  it('keeps a native sell quoted as the wrapped token visible', () => {
+    expect(
+      isWaitAndSaveFeeLoading({
+        ...settledQuote,
+        inputCurrency: nativeEth,
+        inputCurrencyAmount: CurrencyAmount.fromRawAmount(nativeEth, 10n ** 18n),
+        quoteSellCurrency: WETH_MAINNET,
+      }),
+    ).toBe(false)
+  })
+
+  it('keeps a native buy quoted as the wrapped token visible', () => {
+    expect(
+      isWaitAndSaveFeeLoading({
+        ...settledQuote,
+        inputCurrency: USDC_MAINNET,
+        outputCurrency: nativeEth,
+        inputCurrencyAmount: CurrencyAmount.fromRawAmount(USDC_MAINNET, 1_000000n),
+        outputCurrencyAmount: CurrencyAmount.fromRawAmount(nativeEth, 10n ** 18n),
+        quoteSellCurrency: USDC_MAINNET,
+        quoteBuyCurrency: WETH_MAINNET,
+      }),
+    ).toBe(false)
+  })
+
+  it('shows a skeleton when a native sell quote is for a different token', () => {
+    expect(
+      isWaitAndSaveFeeLoading({
+        ...settledQuote,
+        inputCurrency: nativeEth,
+        quoteSellCurrency: USDC_MAINNET,
+      }),
+    ).toBe(true)
   })
 
   it('shows a skeleton when a token change clears the quote', () => {

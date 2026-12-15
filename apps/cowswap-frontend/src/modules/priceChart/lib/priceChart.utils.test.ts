@@ -36,11 +36,14 @@ describe('getPriceChartSummary', () => {
 describe('getPriceChartPriceFormat', () => {
   it.each([
     [0.109, 4, 0.0001],
+    [0.04772, 5, 0.00001],
     [0.00001456, 8, 0.00000001],
+    [0.000001456, 9, 0.000000001],
+    [1e-20, 18, 1e-18],
     [1_916, 2, 0.01],
-  ])('uses enough precision for %s', (price, precision, minMove) => {
+  ])('uses a decimal base and enough precision for %s', (price, precision, minMove) => {
     const bar = { close: price, high: price, low: price, open: price, timestamp: 1 }
 
-    expect(getPriceChartPriceFormat([bar])).toEqual({ minMove, precision, type: 'price' })
+    expect(getPriceChartPriceFormat([bar])).toEqual({ base: 10 ** precision, minMove, precision, type: 'price' })
   })
 })
