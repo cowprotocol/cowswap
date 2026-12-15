@@ -10,9 +10,15 @@ import { WaitAndSaveRow, WaitAndSaveRowProps } from './WaitAndSaveRow.pure'
 jest.mock('@cowprotocol/ui', () => ({
   ...jest.requireActual('@cowprotocol/ui'),
   TooltipIcon: () => null,
-  Toggle: ({ checked, 'aria-label': ariaLabel }: { checked: boolean; 'aria-label'?: string }) => (
-    <input type="checkbox" checked={checked} aria-label={ariaLabel} readOnly />
-  ),
+  Toggle: ({
+    checked,
+    disabled,
+    'aria-label': ariaLabel,
+  }: {
+    checked: boolean
+    disabled?: boolean
+    'aria-label'?: string
+  }) => <input type="checkbox" checked={checked} disabled={disabled} aria-label={ariaLabel} readOnly />,
 }))
 jest.mock('react-inlinesvg', () => () => null)
 
@@ -29,7 +35,11 @@ function expectExactText(text: string): void {
 }
 
 function normalizeText(value: string | null | undefined): string {
-  return (value ?? '').replace(/\s+/g, ' ').trim()
+  // ThreeDots inserts word joiners between the dots.
+  return (value ?? '')
+    .replace(/\u2060/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function renderRow(props: Partial<WaitAndSaveRowProps> = {}): void {
@@ -40,6 +50,9 @@ function renderRow(props: Partial<WaitAndSaveRowProps> = {}): void {
         toggle={jest.fn()}
         joinsBatchInRef={createRef()}
         hasError={false}
+        isLoading={false}
+        isFeeLoading={false}
+        isFetching={false}
         onRetry={jest.fn()}
         {...props}
       />
@@ -48,6 +61,31 @@ function renderRow(props: Partial<WaitAndSaveRowProps> = {}): void {
 }
 
 describe('WaitAndSaveRow', () => {
+  it('shows a batch-time skeleton while the schedule is loading', () => {
+    renderRow({ isLoading: true })
+
+    expectExactText('Joins batch in')
+    expect(screen.getByTestId('batch-time-skeleton')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'Wait & save' })).toHaveProperty('disabled', false)
+  })
+
+  it('disables the toggle while the account-type lookup is still running', () => {
+    renderRow({ isLoading: true, isToggleDisabled: true })
+
+    expect(screen.getByTestId('batch-time-skeleton')).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'Wait & save' })).toHaveProperty('disabled', true)
+  })
+
+  it('shows a save-amount skeleton while the fee is loading', () => {
+    renderRow({ isFeeLoading: true })
+
+    expectExactText('Wait & save')
+    expect(screen.getByTestId('save-amount-skeleton')).toBeTruthy()
+    expect(screen.queryByTestId('batch-time-skeleton')).toBeNull()
+    expectExactText('Joins batch in')
+  })
+
   it('replaces the toggle with a retry action when the schedule failed', () => {
     const onRetry = jest.fn()
 
@@ -62,23 +100,31 @@ describe('WaitAndSaveRow', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the save amount on the title and approximate joins-batch copy when provided', () => {
+  it('replaces Try again with Fetching batch time while a retry is in flight', () => {
+    renderRow({ hasError: true, isFetching: true })
+
+    expectExactText('Couldn’t load the next batch time · Fetching batch time...')
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Wait & save' })).toBeNull()
+  })
+
+  it('shows the save amount on the title and joins-batch copy when provided', () => {
     renderRow({ saveAmount: '$2.50' })
 
     expectExactText('Wait & save $2.50')
-    expectExactText('No volume fee · Joins batch in ~')
+    expectExactText('No volume fee · Joins batch in')
   })
 
-  it('uses a live joins-batch prefix when enabled', () => {
+  it('keeps the joins-batch copy when enabled', () => {
     renderRow({ isEnabled: true, saveAmount: '$2.50' })
 
     expectExactText('No volume fee · Joins batch in')
   })
 
-  it('falls back to approximate joins-batch copy when no amount is provided', () => {
+  it('shows joins-batch copy when no amount is provided', () => {
     renderRow()
 
     expectExactText('Wait & save')
-    expectExactText('Joins batch in ~')
+    expectExactText('Joins batch in')
   })
 })

@@ -69,7 +69,6 @@ const NetworkImageAddressMap: Record<Network, string> = {
   [Network.AVALANCHE]: 'avax',
   [Network.SEPOLIA]: 'eth',
   [Network.BNB]: 'bnb',
-  [Network.LINEA]: 'eth',
   [Network.PLASMA]: 'xpl',
   [Network.INK]: 'eth',
   [Network.ROBINHOOD]: 'eth',

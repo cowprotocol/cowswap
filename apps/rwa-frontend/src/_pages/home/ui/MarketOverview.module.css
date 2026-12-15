@@ -190,6 +190,8 @@
 
 .rowSparkline {
   display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
   flex-shrink: 0;
   width: 64px;
   height: 22px;

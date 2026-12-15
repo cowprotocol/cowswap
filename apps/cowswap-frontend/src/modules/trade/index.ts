@@ -2,9 +2,15 @@
 export * from './types'
 export * from './const/common'
 export * from './state/tradeTypeAtom'
-export { waitAndSaveEnabledAtom } from './state/waitAndSaveEnabledAtom'
-export { cowBatchValidFromAtom } from './state/cowBatchValidFromAtom'
-export { useIsWaitAndSaveAvailable } from './hooks/useIsWaitAndSaveAvailable'
+export { waitAndSaveEnabledAtom, isWaitAndSaveAvailableAtom } from './state/waitAndSaveEnabledAtom'
+export { signedOrderValidToAtom, usePublishSignedOrderValidTo } from './state/signedOrderValidToAtom'
+export {
+  canonicalBatchScheduleQueryAtom,
+  canonicalBatchScheduleAtom,
+  canonicalBatchNextBatchAtom,
+  canonicalBatchIntervalSecondsAtom,
+  isCanonicalBatchScheduleErrorAtom,
+} from './state/canonicalBatchScheduleAtom'
 export * from './state/derivedTradeStateAtom'
 export * from './state/isWrapOrUnwrapAtom'
 export * from './state/isEoaEthFlowAtom'
@@ -32,6 +38,7 @@ export { CloseModalsOnWidgetRequestUpdater } from './updaters/CloseModalsOnWidge
 export * from './containers/TradeConfirmModal'
 export * from './containers/TradeWidgetLinks'
 export * from './containers/TradeFeesAndCosts'
+export * from './containers/SolanaAccountRentRow'
 export * from './containers/TradeTotalCostsDetails'
 export * from './containers/TradeBasicConfirmDetails'
 export * from './pure/TradeConfirmation'
@@ -84,6 +91,7 @@ export * from './hooks/useIsCustomRecipientDisabled'
 export * from './hooks/useIsSolanaSponsoredTrade'
 export * from './hooks/useWalletAcceptsForeignFeePayer'
 export * from './hooks/useSolanaTxCost'
+export * from './hooks/useSolanaAccountRent'
 export * from './hooks/usePriorityTokenAddresses'
 export * from './hooks/useGetReceiveAmountInfo'
 export * from './hooks/useGetSwapReceiveAmountInfo'
@@ -142,7 +150,12 @@ export type { SolanaTradeOverhead } from './services/feeAmountCalculator/getSola
 export { planSolanaTradeFundedAccounts } from './services/feeAmountCalculator/planSolanaTradeFundedAccounts'
 export type { SolanaFlowStep, SolanaFundedAccount } from './services/solanaFlow/types'
 
+export { waitAndSaveProtocolFeeAtom } from './state/waitAndSaveProtocolFeeQueryAtom'
+export { useDisplayedProtocolFee } from './hooks/useRememberedProtocolFeeBps'
+export { useIsProtocolFeeQuoteRefreshing } from './hooks/useIsProtocolFeeQuoteRefreshing'
 export { PricePercentageShortcuts } from './pure/PricePercentageShortcuts/PricePercentageShortcuts.pure'
 export type { PricePercentageShortcutsProps } from './pure/PricePercentageShortcuts/PricePercentageShortcuts.pure'
 export { getPercentageRate, isValidPricePercentageParam, PRICE_PERCENTAGE_PRESETS } from './utils/percentageRate.utils'
 export { getTakeProfitOrder, getTakeProfitNavigation } from './utils/takeProfit.utils'
+// Imports modules/erc20Approve, which imports this barrel. Keep it last so that cycle resolves after the other exports.
+export { useIsWaitAndSaveAccountTypePending, useIsWaitAndSaveAvailable } from './hooks/useIsWaitAndSaveAvailable'

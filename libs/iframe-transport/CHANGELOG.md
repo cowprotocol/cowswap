@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.19](https://github.com/cowprotocol/cowswap/compare/iframe-transport-v2.3.18...iframe-transport-v2.3.19) (2026-12-10)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/types@5.1.0
+
+## [2.3.18](https://github.com/cowprotocol/cowswap/compare/iframe-transport-v2.3.17...iframe-transport-v2.3.18) (2026-12-08)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/types@5.0.0
+
 ## [2.3.17](https://github.com/cowprotocol/cowswap/compare/iframe-transport-v2.3.16...iframe-transport-v2.3.17) (2026-12-01)
 
 ### Patch Changes

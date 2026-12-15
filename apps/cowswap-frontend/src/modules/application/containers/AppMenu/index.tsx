@@ -77,7 +77,7 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
   const isInternationalizationEnabled = useIsInternationalizationEnabled()
   const isGraffitiWallEnabled = useIsGraffitiWallEnabled()
 
-  const settingsNavItems = useSettingsNavItems(darkMode, toggleDarkMode)
+  const settingsNavItems = useSettingsNavItems(darkMode, toggleDarkMode, isGraffitiTheme(customTheme))
 
   const languageNavItems = {
     label: t`Languages`,
@@ -152,7 +152,11 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
   )
 }
 
-function useSettingsNavItems(darkMode: boolean, toggleDarkMode: Command): SettingsNavItem[] {
+function useSettingsNavItems(
+  darkMode: boolean,
+  toggleDarkMode: Command,
+  isColorSchemeLocked: boolean,
+): SettingsNavItem[] {
   const [areAlphaNetworksEnabled, setAlphaNetworksEnabled] = useAtom(alphaNetworksEnabledAtom)
   const [graffitiThemeEnabled, setGraffitiThemeEnabled] = useAtom(graffitiThemeEnabledAtom)
   const graffitiThemeOffered = useIsGraffitiThemeOffered()
@@ -160,10 +164,14 @@ function useSettingsNavItems(darkMode: boolean, toggleDarkMode: Command): Settin
 
   return useMemo(
     () => [
-      {
-        label: darkMode ? t`Light Mode` : t`Dark Mode`,
-        onClick: toggleDarkMode,
-      },
+      ...(isColorSchemeLocked
+        ? []
+        : [
+            {
+              label: darkMode ? t`Light Mode` : t`Dark Mode`,
+              onClick: toggleDarkMode,
+            },
+          ]),
       ...(graffitiThemeOffered
         ? [
             {
@@ -184,6 +192,7 @@ function useSettingsNavItems(darkMode: boolean, toggleDarkMode: Command): Settin
     [
       darkMode,
       toggleDarkMode,
+      isColorSchemeLocked,
       graffitiThemeOffered,
       graffitiThemeEnabled,
       setGraffitiThemeEnabled,

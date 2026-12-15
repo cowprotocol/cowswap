@@ -1,5 +1,7 @@
 import { ReactNode } from 'react'
 
+import { i18n } from '@lingui/core'
+
 import { displayTime } from '@cowprotocol/common-utils'
 import { TEST_IDS } from '@cowprotocol/test-ids'
 import { InfoTooltip } from '@cowprotocol/ui'
@@ -55,7 +57,7 @@ export function QuoteBridgeContent(props: QuoteBridgeContentProps): ReactNode {
     <>
       {estimatedTime && (
         <ConfirmDetailsItem withTimelineDot label={<EstBridgeTimeTooltip />} testId={TEST_IDS.routeBridgeEstTime}>
-          ~ {displayTime(estimatedTime * 1000, true)}
+          ~ {displayTime(estimatedTime * 1000, true, i18n.locale)}
         </ConfirmDetailsItem>
       )}
       {bridgeFee && (

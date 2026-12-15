@@ -14,6 +14,15 @@ const starTogglePop = keyframes`
   }
 `
 
+const batchTimeShimmer = keyframes`
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+`
+
 export const Wrapper = styled.div<{ $hasError?: boolean }>`
   display: flex;
   align-items: center;
@@ -96,7 +105,7 @@ export const TitleRow = styled.div`
 `
 
 export const TitleAmount = styled.span`
-  color: var(${UI.COLOR_SUCCESS_TEXT});
+  color: var(${UI.COLOR_GREEN});
 `
 
 export const TitleTooltip = styled.span`
@@ -119,6 +128,36 @@ export const NoVolumeFee = styled.span<{ $active: boolean }>`
   color: ${({ $active }) => ($active ? `var(${UI.COLOR_SUCCESS_TEXT})` : `var(${UI.COLOR_TEXT_SECONDARY})`)};
 `
 
+const textSkeleton = css`
+  display: inline-block;
+  height: 1em;
+  vertical-align: -0.15em;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(${UI.COLOR_PAPER_DARKER}) 48%, transparent);
+  background-image: linear-gradient(
+    105deg,
+    transparent 28%,
+    color-mix(in srgb, var(${UI.COLOR_TEXT}) 12%, transparent) 50%,
+    transparent 72%
+  );
+  background-size: 220% 100%;
+  animation: ${batchTimeShimmer} 2.8s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`
+
+export const BatchTimeSkeleton = styled.span`
+  ${textSkeleton}
+  width: 3.5em;
+`
+
+export const SaveAmountSkeleton = styled.span`
+  ${textSkeleton}
+  width: 2.75em;
+`
+
 export const ScheduleError = styled.span`
   ${font('FONT_SMALL_PLUS', 400)}
   color: var(${UI.COLOR_DANGER_TEXT});
@@ -138,18 +177,13 @@ export const RetryButton = styled.button`
   }
 `
 
-export const WaitAndSaveToggle = styled(Toggle)`
-  flex: 0 0 auto;
+export const FetchingBatchTime = styled.span`
+  ${font('FONT_SMALL_PLUS', 600)}
+  color: var(${UI.COLOR_DANGER_TEXT});
 `
 
-export const TooltipContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-
-  > p {
-    margin: 0;
-  }
+export const WaitAndSaveToggle = styled(Toggle)`
+  flex: 0 0 auto;
 `
 
 export const DocsLink = styled(ExternalLink)`

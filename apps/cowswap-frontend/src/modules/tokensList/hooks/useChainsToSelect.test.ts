@@ -146,7 +146,7 @@ describe('useChainsToSelect state builders', () => {
     const supportedChains = [
       createChainInfoForTests(SupportedChainId.MAINNET),
       createChainInfoForTests(SupportedChainId.BASE),
-      createChainInfoForTests(SupportedChainId.LINEA),
+      createChainInfoForTests(SupportedChainId.PLASMA),
       createChainInfoForTests(SupportedChainId.ARBITRUM_ONE),
     ]
     const bridgeChains = [
@@ -157,8 +157,8 @@ describe('useChainsToSelect state builders', () => {
 
     const state = createOutputChainsState({
       selectedTargetChainId: SupportedChainId.BASE,
-      chainId: SupportedChainId.LINEA, // Not in bridge destinations
-      currentChainInfo: createChainInfoForTests(SupportedChainId.LINEA),
+      chainId: SupportedChainId.PLASMA, // Not in bridge destinations
+      currentChainInfo: createChainInfoForTests(SupportedChainId.PLASMA),
       bridgeSupportedNetworks: bridgeChains,
       supportedChains,
       isLoading: false,
@@ -166,12 +166,12 @@ describe('useChainsToSelect state builders', () => {
     })
 
     // When the source chain isn't bridge-supported, all other chains should be disabled
-    expect(state.disabledChainIds?.has(SupportedChainId.LINEA)).toBeFalsy()
+    expect(state.disabledChainIds?.has(SupportedChainId.PLASMA)).toBeFalsy()
     expect(state.disabledChainIds?.has(SupportedChainId.MAINNET)).toBe(true)
     expect(state.disabledChainIds?.has(SupportedChainId.BASE)).toBe(true)
     expect(state.disabledChainIds?.has(SupportedChainId.ARBITRUM_ONE)).toBe(true)
     // And we should default to the source since the selected target is disabled
-    expect(state.defaultChainId).toBe(SupportedChainId.LINEA)
+    expect(state.defaultChainId).toBe(SupportedChainId.PLASMA)
   })
 
   it('disables all chains except source when source is Solana (bridge-only destination, no bridging out)', () => {
@@ -497,9 +497,9 @@ describe('useChainsToSelect hook', () => {
   })
 
   it('uses oppositeToken.chainId as sourceChainId for routes availability in OUTPUT field', () => {
-    const sellTokenOnLinea = new TokenWithLogo(
+    const sellTokenOnPlasma = new TokenWithLogo(
       undefined,
-      SupportedChainId.LINEA,
+      SupportedChainId.PLASMA,
       '0x0000000000000000000000000000000000000001',
       18,
       'TKN',
@@ -512,13 +512,13 @@ describe('useChainsToSelect hook', () => {
         field: Field.OUTPUT,
         tradeType: TradeType.SWAP,
         selectedTargetChainId: SupportedChainId.BASE,
-        oppositeToken: sellTokenOnLinea,
+        oppositeToken: sellTokenOnPlasma,
       }),
     )
 
     renderHook(() => useChainsToSelect())
 
-    expect(mockUseRoutesAvailability).toHaveBeenCalledWith(SupportedChainId.LINEA, expect.any(Array))
+    expect(mockUseRoutesAvailability).toHaveBeenCalledWith(SupportedChainId.PLASMA, expect.any(Array))
   })
 
   it('returns chains for SWAP + INPUT (sell token)', () => {

@@ -18,6 +18,7 @@ import {
   logTradeFlow,
   tradeConfirmStateAtom,
   useDerivedTradeState,
+  usePublishSignedOrderValidTo,
   useTradeFlowAnalytics,
   useTradePriceImpact,
 } from 'modules/trade'
@@ -44,6 +45,8 @@ export function useHandleSwap(
 ): { callback(): Promise<false | void>; contextIsReady: boolean } {
   const config = useConfig()
   const { tradeFlowType, tradeFlowContext, safeBundleFlowContext, solanaFlowContext } = useTradeFlow(params)
+  const signedValidTo = tradeFlowContext?.orderParams.validTo
+  usePublishSignedOrderValidTo(signedValidTo !== undefined && signedValidTo > 0 ? signedValidTo : undefined)
   const isBridge = getAreBridgeCurrencies(
     tradeFlowContext?.context.inputAmount.currency,
     tradeFlowContext?.context.outputAmount.currency,

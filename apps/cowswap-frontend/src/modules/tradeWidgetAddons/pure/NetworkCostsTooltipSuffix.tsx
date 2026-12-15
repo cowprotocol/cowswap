@@ -18,11 +18,5 @@ export function NetworkCostsTooltipSuffix(): ReactNode {
       ? t`Because you are selling ${nativeSymbol} (native currency)`
       : t`Because you are using a smart contract wallet`
 
-  return (
-    <>
-      <br />
-      <br />
-      {reason + `, ` + t`you will pay a separate gas cost for signing the order placement on-chain.`}
-    </>
-  )
+  return <p>{reason + `, ` + t`you will pay a separate gas cost for signing the order placement on-chain.`}</p>
 }

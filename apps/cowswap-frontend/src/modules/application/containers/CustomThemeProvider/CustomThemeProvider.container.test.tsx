@@ -6,6 +6,8 @@ import { ServerStyleSheet, ThemeProvider as StyledComponentsThemeProvider, useTh
 import { getCowswapTheme } from 'theme'
 import { VICE_THEME, VICE_THEME_PALETTE } from 'theme/viceTheme.constants'
 
+import { GRAFFITI_THEME } from 'modules/graffitiWall'
+
 import { CustomThemeProvider } from './CustomThemeProvider.container'
 
 import { useAppTheme } from '../../hooks/useAppTheme'
@@ -16,18 +18,19 @@ jest.mock('../../hooks/useAppTheme', () => ({
 
 const mockedUseAppTheme = useAppTheme as jest.MockedFunction<typeof useAppTheme>
 const baseTheme = getCowswapTheme(true)
+const lightTheme = getCowswapTheme(false)
 
 function CurrentPrimary(): ReactNode {
   return <span data-testid="primary">{useTheme().primary}</span>
 }
 
-function overridingPrimaryVariables(): string[] {
+function overridingPrimaryVariables(theme = baseTheme): string[] {
   const sheet = new ServerStyleSheet()
 
   try {
     renderToStaticMarkup(
       sheet.collectStyles(
-        <StyledComponentsThemeProvider theme={baseTheme}>
+        <StyledComponentsThemeProvider theme={theme}>
           <CustomThemeProvider>
             <CurrentPrimary />
           </CustomThemeProvider>
@@ -43,9 +46,9 @@ function overridingPrimaryVariables(): string[] {
   }
 }
 
-function renderProvider(): void {
+function renderProvider(theme = baseTheme): void {
   render(
-    <StyledComponentsThemeProvider theme={baseTheme}>
+    <StyledComponentsThemeProvider theme={theme}>
       <CustomThemeProvider>
         <CurrentPrimary />
       </CustomThemeProvider>
@@ -97,6 +100,24 @@ describe('CustomThemeProvider', () => {
 
   it('leaves the palette to themes that have one', () => {
     mockedUseAppTheme.mockReturnValue('darkHalloween')
+
+    renderProvider()
+
+    expect(screen.getByTestId('primary').textContent).toBe(baseTheme.primary)
+    expect(overridingPrimaryVariables()).toEqual([])
+  })
+
+  it('lays the dark theme over a light scheme under the graffiti theme', () => {
+    mockedUseAppTheme.mockReturnValue(GRAFFITI_THEME)
+
+    renderProvider(lightTheme)
+
+    expect(screen.getByTestId('primary').textContent).toBe(baseTheme.primary)
+    expect(overridingPrimaryVariables(lightTheme)).toEqual([baseTheme.primary])
+  })
+
+  it('leaves a dark scheme as it is under the graffiti theme', () => {
+    mockedUseAppTheme.mockReturnValue(GRAFFITI_THEME)
 
     renderProvider()
 

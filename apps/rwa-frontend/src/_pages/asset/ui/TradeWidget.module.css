@@ -27,6 +27,10 @@
   color-scheme: normal;
 }
 
+.widget iframe {
+  border-radius: var(--radius-card);
+}
+
 .frameContainer {
   container-type: inline-size;
 }

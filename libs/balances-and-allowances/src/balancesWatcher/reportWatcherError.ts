@@ -14,6 +14,9 @@ const logger = createCowLogger('BalancesWatcher')
 // useBalancesWatcherSession) to keep a sustained outage from flooding Sentry.
 export const REPORT_THROTTLE_MS = ms`60s`
 
+// Transport drops (network change, sleeping tab) hit thousands of wallets a week; a sample keeps the trend.
+export const TRANSPORT_ERROR_SAMPLE_RATE = 0.1
+
 export interface ReportWatcherErrorParams {
   error: unknown
   phase: WatcherErrorPhase
@@ -37,6 +40,7 @@ export type WatcherErrorPhase = 'session' | 'stream' | 'first-snapshot-timeout'
 export function reportWatcherError({ error, phase, chainId }: ReportWatcherErrorParams): void {
   const { status, code } = extractWatcherErrorCodes(error)
   const isRateLimited = status === HTTP_TOO_MANY_REQUESTS
+  const isTransportError = phase === 'stream' && !(error instanceof BalancesWatcherStreamError)
 
   const normalizedError = normalizeError(error)
   const { message } = normalizedError
@@ -48,6 +52,8 @@ export function reportWatcherError({ error, phase, chainId }: ReportWatcherError
     error,
   })
 
+  if (isTransportError && Math.random() >= TRANSPORT_ERROR_SAMPLE_RATE) return
+
   captureError(
     sentryError,
     undefined,
@@ -58,6 +64,7 @@ export function reportWatcherError({ error, phase, chainId }: ReportWatcherError
       phase,
       ...(status !== undefined ? { httpStatus: String(status) } : undefined),
       ...(isRateLimited ? { rateLimited: 'true' } : undefined),
+      ...(isTransportError ? { sampleRate: String(TRANSPORT_ERROR_SAMPLE_RATE) } : undefined),
     },
   )
 }

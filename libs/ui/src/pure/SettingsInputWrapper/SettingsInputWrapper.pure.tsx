@@ -10,6 +10,7 @@ export interface SettingsInputWrapperProps {
   tooltip?: ReactNode
   children: ReactNode
   footerSlot?: ReactNode
+  disabled?: boolean
 }
 
 export function SettingsInputWrapper({
@@ -18,9 +19,10 @@ export function SettingsInputWrapper({
   tooltip,
   children,
   footerSlot,
+  disabled,
 }: SettingsInputWrapperProps): ReactNode {
   return (
-    <styledEl.WrapperLabel htmlFor={id}>
+    <styledEl.WrapperLabel htmlFor={disabled ? undefined : id}>
       <SettingsLabel title={label} tooltip={tooltip} />
       <styledEl.Body>{children}</styledEl.Body>
       {footerSlot ? <styledEl.Footer>{footerSlot}</styledEl.Footer> : null}

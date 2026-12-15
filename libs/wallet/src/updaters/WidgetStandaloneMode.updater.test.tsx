@@ -19,6 +19,15 @@ jest.mock('@cowprotocol/common-utils', () => ({
   normalizeError: (err: unknown) => (err instanceof Error ? err : new Error(String(err))),
 }))
 
+const mockWidgetRpcUrls = { active: false }
+
+jest.mock('@cowprotocol/common-const', () => ({
+  ...jest.requireActual('@cowprotocol/common-const'),
+  get HAS_WIDGET_RPC_URLS() {
+    return mockWidgetRpcUrls.active
+  },
+}))
+
 jest.mock('wagmi', () => ({
   useConnection: jest.fn(),
   ConnectorAlreadyConnectedError: class MockConnectorAlreadyConnectedError extends Error {},
@@ -105,6 +114,7 @@ beforeEach(() => {
   jest.clearAllMocks()
 
   isInjectedWidgetMock.mockReturnValue(true)
+  mockWidgetRpcUrls.active = false
   getIsSafeAppIframeMock.mockReturnValue(false)
   reownAppKitDisconnectMock.mockResolvedValue(undefined)
   connectWalletByIdMock.mockResolvedValue(undefined)
@@ -271,6 +281,15 @@ describe('WidgetStandaloneModeUpdater', () => {
       expect(optionsControllerSetEIP6963EnabledMock).not.toHaveBeenCalled()
       expect(wagmiAdapterSyncConnectorsMock).not.toHaveBeenCalled()
     })
+
+    it('disables EIP-6963 in dapp mode after leaving the widget route while integrator RPCs are active', () => {
+      isInjectedWidgetMock.mockReturnValue(false)
+      mockWidgetRpcUrls.active = true
+
+      renderUpdater(DAPP_MODE)
+
+      expect(optionsControllerSetEIP6963EnabledMock).toHaveBeenCalledWith(false)
+    })
   })
 
   describe('standalone mode: disconnecting the widget configurator', () => {
@@ -347,6 +366,20 @@ describe('WidgetStandaloneModeUpdater', () => {
 
       expect(connectWalletByIdMock).toHaveBeenCalledTimes(1)
       expect(connectWalletByIdMock).toHaveBeenCalledWith(COW_WIDGET_CONNECTOR_ID, 'injected')
+    })
+
+    it('replaces a non-widget connector after leaving the widget route while integrator RPCs are active', async () => {
+      mockWidgetRpcUrls.active = true
+      const { rerender } = await renderSettledDappMode()
+      isInjectedWidgetMock.mockReturnValue(false)
+
+      setConnector(OTHER_CONNECTOR_ID)
+      rerender(<WidgetStandaloneModeUpdater standaloneMode={DAPP_MODE} />)
+
+      await waitFor(() => {
+        expect(connectWalletByIdMock).toHaveBeenCalledWith(COW_WIDGET_CONNECTOR_ID, 'injected')
+      })
+      expect(disconnectMock).toHaveBeenCalledTimes(1)
     })
 
     it('does not connect the widget connector when dapp mode ends during the disconnect', async () => {

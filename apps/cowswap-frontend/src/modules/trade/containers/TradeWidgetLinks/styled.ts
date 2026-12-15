@@ -48,6 +48,10 @@ const linkStyles = css`
 
 export const Link = styled(NavLink)`
   ${linkStyles};
+  &:has([data-twap-moment][data-running]) {
+    position: relative;
+    isolation: isolate;
+  }
 `
 
 export const PageLink = styled.a`

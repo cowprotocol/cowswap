@@ -1,9 +1,9 @@
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET } from './fixtures'
-import { findWidgetTradeToken } from './widgetTradeToken'
+import { findWidgetTradeToken, getStoredTokenAddress, getWidgetQuoteTokenKey } from './widgetTradeToken'
 
-import type { RwaToken } from '@/entities/asset'
+import { getTokenKey, type RwaToken } from '@/entities/asset'
 
 type WidgetToken = Pick<RwaToken, 'chainId' | 'address' | 'symbol' | 'name' | 'decimals'>
 
@@ -53,5 +53,50 @@ describe('findWidgetTradeToken', () => {
 
   it('ignores a payload without the token', () => {
     expect(findWidgetTradeToken({ sellToken: USDC_MAINNET }, 'buy', MAINNET_TOKENS)).toBeUndefined()
+  })
+})
+
+describe('getWidgetQuoteTokenKey', () => {
+  it('returns the sell token on the buy side', () => {
+    const params = { sellToken: USDC_MAINNET, buyToken: toWidgetToken(AAPLON_MAINNET) }
+
+    expect(getWidgetQuoteTokenKey(params, 'buy', MAINNET_TOKENS)).toBe(getTokenKey(USDC_MAINNET))
+  })
+
+  it('returns the buy token on the sell side', () => {
+    const params = { sellToken: toWidgetToken(AAPLON_MAINNET), buyToken: USDC_MAINNET }
+
+    expect(getWidgetQuoteTokenKey(params, 'sell', MAINNET_TOKENS)).toBe(getTokenKey(USDC_MAINNET))
+  })
+
+  it('ignores an asset token, which the widget still sends right after a side switch', () => {
+    const params = { sellToken: USDC_MAINNET, buyToken: toWidgetToken(AAPLON_MAINNET) }
+
+    expect(getWidgetQuoteTokenKey(params, 'sell', MAINNET_TOKENS)).toBeNull()
+  })
+
+  it('ignores a payload without the token', () => {
+    expect(getWidgetQuoteTokenKey({ buyToken: USDC_MAINNET }, 'buy', MAINNET_TOKENS)).toBeNull()
+  })
+})
+
+describe('getStoredTokenAddress', () => {
+  const usdcKey = getTokenKey(USDC_MAINNET)
+
+  it('returns the address of a stored token on the traded network', () => {
+    expect(getStoredTokenAddress(usdcKey, 1)).toBe(getAddressKey(USDC_MAINNET.address))
+  })
+
+  it('ignores a stored token of another network', () => {
+    expect(getStoredTokenAddress(usdcKey, 42161)).toBeNull()
+  })
+
+  it('ignores a malformed stored key', () => {
+    expect(getStoredTokenAddress('1:not-an-address', 1)).toBeNull()
+    expect(getStoredTokenAddress(`${usdcKey}:extra`, 1)).toBeNull()
+  })
+
+  it('returns null without a stored token', () => {
+    expect(getStoredTokenAddress(null, 1)).toBeNull()
   })
 })

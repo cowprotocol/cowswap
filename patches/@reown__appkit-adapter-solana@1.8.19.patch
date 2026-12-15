@@ -34,3 +34,16 @@ index 0c84226663c5465126079c7c175ece93163705bd..7273cbbe8213002a817a7a1914e33609
      }
      async signAndSendTransaction(transaction, sendOptions) {
          this.checkIfMethodIsSupported('solana_signAndSendTransaction');
+diff --git a/dist/esm/src/providers/WalletStandardProvider.js b/dist/esm/src/providers/WalletStandardProvider.js
+--- a/dist/esm/src/providers/WalletStandardProvider.js
++++ b/dist/esm/src/providers/WalletStandardProvider.js
+@@ -163,6 +163,9 @@
+                 if (account) {
+                     this.emit('accountsChanged', new PublicKey(account.publicKey));
+                 }
++                else {
++                    this.emit('disconnect', undefined);
++                }
+             }
+         });
+     }

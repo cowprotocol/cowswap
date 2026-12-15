@@ -3,8 +3,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { i18n } from '@lingui/core'
+
 import { useSolanaWalletProvider } from '@cowprotocol/wallet'
 
+import { msg, t } from '@lingui/core/macro'
 import { useAppKitConnection } from '@reown/appkit-adapter-solana/react'
 import { createBurnCheckedInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token'
 import { PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js'
@@ -37,8 +40,7 @@ const CONFIRM_TIMEOUT_MS = 30_000
 /** After this long with no answer from the wallet, offer a way out of the prompt. */
 const WALLET_PROMPT_TIMEOUT_MS = 25_000
 
-const PROMPT_STILL_OPEN =
-  'The wallet prompt from the previous attempt has not answered yet. Approve or reject it in your wallet, then commit again.'
+const PROMPT_STILL_OPEN = msg`The wallet prompt from the previous attempt has not answered yet. Approve or reject it in your wallet, then commit again.`
 
 export interface PaintFlow {
   phase: PaintPhase
@@ -111,7 +113,7 @@ export function usePaintFlow({ draft, solanaAccount, info, onApplied }: UsePaint
 
       try {
         const outcome = await submitDraw(burn, (attempt, max) => {
-          if (attempt > 1) setPhaseError(`Confirming your burn with the wall (attempt ${attempt}/${max})…`)
+          if (attempt > 1) setPhaseError(t`Confirming your burn with the wall (attempt ${attempt}/${max})…`)
         })
 
         if (outcome.ok) {
@@ -157,7 +159,7 @@ export function usePaintFlow({ draft, solanaAccount, info, onApplied }: UsePaint
     // starting a second one is the one way this flow could charge twice.
     if (attemptRef.current) {
       setPhase('error')
-      setPhaseError(PROMPT_STILL_OPEN)
+      setPhaseError(i18n._(PROMPT_STILL_OPEN))
 
       return
     }
@@ -228,7 +230,7 @@ function buildBurnTransaction(params: {
 }
 
 function burnedAndSafe(reason: string): string {
-  return `${reason}. Your ${TOKEN_SYMBOL} are burned and safe — reload this page to finish painting.`
+  return t`${reason}. Your ${TOKEN_SYMBOL} are burned and safe — reload this page to finish painting.`
 }
 
 /**
@@ -331,27 +333,31 @@ async function runPreflight(
   const canvasInfo = info ?? (await getInfo())
 
   if (!canvasInfo.mint) {
-    return { ok: false, reason: 'The wall is not configured with a token yet — painting is disabled.' }
+    return { ok: false, reason: t`The wall is not configured with a token yet — painting is disabled.` }
   }
 
   const mint = new PublicKey(canvasInfo.mint)
   const lamports = await connection.getBalance(owner)
 
   if (lamports < MIN_FEE_LAMPORTS) {
+    const network = canvasInfo.network
+
     return {
       ok: false,
-      reason: isMainnet(canvasInfo.network)
-        ? `This wallet has no SOL for the transaction fee. Add a little SOL and try again (your ${TOKEN_SYMBOL} are fine).`
-        : `This wallet has no ${canvasInfo.network} SOL for the transaction fee. Open faucet.solana.com, paste your address, and try again (your ${TOKEN_SYMBOL} are fine).`,
+      reason: isMainnet(network)
+        ? t`This wallet has no SOL for the transaction fee. Add a little SOL and try again (your ${TOKEN_SYMBOL} are fine).`
+        : t`This wallet has no ${network} SOL for the transaction fee. Open faucet.solana.com, paste your address, and try again (your ${TOKEN_SYMBOL} are fine).`,
     }
   }
 
   const held = await readAtaBalance(connection, mint, owner)
 
   if (held < amount) {
+    const heldAmount = Math.floor(held)
+
     return {
       ok: false,
-      reason: `This wallet holds ${Math.floor(held)} ${TOKEN_SYMBOL} but the draft needs ${amount}. Claim a code with THIS wallet first (see the balance above the frame).`,
+      reason: t`This wallet holds ${heldAmount} ${TOKEN_SYMBOL} but the draft needs ${amount}. Claim a code with THIS wallet first (see the balance above the frame).`,
     }
   }
 
