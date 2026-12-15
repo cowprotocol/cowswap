@@ -130,6 +130,9 @@ export const sharedFixtures: Fixtures<
       // allowance and never click Approve), so this is global rather than opt-in per test.
       mockApproveSimulation(context)
       const safeSdk = installSafeSdk(context)
+      // No test bridges through Bungee, but the app enables it by default at module load
+      // (`tradingSdk/bridgingSdk.ts`), before the LaunchDarkly overrides turn it off. Keep this and
+      // `installSocketVerifier` above so those early Bungee calls never reach the real API or RPC.
       const bungee = installBungee(context)
       const nearIntents = installNearIntents(context)
       const launchDarkly = await installLaunchDarkly(context)
