@@ -1,6 +1,7 @@
 import { getAddress } from 'viem'
 
-import { isTruthy } from '@cowprotocol/common-utils'
+import { isTruthy, normalizeError } from '@cowprotocol/common-utils'
+import { isSolanaAddress } from '@cowprotocol/cow-sdk'
 import { PartnerFee, resolveFlexibleConfigValues } from '@cowprotocol/widget-lib'
 
 import { t } from '@lingui/core/macro'
@@ -24,11 +25,18 @@ export function validatePartnerFee(input: PartnerFee | undefined): string[] | un
   return errors.length > 0 ? errors : undefined
 }
 
+/**
+ * A recipient is checked for being an address at all, not for matching the chain it is listed
+ * under: `recipient` can be one value for every network, and which networks a widget runs on is
+ * not known here. `volumeFeeAtom` is where a recipient the settling chain cannot pay is dropped.
+ */
 function validateRecipientAddress(recipient: string): string | undefined {
+  if (isSolanaAddress(recipient)) return undefined
+
   try {
     getAddress(recipient)
-  } catch (error) {
-    return error.message
+  } catch (err: unknown) {
+    return normalizeError(err).message
   }
 
   return undefined

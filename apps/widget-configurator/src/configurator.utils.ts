@@ -101,7 +101,7 @@ export function getSolanaBlockedReason({ widgetMode }: ConfiguratorFormValues): 
 export function getSolanaFeeNotice({ enableSolana, partnerFeeBps }: ConfiguratorFormValues): string | undefined {
   if (!enableSolana || partnerFeeBps <= 0) return undefined
 
-  return 'Partner fees are not charged on Solana yet, so Solana trades earn no fee.'
+  return 'A Solana trade pays its partner fee to a base58 recipient listed under the Solana chain id. The recipient used here is an EVM address, so set a Solana one through raw params to earn on Solana.'
 }
 
 export function isSolanaSelectable({ enableSolana, widgetMode }: ConfiguratorFormValues): boolean {

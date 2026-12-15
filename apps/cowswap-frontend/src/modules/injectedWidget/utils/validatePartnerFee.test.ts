@@ -141,6 +141,29 @@ describe('validatePartnerFee()', () => {
     })
   })
 
+  describe('When recipient is a Solana address', () => {
+    it('When the recipient is base58, then should return undefined', () => {
+      const result = validatePartnerFee({
+        bps: 100,
+        recipient: '943UYo6pSao4ogyeWtj8evhPUu1skvDP3ukp5iS5L4Yo',
+      })
+
+      expect(result).toBe(undefined)
+    })
+
+    it('When Solana is listed beside EVM chains, then should return undefined', () => {
+      const result = validatePartnerFee({
+        bps: 100,
+        recipient: {
+          [SupportedChainId.MAINNET]: '0x0000000000000000000000000000000000000000',
+          [SupportedChainId.SOLANA]: '943UYo6pSao4ogyeWtj8evhPUu1skvDP3ukp5iS5L4Yo',
+        },
+      })
+
+      expect(result).toBe(undefined)
+    })
+  })
+
   describe('When recipient is a map', () => {
     it('When one of addresses is not a valid address, then should return error', () => {
       const result = validatePartnerFee({
