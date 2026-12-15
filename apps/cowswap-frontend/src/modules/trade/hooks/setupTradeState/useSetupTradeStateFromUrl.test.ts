@@ -75,7 +75,7 @@ describe('useSetupTradeStateFromUrl', () => {
     })
   })
 
-  // Regression test for CS-287's flaky multi-second `waitForQuote()` hang: `sellAmount` is
+  // Regression test for a flaky multi-second e2e `waitForQuote()` hang: `sellAmount` is
   // stripped from the URL shortly after load by `useSetupTradeAmountsFromUrl`'s `cleanParams`,
   // which must not cause this hook to hand consumers a new object (and re-trigger `setState`) when
   // none of the fields it actually derives (chainId/currencies/targetChainId/recipient) changed.

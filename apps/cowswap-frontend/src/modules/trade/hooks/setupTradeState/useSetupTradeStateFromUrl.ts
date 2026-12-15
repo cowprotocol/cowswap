@@ -38,8 +38,8 @@ export function useSetupTradeStateFromUrl(): TradeRawState {
    * keeps the returned reference stable across irrelevant search-param churn. That matters because
    * this hook's caller (`useSetupTradeState`)'s "on URL parameter changes" effect keys off this
    * return value — a spurious new reference there re-applies an unchanged trade state, resetting
-   * and restarting derived-state consumers (e.g. the trade quote) for no reason, observed as
-   * CS-287's flaky multi-second `waitForQuote()` hang.
+   * and restarting derived-state consumers (e.g. the trade quote) for no reason, observed in e2e
+   * as a flaky multi-second `waitForQuote()` hang.
    */
   const searchParams = new URLSearchParams(location.search)
   const targetChainIdParam = searchParams.get('targetChainId')
