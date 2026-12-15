@@ -104,7 +104,7 @@ export function TradeTokenQuote({ quoted, stockPrice, isLoading }: TradeTokenQuo
   return (
     <span className={styles.quote}>
       <span className={styles.price}>
-        ≈ <RoundedUsd value={pricePerShare} />
+        <RoundedUsd value={pricePerShare} approximate />
       </span>
       {premium !== null && (
         <Tooltip className={styles.premium} content={getPremiumNote(token, sharesPerToken, premium)}>

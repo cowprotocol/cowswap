@@ -50,7 +50,7 @@ describe('HoldingsTable', () => {
     expect(screen.getByRole('button', { name: 'Hide NVIDIA stock tokens', expanded: true })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Show Apple stock tokens', expanded: false })).toBeTruthy()
     expect(screen.getByText(cellStartingWith('3.0000 NVDAx'))).toBeTruthy()
-    expect(screen.getByText(cellStartingWith('≈ $1,149.65'))).toBeTruthy()
+    expect(screen.getByText(cellStartingWith('≈\u00A0$1,149.65'))).toBeTruthy()
     expect(screen.queryByText(cellStartingWith('4.0000 AAPLx'))).toBeNull()
   })
 

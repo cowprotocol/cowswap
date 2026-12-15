@@ -76,7 +76,7 @@ function TotalValue({ value }: { value: number | null }): ReactNode {
 
   return (
     <>
-      ≈{' '}
+      ≈&nbsp;
       <Tooltip content={formatExactUsd(value)}>
         {formatted.slice(0, decimalIndex)}
         <span className={styles.cents}>{formatted.slice(decimalIndex)}</span>
