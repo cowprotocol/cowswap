@@ -5,7 +5,9 @@ import {
   EnrichedOrder,
   GetOrdersRequest,
   GetTradesRequest,
+  isSolanaChain,
   NativePriceResponse,
+  OrderByUidResult,
   PartialApiContext,
   SolverCompetitionResponse,
   SupportedChainId as ChainId,
@@ -17,7 +19,6 @@ import { orderBookApi } from 'cowSdk'
 
 export { getIsOrderBookTypedError } from './getIsOrderBookTypedError'
 export { getIsOrderNotFoundError } from './getIsOrderNotFoundError'
-export { getOrdersByUids } from './getOrdersByUids'
 
 export async function getNativePrice(chainId: ChainId, currencyAddress: string): Promise<NativePriceResponse> {
   return orderBookApi.getNativePrice(currencyAddress, { chainId })
@@ -52,6 +53,25 @@ export async function getOrderCompetitionStatus(
 
 export async function getOrders(params: GetOrdersRequest, context: PartialApiContext): Promise<EnrichedOrder[]> {
   return orderBookApi.getOrders(params, context)
+}
+
+/**
+ * Orders the order book doesn't return, or whose request fails, are left out.
+ */
+export async function getOrdersByUids(chainId: ChainId, uids: string[], env?: CowEnv): Promise<EnrichedOrder[]> {
+  // `env: undefined` would switch the SDK to barn
+  const contextOverride = { chainId, ...(env ? { env } : undefined) }
+
+  // Solana's prod order book answers `by_uids` with 405
+  if (isSolanaChain(chainId)) {
+    const results = await Promise.allSettled(uids.map((uid) => orderBookApi.getOrder(uid, contextOverride)))
+
+    return results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
+  }
+
+  const results = await orderBookApi.getOrdersByUids(uids, contextOverride).catch((): OrderByUidResult[] => [])
+
+  return results.flatMap((result) => ('order' in result ? [result.order] : []))
 }
 
 export async function getSolverCompetition(
