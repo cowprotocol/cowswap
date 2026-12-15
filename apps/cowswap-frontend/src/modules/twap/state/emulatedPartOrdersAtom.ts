@@ -55,7 +55,7 @@ export const nextPartOrderExpiryMsAtom = atom((get) => {
 partOrdersRefreshTriggerAtom.onMount = () => {
   let timeoutId = 0
 
-  const unobserve = observe((get, set) => {
+  const unobserve = observe(function schedulePartOrderRefresh(get, set) {
     const nextExpiryMs = get(nextPartOrderExpiryMsAtom)
 
     clearTimeout(timeoutId)

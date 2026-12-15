@@ -13,7 +13,7 @@ import { programmaticOrdersApi } from '../services/programmaticOrdersApi'
 type EoaTwapOrdersQueryData = Awaited<ReturnType<typeof programmaticOrdersApi.fetchEoaTwapOrders>>
 const EOA_TWAP_ORDERS_UPDATE_INTERVAL = ms`1s`
 
-export const eoaTwapOrdersQueryAtom = atomWithQuery<EoaTwapOrdersQueryData>((get) => {
+export const eoaTwapOrdersQueryAtom = atomWithQuery<EoaTwapOrdersQueryData>(function eoaTwapOrders(get) {
   const { account, chainId } = get(walletInfoAtom)
   const owner = account ? getAddressKey(account) : ''
   const limit = get(ordersLimitAtom)
