@@ -88,6 +88,8 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
   let updateInterceptDeepLinks: () => void = () => void 0
   let updateWidgetHooks: () => void = () => void 0
   let cancelWidgetLoading: () => void = () => void 0
+  let notifyWidgetReady = (): void => undefined
+  let dismissLoadingError = (): void => undefined
 
   let iFrameCowEventEmitter: IframeCowEventEmitter | null = null
   let iframeRpcProviderBridge: IframeRpcProviderBridge | null = null
@@ -106,12 +108,15 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     windowListeners.push(
       listenToReady(iframeWindow, iframeOrigin, () => {
         onReady?.()
-        onWidgetReady()
+        notifyWidgetReady()
       }),
     )
 
-    // 3. Send appCode (once the widget posts the ACTIVATE message)
-    windowListeners.push(sendAppCodeOnActivation(iframeWindow, iframeOrigin, currentParams.appCode))
+    // 3. Send appCode (once the widget posts the ACTIVATE message).
+    // Dismiss an already-shown error only; do not cancel a pending load timeout.
+    windowListeners.push(
+      sendAppCodeOnActivation(iframeWindow, iframeOrigin, currentParams.appCode, () => dismissLoadingError()),
+    )
 
     // 4. Handle widget height changes (re-registered when params change so defaults/maxHeight stay in sync)
     heightChangeListeners = listenToHeightChanges(container, iframe, iframeOrigin, (nextHeight) => {
@@ -174,7 +179,8 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     )
 
     cancelWidgetLoading = loadingContext.cancelWidgetLoading
-    const onWidgetReady = loadingContext.onWidgetReady
+    notifyWidgetReady = loadingContext.onWidgetReady
+    dismissLoadingError = loadingContext.dismissLoadingError
   }
 
   function destroy(skipIframeDestroy = false): void {
@@ -471,18 +477,20 @@ function resolveWindowOpenUrl(url: string, iframeOrigin: string): string | null 
  * @param contentWindow - Window object of the widget's iframe.
  * @param iframeOrigin - The trusted origin of the widget's iframe.
  * @param appCode - A unique identifier for the app.
+ * @param onActivated - Called when ACTIVATE is received (e.g. dismiss a shown load error).
  */
 function sendAppCodeOnActivation(
   contentWindow: Window,
   iframeOrigin: string,
   appCode: string | undefined,
+  onActivated: () => void,
 ): (payload: MessageEvent<unknown>) => void {
   return widgetIframeTransport.listenToMessageFromWindow(
     window,
     contentWindow,
     WidgetMethodsEmit.ACTIVATE,
     () => {
-      // Update the appData
+      onActivated()
       widgetIframeTransport.postMessageToWindow(
         contentWindow,
         WidgetMethodsListen.UPDATE_APP_DATA,
