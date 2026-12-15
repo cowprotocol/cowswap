@@ -749,10 +749,7 @@ describe('createCowSwapWidget loading recovery', () => {
     expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
   })
 
-  it.each([
-    ['ACTIVATE', WidgetMethodsEmit.ACTIVATE],
-    ['READY', WidgetMethodsEmit.READY],
-  ])('clears the loading error and restores the iframe after %s', (_label, method) => {
+  it('keeps the loading error after ACTIVATE once the timeout has fired', () => {
     jest.useFakeTimers()
     jest.spyOn(console, 'error').mockImplementation(() => void 0)
     const container = document.createElement('div')
@@ -770,7 +767,31 @@ describe('createCowSwapWidget loading recovery', () => {
     expect(container.querySelector('.cow-widget-loading-error')).not.toBeNull()
     expect(iframe.style.display).toBe('none')
 
-    emitWidgetEvent(iframe, method, {})
+    emitWidgetEvent(iframe, WidgetMethodsEmit.ACTIVATE, {})
+
+    expect(container.querySelector('.cow-widget-loading-error')).not.toBeNull()
+    expect(iframe.style.display).toBe('none')
+  })
+
+  it('clears the loading error and restores the iframe after READY', () => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => void 0)
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi' },
+    })
+    widgetHandlers.push(handler)
+
+    const iframe = getIframe(container)
+    iframe.style.display = 'block'
+
+    jest.advanceTimersByTime(60_000)
+
+    expect(container.querySelector('.cow-widget-loading-error')).not.toBeNull()
+    expect(iframe.style.display).toBe('none')
+
+    emitWidgetEvent(iframe, WidgetMethodsEmit.READY, {})
 
     expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
     expect(iframe.style.display).toBe('block')

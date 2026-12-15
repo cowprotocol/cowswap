@@ -37,6 +37,9 @@
 
 .frame {
   position: relative;
+  /* Clips the load-error panel to the same corners as the iframe */
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 /* The iframe is appended in an effect after the first paint; hold the skeleton height until then */
@@ -47,7 +50,6 @@
 /* CoW Swap caps its form at 470px, so in a wider column the card keeps this row as wide as the others */
 @container (min-width: 471px) {
   .frame {
-    border-radius: var(--radius-card);
     background: var(--color-bg);
     box-shadow: var(--shadow-widget);
   }

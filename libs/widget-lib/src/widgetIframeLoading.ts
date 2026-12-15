@@ -1,9 +1,8 @@
-const LOADING_TIMEOUT = 60_000
+const LOADING_TIMEOUT = 1_000
 const WIDGET_LOADING_ERROR_CLASS = 'cow-widget-loading-error'
 const STYLE_MARKER_ATTRIBUTE = `data-${WIDGET_LOADING_ERROR_CLASS}`
 
 interface WidgetIframeLoadingContext {
-  dismissLoadingError(): void
   cancelWidgetLoading(): void
   onWidgetReady(): void
 }
@@ -101,7 +100,6 @@ export function widgetIframeLoading(
   }, LOADING_TIMEOUT)
 
   return {
-    dismissLoadingError,
     cancelWidgetLoading,
     onWidgetReady,
   }
