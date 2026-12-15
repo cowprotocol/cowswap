@@ -86,10 +86,15 @@ describe('widgetIframeLoading timeout and dismiss', () => {
 
     first.state.onWidgetReady()
 
+    expect(first.iframe.style.display).toBe('block')
+    expect(first.container.querySelector(`.${ERROR_CLASS}`)?.classList.contains(`${ERROR_CLASS}-leave`)).toBe(true)
+    expect(second.container.querySelector(`.${ERROR_CLASS}`)).not.toBeNull()
+    expect(second.iframe.style.display).toBe('none')
+
+    jest.advanceTimersByTime(320)
+
     expect(first.container.querySelector(`.${ERROR_CLASS}`)).toBeNull()
     expect(second.container.querySelector(`.${ERROR_CLASS}`)).not.toBeNull()
-    expect(first.iframe.style.display).toBe('block')
-    expect(second.iframe.style.display).toBe('none')
   })
 
   it('cancelling loading and advancing 60s does not show the error', () => {

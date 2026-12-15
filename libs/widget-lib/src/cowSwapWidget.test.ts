@@ -793,8 +793,14 @@ describe('createCowSwapWidget loading recovery', () => {
 
     emitWidgetEvent(iframe, WidgetMethodsEmit.READY, {})
 
-    expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
     expect(iframe.style.display).toBe('block')
+    expect(
+      container.querySelector('.cow-widget-loading-error')?.classList.contains('cow-widget-loading-error-leave'),
+    ).toBe(true)
+
+    jest.advanceTimersByTime(320)
+
+    expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
   })
 })
 
