@@ -199,7 +199,11 @@ const MenuItem = ({
 
   const content = (
     <>
-      {showTwapMoment && !isDisabled ? <TwapTabMoment label={item.label} /> : item.label}
+      {showTwapMoment && !isDisabled ? (
+        <TwapTabMoment label={item.label} isDropdownVisible={isDropdownVisible} />
+      ) : (
+        item.label
+      )}
       {(!isActive && item.badgeImage) || item.badge ? (
         <Badge {...(item.badgeType && { type: item.badgeType })}>
           {item.badgeImage ? <SVG src={item.badgeImage} /> : item.badge}

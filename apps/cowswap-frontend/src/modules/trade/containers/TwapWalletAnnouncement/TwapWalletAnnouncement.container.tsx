@@ -1,4 +1,4 @@
-import { useAtom, useStore } from 'jotai'
+import { useAtom, useAtomValue, useStore } from 'jotai'
 import { Fragment, type ReactNode, type RefObject, useEffect, useRef } from 'react'
 
 import { useIsWindowVisible, useReducedMotionPreference } from '@cowprotocol/common-hooks'
@@ -13,8 +13,8 @@ import { wait } from 'common/utils/wait'
 import * as styledEl from './TwapWalletAnnouncement.styled'
 import { playAnnouncementWave } from './TwapWalletAnnouncement.utils'
 
-import { useCanShowTwapPromotion } from '../../hooks/useCanShowTwapPromotion'
 import { useGetTradeUrlParams } from '../../hooks/useGetTradeUrlParams'
+import { canShowTwapPromotionAtom } from '../../state/canShowTwapPromotion.atoms'
 import { twapAnnouncementDismissedAtom, twapAnnouncementPhaseAtom } from '../../state/twapAnnouncementPhase.atoms'
 
 import type { AnimationPlaybackControls } from 'framer-motion'
@@ -22,7 +22,7 @@ import type { AnimationPlaybackControls } from 'framer-motion'
 export function TwapWalletAnnouncement(): ReactNode {
   const { t } = useLingui()
   const route = useTradeTypeInfoFromUrl()?.route
-  const canShow = useCanShowTwapPromotion()
+  const canShow = useAtomValue(canShowTwapPromotionAtom)
   const [dismissed, setDismissed] = useAtom(twapAnnouncementDismissedAtom)
   const getTradeUrlParams = useGetTradeUrlParams()
   const onTwap = route === Routes.ADVANCED_ORDERS
