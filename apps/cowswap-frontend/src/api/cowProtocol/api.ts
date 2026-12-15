@@ -5,7 +5,6 @@ import {
   EnrichedOrder,
   GetOrdersRequest,
   GetTradesRequest,
-  isSolanaChain,
   NativePriceResponse,
   OrderByUidResult,
   PartialApiContext,
@@ -61,14 +60,6 @@ export async function getOrders(params: GetOrdersRequest, context: PartialApiCon
 export async function getOrdersByUids(chainId: ChainId, uids: string[], env?: CowEnv): Promise<EnrichedOrder[]> {
   // `env: undefined` would switch the SDK to barn
   const contextOverride = { chainId, ...(env ? { env } : undefined) }
-
-  // Solana's prod order book answers `by_uids` with 405
-  if (isSolanaChain(chainId)) {
-    const results = await Promise.allSettled(uids.map((uid) => orderBookApi.getOrder(uid, contextOverride)))
-
-    return results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
-  }
-
   const results = await orderBookApi.getOrdersByUids(uids, contextOverride).catch((): OrderByUidResult[] => [])
 
   return results.flatMap((result) => ('order' in result ? [result.order] : []))

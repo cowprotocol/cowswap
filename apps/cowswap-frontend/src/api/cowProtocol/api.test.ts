@@ -8,7 +8,6 @@ jest.mock('cowSdk', () => ({
   orderBookApi: {
     getSolverCompetition: jest.fn(),
     getOrdersByUids: jest.fn(),
-    getOrder: jest.fn(),
   },
 }))
 
@@ -16,7 +15,6 @@ const getSolverCompetitionMock = orderBookApi.getSolverCompetition as jest.Mocke
   typeof orderBookApi.getSolverCompetition
 >
 const getOrdersByUidsMock = orderBookApi.getOrdersByUids as jest.MockedFunction<typeof orderBookApi.getOrdersByUids>
-const getOrderMock = orderBookApi.getOrder as jest.MockedFunction<typeof orderBookApi.getOrder>
 
 const CHAIN_ID = SupportedChainId.MAINNET
 const TX_HASH = '0xsettle'
@@ -44,7 +42,6 @@ describe('getSolverCompetition', () => {
 describe('getOrdersByUids', () => {
   beforeEach(() => {
     getOrdersByUidsMock.mockReset()
-    getOrderMock.mockReset()
   })
 
   it('returns the found orders and drops the UIDs the order book reports as errors', async () => {
@@ -70,13 +67,5 @@ describe('getOrdersByUids', () => {
     getOrdersByUidsMock.mockRejectedValue(new Error('429'))
 
     await expect(getOrdersByUids(CHAIN_ID, ['0xa'])).resolves.toEqual([])
-  })
-
-  it('fetches Solana orders one by one, skipping the ones that fail', async () => {
-    const order = { uid: '0xa' } as EnrichedOrder
-    getOrderMock.mockResolvedValueOnce(order).mockRejectedValueOnce(new Error('not found'))
-
-    await expect(getOrdersByUids(SupportedChainId.SOLANA, ['0xa', '0xb'])).resolves.toEqual([order])
-    expect(getOrdersByUidsMock).not.toHaveBeenCalled()
   })
 })
