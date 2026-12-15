@@ -68,6 +68,7 @@ function handleCmsBuildFailure<T>(operation: string, error: unknown, fallback: T
  */
 export const client = CmsClient({
   url: CMS_BASE_URL,
+  apiKey: process.env.CMS_API_KEY,
 })
 
 export type Page = Schemas['PageListResponseDataItem']
