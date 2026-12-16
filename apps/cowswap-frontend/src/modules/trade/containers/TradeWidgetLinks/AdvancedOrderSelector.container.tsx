@@ -1,4 +1,3 @@
-import { useAtomValue } from 'jotai'
 import { useCallback, useId, type CSSProperties, type ReactNode, type RefObject } from 'react'
 
 import { BasePopover, Radio, RadioGroup } from '@cowprotocol/ui'
@@ -10,8 +9,7 @@ import { useSearchParams } from 'react-router'
 
 import * as Styled from './AdvancedOrderSelector.styled'
 
-import { twapVariantAtom } from '../../state/twapVariant.atoms'
-import { setTwapVariant, TWAP_VARIANT_PARAM, type TwapVariant } from '../../utils/twapVariant.utils'
+import { getTwapVariant, setTwapVariant, TWAP_VARIANT_PARAM, type TwapVariant } from '../../utils/twapVariant.utils'
 
 const VARIANTS = {
   twap: {
@@ -29,7 +27,7 @@ const VARIANTS = {
 export function AdvancedOrderSelector({ anchor }: { anchor: RefObject<HTMLDivElement | null> }): ReactNode {
   const [params, setParams] = useSearchParams()
   const chooserId = useId()
-  const variant = useAtomValue(twapVariantAtom)
+  const variant = getTwapVariant(params) ?? 'twap'
 
   const choose = useCallback(
     (next: TwapVariant): void => {
@@ -45,12 +43,10 @@ export function AdvancedOrderSelector({ anchor }: { anchor: RefObject<HTMLDivEle
   return (
     <BasePopover.Root>
       <BasePopover.Trigger render={<Styled.Trigger type="button" />}>
-        <Styled.TriggerLabel>
-          <span key={variant}>{VARIANTS[variant].label}</span>
-        </Styled.TriggerLabel>
-        <ChevronDown size={16} aria-hidden="true" />
+        <span>{VARIANTS[variant].label}</span>
+        <ChevronDown size={14} aria-hidden="true" />
       </BasePopover.Trigger>
-      <BasePopover.Portal container={anchor}>
+      <BasePopover.Portal container={anchor} style={{ position: 'absolute' }}>
         <Styled.Positioner anchor={anchor} sideOffset={8}>
           <Styled.Chooser aria-labelledby={chooserId + '-heading'}>
             <h2 id={chooserId + '-heading'}>

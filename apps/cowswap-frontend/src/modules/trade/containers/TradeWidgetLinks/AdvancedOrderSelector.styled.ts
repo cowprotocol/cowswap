@@ -2,17 +2,20 @@ import { BasePopover, font, UI } from '@cowprotocol/ui'
 
 import styled, { css, keyframes } from 'styled-components/macro'
 
+import { tradeTabSizing } from './styled'
+
 export const Trigger = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  ${tradeTabSizing};
   border-radius: 999px;
-  border: 1.5px solid var(${UI.COLOR_TEXT_PAPER});
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(${UI.COLOR_TEXT_OPACITY_25});
   background: var(${UI.COLOR_PRIMARY_OPACITY_10});
   color: inherit;
   cursor: pointer;
-  ${font('FONT_NORMAL', 'semibold')};
+  font-weight: var(${UI.FONT_WEIGHT_SEMIBOLD});
   svg {
     flex-shrink: 0;
     transition: transform 160ms ease;
@@ -26,35 +29,6 @@ export const Trigger = styled.button`
 
   &[aria-expanded='true'] svg {
     transform: rotate(180deg);
-  }
-`
-
-export const TriggerLabel = styled.span`
-  display: inline-grid;
-  justify-items: center;
-  overflow: hidden;
-
-  > span,
-  &::before {
-    grid-area: 1 / 1;
-  }
-
-  &::before {
-    content: 'TWAP';
-    visibility: hidden;
-  }
-
-  @keyframes reveal-mode {
-    from {
-      opacity: 0;
-      transform: translateX(6px);
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    > span {
-      animation: reveal-mode 180ms ease-out both;
-    }
   }
 `
 

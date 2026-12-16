@@ -108,6 +108,13 @@ export const Wrapper = styled.div`
   }
 `
 
+export const tradeTabSizing = css`
+  font-size: ${({ theme }) => (theme.isWidget ? '16px' : '14px')};
+  line-height: 1;
+  height: ${({ theme }) => (theme.isWidget ? '30px' : '24px')};
+  padding: ${({ theme }) => (theme.isWidget ? '0 7px' : '0 10px')};
+`
+
 export const MenuItem = styled.div<{ isActive?: boolean; isDisabled?: boolean }>`
   display: flex;
   align-items: center;
@@ -125,10 +132,9 @@ export const MenuItem = styled.div<{ isActive?: boolean; isDisabled?: boolean }>
     align-items: center;
     justify-content: flex-start;
     text-align: left;
-    font-size: ${({ theme }) => (theme.isWidget ? '16px' : '14px')};
+    ${tradeTabSizing};
     font-weight: ${({ theme }) => (theme.isWidget ? '600' : '500')};
     border-radius: var(${UI.BORDER_RADIUS_NORMAL});
-    padding: ${({ theme }) => (theme.isWidget ? '7px' : '5px 10px')};
     background: transparent;
     transition: background var(${UI.ANIMATION_DURATION}) ease-in-out;
     color: inherit;
