@@ -6,8 +6,9 @@ import { DEFAULT_LOCALE } from '@cowprotocol/common-const'
 import { useFeatureFlags, useTheme } from '@cowprotocol/common-hooks'
 import { getJwtTtl, normalizeError } from '@cowprotocol/common-utils'
 
-import { DEFAULT_SCRIPT_ID, Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
+import { DEFAULT_SCRIPT_ID, SCRIPT_URL, Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { setBearerToken } from 'cowSdk'
+import { bffRateLimitedAtom } from 'entities/captcha/state/bffRateLimitedAtom'
 import { captchaErrorAtom } from 'entities/captcha/state/captchaErrorAtom'
 import { captchaInteractionRequiredAtom } from 'entities/captcha/state/captchaInteractionRequiredAtom'
 import { captchaJwtAtom } from 'entities/captcha/state/captchaJwtAtom'
@@ -21,8 +22,10 @@ import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { exchangeTurnstileToken } from '../api/captchaApi'
 import { TURNSTILE_DEMO_INTERACTIVE_SITE_KEY, TURNSTILE_SITE_KEY } from '../config/captcha.const'
 import { useCaptchaDebugControls } from '../hooks/useCaptchaDebugControls'
+import { useCaptchaModal } from '../hooks/useCaptchaModal'
 import { useCaptchaRetry } from '../hooks/useCaptchaRetry'
 import { logCaptcha } from '../logger'
+import { CaptchaModal } from '../pure/CaptchaModal.pure'
 import { captchaSlotAtom } from '../state/captchaSlot.atoms'
 
 const trackCaptchaEvent = createCowTracker(CowSwapAnalyticsCategory.CAPTCHA)
@@ -30,6 +33,7 @@ const ignoreCaptchaEvent: typeof trackCaptchaEvent = () => undefined
 
 // Turnstile needs a laid-out container to run its check, so off trade pages it sits off-screen instead of hidden.
 const OFFSCREEN_STYLE = { position: 'fixed', top: 0, left: '-10000px', width: '300px' } as const satisfies CSSProperties
+const VISIBLE_STYLE = { width: '100%', display: 'block' } as const satisfies CSSProperties
 
 /* eslint-disable max-lines-per-function */
 export function CaptchaWidget(): ReactNode {
@@ -37,6 +41,7 @@ export function CaptchaWidget(): ReactNode {
   const [captchaError, setCaptchaError] = useAtom(captchaErrorAtom)
   const setCaptchaInteractionRequired = useSetAtom(captchaInteractionRequiredAtom)
   const setQuoteRateLimitedUntil = useSetAtom(quoteRateLimitedUntilAtom)
+  const setBffRateLimited = useSetAtom(bffRateLimitedAtom)
   const { isCaptchaEnabled } = useFeatureFlags()
   const captchaRef = useRef<TurnstileInstance | undefined>(undefined)
   const exchangeRequestIdRef = useRef(0)
@@ -48,6 +53,8 @@ export function CaptchaWidget(): ReactNode {
   const widgetIdRef = useRef<string | undefined>(undefined)
   const { scheduleRetry, resetRetries } = useCaptchaRetry()
   const slot = useAtomValue(captchaSlotAtom)
+  const { isModalOpen, dismissModal } = useCaptchaModal()
+  const [modalTarget, setModalTarget] = useState<HTMLDivElement | null>(null)
 
   const trackCaptcha = siteKey === TURNSTILE_DEMO_INTERACTIVE_SITE_KEY ? ignoreCaptchaEvent : trackCaptchaEvent
 
@@ -56,6 +63,16 @@ export function CaptchaWidget(): ReactNode {
 
     return () => setCaptchaInteractionRequired(false)
   }, [captchaError, captchaJwt, isCaptchaEnabled, setCaptchaInteractionRequired, siteKey, slot])
+
+  // When api.js reloads itself (hourly, or when its iframe asks), it swaps its <script> for one without our id.
+  // react-turnstile then injects api.js again on its next mount, and Cloudflare warns that it was loaded twice.
+  // Runs before Turnstile's own effects, so every mount finds the script.
+  useLayoutEffect(() => {
+    if (document.getElementById(DEFAULT_SCRIPT_ID)) return
+
+    const upgradedScript = document.querySelector(`script[src^="${SCRIPT_URL}"]`)
+    if (upgradedScript) upgradedScript.id = DEFAULT_SCRIPT_ID
+  })
 
   useEffect(() => {
     if (isCaptchaEnabled === undefined) return
@@ -75,13 +92,22 @@ export function CaptchaWidget(): ReactNode {
       setIsScriptRetryPending(false)
       // A new JWT has its own rate-limit budget.
       setQuoteRateLimitedUntil(null)
+      setBffRateLimited(false)
       resetRetries()
       logCaptcha.info('JWT applied to orderbook context', { expiresAt: captchaJwt.expiresAt })
     } else {
       setBearerToken(null)
       logCaptcha.info('JWT cleared from orderbook context')
     }
-  }, [captchaJwt, isCaptchaEnabled, resetRetries, setCaptchaError, setQuoteRateLimitedUntil, siteKey])
+  }, [
+    captchaJwt,
+    isCaptchaEnabled,
+    resetRetries,
+    setBffRateLimited,
+    setCaptchaError,
+    setQuoteRateLimitedUntil,
+    siteKey,
+  ])
 
   useEffect(() => {
     if (isCaptchaEnabled !== false) return
@@ -105,7 +131,7 @@ export function CaptchaWidget(): ReactNode {
 
   useCaptchaDebugControls({ exchangeRequestIdRef, setCaptchaJwt, setSiteKey })
 
-  if (!isCaptchaEnabled || !siteKey || captchaJwt || isUnsupported || isScriptRetryPending) return null
+  if (!isCaptchaEnabled || !siteKey || captchaJwt) return null
 
   // captchaError stays set until a JWT arrives, so retries that keep failing are reported once.
   const handleFailure = (error: Error, reason?: string, context?: Record<string, string | number>): void => {
@@ -117,15 +143,21 @@ export function CaptchaWidget(): ReactNode {
     }
 
     logCaptcha.error(error, undefined, context)
-    if (reason) trackCaptcha({ action: 'captcha_challenge_failed', reason })
+    if (reason) trackCaptcha({ action: 'captcha_challenge_failed', reason, errorCode: context?.errorCode })
   }
+
+  // After an error, Turnstile shows its failure screen until it retries, often again and again (a browser extension
+  // can break its frame). Quotes already go out without a JWT by then, so the trade form hides it. The modal shows it.
+  const target = (isModalOpen ? modalTarget : null) ?? slot
+  const isHiddenAfterError = !!slot && target === slot && !!captchaError
 
   const turnstile = (
     <Turnstile
       key={siteKey}
       ref={captchaRef}
       siteKey={siteKey}
-      style={{ width: '100%', display: 'block' }}
+      style={isHiddenAfterError ? OFFSCREEN_STYLE : VISIBLE_STYLE}
+      inert={isHiddenAfterError}
       options={{
         theme: theme.darkMode ? 'dark' : 'light',
         // Turnstile matches language codes in lowercase (`en-us`) and warns on the app's `en-US`.
@@ -226,11 +258,24 @@ export function CaptchaWidget(): ReactNode {
     />
   )
 
-  return slot ? (
-    createPortal(turnstile, slot)
+  const placedTurnstile = target ? (
+    createPortal(turnstile, target)
   ) : (
     <div style={OFFSCREEN_STYLE} inert>
       {turnstile}
     </div>
+  )
+
+  return (
+    <>
+      {!isUnsupported && !isScriptRetryPending && placedTurnstile}
+      <CaptchaModal
+        // A browser Turnstile doesn't support can't get a JWT, so the modal would have nothing to offer.
+        isOpen={isModalOpen && !isUnsupported}
+        isError={!!captchaError}
+        onDismiss={dismissModal}
+        turnstileTargetRef={setModalTarget}
+      />
+    </>
   )
 }

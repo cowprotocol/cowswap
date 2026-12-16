@@ -2,6 +2,7 @@ import { useEffect, useState, useTransition } from 'react'
 
 import { CowSwapWidgetParams, TradeType, WidgetHookEvents } from '@cowprotocol/widget-lib'
 
+import { getRpcUrlsParam } from '../components/forms/advanced/AdvancedSectionForm.utils'
 import { getPrioritizedTokensParam } from '../components/forms/tokens/TokensSectionForm.utils'
 import { scopeConfiguratorAppCode } from '../configurator.constants'
 import { ConfiguratorState } from '../configurator.types'
@@ -71,6 +72,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     disableToastMessages,
     disableProgressBar,
     disablePostTradeTips,
+    disableFeatureTips,
     disablePricePercentageShortcuts,
     disableTokenImport,
     disableSwitchingTokens,
@@ -103,6 +105,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     // Advanced:
 
     baseUrl: rawBaseUrl,
+    rpcUrlsText,
     enabledWidgetHooks,
     rawParams,
   } = configuratorState
@@ -156,6 +159,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     disableProgressBar,
     disableSwitchingTokens,
     disablePostTradeTips,
+    disableFeatureTips,
     disablePricePercentageShortcuts: disablePricePercentageShortcuts || !enabledTradeTypes.includes(TradeType.LIMIT),
     disableTokenImport,
     hideRecentTokens,
@@ -186,6 +190,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     // Advanced:
 
     baseUrl,
+    rpcUrls: getRpcUrlsParam(widgetMode, rpcUrlsText),
     hooks: getWidgetHooks(enabledWidgetHooks),
     ...rawParams,
     ...window.cowSwapWidgetParams,

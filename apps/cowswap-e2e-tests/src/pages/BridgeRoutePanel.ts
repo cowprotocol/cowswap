@@ -16,9 +16,7 @@ export class BridgeRoutePanel {
   readonly expandToggle: Locator
   readonly bridgeQuoteDetails: Locator
   readonly swapStopTitle: Locator
-  /** `ProxyAccountBanner` — "Swap bridged via your Account Proxy: 0x..." (Bungee/Across). */
-  readonly accountProxyBanner: Locator
-  /** Same banner, Near Intents' "recipient overridden to the deposit address" variant (CC-17). */
+  /** `ProxyAccountBanner`'s Near Intents "recipient overridden to deposit address" variant (CC-17). */
   readonly modifiedRecipientBanner: Locator
 
   constructor(page: Page) {
@@ -30,11 +28,10 @@ export class BridgeRoutePanel {
     // Not an exact match: `BridgeRouteTitle` renders "Swap on" and "CoW Protocol" either side of a
     // protocol icon, which can add whitespace/alt text into the element's normalized text content.
     this.swapStopTitle = page.getByText(/Swap on.*CoW Protocol/)
-    this.accountProxyBanner = page.getByText(/^Swap bridged via your/)
     this.modifiedRecipientBanner = page.getByText(/^Modified recipient address to/)
   }
 
-  bridgeStopTitle(providerName: 'Bungee' | 'Near Intents'): Locator {
+  bridgeStopTitle(providerName: 'Near Intents'): Locator {
     return this.page.getByText(new RegExp(`Bridge via.*${providerName}`))
   }
 

@@ -238,6 +238,19 @@ describe('buildWidgetUrlQuery', () => {
     expect(buildWidgetUrlQuery({ enableSolana: true, standaloneMode: false }).get('solanaEnabled')).toBeNull()
   })
 
+  it('does not serialize rpcUrls when none are set', () => {
+    expect(buildWidgetUrlQuery({ standaloneMode: false }).get('rpcUrls')).toBeNull()
+    expect(buildWidgetUrlQuery({ standaloneMode: false, rpcUrls: {} }).get('rpcUrls')).toBeNull()
+  })
+
+  it('serializes only the chains the integrator set in rpcUrls', () => {
+    const rpcUrls = { 1: 'https://eth.example.com/key', 8453: 'https://base.example.com/key' }
+
+    const query = buildWidgetUrlQuery({ standaloneMode: false, rpcUrls })
+
+    expect(JSON.parse(query.get('rpcUrls') ?? '')).toEqual(rpcUrls)
+  })
+
   it('still serializes solanaEnabled when a partner fee is set', () => {
     expect(
       buildWidgetUrlQuery({ enableSolana: true, partnerFee: { bps: 50, recipient: '0x1234' } }).get('solanaEnabled'),

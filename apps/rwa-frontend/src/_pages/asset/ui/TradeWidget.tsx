@@ -1,10 +1,11 @@
 'use client'
 
 import { useAtomValue } from 'jotai'
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
+import { USDC } from '@cowprotocol/common-const/tokens'
 import { isSupportedChain } from '@cowprotocol/cow-sdk'
 import { type CowWidgetEventListeners } from '@cowprotocol/events'
 import { type CowSwapWidgetParams, type EthereumProvider, type TokenInfo } from '@cowprotocol/widget-lib'
@@ -41,7 +42,6 @@ const CowSwapWidget = dynamic(() => import('@cowprotocol/widget-react').then((mo
   loading: () => <TradeWidgetSkeleton />,
 })
 
-const QUOTE_ASSET = 'USDC'
 const QUOTE_ASSET_AMOUNT = '1000'
 const ASSET_TOKEN_AMOUNT = '1'
 // The app is in English only, so the widget must not follow the device language
@@ -81,11 +81,12 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
   const widgetParams = useMemo((): CowSwapWidgetParams | null => {
     if (!assetToken || !side || !isSupportedChain(assetToken.chainId)) return null
 
+    const quoteAsset = USDC[assetToken.chainId].address
     const sell = {
-      asset: getStoredTokenAddress(sellTokenKey, assetToken.chainId) ?? QUOTE_ASSET,
+      asset: getStoredTokenAddress(sellTokenKey, assetToken.chainId) ?? quoteAsset,
       amount: QUOTE_ASSET_AMOUNT,
     }
-    const buyAsset = getStoredTokenAddress(buyTokenKey, assetToken.chainId) ?? QUOTE_ASSET
+    const buyAsset = getStoredTokenAddress(buyTokenKey, assetToken.chainId) ?? quoteAsset
 
     return {
       appCode: APP_CODE,
@@ -136,11 +137,25 @@ function toTokenInfo(
   return { chainId, address, name, decimals, symbol, ...(logoURI ? { logoURI } : {}) }
 }
 
+const SKELETON_FADE_MS = 350
+
 function TradeWidgetFrame({ widgetParams, provider, listeners }: TradeWidgetFrameProps): ReactNode {
   const params = useWidgetParamsTradeType(widgetParams, provider)
   const widgetHandlerRef = useAtomValue(tradeWidgetHandlerRefAtom)
   const [isWidgetLoading, setIsWidgetLoading] = useState(true)
-  const onWidgetSettled = useCallback(() => setIsWidgetLoading(false), [])
+  const [showSkeleton, setShowSkeleton] = useState(true)
+  const onWidgetReady = useCallback(() => setIsWidgetLoading(false), [])
+
+  useEffect(() => {
+    if (isWidgetLoading) {
+      setShowSkeleton(true)
+      return
+    }
+
+    const fadeOut = window.setTimeout(() => setShowSkeleton(false), SKELETON_FADE_MS)
+
+    return () => window.clearTimeout(fadeOut)
+  }, [isWidgetLoading])
 
   if (!params) return null
 
@@ -152,10 +167,9 @@ function TradeWidgetFrame({ widgetParams, provider, listeners }: TradeWidgetFram
           provider={provider}
           listeners={listeners}
           handlerRef={widgetHandlerRef}
-          onReady={onWidgetSettled}
-          onLoadingError={onWidgetSettled}
+          onReady={onWidgetReady}
         />
-        {isWidgetLoading && <TradeWidgetSkeleton overlay />}
+        {showSkeleton && <TradeWidgetSkeleton overlay />}
       </div>
     </div>
   )

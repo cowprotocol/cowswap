@@ -1,3 +1,4 @@
+import { useAtomValue } from 'jotai'
 import { ReactNode, useMemo } from 'react'
 
 import { Nullish, UiOrderType } from '@cowprotocol/types'
@@ -24,7 +25,9 @@ import {
   useFreezeWhileConfirming,
   useGetConfirmButtonLabel,
   useGetReceiveAmountInfo,
+  useIsWaitAndSaveAvailable,
   useTradeConfirmActions,
+  waitAndSaveEnabledAtom,
   useCommonTradeConfirmContext,
 } from 'modules/trade'
 import { getSwapMaximumSellAmount } from 'modules/tradeFormValidation'
@@ -69,6 +72,9 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
   } = props
 
   const { account } = useWalletInfo()
+  const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
+  const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
+  const protocolFeeWaived = isWaitAndSaveAvailable && isWaitAndSaveEnabled
   const appData = useAppData()
   const receiveAmountInfo = useGetReceiveAmountInfo()
   const tradeConfirmActions = useTradeConfirmActions()
@@ -99,6 +105,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
   const {
     shouldDisplayBridgeDetails: frozenShouldDisplayBridgeDetails,
     receiveAmountInfo: frozenReceiveAmountInfo,
+    protocolFeeWaived: frozenProtocolFeeWaived,
     rateInfoParams: frozenRateInfoParams,
     quoteResponse: frozenQuoteResponse,
     swapContext: frozenSwapContext,
@@ -109,6 +116,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
   } = useFreezeWhileConfirming({
     shouldDisplayBridgeDetails,
     receiveAmountInfo,
+    protocolFeeWaived,
     rateInfoParams,
     quoteResponse,
     swapContext,
@@ -212,6 +220,8 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
                     hideLimitPrice
                     hideUsdValues
                     withTimelineDot={false}
+                    protocolFeeWaived={frozenProtocolFeeWaived}
+                    trackProtocolFee={isWaitAndSaveAvailable}
                   >
                     {isRewardsRowEnabled && <AffiliateTraderRewardsRow />}
                     <RowDeadline deadline={frozenDeadline} />

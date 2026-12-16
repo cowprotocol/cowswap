@@ -38,6 +38,8 @@ interface TradeRateDetailsProps {
   quoteExpiration?: string | null
   accordionContent?: ReactNode
   feeWrapper?: (feeElement: ReactNode, isOpen: boolean) => ReactNode
+  trackProtocolFee?: boolean
+  protocolFeeWaived?: boolean
 }
 
 export function TradeRateDetails({
@@ -49,6 +51,8 @@ export function TradeRateDetails({
   quoteExpiration,
   accordionContent,
   feeWrapper,
+  trackProtocolFee = false,
+  protocolFeeWaived = false,
 }: TradeRateDetailsProps): ReactNode {
   const [isFeeDetailsOpen, setFeeDetailsOpen] = useState(false)
 
@@ -102,6 +106,8 @@ export function TradeRateDetails({
         receiveAmountInfo={receiveAmountInfo}
         networkCostsSuffix={shouldPayGas ? <NetworkCostsSuffix /> : null}
         networkCostsTooltipSuffix={<NetworkCostsTooltipSuffix />}
+        trackProtocolFee={trackProtocolFee}
+        protocolFeeWaived={protocolFeeWaived}
       />
       {slippageRow} {/* Always show slippage inside accordion */}
       {isRewardsRowEnabled && <AffiliateTraderRewardsRow />}

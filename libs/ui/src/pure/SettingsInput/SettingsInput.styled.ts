@@ -26,6 +26,7 @@ export const InputWrapper = styled.div<{ $hasLeftSlot: boolean; $hasError: boole
   &:has(input:disabled) {
     cursor: not-allowed;
     color: var(${UI.COLOR_TEXT_OPACITY_50});
+    user-select: none;
   }
 `
 
@@ -45,6 +46,8 @@ export const Input = styled.input`
     color: inherit;
     background-color: inherit;
     cursor: not-allowed;
+    user-select: none;
+    pointer-events: none;
   }
 
   &::placeholder {

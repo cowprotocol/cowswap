@@ -53,7 +53,6 @@ export function getOrderSentryTags(
     ...(quoteId != null ? { quoteId: String(quoteId) } : undefined),
   }
 }
-reportPermitWithDefaultSigner
 
 export function reportPermitWithDefaultSigner(params: object): void {
   // report this to sentry if we ever use the default signer in the permit

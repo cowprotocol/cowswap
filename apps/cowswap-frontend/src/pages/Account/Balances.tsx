@@ -227,7 +227,7 @@ export default function Profile() {
           onDismiss={closeModal}
           title={t`Convert vCOW to COW`}
           description={t`Converting vCOW to COW`}
-          operationLabel={t`vCOW conversion`}
+          operation="vCowConversion"
         />
       </CowModal>
 

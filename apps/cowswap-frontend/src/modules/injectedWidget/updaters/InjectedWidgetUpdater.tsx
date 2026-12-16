@@ -18,6 +18,7 @@ import { TRADE_URL_FORCE_NAVIGATE_KEY } from 'common/modules/tradeNavigation'
 
 import { IframeResizer } from './IframeResizer'
 
+import { drainEarlyWidgetMessages } from '../../../earlyWidgetMessages'
 import { useListenCloseAllModals } from '../hooks/useListenCloseAllModals'
 import { useReportDiscardedPartnerFee } from '../hooks/useReportDiscardedPartnerFee'
 import { WidgetParamsErrorsScreen } from '../pure/WidgetParamsErrorsScreen'
@@ -38,12 +39,21 @@ import {
   const parent = window.parent
   const parentOrigin = getParentOrigin()
 
-  if (!parent || !isInIframe || !parentOrigin) return
+  if (!parent || !isInIframe || !parentOrigin) {
+    drainEarlyWidgetMessages()
+    return
+  }
+
+  window.addEventListener('message', cacheWidgetMessage)
+
+  // Messages posted on iframe `load` land before this chunk evaluates. The entry module buffered them.
+  drainEarlyWidgetMessages().forEach((event) => {
+    cacheWidgetMessage(event)
+  })
 
   /**
    * To avoid delays, immediately send an activation message and start listening messages
    */
-  window.addEventListener('message', cacheWidgetMessage)
   widgetIframeTransport.postMessageToWindow(parent, WidgetMethodsEmit.ACTIVATE, void 0, parentOrigin)
 
   /**
@@ -167,16 +177,15 @@ export function InjectedWidgetUpdater(): ReactNode {
       clearCachedWidgetMessage(method)
     })
 
+    // Do not wrap this in `requestAnimationFrame`, as it does not run while this iframe is `display: none`, which is how the host shows the load error:
     const parent = window.parent !== window.self ? window.parent : null
-    const frameId = window.requestAnimationFrame(() => {
-      if (!parent || isReadySentRef.current) return
 
+    if (parent && !isReadySentRef.current) {
       isReadySentRef.current = true
       widgetIframeTransport.postMessageToWindow(parent, WidgetMethodsEmit.READY, void 0, parentOrigin)
-    })
+    }
 
     return () => {
-      window.cancelAnimationFrame(frameId)
       widgetIframeTransport.stopListeningWindowListener(window, updateParamsListener)
       widgetIframeTransport.stopListeningWindowListener(window, updateAppDataListener)
     }

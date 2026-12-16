@@ -1,5 +1,6 @@
 import { ReactNode } from 'react'
 
+import { isNativeAddress } from '@cowprotocol/common-utils'
 import { getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 import type { CrossChainOrder } from '@cowprotocol/sdk-bridging'
 
@@ -38,6 +39,7 @@ export function TokenDisplay(props: Readonly<TokenDisplayProps>): ReactNode {
   const effectiveChainId = erc20.chainId ?? network
   const networkNameSuffix = showNetworkName ? getNetworkSuffix(effectiveChainId) || bridgeNetwork?.label : undefined
   const imageAddress = getImageAddress(erc20.address, network)
+  const isNative = isNativeToken(erc20.address) || isNativeAddress(erc20.address, effectiveChainId as SupportedChainId)
 
   const nativeTokenDisplay = (
     <NativeWrapper>
@@ -49,7 +51,7 @@ export function TokenDisplay(props: Readonly<TokenDisplayProps>): ReactNode {
   return (
     <Wrapper $wrap={showNetworkName}>
       <StyledImg address={imageAddress} network={network} tokenLogo={tokenLogo} />
-      {isNativeToken(erc20.address) ? (
+      {isNative ? (
         nativeTokenDisplay
       ) : (
         <>

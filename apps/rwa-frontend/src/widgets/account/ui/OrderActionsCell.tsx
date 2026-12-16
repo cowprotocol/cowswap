@@ -1,10 +1,12 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useSetAtom } from 'jotai'
+import { type ReactNode, useEffect } from 'react'
 
 import styles from './AccountTable.module.css'
 import { RowMenu, type RowMenuItem } from './RowMenu'
 
+import { forgetFailedOrderCancellationAtom } from '../model/orderCancellations'
 import { useCancelOrder, useOrderCancellation } from '../model/useCancelOrder'
 
 import type { CancellationType } from '../api/cancelOrder'
@@ -24,6 +26,11 @@ const CANCELLATION_DESCRIPTIONS: Record<CancellationType, string> = {
 export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
   const cancellation = useOrderCancellation(order.uid)
   const cancel = useCancelOrder()
+  const forgetFailedCancellation = useSetAtom(forgetFailedOrderCancellationAtom)
+
+  useEffect(() => {
+    return () => forgetFailedCancellation(order.uid)
+  }, [forgetFailedCancellation, order.uid])
 
   if (cancellation?.status === 'signing') {
     return <span className={styles.secondary}>Confirm in your wallet…</span>
@@ -34,7 +41,7 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
 
     return txUrl ? (
       <a className={styles.link} href={txUrl} target="_blank" rel="noopener noreferrer">
-        Cancelling… ↗
+        Cancelling…&nbsp;↗
       </a>
     ) : (
       <span className={styles.secondary}>Cancelling…</span>

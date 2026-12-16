@@ -634,6 +634,55 @@ describe('useNavigateOnCurrencySelection - cross-chain', () => {
     })
   })
 
+  describe('Buy token on a chain that cannot be bridged to', () => {
+    beforeEach(() => {
+      // Solana is a trading chain but not a bridge destination
+      mockedUseBridgeSupportedNetworks.mockReturnValue({
+        data: ALL_SUPPORTED_CHAINS.filter((chain) => chain.id !== SupportedChainId.SOLANA),
+      } as never)
+      mockedUseWalletInfo.mockReturnValue({ chainId: SupportedChainId.SOLANA } as never)
+      mockedUseDerivedTradeState.mockReturnValue({
+        inputCurrency: SOL,
+        outputCurrency: USDC_SOLANA,
+        orderKind: OrderKind.SELL,
+      } as never)
+    })
+
+    it('should reset buy token to the chain default instead of emptying it when leaving Solana', () => {
+      const { result } = renderHook(() => useNavigateOnCurrencySelection())
+
+      act(() => {
+        result.current(Field.INPUT, WETH_MAINNET)
+      })
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        SupportedChainId.MAINNET,
+        {
+          inputCurrencyId: WETH_MAINNET.address,
+          outputCurrencyId: USDC_MAINNET.address,
+        },
+        undefined,
+      )
+    })
+
+    it('should use the wrapped native token as buy when the new sell token is the chain default buy', () => {
+      const { result } = renderHook(() => useNavigateOnCurrencySelection())
+
+      act(() => {
+        result.current(Field.INPUT, USDC_MAINNET)
+      })
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        SupportedChainId.MAINNET,
+        {
+          inputCurrencyId: USDC_MAINNET.address,
+          outputCurrencyId: WETH_MAINNET.symbol,
+        },
+        undefined,
+      )
+    })
+  })
+
   describe('Buy order reset in bridging mode', () => {
     it('should reset buy order when selecting output currency from different chain with BUY order', () => {
       mockedUseDerivedTradeState.mockReturnValue({

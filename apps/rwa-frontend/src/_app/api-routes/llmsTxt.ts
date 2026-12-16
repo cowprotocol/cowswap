@@ -1,7 +1,7 @@
 import { RWA_ASSET_TYPE_LABELS, type RwaAsset } from '@/entities/asset'
 import { getAssets } from '@/entities/asset/index.server'
 import { getChainLabel } from '@/shared/lib/chain'
-import { DEPLOYMENT_URL } from '@/shared/lib/seo/index.server'
+import { DEPLOYMENT_URL, SITE_NAME } from '@/shared/lib/seo/index.server'
 
 const LLMS_TXT_MAX_AGE_SECONDS = 3600
 const WIDGET_DOCS_URL = 'https://docs.cow.fi/cow-protocol/tutorials/widget'
@@ -15,11 +15,11 @@ export function buildLlmsTxt(assets: RwaAsset[], appUrl: string): string {
   const exampleUrl = exampleAsset ? `${appUrl}/asset/${exampleAsset.ticker}` : appUrl
 
   return [
-    '# CoW RWA',
+    `# ${SITE_NAME}`,
     '',
-    '> Third-party tokens referencing stocks and ETFs, with swaps powered by CoW Protocol',
+    '> Tokenized stocks, ETFs and commodities from independent issuers, with swaps powered by CoW Protocol',
     '',
-    `CoW RWA lists ${assets.length} real-world assets tokenized by ${issuers.join(', ')} on ${networks.join(', ')}.`,
+    `CoW Swap lists ${assets.length} real-world assets tokenized by ${issuers.join(', ')} on ${networks.join(', ')}.`,
     'Each asset groups the tokens of every issuer and network. Prices, market cap and volume are the tokenized market of the asset over every chain and issuer, from CoinGecko.',
     'Trades are settled by CoW Protocol.',
     '',
@@ -29,7 +29,7 @@ export function buildLlmsTxt(assets: RwaAsset[], appUrl: string): string {
     '2. Pick a network. The widget follows the network of the connected wallet, so picking another network asks the wallet to switch.',
     '3. Pick a stock token. Each token of the asset on the network shows its quote per share for a $1,000 order, including network costs and fees. The best quote is selected by default. Picking a token in the "Stock tokens" table of the page selects it in the widget too.',
     '4. Connect a wallet with the button above the widget. The widget has no connect button of its own.',
-    '5. Trade in the Swap tab for a market order, or in the Limit tab for a limit order. A buy starts at 1,000 USDC for the token, a sell at 1 token for USDC. Amounts can be edited in the widget.',
+    "5. Trade in the Swap tab for a market order, or in the Limit tab for a limit order. A buy starts at 1,000 of the chain's USD stable (USDC, or USDG on Robinhood) for the token, a sell at 1 token for that stable. Amounts can be edited in the widget.",
     '',
     '## Pages',
     '',

@@ -2,9 +2,7 @@ import { useCallback } from 'react'
 
 import { LpToken, TokenWithLogo } from '@cowprotocol/common-const'
 import { useIsBridgingEnabled } from '@cowprotocol/common-hooks'
-import { isEvmChain } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
-import { hasWalletConnectAccountForChain } from '@cowprotocol/wallet'
 
 import { Nullish } from 'types'
 
@@ -17,6 +15,8 @@ import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigati
 
 import { useCloseTokenSelectWidget } from './useCloseTokenSelectWidget'
 import { useUpdateSelectTokenWidgetState } from './useUpdateSelectTokenWidgetState'
+
+const STATES_ALLOWING_TOKEN_SELECTION = [CrossChainFamilySwitchState.NOT_NEEDED, CrossChainFamilySwitchState.FINISHED]
 
 export function useOpenTokenSelectWidget(): (
   selectedToken: Nullish<Currency>,
@@ -52,25 +52,12 @@ export function useOpenTokenSelectWidget(): (
         selectedTargetChainId: nextSelectedTargetChainId,
         tradeType,
         onSelectToken: async (currency) => {
-          if (selectedToken && !isOutputField && !hasWalletConnectAccountForChain(currency.chainId)) {
-            const isSelectedTokenEvm = isEvmChain(selectedToken.chainId)
-            const isNewTokenEvm = isEvmChain(currency.chainId)
-            const shouldConfirmNetworkSwitch =
-              (isSelectedTokenEvm && !isNewTokenEvm) || (!isSelectedTokenEvm && isNewTokenEvm)
-            const chainSwitchState = await crossChainFamilySwitch(currency.chainId)
+          // A sell token in the other chain family moves the wallet; a buy token there is a bridge
+          // destination and needs no wallet on it.
+          if (!isOutputField) {
+            const switchState = await crossChainFamilySwitch(currency.chainId)
 
-            const crossChainSwitched =
-              chainSwitchState === CrossChainFamilySwitchState.FINISHED ||
-              chainSwitchState === CrossChainFamilySwitchState.WALLET_NOT_CONNECTED
-
-            /**
-             * In case of switching from EVM to non-EVM (and vice versa)
-             * Ask a confirmation from the user
-             * Because it requires connecting to another wallet
-             */
-            if (shouldConfirmNetworkSwitch && !crossChainSwitched) {
-              return
-            }
+            if (!STATES_ALLOWING_TOKEN_SELECTION.includes(switchState)) return
           }
 
           // Keep selector UX consistent with #6251: always close after a selection, even if a chain switch follows.

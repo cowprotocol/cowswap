@@ -63,7 +63,24 @@ export class TokenSelector {
     await this.page.getByText(chainLabel, { exact: true }).click()
   }
 
+  /** Dismisses the picker without choosing anything, via the Escape handler its back button installs. */
+  async close(): Promise<void> {
+    await this.page.keyboard.press('Escape')
+    await this.currencyList.waitFor({ state: 'hidden' })
+  }
+
   async searchAndPick(symbolOrAddress: string): Promise<void> {
+    await this.pick(symbolOrAddress)
+    await this.currencyList.waitFor({ state: 'hidden' })
+  }
+
+  /**
+   * Picks a token without waiting for the picker to close. A sell token in the other chain family
+   * is gated behind a confirmation (`useOpenTokenSelectWidget`), and the picker deliberately stays
+   * open underneath it until the user answers — so `searchAndPick`'s close wait would time out on
+   * exactly the flow a chain-family test is there to exercise.
+   */
+  async pick(symbolOrAddress: string): Promise<void> {
     const input = this.page.locator('#token-search-input')
     await input.fill(symbolOrAddress)
     // `TokenListItem` sets `data-token-symbol`/`data-address` on the row itself — targeting those
@@ -88,6 +105,5 @@ export class TokenSelector {
     } else {
       await firstRow.click()
     }
-    await this.page.locator('#currency-list').waitFor({ state: 'hidden' })
   }
 }

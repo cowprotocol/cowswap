@@ -56,6 +56,57 @@ describe('widgetIframeLoading error UI styling', () => {
   })
 })
 
+describe('widgetIframeLoading timeout and dismiss', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => void 0)
+  })
+
+  afterEach(() => {
+    activeStates.splice(0).forEach((state) => state.cancelWidgetLoading())
+    document.body.innerHTML = ''
+    document.head.querySelectorAll(`style[data-${ERROR_CLASS}]`).forEach((el) => el.remove())
+    jest.useRealTimers()
+    jest.restoreAllMocks()
+  })
+
+  it('onWidgetReady restores that iframe and removes only its error', () => {
+    const first = setup()
+    first.iframe.style.display = 'block'
+    failIframe(first.iframe)
+
+    const second = setup()
+    second.iframe.style.display = 'inline-block'
+    failIframe(second.iframe)
+
+    expect(first.container.querySelector(`.${ERROR_CLASS}`)).not.toBeNull()
+    expect(second.container.querySelector(`.${ERROR_CLASS}`)).not.toBeNull()
+    expect(first.iframe.style.display).toBe('none')
+    expect(second.iframe.style.display).toBe('none')
+
+    first.state.onWidgetReady()
+
+    expect(first.iframe.style.display).toBe('block')
+    expect(first.container.querySelector(`.${ERROR_CLASS}`)?.classList.contains(`${ERROR_CLASS}-leave`)).toBe(true)
+    expect(second.container.querySelector(`.${ERROR_CLASS}`)).not.toBeNull()
+    expect(second.iframe.style.display).toBe('none')
+
+    jest.advanceTimersByTime(320)
+
+    expect(first.container.querySelector(`.${ERROR_CLASS}`)).toBeNull()
+    expect(second.container.querySelector(`.${ERROR_CLASS}`)).not.toBeNull()
+  })
+
+  it('cancelling loading and advancing 60s does not show the error', () => {
+    const { container, state } = setup()
+
+    state.cancelWidgetLoading()
+    jest.advanceTimersByTime(60_000)
+
+    expect(container.querySelector(`.${ERROR_CLASS}`)).toBeNull()
+  })
+})
+
 function failIframe(iframe: HTMLIFrameElement): void {
   iframe.dispatchEvent(new Event('error'))
 }
@@ -71,6 +122,7 @@ function setup(): { container: HTMLElement; iframe: HTMLIFrameElement; state: Lo
   const state = widgetIframeLoading(
     container,
     iframe,
+    () => iframe.src,
     () => void 0,
     () => void 0,
   )

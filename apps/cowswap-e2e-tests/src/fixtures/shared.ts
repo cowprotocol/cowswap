@@ -17,6 +17,7 @@ import { installSlippageTolerance, type SlippageToleranceMock } from '../mocks/s
 import { installUsdPrices, type UsdPricesMock } from '../mocks/usdPrices'
 import { AccountModal } from '../pages/AccountModal'
 import { AccountPage } from '../pages/AccountPage'
+import { ChainFamilySwitchModal } from '../pages/ChainFamilySwitchModal'
 import { ConfirmModal } from '../pages/ConfirmModal'
 import { HeaderPage } from '../pages/HeaderPage'
 import { LimitPage } from '../pages/LimitPage'
@@ -35,6 +36,7 @@ export interface SharedFixtures {
   accountPage: AccountPage
   accountModal: AccountModal
   confirmModal: ConfirmModal
+  chainFamilySwitchModal: ChainFamilySwitchModal
   header: HeaderPage
   rpcProxy: unknown
   setupTestConditions: SetupTestConditions
@@ -82,6 +84,9 @@ export const sharedFixtures: Fixtures<
   confirmModal: async ({ page }, use) => {
     await use(new ConfirmModal(page))
   },
+  chainFamilySwitchModal: async ({ page }, use) => {
+    await use(new ChainFamilySwitchModal(page))
+  },
   header: async ({ page }, use) => {
     await use(new HeaderPage(page))
   },
@@ -125,6 +130,9 @@ export const sharedFixtures: Fixtures<
       // allowance and never click Approve), so this is global rather than opt-in per test.
       mockApproveSimulation(context)
       const safeSdk = installSafeSdk(context)
+      // No test bridges through Bungee, but the app enables it by default at module load
+      // (`tradingSdk/bridgingSdk.ts`), before the LaunchDarkly overrides turn it off. Keep this and
+      // `installSocketVerifier` above so those early Bungee calls never reach the real API or RPC.
       const bungee = installBungee(context)
       const nearIntents = installNearIntents(context)
       const launchDarkly = await installLaunchDarkly(context)

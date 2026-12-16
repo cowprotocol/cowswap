@@ -11,6 +11,8 @@ import { walletInfoAtom } from '@cowprotocol/wallet'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
+import { featureFlagsAtom } from 'common/state/featureFlagsState'
+
 import {
   canonicalBatchNextBatchAtom,
   canonicalBatchScheduleAtom,
@@ -61,6 +63,7 @@ describe('canonicalBatchScheduleAtom', () => {
     jotaiStore.set(queryClientAtom, queryClient)
     jotaiStore.set(walletInfoAtom, { chainId: SupportedChainId.MAINNET })
     jotaiStore.set(localTimeOffsetAtom, 0)
+    jotaiStore.set(featureFlagsAtom, { isWaitForCowsEnabled: true })
     fetchCanonicalBatchSchedule.mockReset()
     jest.spyOn(Date, 'now').mockReturnValue(LOCAL_NOW_MS)
   })
@@ -150,6 +153,25 @@ describe('canonicalBatchScheduleAtom', () => {
   it('does not fetch when the chain is unsupported', async () => {
     await act(async () => {
       jotaiStore.set(walletInfoAtom, { chainId: SupportedChainId.SOLANA })
+    })
+
+    const { result, unmount } = renderHook(() => useAtomValue(canonicalBatchScheduleQueryAtom), {
+      wrapper: Wrapper,
+    })
+
+    await waitFor(() => {
+      expect(result.current.fetchStatus).toBe('idle')
+    })
+
+    expect(fetchCanonicalBatchSchedule).not.toHaveBeenCalled()
+    expect(result.current.data).toBeUndefined()
+
+    unmount()
+  })
+
+  it('does not fetch when isWaitForCowsEnabled is off', async () => {
+    await act(async () => {
+      jotaiStore.set(featureFlagsAtom, { isWaitForCowsEnabled: false })
     })
 
     const { result, unmount } = renderHook(() => useAtomValue(canonicalBatchScheduleQueryAtom), {

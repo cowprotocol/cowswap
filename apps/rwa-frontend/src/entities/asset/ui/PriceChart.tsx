@@ -17,12 +17,14 @@ import type {
   CustomTimezoneId,
   IBasicDataFeed,
   IChartingLibraryWidget,
+  ISymbolValueFormatter,
   LibrarySymbolInfo,
   Overrides,
   ResolutionString,
   SeriesType,
 } from 'charting_library'
 
+import { formatWithMinimum } from '@/shared/lib/format'
 import { useIsDarkTheme } from '@/shared/lib/theme'
 import { loadTradingView, toTradingViewColor, TRADING_VIEW_LIBRARY_PATH } from '@/shared/lib/trading-view'
 import { Loader } from '@/shared/ui/loader'
@@ -32,6 +34,7 @@ const CHART_HEIGHT = 300
 const CANDLE_SERIES: SeriesType = 1
 const AREA_SERIES: SeriesType = 3
 const DASHED_LINE = 2
+const PRICE_FRACTION_DIGITS = 2
 const SUPPORTED_RESOLUTIONS = [
   ...new Set(Object.values(CHART_RESOLUTIONS).flatMap(Object.values)),
 ] as ResolutionString[]
@@ -59,6 +62,27 @@ const DISABLED_FEATURES: ChartingLibraryFeatureset[] = [
   'use_localstorage_for_settings',
   'save_chart_properties_to_local_storage',
 ]
+
+const chartPriceFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: PRICE_FRACTION_DIGITS,
+  maximumFractionDigits: PRICE_FRACTION_DIGITS,
+  useGrouping: false,
+})
+
+const chartChangeFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: PRICE_FRACTION_DIGITS,
+  maximumFractionDigits: PRICE_FRACTION_DIGITS,
+  useGrouping: false,
+  signDisplay: 'exceptZero',
+})
+
+const MINUS_SIGN = '\u2212'
+
+const priceFormatter: ISymbolValueFormatter = {
+  format: (price = 0, options) =>
+    options?.signPositive ? formatChartChange(price) : chartPriceFormatter.format(price).replace('-', MINUS_SIGN),
+  formatChange: (currentPrice, prevPrice) => formatChartChange(currentPrice - prevPrice),
+}
 
 interface AppliedSeries {
   bars: RwaCandle[]
@@ -126,7 +150,7 @@ export function PriceChart({ ticker, candles, chartType, range, loading, stale }
           theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
           timezone: 'Etc/UTC',
           custom_timezones: [getUserTimezone().custom],
-          custom_formatters: { tickMarkFormatter: formatTickMark },
+          custom_formatters: { tickMarkFormatter: formatTickMark, priceFormatterFactory: () => priceFormatter },
           overrides,
           loading_screen: { backgroundColor: readColor(container, '--color-bg') },
           disabled_features: DISABLED_FEATURES,
@@ -241,7 +265,7 @@ function createDatafeed(ticker: string, barsRef: { readonly current: RwaCandle[]
     listed_exchange: '',
     timezone: 'Etc/UTC',
     format: 'price',
-    pricescale: 100,
+    pricescale: 10 ** PRICE_FRACTION_DIGITS,
     minmov: 1,
     has_intraday: true,
     intraday_multipliers: SUPPORTED_RESOLUTIONS.filter((resolution) => !resolution.endsWith('D')),
@@ -280,6 +304,10 @@ function fitBars(widget: IChartingLibraryWidget, bars: RwaCandle[]): void {
   if (!first || !last) return
 
   widget.activeChart().setVisibleRange({ from: first.time, to: last.time }).catch(logChartError)
+}
+
+function formatChartChange(change: number): string {
+  return formatWithMinimum(change, chartChangeFormatter).replace('-', MINUS_SIGN)
 }
 
 function getSeriesType(chartType: RwaChartType): SeriesType {

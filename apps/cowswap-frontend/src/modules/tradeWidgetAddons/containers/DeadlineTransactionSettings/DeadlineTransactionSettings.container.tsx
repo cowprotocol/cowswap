@@ -1,16 +1,22 @@
 import { useAtomValue } from 'jotai'
 import { JSX, useCallback, useRef, useState } from 'react'
 
-import { DEFAULT_DEADLINE_FROM_NOW } from '@cowprotocol/common-const'
+import { DEFAULT_DEADLINE_FROM_NOW, MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS } from '@cowprotocol/common-const'
 import { useCountdown, useLocalTimeOffset } from '@cowprotocol/common-hooks'
-import { formatApproximateBatchCountdown, getServerNowSec } from '@cowprotocol/common-utils'
+import { formatApproximateBatchCountdown, getIsNativeToken, getServerNowSec } from '@cowprotocol/common-utils'
 import { StatefulValue } from '@cowprotocol/types'
 import { SettingsInput, SettingsFeedback } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 
-import { canonicalBatchScheduleAtom, useIsWaitAndSaveAvailable, waitAndSaveEnabledAtom } from 'modules/trade'
+import {
+  canonicalBatchScheduleAtom,
+  useDerivedTradeState,
+  useIsWaitAndSaveAvailable,
+  waitAndSaveEnabledAtom,
+} from 'modules/trade'
+import { getWaitAndSaveExpiryEpochSec } from 'modules/tradeQuote'
 
 import { getNativeOrderDeadlineTooltip, getNonNativeOrderDeadlineTooltip } from 'common/utils/tradeSettingsTooltips'
 import useNativeCurrency from 'lib/hooks/useNativeCurrency'
@@ -25,14 +31,20 @@ export function DeadlineTransactionSettings({ deadlineState }: DeadlineSettingsP
   const { viewValue, parseCustomDeadline, error, isDisabled, onBlur, deadlineRangeParams } =
     useCustomDeadline(deadlineState)
   const nativeCurrency = useNativeCurrency()
+  const { inputCurrency } = useDerivedTradeState() || {}
   const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
   const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
-  const nextBatchValidTo = useAtomValue(canonicalBatchScheduleAtom)?.nextBatchValidTo
+  const batchSchedule = useAtomValue(canonicalBatchScheduleAtom)
 
   const showWaitForCows = isWaitAndSaveAvailable && isWaitAndSaveEnabled
   const timeOffsetSec = useLocalTimeOffset() ?? 0
   const expiryRef = useRef<HTMLElement | null>(null)
-  const expiryEpochSec = showWaitForCows && !error ? nextBatchValidTo : undefined
+  const ethFlowMinDeadlineSeconds =
+    inputCurrency && getIsNativeToken(inputCurrency) ? MINIMUM_ETH_FLOW_WAIT_AND_SAVE_DEADLINE_SECONDS : 0
+  const expiryEpochSec =
+    showWaitForCows && !error && batchSchedule
+      ? getWaitAndSaveExpiryEpochSec(batchSchedule, getServerNowSec(timeOffsetSec), ethFlowMinDeadlineSeconds)
+      : undefined
   const [, setExpiryRevision] = useState(0)
   const autoExpiryLabel =
     expiryEpochSec === undefined

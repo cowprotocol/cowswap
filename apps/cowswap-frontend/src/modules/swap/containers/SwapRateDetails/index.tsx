@@ -1,3 +1,4 @@
+import { useAtomValue } from 'jotai'
 import { ReactNode, useCallback } from 'react'
 
 import styled from 'styled-components/macro'
@@ -9,6 +10,7 @@ import {
   useShouldDisplayBridgeDetails,
   QuoteDetails,
 } from 'modules/bridge'
+import { useIsWaitAndSaveAvailable, waitAndSaveEnabledAtom } from 'modules/trade'
 import { useTradeQuote } from 'modules/tradeQuote'
 import { QuoteVerificationIcon, TradeRateDetails } from 'modules/tradeWidgetAddons'
 
@@ -33,6 +35,8 @@ const FeeSummaryWithVerification = styled.span`
 
 export function SwapRateDetails({ rateInfoParams, deadline }: SwapRateDetailsProps): ReactNode {
   const { isLoading: isRateLoading, bridgeQuote, quote, error: quoteError } = useTradeQuote()
+  const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
+  const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
 
   const shouldDisplayBridgeDetails = useShouldDisplayBridgeDetails()
 
@@ -94,6 +98,8 @@ export function SwapRateDetails({ rateInfoParams, deadline }: SwapRateDetailsPro
         )
       }
       feeWrapper={feeWrapper}
+      trackProtocolFee={isWaitAndSaveAvailable}
+      protocolFeeWaived={isWaitAndSaveAvailable && isWaitAndSaveEnabled}
     />
   )
 }
