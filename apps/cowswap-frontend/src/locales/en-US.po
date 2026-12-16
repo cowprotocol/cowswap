@@ -11773,6 +11773,7 @@ msgstr "Back home"
 msgid "High"
 msgstr "High"
 
+#: apps/cowswap-frontend/src/modules/application/containers/AppMenu/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/CompactTradeMenu.container.tsx
 msgid "Buy or sell on a recurring schedule"
 msgstr "Buy or sell on a recurring schedule"

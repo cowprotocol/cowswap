@@ -38,7 +38,7 @@ export { CloseModalsOnWidgetRequestUpdater } from './updaters/CloseModalsOnWidge
 export * from './containers/TradeConfirmModal'
 export * from './containers/TradeWidgetLinks'
 export { twapVariantAtom } from './state/twapVariant.atoms'
-export { getTwapVariant } from './utils/twapVariant.utils'
+export { addTwapVariantToRoute, getTwapVariant } from './utils/twapVariant.utils'
 export { UnlockWidgetScreen } from './pure/UnlockWidgetScreen'
 export * from './containers/TradeFeesAndCosts'
 export * from './containers/SolanaAccountRentRow'

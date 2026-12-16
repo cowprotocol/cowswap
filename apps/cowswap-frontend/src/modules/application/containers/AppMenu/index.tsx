@@ -11,7 +11,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 import { useLingui } from '@lingui/react/macro'
 import { alphaNetworksEnabledAtom, ARE_ALPHA_NETWORKS_OFFERED } from 'entities/alphaNetworks'
 import SVG from 'react-inlinesvg'
-import { NavLink } from 'react-router'
+import { NavLink, useSearchParams } from 'react-router'
 
 import { useDarkModeManager, useUserLocaleManager } from 'legacy/state/user/hooks'
 
@@ -22,7 +22,7 @@ import {
   useIsGraffitiThemeOffered,
   useIsGraffitiWallEnabled,
 } from 'modules/graffitiWall'
-import { useGetTradeUrlParams, useTradeRouteContext } from 'modules/trade'
+import { addTwapVariantToRoute, getTwapVariant, useGetTradeUrlParams, useTradeRouteContext } from 'modules/trade'
 
 import { APP_HEADER_ELEMENT_ID } from 'common/constants/common'
 import { Routes } from 'common/constants/routes'
@@ -37,6 +37,9 @@ import { useAppTheme } from '../../hooks/useAppTheme'
 import { NAV_ITEMS, PRODUCT_VARIANT } from '../App/menuConsts'
 
 const LinkComponent = ({ href, children }: PropsWithChildren<{ href: string }>): ReactNode => {
+  const [search] = useSearchParams()
+  const variant = getTwapVariant(new URLSearchParams(href.split('?')[1]))
+  const matchesVariant = !variant || variant === (getTwapVariant(search) ?? 'twap')
   const external = href.startsWith('http')
 
   // The RWA app is served by a separate deployment, so it needs a full page load instead of a hash route
@@ -45,7 +48,13 @@ const LinkComponent = ({ href, children }: PropsWithChildren<{ href: string }>):
   }
 
   return (
-    <NavLink to={href} target={external ? '_blank' : '_self'} rel={external ? 'noopener noreferrer' : undefined}>
+    <NavLink
+      to={href}
+      className={({ isActive }) => (isActive && matchesVariant ? 'active' : '')}
+      aria-current={matchesVariant ? 'page' : false}
+      target={external ? '_blank' : '_self'}
+      rel={external ? 'noopener noreferrer' : undefined}
+    >
       {children}
     </NavLink>
   )
@@ -65,7 +74,7 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
   const { chainId } = useWalletInfo()
   const isInjectedWidgetMode = isInjectedWidget()
   const menuItems = useMenuItems()
-  const { isSolversEnabled, isRwaEnabled } = useFeatureFlags()
+  const { isDcaEnabled, isSolversEnabled, isRwaEnabled } = useFeatureFlags()
   const [darkMode, toggleDarkMode] = useDarkModeManager()
   const { setLocale } = useUserLocaleManager()
   const isMobile = useMediaQuery(isMobileQuery(false))
@@ -86,23 +95,23 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
     })),
   }
 
-  const tradeMenuItems = useMemo(
-    () => menuItems.filter((item) => item.route !== Routes.ADVANCED_ORDERS || isTwapSupportedChain(chainId)),
-    [menuItems, chainId],
-  )
-
   const { chainId: tradeChainId } = useTradeRouteContext()
+  const tradeMenuItems = useMemo(
+    () =>
+      menuItems.filter((item) => item.route !== Routes.ADVANCED_ORDERS || isTwapSupportedChain(Number(tradeChainId))),
+    [menuItems, tradeChainId],
+  )
   const logoHref = useMemo(() => addChainIdToRoute(Routes.SWAP, tradeChainId), [tradeChainId])
 
   const navItems = useMemo(() => {
     return [
       {
         label: t`Trade`,
-        children: tradeMenuItems.map((item) => {
+        children: tradeMenuItems.flatMap((item) => {
           const href =
             item.route === Routes.RWA ? item.route : parameterizeTradeRoute(getTradeUrlParams(item), item.route, true)
 
-          return {
+          const link = {
             href,
             label: item.label,
             description: item.description,
@@ -113,11 +122,22 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
             ) : undefined,
             badgeType: item.badgeType,
           }
+
+          if (!isDcaEnabled || item.route !== Routes.ADVANCED_ORDERS) return [link]
+
+          return [
+            { ...link, href: addTwapVariantToRoute(href, 'twap') },
+            {
+              label: 'DCA',
+              description: t`Buy or sell on a recurring schedule`,
+              href: addTwapVariantToRoute(href, 'dca'),
+            },
+          ]
         }),
       },
       ...NAV_ITEMS(chainId, { isSolversEnabled: !!isSolversEnabled, isGraffitiWallEnabled }),
     ]
-  }, [t, tradeMenuItems, chainId, getTradeUrlParams, isSolversEnabled, isGraffitiWallEnabled])
+  }, [t, tradeMenuItems, chainId, getTradeUrlParams, isDcaEnabled, isSolversEnabled, isGraffitiWallEnabled])
 
   if (isInjectedWidgetMode) return null
 
