@@ -11,17 +11,15 @@ describe('persisted custom theme flags', () => {
     expect(readPersistedCustomThemeFlags()).toEqual({
       isChristmasEnabled: false,
       isHalloweenEnabled: false,
-      isViceThemeEnabled: false,
     })
   })
 
   it('reads back the custom theme flags it persisted, and no other flag', () => {
-    persistCustomThemeFlags({ isViceThemeEnabled: true, isHalloweenEnabled: false, isSolanaEnabled: true })
+    persistCustomThemeFlags({ isChristmasEnabled: true, isHalloweenEnabled: false, isSolanaEnabled: true })
 
     expect(readPersistedCustomThemeFlags()).toEqual({
-      isChristmasEnabled: false,
+      isChristmasEnabled: true,
       isHalloweenEnabled: false,
-      isViceThemeEnabled: true,
     })
   })
 
@@ -32,18 +30,18 @@ describe('persisted custom theme flags', () => {
   })
 
   it('turns a flag off again once it is no longer resolved as on', () => {
-    persistCustomThemeFlags({ isViceThemeEnabled: true })
+    persistCustomThemeFlags({ isChristmasEnabled: true })
     persistCustomThemeFlags({})
 
-    expect(readPersistedCustomThemeFlags().isViceThemeEnabled).toBe(false)
+    expect(readPersistedCustomThemeFlags().isChristmasEnabled).toBe(false)
   })
 
-  it.each(['not json', 'null', '"a string"', '{"isViceThemeEnabled":"yes"}'])(
+  it.each(['not json', 'null', '"a string"', '{"isChristmasEnabled":"yes"}'])(
     'reads %s in storage as every flag off',
     (stored) => {
       localStorage.setItem(STORAGE_KEY, stored)
 
-      expect(readPersistedCustomThemeFlags().isViceThemeEnabled).toBe(false)
+      expect(readPersistedCustomThemeFlags().isChristmasEnabled).toBe(false)
     },
   )
 })
