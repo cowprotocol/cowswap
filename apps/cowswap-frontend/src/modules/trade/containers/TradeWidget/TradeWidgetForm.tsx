@@ -61,7 +61,6 @@ const noop: () => void = () => void 0
 export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
   const isInjectedWidgetMode = isInjectedWidget()
   const { standaloneMode, hideOrdersTable, cardStyle, disableSwitchingTokens } = useInjectedWidgetParams()
-  const isMobile = useMediaQuery(Media.upToSmall(false))
 
   const tradeTypeInfo = useTradeTypeInfoFromUrl()
   const isAlternativeOrderModalVisible = useIsAlternativeOrderModalVisible()
@@ -181,7 +180,7 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
       (!isMarketOrderWidget && isUpToMedium && !lockScreen))
 
   const headerRef = useRef<HTMLDivElement>(null)
-  const showDropdown = shouldShowMyOrdersButton || isInjectedWidgetMode || isMobile
+  const showDropdown = isUpToMedium || isInjectedWidgetMode
 
   const currencyInputCommonProps = {
     isProviderNetworkUnsupported,
