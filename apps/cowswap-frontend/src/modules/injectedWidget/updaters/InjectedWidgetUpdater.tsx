@@ -18,6 +18,7 @@ import { TRADE_URL_FORCE_NAVIGATE_KEY } from 'common/modules/tradeNavigation'
 
 import { IframeResizer } from './IframeResizer'
 
+import { drainEarlyWidgetMessages } from '../../../earlyWidgetMessages'
 import { useListenCloseAllModals } from '../hooks/useListenCloseAllModals'
 import { useReportDiscardedPartnerFee } from '../hooks/useReportDiscardedPartnerFee'
 import { WidgetParamsErrorsScreen } from '../pure/WidgetParamsErrorsScreen'
@@ -38,12 +39,21 @@ import {
   const parent = window.parent
   const parentOrigin = getParentOrigin()
 
-  if (!parent || !isInIframe || !parentOrigin) return
+  if (!parent || !isInIframe || !parentOrigin) {
+    drainEarlyWidgetMessages()
+    return
+  }
+
+  window.addEventListener('message', cacheWidgetMessage)
+
+  // Messages posted on iframe `load` land before this chunk evaluates. The entry module buffered them.
+  drainEarlyWidgetMessages().forEach((event) => {
+    cacheWidgetMessage(event)
+  })
 
   /**
    * To avoid delays, immediately send an activation message and start listening messages
    */
-  window.addEventListener('message', cacheWidgetMessage)
   widgetIframeTransport.postMessageToWindow(parent, WidgetMethodsEmit.ACTIVATE, void 0, parentOrigin)
 
   /**
