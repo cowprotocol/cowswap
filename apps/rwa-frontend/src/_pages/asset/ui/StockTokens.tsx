@@ -253,8 +253,7 @@ function StockTokenRow({
         </div>
       </td>
       <td className={tableStyles.numeric}>
-        {typeof price === 'number' && '≈ '}
-        <RoundedUsd value={price} />
+        <RoundedUsd value={price} approximate />
         {typeof price === 'number' && stockPrice ? (
           <VsStock token={token} sharesPerToken={sharesPerToken} premium={price / stockPrice - 1} />
         ) : null}

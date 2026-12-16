@@ -122,6 +122,10 @@ export function formatWithMinimum(value: number, formatter: Intl.NumberFormat): 
   return formatter.format(Math.sign(value) * step).replace(/^([+-]?)/, '$1<')
 }
 
+export function isSameFormattedValue(shown: string, exact: string): boolean {
+  return withoutTrailingZeros(shown) === withoutTrailingZeros(exact)
+}
+
 export function shortenAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-4)}`
 }
@@ -129,4 +133,8 @@ export function shortenAddress(address: string): string {
 /** `atoms` is a decimal string of the token's smallest units */
 export function toTokenUnits(atoms: string, decimals: number): number {
   return Number(formatUnits(BigInt(atoms), decimals))
+}
+
+function withoutTrailingZeros(formatted: string): string {
+  return formatted.replace(/\.(\d*?)0+(?!\d)/g, (_match, digits: string) => (digits ? `.${digits}` : ''))
 }

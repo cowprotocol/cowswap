@@ -263,11 +263,5 @@ function TokenRow({ holding: { asset }, tokenHolding, getLogoUrl, className }: T
 }
 
 function Value({ value }: { value: number | null }): ReactNode {
-  if (value === null) return EMPTY_VALUE
-
-  return (
-    <>
-      ≈ <RoundedUsd value={value} />
-    </>
-  )
+  return <RoundedUsd value={value} approximate />
 }

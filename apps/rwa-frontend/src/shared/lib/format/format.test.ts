@@ -8,6 +8,7 @@ import {
   formatTokenAmount,
   formatUsd,
   formatWithMinimum,
+  isSameFormattedValue,
 } from './format'
 
 describe('formatDate', () => {
@@ -74,5 +75,21 @@ describe('tiny amounts', () => {
     expect(formatPercent(-1.5)).toBe('-1.50%')
     expect(formatPercent(1.015)).toBe('+1.01%')
     expect(formatPercent(1234.5)).toBe('+1234.50%')
+  })
+})
+
+describe('isSameFormattedValue', () => {
+  it('ignores trailing zeros of the fraction', () => {
+    expect(isSameFormattedValue('+1.50%', '+1.5%')).toBe(true)
+    expect(isSameFormattedValue('0.00%', '0%')).toBe(true)
+    expect(isSameFormattedValue('5.00', '5')).toBe(true)
+    expect(isSameFormattedValue('$1,000.00', '$1,000')).toBe(true)
+  })
+
+  it('tells rounded values apart', () => {
+    expect(isSameFormattedValue('$600.12', '$600.123456')).toBe(false)
+    expect(isSameFormattedValue('<$0.01', '$0.0042')).toBe(false)
+    expect(isSameFormattedValue('$526M', '$526,000,000.00')).toBe(false)
+    expect(isSameFormattedValue('100', '1')).toBe(false)
   })
 })
