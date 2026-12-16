@@ -15,6 +15,7 @@ import { Link } from 'react-router'
 import { type IMenuItem, Routes } from 'common/constants/routes'
 
 import * as Styled from './styled'
+import { TwapTabMoment } from './TwapTabMoment/TwapTabMoment.container'
 
 import { twapVariantAtom } from '../../state/twapVariant.atoms'
 import { addTwapVariantToRoute, type TwapVariant } from '../../utils/twapVariant.utils'
@@ -120,6 +121,7 @@ function CompactMenuItem({
 }): ReactNode {
   const { i18n } = useLingui()
   const description = isDca ? DCA_DESCRIPTION : DESCRIPTIONS[item.route]
+  const showTwapMoment = item.route === Routes.ADVANCED_ORDERS && !isDca && !disabledReason
 
   return (
     <>
@@ -128,7 +130,7 @@ function CompactMenuItem({
       </Styled.CompactMenuIcon>
       <span>
         <Styled.CompactMenuTitle>
-          {item.label}
+          {showTwapMoment ? <TwapTabMoment label={item.label} isDropdownVisible /> : item.label}
           {(item.badge || item.badgeImage) && (
             <Badge type={item.badgeType}>{item.badgeImage ? <SVG src={item.badgeImage} /> : item.badge}</Badge>
           )}

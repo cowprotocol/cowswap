@@ -63,7 +63,7 @@ export function TwapTabMoment({ label, isDropdownVisible }: { label: string; isD
   useEffect(() => {
     if (!animate) return
     const element = moment.current
-    const tab = element?.closest('a')
+    const tab = element?.closest<HTMLElement>('a, button')
     if (!canPlay || !element || !tab) {
       setAnimate(undefined)
       return
@@ -83,7 +83,12 @@ export function TwapTabMoment({ label, isDropdownVisible }: { label: string; isD
   }, [animate, canPlay, label, newLabel])
 
   return (
-    <styledEl.Moment ref={moment} data-twap-moment="" data-running={playing ? '' : undefined}>
+    <styledEl.Moment
+      $isDropdownVisible={isDropdownVisible}
+      ref={moment}
+      data-twap-moment=""
+      data-running={playing ? '' : undefined}
+    >
       <span className="label">
         <span className="base">{label}</span>
         {playing && (

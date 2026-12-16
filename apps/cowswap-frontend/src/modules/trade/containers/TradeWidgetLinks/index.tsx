@@ -31,7 +31,7 @@ import { useTradeRouteContext } from '../../hooks/useTradeRouteContext'
 import { useGetTradeStateByRoute } from '../../hooks/useTradeState'
 import { lastTwapVariantAtom } from '../../state/twapVariant.atoms'
 import { getDefaultTradeRawState } from '../../types'
-import { addTwapVariantToRoute, getTwapVariant } from '../../utils/twapVariant.utils'
+import { addTwapVariantToRoute, getTwapVariant, type TwapVariant } from '../../utils/twapVariant.utils'
 
 const TRADE_TYPE_TO_ROUTE: Record<TradeType, string> = {
   swap: Routes.SWAP,
@@ -54,18 +54,19 @@ export function TradeWidgetLinks({ isDropdown = false, selectorAnchor }: TradeWi
   const getTradeUrlParams = useGetTradeUrlParams()
 
   const enabledItems = useMemo(() => filterTradeMenuItems(menuItems, enabledTradeTypes), [menuItems, enabledTradeTypes])
+  const urlVariant = getTwapVariant(new URLSearchParams(location.search))
   const { showAdvancedSelector, rememberDca, canPromote, canSelect } = useAdvancedOrderLinks(
     tradeContext.chainId,
     enabledItems,
+    urlVariant,
   )
 
   const rememberVariant = useSetAtom(lastTwapVariantAtom)
 
   useEffect(() => {
     if (!showAdvancedSelector) return
-    const urlVariant = getTwapVariant(new URLSearchParams(location.search))
     if (urlVariant) rememberVariant(urlVariant)
-  }, [location.search, rememberVariant, showAdvancedSelector])
+  }, [urlVariant, rememberVariant, showAdvancedSelector])
 
   const menuLinks = useMemo(() => {
     return enabledItems.map((item): TradeMenuLink => {
@@ -148,11 +149,7 @@ function MenuItem({
 
   const content = (
     <>
-      {showTwapMoment && !isDisabled ? (
-        <TwapTabMoment label={item.label} isDropdownVisible={isDropdownVisible} />
-      ) : (
-        item.label
-      )}
+      {showTwapMoment && !isDisabled ? <TwapTabMoment label={item.label} isDropdownVisible={false} /> : item.label}
       {(!isActive && item.badgeImage) || item.badge ? (
         <Badge {...(item.badgeType && { type: item.badgeType })}>
           {item.badgeImage ? <SVG src={item.badgeImage} /> : item.badge}
@@ -198,6 +195,7 @@ function RwaMenuItem({ item }: { item?: IMenuItem }): ReactNode {
 function useAdvancedOrderLinks(
   chainId: string | undefined,
   items: IMenuItem[],
+  urlVariant: TwapVariant | undefined,
 ): {
   showAdvancedSelector: boolean
   rememberDca: boolean
@@ -210,9 +208,10 @@ function useAdvancedOrderLinks(
   const rememberDca = useAtomValue(lastTwapVariantAtom) === 'dca' && canSelect
   const setTwapVisited = useSetAtom(twapVisitedAtom)
 
+  const visitingTwap = activeRoute === Routes.ADVANCED_ORDERS && (urlVariant !== 'dca' || isDcaEnabled === false)
   useEffect(() => {
-    if (activeRoute === Routes.ADVANCED_ORDERS) setTwapVisited(true)
-  }, [activeRoute, setTwapVisited])
+    if (visitingTwap) setTwapVisited(true)
+  }, [setTwapVisited, visitingTwap])
 
   return {
     canSelect,

@@ -8,6 +8,7 @@ import { ChevronDown } from 'react-feather'
 import { useSearchParams } from 'react-router'
 
 import * as Styled from './AdvancedOrderSelector.styled'
+import { TwapTabMoment } from './TwapTabMoment/TwapTabMoment.container'
 
 import { getTwapVariant, setTwapVariant, TWAP_VARIANT_PARAM, type TwapVariant } from '../../utils/twapVariant.utils'
 
@@ -97,7 +98,9 @@ function VariantChoice({ variant, onActivate }: { variant: TwapVariant; onActiva
         )}
         <Radio.Indicator render={<Styled.Check />}>✓</Radio.Indicator>
       </Styled.Art>
-      <Styled.VariantName>{label}</Styled.VariantName>
+      <Styled.VariantName>
+        {variant === 'twap' ? <TwapTabMoment label={label} isDropdownVisible /> : label}
+      </Styled.VariantName>
       <Styled.ChoiceTitle>{i18n._(title)}</Styled.ChoiceTitle>
       <Styled.ChoiceCopy>{i18n._(description)}</Styled.ChoiceCopy>
     </Radio.Root>
