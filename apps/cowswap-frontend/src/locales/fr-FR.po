@@ -8,7 +8,7 @@ msgstr ""
 "Language: fr\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-16 19:32\n"
+"PO-Revision-Date: 2026-12-16 20:27\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -512,7 +512,7 @@ msgstr "Réseaux pris en charge :"
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappDetails/index.tsx
 msgid "EOA wallets"
-msgstr "Wallets EOA"
+msgstr "les wallets EOA"
 
 #: apps/cowswap-frontend/src/legacy/hooks/useWrapCallback.ts
 msgid "Unwrapping {amountStr} {wrapped} to {native}"
@@ -1200,7 +1200,7 @@ msgstr "Tokens du pool"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TopSections.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/index.tsx
 msgid "Cancelling order"
-msgstr "Annulation de l’ordre"
+msgstr "Annulation de l’ordre en cours"
 
 #: apps/cowswap-frontend/src/legacy/utils/trade.ts
 #~ msgid "{base} to {toAddress}"
@@ -2230,7 +2230,7 @@ msgstr "Cookies ? C’est vous qui meuh-nez la danse."
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappDetails/index.tsx
 msgid "smart contracts (e.g. Safe)"
-msgstr "smart contracts (par ex. Safe)"
+msgstr "les smart contracts (par ex. Safe)"
 
 #: apps/cowswap-frontend/src/pages/graffiti/NetworkGate.pure.tsx
 #~ msgid "Welcome! This wall is painted with <0>{TOKEN_SYMBOL}</0>, a Solana token — every painted cell burns 1 {TOKEN_SYMBOL}."
@@ -3571,7 +3571,7 @@ msgstr "Token introuvable."
 
 #: apps/cowswap-frontend/src/pages/graffiti/WallScreen.pure.tsx
 msgid "tap the wall where your text should go — tap again to re-stamp"
-msgstr "appuyez sur le mur à l’endroit où vous souhaitez placer votre texte, puis appuyez à nouveau pour le réappliquer"
+msgstr "appuyez sur le mur à l’endroit où vous souhaitez placer votre texte — appuyez à nouveau pour le réappliquer"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderEstimatedExecutionPrice/OrderEstimatedExecutionPrice.pure.tsx
 msgid "The order remains open. Execution requires sufficient balance."
@@ -3617,11 +3617,11 @@ msgstr "Token COW"
 
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/QuoteErrorsButton/quoteErrors.utils.ts
 msgid "Order validity is too long"
-msgstr "La durée de validité de l'ordre est trop longue"
+msgstr "La durée de validité de l’ordre est trop longue"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/index.tsx
 msgid "Cancelling transaction"
-msgstr "Annulation de la transaction"
+msgstr "Annulation de la transaction en cours"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/ExpiredStep.tsx
 #~ msgid "so we can investigate the problem."
@@ -5094,7 +5094,7 @@ msgstr "Vérifiez votre swap pour obtenir une nouvelle demande de signature."
 #: apps/cowswap-frontend/src/common/pure/ReceiveAmountInfo/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
 msgid "Protocol fee"
-msgstr "Frais du protocole"
+msgstr "Frais de protocole"
 
 #: apps/cowswap-frontend/src/common/constants/routes.ts
 msgid "Powerful tool to generate pre/post interaction for CoW Protocol"
@@ -5981,7 +5981,7 @@ msgstr "Vous avez accordé une autorisation à <0>AnyswapV4Router</0>, qui est a
 
 #: apps/cowswap-frontend/src/pages/graffiti/usePaintFlow.ts
 msgid "The wallet prompt from the previous attempt has not answered yet. Approve or reject it in your wallet, then commit again."
-msgstr "La demande de signature de la tentative précédente est toujours en attente dans votre wallet. Approuvez-la ou rejetez-la, puis validez à nouveau."
+msgstr "La demande de signature de la tentative précédente est toujours en attente dans votre wallet. Approuvez-la ou rejetez-la, puis publiez à nouveau."
 
 #: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ChunkLoadError.tsx
 msgid "This could have happened due to the lack of internet or the release of a new version of the application."
@@ -6418,7 +6418,7 @@ msgstr "Approuver {tokenSymbol}"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderEstimatedExecutionPrice/OrderEstimatedExecutionPrice.pure.tsx
 msgid "The fill price of this order is close or at the market price and is expected to fill soon"
-msgstr "Le prix d’exécution de cet ordre est proche ou au prix du marché et son exécution est attendue sous peu"
+msgstr "Le prix d’exécution de cet ordre est proche du prix du marché ou lui est égal, et son exécution est attendue sous peu"
 
 #: apps/cowswap-frontend/src/modules/trade/containers/TradeWidget/TradeWidgetForm.tsx
 msgid "My orders <0/>"
@@ -7167,7 +7167,7 @@ msgstr "Swap terminé"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderEstimatedExecutionPrice/OrderEstimatedExecutionPrice.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Row/WarningTooltip/WarningTooltip.pure.tsx
 msgid "Set approval"
-msgstr "Accorder l'autorisation"
+msgstr "Accorder l’autorisation"
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/CustomDeadlineDialog/CustomDeadlineDialog.pure.tsx
 msgid "Must be before {maxDateStr} {timeZone}"
@@ -8939,7 +8939,7 @@ msgstr "Centre de récompenses - Affiliation"
 
 #: apps/cowswap-frontend/src/pages/graffiti/usePaintFlow.ts
 msgid "This wallet holds {heldAmount} {TOKEN_SYMBOL} but the draft needs {amount}. Claim a code with THIS wallet first (see the balance above the frame)."
-msgstr "Ce wallet détient {heldAmount} {TOKEN_SYMBOL}, mais le brouillon en nécessite {amount}. Réclamez d’abord un code avec CE wallet (voir le solde au-dessus du cadre)."
+msgstr "Ce wallet détient {heldAmount} {TOKEN_SYMBOL}, mais le brouillon en nécessite {amount}. Récupérez d’abord des tokens avec un code sur CE wallet (voir le solde au-dessus du cadre)."
 
 #: apps/cowswap-frontend/src/pages/graffiti/SidebarSections.pure.tsx
 msgid "DRAW SOMETHING ✏"
