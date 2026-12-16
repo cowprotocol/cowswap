@@ -1,7 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
       "@cowprotocol/common-const/isHttpsUrl": ["../../libs/common-const/src/isHttpsUrl.ts"],
       "@cowprotocol/common-utils/json-utils": ["../../libs/common-utils/src/json-utils.ts"],
