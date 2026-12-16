@@ -15,10 +15,12 @@ const onSwitchTradeOverride = {
   outputCurrencyAmount: null,
 }
 
+const onSwitchDcaOverride = { ...onSwitchTradeOverride, inputCurrencyAmount: null }
+
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useAdvancedOrdersActions() {
-  const { inputCurrency } = useAdvancedOrdersDerivedState()
+  const { inputCurrency, dca } = useAdvancedOrdersDerivedState()
 
   const naviageOnCurrencySelection = useNavigateOnCurrencySelection()
   const updateCurrencyAmount = useUpdateCurrencyAmount()
@@ -53,7 +55,7 @@ export function useAdvancedOrdersActions() {
     [updateAdvancedOrdersState],
   )
 
-  const onSwitchTokens = useSwitchTokensPlaces(onSwitchTradeOverride)
+  const onSwitchTokens = useSwitchTokensPlaces(dca ? onSwitchDcaOverride : onSwitchTradeOverride)
 
   return useMemo(
     () => ({

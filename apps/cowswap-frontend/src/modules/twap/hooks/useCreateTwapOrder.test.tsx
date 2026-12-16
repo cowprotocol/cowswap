@@ -32,7 +32,7 @@ import { emitPostedOrderEvent } from 'modules/orders'
 import { useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
 import { getCowSoundSend } from 'modules/sounds'
-import { twapVariantAtom, useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
+import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
 
 import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
@@ -109,7 +109,6 @@ jest.mock('modules/permit', () => ({ useGeneratePermitHook: jest.fn(), usePermit
 jest.mock('modules/sounds', () => ({ getCowSoundSend: jest.fn() }))
 jest.mock('modules/trade', () => ({
   ...jest.requireActual('modules/trade/utils/tradeFlowAnalytics'),
-  twapVariantAtom: jest.requireActual('jotai').atom('twap'),
   useTradeConfirmActions: jest.fn(),
   useTradePriceImpact: jest.fn(),
 }))
@@ -224,7 +223,6 @@ const mockedUseGetAmountToSignApprove = useGetAmountToSignApprove as jest.Mocked
 const mockedUseWalletClient = useWalletClient as jest.MockedFunction<typeof useWalletClient>
 const mockedUseEoaTwapFlowUpdater = useEoaTwapFlowUpdater as jest.MockedFunction<typeof useEoaTwapFlowUpdater>
 const mockedEmitPostedOrderEvent = emitPostedOrderEvent as jest.MockedFunction<typeof emitPostedOrderEvent>
-const writableTwapVariantAtom = twapVariantAtom as PrimitiveAtom<'twap' | 'dca'>
 const writableIsEoaAtom = isEoaAtom as PrimitiveAtom<boolean>
 const writableIsSafeAppAtom = isSafeAppAtom as PrimitiveAtom<boolean | null>
 const writableIsSafeViaWcAtom = isSafeViaWcAtom as PrimitiveAtom<boolean | null>
@@ -237,7 +235,6 @@ describe('useCreateTwapOrder', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    getDefaultStore().set(writableTwapVariantAtom, 'twap')
     getDefaultStore().set(writableIsEoaAtom, true)
     getDefaultStore().set(writableIsSafeAppAtom, false)
     getDefaultStore().set(writableIsSafeViaWcAtom, false)
@@ -253,6 +250,7 @@ describe('useCreateTwapOrder', () => {
     getDefaultStore().set(writableIsSafeWalletAtom, false)
     mockedUseSendBatchTransactions.mockReturnValue(jest.fn())
     mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+      tradeType: TradeType.TWAP,
       inputCurrencyAmount: { currency: { symbol: 'SELL' } },
       outputCurrencyAmount: { currency: { symbol: 'BUY' } },
     } as ReturnType<typeof useAdvancedOrdersDerivedState>)
@@ -315,7 +313,10 @@ describe('useCreateTwapOrder', () => {
   it('honors finite approval for a DCA plan', async () => {
     mockedUseGetAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(USDC_MAINNET, 800_000_000n))
     mockedGetEoaTwapApprovalNeeds.mockResolvedValueOnce({ needsApproval: true, needsZeroApproval: false })
-    getDefaultStore().set(writableTwapVariantAtom, 'dca')
+    mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+      ...mockedUseAdvancedOrdersDerivedState(),
+      tradeType: TradeType.DCA,
+    })
     mockedUseTwapOrder.mockReturnValue(dcaOrder)
     const { result } = renderHook(useCreateTwapOrder)
     await act(async () => {
@@ -337,7 +338,10 @@ describe('useCreateTwapOrder', () => {
     getDefaultStore().set(writableIsSafeViaWcAtom, true)
     mockedUseExtensibleFallbackContext.mockReturnValue({} as ReturnType<typeof useExtensibleFallbackContext>)
     mockedUseGetAmountToSignApprove.mockReturnValue(dcaOrder.sellAmount)
-    getDefaultStore().set(writableTwapVariantAtom, 'dca')
+    mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+      ...mockedUseAdvancedOrdersDerivedState(),
+      tradeType: TradeType.DCA,
+    })
     mockedUseTwapOrder.mockReturnValue(dcaOrder)
     const { result } = renderHook(useCreateTwapOrder)
     await act(async () => {
@@ -508,7 +512,10 @@ describe('useCreateTwapOrder', () => {
     mockedUseGetAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(USDC_MAINNET, sellTokenAmount * 2n))
 
     if (order) {
-      getDefaultStore().set(writableTwapVariantAtom, 'dca')
+      mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+        ...mockedUseAdvancedOrdersDerivedState(),
+        tradeType: TradeType.DCA,
+      })
       mockedUseTwapOrder.mockReturnValue(order)
     }
     const { result } = renderHook(useCreateTwapOrder)

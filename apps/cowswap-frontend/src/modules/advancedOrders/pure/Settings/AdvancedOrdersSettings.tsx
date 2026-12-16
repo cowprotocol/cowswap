@@ -10,7 +10,9 @@ import { useInjectedWidgetParams } from 'entities/injectedWidget'
 import { useIsInfiniteApproveDisabledInWidget } from 'modules/injectedWidget'
 import { limitOrdersSettingsAtom, updateLimitOrdersSettingsAtom } from 'modules/limitOrders'
 import { PriceChartSettings } from 'modules/priceChart'
-import { twapVariantAtom, getOrdersTableSettings, SettingsContainer } from 'modules/trade'
+import { getOrdersTableSettings, SettingsContainer } from 'modules/trade'
+
+import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 
 import { AdvancedOrdersSettingsState } from '../../state/advancedOrdersSettingsAtom'
 
@@ -20,7 +22,7 @@ export interface SettingsProps {
 }
 
 export function AdvancedOrdersSettingsDropdown({ state, onStateChanged }: SettingsProps): ReactNode {
-  const isDca = useAtomValue(twapVariantAtom) === 'dca'
+  const isDca = useTradeTypeInfoFromUrl()?.tradeType === TradeType.DCA
   const { showRecipient, enablePartialApprovalBySettings } = state
   // TODO: we should use limit orders settings in Advanced Orders!
   const limitOrdersSettings = useAtomValue(limitOrdersSettingsAtom)

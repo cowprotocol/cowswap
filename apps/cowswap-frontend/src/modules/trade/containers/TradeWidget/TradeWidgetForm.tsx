@@ -3,7 +3,7 @@ import React, { type CSSProperties, ReactNode, useCallback, useMemo, useRef } fr
 
 import svgOrdersSrc from '@cowprotocol/assets/svg/orders.svg'
 import { useMediaQuery, useTheme, useThrottledCallback } from '@cowprotocol/common-hooks'
-import { isInjectedWidget, isSellOrder, maxAmountSpend } from '@cowprotocol/common-utils'
+import { getCurrencyAddress, isInjectedWidget, isSellOrder, maxAmountSpend } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 import { ButtonOutlined, Media } from '@cowprotocol/ui'
@@ -27,6 +27,7 @@ import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetwo
 import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 import { CurrencyArrowSeparator } from 'common/pure/CurrencyArrowSeparator'
 import { CurrencyInputPanel, CurrencyInputPanelProps } from 'common/pure/CurrencyInputPanel'
+import { CurrencySelectButton } from 'common/pure/CurrencySelectButton'
 import { PoweredFooter } from 'common/pure/PoweredFooter'
 
 import * as styledEl from './styled'
@@ -54,6 +55,22 @@ import { TwapWalletAnnouncement } from '../TwapWalletAnnouncement/TwapWalletAnno
 import { WrapFlowActionButton } from '../WrapFlowActionButton'
 
 const noop: () => void = () => void 0
+
+// Stylis v3 drops component selectors inside container queries.
+const inlineTokenSelectorsCss = `
+@container trade-form (max-width: 370px) {
+  ${styledEl.InlineTokenSelector}${styledEl.InlineTokenSelector} {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  ${styledEl.InlineTokenSelector} .open-currency-select-button {
+    padding-inline: 0;
+    gap: 4px;
+  }
+}
+`
 
 // TODO: Break down this large function into smaller functions
 // TODO: Reduce function complexity by extracting logic
@@ -92,6 +109,8 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
     isSellingEthSupported = false,
     isPriceStatic = false,
   } = params
+
+  const hasInlineTokenSelectors = params.tokenSelectorLayout === 'inline'
 
   const inputCurrencyInfo = useMemo(() => {
     const info = isPriceStatic
@@ -231,7 +250,19 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
     isOutputTokenUnsupported ||
     isProviderNetworkUnsupported ||
     isProviderNetworkDeprecated ||
-    disableSwitchingTokens === true
+    disableSwitchingTokens === true ||
+    (hasInlineTokenSelectors && !bothCurrenciesSet)
+
+  const currencySeparator = (
+    <CurrencyArrowSeparator
+      isCollapsed={hasInlineTokenSelectors || compactView}
+      hasSeparatorLine={!hasInlineTokenSelectors && !compactView}
+      onSwitchTokens={disableTokensSwitching ? noop : throttledOnSwitchTokens}
+      isLoading={Boolean(bothCurrenciesSet && isTradePriceUpdating)}
+      disabled={disableTokensSwitching}
+      isDarkMode={darkMode}
+    />
+  )
 
   return (
     <>
@@ -270,12 +301,57 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
           <>
             {!shouldLockForAlternativeOrder && <TwapWalletAnnouncement />}
             {topContent}
+            {hasInlineTokenSelectors && (
+              <styledEl.InlineTokenSelectors>
+                <style>{inlineTokenSelectorsCss}</style>
+                <styledEl.InlineTokenSelector>
+                  <span>
+                    <Trans>Sell</Trans>
+                  </span>
+                  <CurrencySelectButton
+                    currency={sellToken}
+                    loading={areCurrenciesLoading}
+                    readonlyMode={shouldLockForAlternativeOrder}
+                    displayTokenName={displayTokenName}
+                    displayChainName={displayChainName}
+                    customSelectTokenButton={params.customSelectTokenButton}
+                    onClick={() =>
+                      openSellTokenSelect(sellToken, Field.INPUT, (token) => onCurrencySelection(Field.INPUT, token))
+                    }
+                  />
+                </styledEl.InlineTokenSelector>
+                {currencySeparator}
+                <styledEl.InlineTokenSelector>
+                  <span>
+                    <Trans>Buy</Trans>
+                  </span>
+                  <CurrencySelectButton
+                    currency={buyToken}
+                    loading={areCurrenciesLoading}
+                    readonlyMode={shouldLockForAlternativeOrder}
+                    displayTokenName={displayTokenName}
+                    displayChainName={displayChainName}
+                    customSelectTokenButton={params.customSelectTokenButton}
+                    onClick={() =>
+                      openBuyTokenSelect(buyToken, Field.OUTPUT, (token) => onCurrencySelection(Field.OUTPUT, token))
+                    }
+                  />
+                </styledEl.InlineTokenSelector>
+              </styledEl.InlineTokenSelectors>
+            )}
             <div>
               <CurrencyInputPanel
+                key={
+                  hasInlineTokenSelectors ? `${chainId}:${sellToken ? getCurrencyAddress(sellToken) : ''}` : undefined
+                }
                 id="input-currency-input"
                 currencyInfo={inputCurrencyInfo}
-                showSetMax={showSetMax}
-                maxBalance={maxBalance}
+                showSetMax={!hasInlineTokenSelectors && showSetMax}
+                maxBalance={hasInlineTokenSelectors ? undefined : maxBalance}
+                inputDisabled={hasInlineTokenSelectors && !sellToken}
+                inputLabel={hasInlineTokenSelectors ? inputCurrencyInfo.label : undefined}
+                showOnlyCurrencySymbol={hasInlineTokenSelectors}
+                showBalanceLabel={hasInlineTokenSelectors}
                 topLabel={isWrapOrUnwrap ? undefined : inputCurrencyInfo.label}
                 topContent={inputCurrencyInfo.topContent}
                 openTokenSelectWidget={openSellTokenSelect}
@@ -284,37 +360,36 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
               />
             </div>
             {!isWrapOrUnwrap && middleContent}
-
-            <styledEl.CurrencySeparatorBox compactView={compactView}>
-              <CurrencyArrowSeparator
-                isCollapsed={compactView}
-                hasSeparatorLine={!compactView}
-                onSwitchTokens={disableTokensSwitching ? noop : throttledOnSwitchTokens}
-                isLoading={Boolean(sellToken && outputCurrencyInfo.currency && isTradePriceUpdating)}
-                disabled={disableTokensSwitching}
-                isDarkMode={darkMode}
-              />
-            </styledEl.CurrencySeparatorBox>
-            <div>
-              <CurrencyInputPanel
-                id="output-currency-input"
-                inputDisabled={
-                  (isSellingEthSupported && isEoaEthFlow) || isWrapOrUnwrap || isCurrentTradeBridging || disableOutput
-                }
-                inputTooltip={
-                  isSellingEthSupported && isEoaEthFlow
-                    ? t`You cannot edit this field when selling` + ` ${inputCurrencyInfo?.currency?.symbol}`
-                    : undefined
-                }
-                currencyInfo={outputCurrencyInfo}
-                priceImpactParams={!disablePriceImpact ? priceImpact : undefined}
-                topLabel={isWrapOrUnwrap ? undefined : outputCurrencyInfo.label}
-                topContent={outputCurrencyInfo.topContent}
-                openTokenSelectWidget={openBuyTokenSelect}
-                customSelectTokenButton={params.customSelectTokenButton}
-                {...currencyInputCommonProps}
-              />
-            </div>
+            {!hasInlineTokenSelectors && (
+              <>
+                <styledEl.CurrencySeparatorBox compactView={compactView}>
+                  {currencySeparator}
+                </styledEl.CurrencySeparatorBox>
+                <div>
+                  <CurrencyInputPanel
+                    id="output-currency-input"
+                    inputDisabled={
+                      (isSellingEthSupported && isEoaEthFlow) ||
+                      isWrapOrUnwrap ||
+                      isCurrentTradeBridging ||
+                      disableOutput
+                    }
+                    inputTooltip={
+                      isSellingEthSupported && isEoaEthFlow
+                        ? t`You cannot edit this field when selling` + ` ${inputCurrencyInfo?.currency?.symbol}`
+                        : undefined
+                    }
+                    currencyInfo={outputCurrencyInfo}
+                    priceImpactParams={!disablePriceImpact ? priceImpact : undefined}
+                    topLabel={isWrapOrUnwrap ? undefined : outputCurrencyInfo.label}
+                    topContent={outputCurrencyInfo.topContent}
+                    openTokenSelectWidget={openBuyTokenSelect}
+                    customSelectTokenButton={params.customSelectTokenButton}
+                    {...currencyInputCommonProps}
+                  />
+                </div>
+              </>
+            )}
             {withRecipient && (
               <SetRecipient
                 key={account}

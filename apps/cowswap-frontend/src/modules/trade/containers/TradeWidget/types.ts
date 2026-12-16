@@ -35,6 +35,7 @@ export interface TradeWidgetParams {
   allowSwapSameToken?: boolean
   enableSellEqBuy?: boolean
   customSelectTokenButton?: ReactNode
+  tokenSelectorLayout?: 'inline'
 }
 
 export interface TradeWidgetProps {

@@ -123,6 +123,8 @@ jest.mock('common/pure/CurrencyArrowSeparator', () => ({
   CurrencyArrowSeparator: () => null,
 }))
 
+jest.mock('common/pure/CurrencySelectButton', () => ({ CurrencySelectButton: () => null }))
+
 jest.mock('common/pure/PoweredFooter', () => ({ PoweredFooter: () => null }))
 
 jest.mock('../../containers/QuotePolingProgress', () => ({ QuotePolingProgress: () => null }))

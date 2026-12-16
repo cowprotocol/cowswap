@@ -7,7 +7,8 @@ import { walletInfoAtom } from '@cowprotocol/wallet'
 import { advancedOrdersDerivedStateAtom } from 'modules/advancedOrders'
 import { getAppData } from 'modules/appData'
 import { appDataInfoAtom } from 'modules/appData/state/atoms'
-import { twapVariantAtom } from 'modules/trade'
+
+import { TradeType } from 'common/modules/tradeNavigation'
 
 import { useScaledReceiveAmountInfo } from './useScaledReceiveAmountInfo'
 
@@ -21,7 +22,7 @@ export function useTwapOrder(): TWAPOrder | null {
   const { account } = useAtomValue(walletInfoAtom)
   const { numberOfPartsValue } = useAtomValue(twapOrdersSettingsAtom)
   const timeInterval = useAtomValue(twapTimeIntervalAtom)
-  const { inputCurrencyAmount, recipient, recipientAddress } = useAtomValue(advancedOrdersDerivedStateAtom)
+  const { inputCurrencyAmount, recipient, recipientAddress, tradeType } = useAtomValue(advancedOrdersDerivedStateAtom)
   const receiveAmountInfo = useScaledReceiveAmountInfo()
 
   const twapOrder = useMemo(() => {
@@ -50,12 +51,11 @@ export function useTwapOrder(): TWAPOrder | null {
     timeInterval,
   ])
 
-  const variant = useAtomValue(twapVariantAtom)
   const reviewedDcaOrder = useAtomValue(dcaReviewAtom)?.plan.order
   const dcaOrder = useMemo(() => {
     if (!reviewedDcaOrder || !appDataInfo) return null
     return { ...reviewedDcaOrder, appData: appDataInfo.appDataKeccak256 }
   }, [reviewedDcaOrder, appDataInfo])
 
-  return variant === 'dca' ? dcaOrder : twapOrder
+  return tradeType === TradeType.DCA ? dcaOrder : twapOrder
 }

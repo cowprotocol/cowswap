@@ -15,19 +15,26 @@ import { twapTimeIntervalAtom } from '../state/twapOrderAtom'
 import { twapOrdersSettingsAtom } from '../state/twapOrdersSettingsAtom'
 import { isReceiveZeroFromNetworkCosts } from '../utils/isReceiveZeroFromNetworkCosts'
 
-export function useTwapFormState(): TwapFormState | null {
+export function useTwapFormState(schedule?: {
+  partTime: number
+  numberOfParts: number | undefined
+  isPerTrade: boolean
+}): TwapFormState | null {
   const { chainId } = useWalletInfo()
   const { isTwapEoaEnabled } = useFeatureFlags()
 
   const receiveAmountInfo = useGetReceiveAmountInfo()
-  const { inputCurrencyFiatAmount } = useAdvancedOrdersDerivedState()
+  const { inputCurrencyFiatAmount, dca } = useAdvancedOrdersDerivedState()
   const partTime = useAtomValue(twapTimeIntervalAtom)
-  const { numberOfPartsValue } = useAtomValue(twapOrdersSettingsAtom)
+  const settings = useAtomValue(twapOrdersSettingsAtom)
+  const numberOfPartsValue = schedule?.numberOfParts ?? settings.numberOfPartsValue
+  const isPerTrade = schedule?.isPerTrade ?? false
   const sellAmountPartFiat = useMemo(() => {
+    if (isPerTrade) return dca?.sellFiatAmountPerTrade ?? null
     if (!inputCurrencyFiatAmount || !Number.isInteger(numberOfPartsValue) || numberOfPartsValue < 1) return null
 
     return inputCurrencyFiatAmount.divide(numberOfPartsValue)
-  }, [inputCurrencyFiatAmount, numberOfPartsValue])
+  }, [inputCurrencyFiatAmount, isPerTrade, numberOfPartsValue, dca?.sellFiatAmountPerTrade])
   const tradeFormValidationContext = useAtomValue(tradeFormValidationContextAtom)
 
   const verification = useFallbackHandlerVerification()
@@ -41,7 +48,7 @@ export function useTwapFormState(): TwapFormState | null {
     verification,
     sellAmountPartFiat,
     chainId,
-    partTime,
+    partTime: schedule?.partTime ?? partTime,
     tradeFormValidationContext,
     numberOfPartsValue,
     isTwapEoaEnabled: !!isTwapEoaEnabled,

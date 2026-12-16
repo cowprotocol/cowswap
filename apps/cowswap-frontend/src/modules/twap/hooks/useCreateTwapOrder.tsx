@@ -38,7 +38,7 @@ import { emitPostedOrderEvent } from 'modules/orders'
 import { placedOrderHighlightAtom, useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
 import { getCowSoundSend } from 'modules/sounds'
-import { twapVariantAtom, useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
+import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
 import { TradeFlowAnalyticsContext, useTradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
 
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
@@ -102,7 +102,6 @@ export function useCreateTwapOrder() {
   const { chainId, account } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
   const twapOrder = useTwapOrder()
-  const isDca = useAtomValue(twapVariantAtom) === 'dca'
   const addTwapOrderToList = useSetAtom(addTwapOrderToListAtom)
   const setPlacedOrderHighlight = useSetAtom(placedOrderHighlightAtom)
   const revealOrderInOrdersTable = useRevealOrderInOrdersTable()
@@ -116,6 +115,7 @@ export function useCreateTwapOrder() {
   const config = useConfig()
 
   const derived = useAdvancedOrdersDerivedState()
+  const isDca = derived.tradeType === TradeType.DCA
   const inputCurrencyAmount = isDca ? twapOrder?.sellAmount : derived.inputCurrencyAmount
   const outputCurrencyAmount = isDca ? twapOrder?.buyAmount : derived.outputCurrencyAmount
   const analyticsCategory = derived.tradeType ?? TradeType.TWAP
@@ -124,10 +124,8 @@ export function useCreateTwapOrder() {
   const sendSafeTransactions = useSendBatchTransactions()
 
   const amountToSignApprove = useGetAmountToSignApprove()
-  // The line above can be misleading because `useGetAmountToSignApprove` checks against the vault relayer allowance,
-  // but we want to approve the poller instead, and it can return null when the form is not ready yet or `0` when the
-  // vault relayer already covers the trade.
-  // Note permit does not use this value. It always permits the exact TWAP sell (`amountToCover`).
+  // The shared hook returns null when the form is incomplete and zero when its spender is already covered.
+  // EOA placement checks the poller allowance separately before requesting a permit or approval.
   const amountToApprove = amountToSignApprove ? BigInt(amountToSignApprove.quotient.toString()) : maxUint256
   const twapOrderCreationContext = useTwapOrderCreationContext(
     inputCurrencyAmount as Nullish<CurrencyAmount<Token>>,
@@ -361,7 +359,7 @@ export function useCreateTwapOrder() {
           let pollerPermitData: PermitHookData | null = null
 
           if (pollerApprovalNeeds.needsApproval) {
-            // EIP-2612 permits the exact TWAP sell. Dai-like finite amounts use on-chain approve.
+            // EIP-2612 permits the requested allowance. DAI-style permits grant unlimited allowance.
             pollerPermitData = await ensureEoaTwapSpenderAllowance({
               config,
               chainId,

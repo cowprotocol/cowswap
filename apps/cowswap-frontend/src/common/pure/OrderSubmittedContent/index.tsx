@@ -42,6 +42,7 @@ export interface OrderSubmittedContentProps {
   isSafeWallet: boolean
   account: string
   hash: string
+  title?: string
   showGetNotifiedMessage?: boolean
   onGetNotifiedClick?: () => void
   onDismissGetNotifiedMessage?: () => void
@@ -56,6 +57,7 @@ export function OrderSubmittedContent({
   account,
   isSafeWallet,
   hash,
+  title,
   onDismiss,
   showGetNotifiedMessage,
   onGetNotifiedClick,
@@ -76,9 +78,7 @@ export function OrderSubmittedContent({
     <Wrapper>
       <BackButtonStyled onClick={onDismiss} />
       <AnimatedConfirmation />
-      <Caption>
-        <Trans>Order Submitted</Trans>
-      </Caption>
+      <Caption>{title ?? <Trans>Order Submitted</Trans>}</Caption>
       <EnhancedTransactionLink chainId={chainId} tx={tx} />
 
       {showGetNotifiedMessage && onGetNotifiedClick && onDismissGetNotifiedMessage ? (

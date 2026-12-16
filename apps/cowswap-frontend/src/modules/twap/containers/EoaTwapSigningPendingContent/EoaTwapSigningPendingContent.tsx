@@ -13,6 +13,7 @@ import { EoaTwapSigningSteps } from '../../state/eoaTwapSigningStepAtom'
 import { EoaTwapCurrentStepButtonProps } from '../../utils/buildEoaTwapConfirmationPendingSteps'
 
 export interface EoaTwapSigningPendingContentProps {
+  isDca?: boolean
   steps: OrderStep[]
   buttonProps: EoaTwapCurrentStepButtonProps | null
   onDismiss(): void
@@ -20,6 +21,7 @@ export interface EoaTwapSigningPendingContentProps {
 }
 
 export function EoaTwapSigningPendingContent({
+  isDca,
   steps,
   buttonProps,
   onDismiss,
@@ -34,7 +36,14 @@ export function EoaTwapSigningPendingContent({
     const explorerUrl =
       chainId && signingStep.eventId ? getExplorerTwapOrderLink(chainId, signingStep.eventId) : undefined
 
-    return <EoaTwapSuccessContent explorerUrl={explorerUrl} onDismiss={onDismiss} onViewOrders={onViewOrders} />
+    return (
+      <EoaTwapSuccessContent
+        isDca={isDca}
+        explorerUrl={explorerUrl}
+        onDismiss={onDismiss}
+        onViewOrders={onViewOrders}
+      />
+    )
   }
 
   return (
