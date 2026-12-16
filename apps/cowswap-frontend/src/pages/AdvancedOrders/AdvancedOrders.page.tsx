@@ -26,7 +26,6 @@ import * as styledEl from 'modules/trade'
 import {
   TradeRouteRedirect,
   getLimitPriceFromReceiveAmount,
-  twapVariantAtom,
   useOrdersTableDrawerState,
   useSetOrdersTableDrawerOpen,
 } from 'modules/trade'
@@ -46,17 +45,18 @@ import {
 } from 'modules/twap'
 
 import { Routes } from 'common/constants/routes'
+import { TradeType } from 'common/modules/tradeNavigation'
 import { HydrateAtom } from 'common/state/HydrateAtom'
 import { isTwapSupportedChain } from 'common/utils/isTwapSupportedChain'
 
 const ADVANCED_ORDERS_MAX_WIDTH = '1800px'
 
 // eslint-disable-next-line max-lines-per-function
-export function AdvancedOrdersPage(): ReactNode {
+export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | TradeType.DCA }): ReactNode {
   useOrdersTable(TabOrderTypes.ADVANCED)
 
   const params = useParams()
-  const isDca = useAtomValue(twapVariantAtom) === 'dca'
+  const isDca = tradeType === TradeType.DCA
   const { i18n, t } = useLingui()
   const [isInverted, setIsInverted] = useAtom(twapRateInvertedAtom)
   const { ordersTableOnLeft } = useAtomValue(limitOrdersSettingsAtom)
@@ -83,7 +83,7 @@ export function AdvancedOrdersPage(): ReactNode {
     twapFormValidation === TwapFormState.SELL_AMOUNT_TOO_SMALL ||
     twapFormValidation === TwapFormState.RECEIVE_ZERO_FROM_NETWORK_COSTS
   const advancedWidgetParams = { disablePriceImpact }
-  const advancedOrdersDerivedStateToFill = useAdvancedOrdersDerivedStateToFill(twapSlippage)
+  const advancedOrdersDerivedStateToFill = useAdvancedOrdersDerivedStateToFill(twapSlippage, tradeType)
   const { inputCurrency, outputCurrency, isUnlocked } = advancedOrdersDerivedStateToFill
   const receiveAmountInfo = useScaledReceiveAmountInfo()
   const worstAcceptablePrice = useMemo(
@@ -103,7 +103,7 @@ export function AdvancedOrdersPage(): ReactNode {
   )
 
   if (!params.chainId) {
-    return <TradeRouteRedirect route={Routes.ADVANCED_ORDERS} />
+    return <TradeRouteRedirect route={isDca ? Routes.DCA : Routes.TWAP} />
   }
 
   if (!isTwapSupportedChain(Number(params.chainId))) {
@@ -127,7 +127,7 @@ export function AdvancedOrdersPage(): ReactNode {
             confirmContent={<TwapConfirmModal />}
             params={advancedWidgetParams}
             mapCurrencyInfo={mapTwapCurrencyInfo}
-            topContent={<TwapSellAmountDescription />}
+            topContent={isDca ? null : <TwapSellAmountDescription />}
           >
             {(tradeWarnings, captcha) => (
               <>

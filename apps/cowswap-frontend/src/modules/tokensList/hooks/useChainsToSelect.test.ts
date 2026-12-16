@@ -427,11 +427,11 @@ describe('useChainsToSelect hook', () => {
     expect(result.current).toBeUndefined()
   })
 
-  it('returns undefined for ADVANCED_ORDERS + OUTPUT (buy token)', () => {
+  it.each([TradeType.TWAP, TradeType.DCA])('returns undefined for %s + OUTPUT (buy token)', (tradeType) => {
     mockUseSelectTokenWidgetState.mockReturnValue(
       createWidgetState({
         field: Field.OUTPUT,
-        tradeType: TradeType.ADVANCED_ORDERS,
+        tradeType,
         selectedTargetChainId: SupportedChainId.MAINNET,
       }),
     )
@@ -455,11 +455,11 @@ describe('useChainsToSelect hook', () => {
     expect(result.current).toBeUndefined()
   })
 
-  it('returns undefined for ADVANCED_ORDERS + INPUT (sell token)', () => {
+  it.each([TradeType.TWAP, TradeType.DCA])('returns undefined for %s + INPUT (sell token)', (tradeType) => {
     mockUseSelectTokenWidgetState.mockReturnValue(
       createWidgetState({
         field: Field.INPUT,
-        tradeType: TradeType.ADVANCED_ORDERS,
+        tradeType,
         selectedTargetChainId: SupportedChainId.MAINNET,
       }),
     )

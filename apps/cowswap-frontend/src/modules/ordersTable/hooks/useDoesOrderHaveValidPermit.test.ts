@@ -261,8 +261,8 @@ describe('useDoesOrderHaveValidPermit', () => {
       )
     })
 
-    it('should work with ADVANCED_ORDERS trade type', () => {
-      const { result: _result } = renderHook(() => useDoesOrderHaveValidPermit(mockOrder, TradeType.ADVANCED_ORDERS))
+    it('should work with TWAP trade type', () => {
+      const { result: _result } = renderHook(() => useDoesOrderHaveValidPermit(mockOrder, TradeType.TWAP))
 
       expect(mockUseSWR).toHaveBeenCalledWith(
         [
@@ -271,7 +271,7 @@ describe('useDoesOrderHaveValidPermit', () => {
           { publicClient: true },
           { walletClient: true },
           mockOrder.id,
-          TradeType.ADVANCED_ORDERS,
+          TradeType.TWAP,
           mockPermit,
         ],
         expect.any(Function),

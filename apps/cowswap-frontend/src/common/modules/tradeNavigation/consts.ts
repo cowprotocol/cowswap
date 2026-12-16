@@ -13,13 +13,26 @@ export const TRADE_URL_FORCE_NAVIGATE_KEY = 'forceTradeNavigate'
 export enum TradeType {
   SWAP = 'SWAP',
   LIMIT_ORDER = 'LIMIT_ORDER',
-  ADVANCED_ORDERS = 'ADVANCED_ORDERS',
+  TWAP = 'TWAP',
+  DCA = 'DCA',
   YIELD = 'YIELD',
+}
+
+/**
+ * Also known as a programmatic order
+ */
+export function isAdvancedTrade(tradeType?: TradeType | null): tradeType is TradeType.TWAP | TradeType.DCA {
+  return tradeType === TradeType.TWAP || tradeType === TradeType.DCA
+}
+
+export function isSingleChainTrade(tradeType?: TradeType | null): boolean {
+  return tradeType === TradeType.LIMIT_ORDER || isAdvancedTrade(tradeType)
 }
 
 export const TradeTypeToWidgetTradeTypeMap: Record<TradeType, WidgetTradeType> = {
   [TradeType.SWAP]: WidgetTradeType.SWAP,
   [TradeType.LIMIT_ORDER]: WidgetTradeType.LIMIT,
-  [TradeType.ADVANCED_ORDERS]: WidgetTradeType.ADVANCED,
+  [TradeType.TWAP]: WidgetTradeType.ADVANCED,
+  [TradeType.DCA]: WidgetTradeType.ADVANCED,
   [TradeType.YIELD]: WidgetTradeType.YIELD,
 }

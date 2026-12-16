@@ -6,7 +6,7 @@ import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { getAddress } from '@cowprotocol/common-utils'
 import { renderTooltip } from '@cowprotocol/ui'
 import { isSafeViaWcAtom, isSafeWalletAtom, useWalletInfo } from '@cowprotocol/wallet'
-import { TradeType } from '@cowprotocol/widget-lib'
+import { TradeType as WidgetTradeType } from '@cowprotocol/widget-lib'
 
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
 import { AffiliateTraderRewardsRow, useIsRewardsRowEnabled } from 'modules/affiliate'
@@ -27,6 +27,7 @@ import { TwapWorstAcceptedPriceInput } from 'modules/twap/pure/TwapWorstAccepted
 import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { usePrice } from 'common/hooks/usePrice'
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
+import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 import { RateInfo } from 'common/pure/RateInfo'
 
 import * as styledEl from './styled'
@@ -97,8 +98,10 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
     receiveAmountInfo?.amountsToSign.buyAmount,
   )
 
-  const widgetDeadline = useInjectedWidgetDeadline(TradeType.ADVANCED)
+  const isDca = useTradeTypeInfoFromUrl()?.tradeType === TradeType.DCA
+  const widgetDeadline = useInjectedWidgetDeadline(WidgetTradeType.ADVANCED)
 
+  const category = isDca ? CowSwapAnalyticsCategory.DCA : CowSwapAnalyticsCategory.TWAP
   const cowAnalytics = useCowAnalytics()
   const { trackTwapTabOpened } = useTwapDemandAnalytics()
 
@@ -134,36 +137,47 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
   // Reset warnings flags once on start
   useEffect(() => {
     updateSettingsState({ isFallbackHandlerSetupAccepted: false })
-    cowAnalytics.sendEvent({
-      category: CowSwapAnalyticsCategory.TWAP,
-      action: 'Open Advanced Orders Tab',
-    })
-  }, [updateSettingsState, cowAnalytics])
+  }, [updateSettingsState])
 
   useEffect(() => {
-    trackTwapTabOpened()
-  }, [trackTwapTabOpened])
+    cowAnalytics.sendEvent({
+      category,
+      action: 'Open Advanced Orders Tab',
+    })
+  }, [category, cowAnalytics])
+
+  useEffect(() => {
+    if (!isDca) trackTwapTabOpened()
+  }, [isDca, trackTwapTabOpened])
 
   useEffect(() => {
     if (account && verification) {
       if (localFormValidation === TwapFormState.WALLET_NOT_SUPPORTED) {
         cowAnalytics.sendEvent({
-          category: CowSwapAnalyticsCategory.TWAP,
+          category,
           action: 'non-compatible',
         })
       } else if (isFallbackHandlerRequired) {
         cowAnalytics.sendEvent({
-          category: CowSwapAnalyticsCategory.TWAP,
+          category,
           action: 'safe-that-could-be-converted',
         })
       } else if (isFallbackHandlerCompatible) {
         cowAnalytics.sendEvent({
-          category: CowSwapAnalyticsCategory.TWAP,
+          category,
           action: 'compatible',
         })
       }
     }
-  }, [account, isFallbackHandlerRequired, isFallbackHandlerCompatible, localFormValidation, verification, cowAnalytics])
+  }, [
+    account,
+    isFallbackHandlerRequired,
+    isFallbackHandlerCompatible,
+    localFormValidation,
+    verification,
+    cowAnalytics,
+    category,
+  ])
 
   const isInvertedState = useAtom(twapRateInvertedAtom)
   const ratePairKey = [inputCurrency?.chainId, getAddress(inputCurrency), getAddress(outputCurrency)].join(':')
