@@ -2,8 +2,7 @@ import { useEffect } from 'react'
 
 import { Chain, createPublicClient, http } from 'viem'
 
-import { bungeeAffiliateCode, RPC_URLS, VIEM_CHAINS } from '@cowprotocol/common-const'
-import { isDev, isProd, isStaging } from '@cowprotocol/common-utils'
+import { RPC_URLS, VIEM_CHAINS } from '@cowprotocol/common-const'
 import {
   AbstractProviderAdapter,
   EvmChains,
@@ -38,30 +37,13 @@ export const cowSdkAdapter = new ViemAdapter({
 
 export const orderBookApi = new OrderBookApi()
 
-const bungeeApiBase = getBungeeApiBase()
-
-export const bungeeBridgeProvider = new BungeeBridgeProvider({
-  apiOptions: {
-    includeBridges: ['across', 'cctp', 'gnosis-native-bridge'],
-    apiBaseUrl: bungeeApiBase ? `${bungeeApiBase}/api/v1/bungee` : undefined,
-    manualApiBaseUrl: bungeeApiBase ? `${bungeeApiBase}/api/v1/bungee-manual` : undefined,
-    affiliate: bungeeApiBase ? bungeeAffiliateCode : undefined,
-  },
-})
+export const bungeeBridgeProvider = new BungeeBridgeProvider()
 
 export const acrossBridgeProvider = new AcrossBridgeProvider()
 
 export const nearIntentsBridgeProvider = new NearIntentsBridgeProvider({ apiKey: process.env.REACT_APP_NEAR_API_KEY })
 
 export const knownBridgeProviders = [bungeeBridgeProvider, acrossBridgeProvider, nearIntentsBridgeProvider]
-
-function getBungeeApiBase(): string | undefined {
-  if (isProd || isDev || isStaging) {
-    return 'https://backend.bungee.exchange'
-  }
-
-  return 'https://bff.barn.cow.fi/proxies/socket'
-}
 
 setGlobalAdapter(cowSdkAdapter)
 
