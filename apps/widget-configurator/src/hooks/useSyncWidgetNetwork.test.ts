@@ -431,7 +431,7 @@ describe('useSyncWidgetNetwork, while the host is moving the widget itself', () 
     mockedUseSwitchChain.mockReturnValue({ mutate: jest.fn() } as unknown as ReturnType<typeof useSwitchChain>)
   })
 
-  it('does not re-apply a snapshot the host has already adopted', () => {
+  it('does not write the opening snapshot back when only the chain list changes', () => {
     const setNetworkControlState = jest.fn()
 
     mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET])
@@ -449,11 +449,9 @@ describe('useSyncWidgetNetwork, while the host is moving the widget itself', () 
     )
 
     // Something the widget had no part in: the user turns Solana on, so the chain list changes and
-    // the effect runs again over the report it came up with.
+    // the effect runs again over the report the widget came up with.
     mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
     rerender()
-
-    expect(setNetworkControlState).toHaveBeenCalledTimes(1)
 
     mockedUseAvailableChains.mockReturnValue([
       SupportedChainId.MAINNET,
@@ -462,8 +460,38 @@ describe('useSyncWidgetNetwork, while the host is moving the widget itself', () 
     ])
     rerender()
 
-    // Adopting it a second time would overwrite whatever the host has edited since.
-    expect(setNetworkControlState).toHaveBeenCalledTimes(1)
+    // The widget has said nothing new, so there is nothing to adopt — and writing it back would
+    // overwrite whatever the host has edited meanwhile.
+    expect(setNetworkControlState).not.toHaveBeenCalled()
+  })
+
+  it('leaves the pair alone while the widget is bridging to another chain', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.ARBITRUM_ONE])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    // The widget reports the sell chain, so a buy token on another one is a bridge destination.
+    const opening = { chainId: SupportedChainId.MAINNET, sellToken: '0xweth', buyToken: '0xusdc' }
+    const bridging = {
+      chainId: SupportedChainId.MAINNET,
+      sellToken: '0xweth',
+      buyTokenChainId: SupportedChainId.ARBITRUM_ONE,
+    }
+
+    const { rerender } = renderHook(
+      ({ widget }: { widget: typeof opening | typeof bridging }) =>
+        useSyncWidgetNetwork(SupportedChainId.MAINNET, setNetworkControlState, 'dapp', true, null, widget),
+      { initialProps: { widget: opening as typeof opening | typeof bridging } },
+    )
+
+    rerender({ widget: bridging })
+
+    // The form has no field for a destination chain, so mirroring this pair would blank the
+    // destination out and the next params update would carry that loss into the iframe.
+    expect(setNetworkControlState).not.toHaveBeenCalled()
   })
 
   it('leaves a chain the host has just chosen alone when the widget is still reporting the old one', () => {

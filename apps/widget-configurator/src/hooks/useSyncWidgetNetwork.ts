@@ -99,6 +99,23 @@ export function useSyncWidgetNetwork(
 }
 
 /**
+ * A snapshot already adopted means the effect re-ran over something the widget had no part in, and
+ * re-applying it would throw away what the host edited since. A buy token on another chain than the
+ * reported one is a bridge destination, which the form has no field for — writing that pair back
+ * blanks the destination out.
+ */
+function canAdoptWidgetPair(
+  widgetTradeState: WidgetTradeState | undefined,
+  lastMirrored: WidgetTradeState | undefined,
+): boolean {
+  if (!widgetTradeState || widgetTradeState === lastMirrored) return false
+
+  const { buyTokenChainId, chainId } = widgetTradeState
+
+  return buyTokenChainId === undefined || buyTokenChainId === chainId
+}
+
+/**
  * Moves the host off Solana once the wallet lending it is gone. The widget offers the chain whether
  * or not a wallet is lent, so nothing inside the iframe would move it — the host has to.
  */
@@ -271,19 +288,30 @@ function useFollowWidgetTrade(
 
     // The opening report says where the widget came up, not a move it made. Reading it as one hands
     // back the chain the host sent a moment ago, undoing a pick that has not reached the iframe yet.
-    if (previousWidgetChainId === undefined) return
+    // Recorded as handled on the way out, or the next run over the same snapshot — an availability
+    // change, say — would take it for a fresh report and write it over a host edit.
+    if (previousWidgetChainId === undefined) {
+      lastMirroredTradeStateRef.current = widgetTradeState
+
+      return
+    }
 
     if (widgetChainId === chainId) {
       // An arriving wallet runs before this hook and moves the ref without `chainId` catching up
-      // until the next render, so mirroring then would put the host back on the chain being left and
-      // the two would take turns forever. Re-adopting a snapshot is just as bad: the effect re-runs
-      // on things the widget had no part in, and would throw away what the host has edited since.
-      const isFreshReport = widgetTradeState !== lastMirroredTradeStateRef.current
+      // until the next render, so mirroring then would put the host back on the chain being left
+      // and the two would take turns forever.
+      const hostIsWhereItSays = currentChainIdRef.current === chainId
+      const widgetStayedPut = previousWidgetChainId === widgetChainId
 
-      if (previousWidgetChainId === widgetChainId && currentChainIdRef.current === chainId && isFreshReport) {
-        lastMirroredTradeStateRef.current = widgetTradeState
+      if (
+        hostIsWhereItSays &&
+        widgetStayedPut &&
+        canAdoptWidgetPair(widgetTradeState, lastMirroredTradeStateRef.current)
+      ) {
         setNetworkControlState(widgetChainId, widgetTradeState)
       }
+
+      lastMirroredTradeStateRef.current = widgetTradeState
 
       return
     }

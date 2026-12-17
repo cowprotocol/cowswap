@@ -23,6 +23,11 @@ export interface WidgetTradeState {
   buyToken?: string
   /** Absent for a tab the widget params cannot name, which is what keeps the host off it. */
   tradeType?: TradeType
+  /**
+   * Where the buy token lives. The widget reports the *sell* chain as `chainId`, so this differing
+   * is how a bridge destination looks — and the configurator's form has no field for one.
+   */
+  buyTokenChainId?: SupportedChainId
 }
 
 // From the function rather than `@reown/appkit-common`, which this app does not depend on directly.
@@ -54,12 +59,21 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
 
   // Leaving dapp mode stops new reports, but not an attempt already waiting on the wallet — and its
   // fallback is a disconnect, which must not land on a page that has stopped lending anything.
+  // The families seen so far go with it: coming back is a new session, not a move the user made.
   useEffect(() => {
     if (widgetMode === 'dapp') return
 
     attemptedNamespace.current = null
+    reportedNamespace.current = null
     attemptCounter.current++
   }, [widgetMode])
+
+  // "Already asked for this family" is only true of the wallet that was asked. A different one
+  // deserves its own attempt, or a wallet connected after a drop never gets offered the family the
+  // dropped one could not cover.
+  useEffect(() => {
+    attemptedNamespace.current = null
+  }, [isEvmConnected, solanaAddress])
 
   const onTradeParams = useCallback(
     ({ chainId, sellToken, buyToken, orderType }: OnTradeParamsPayload) => {
@@ -142,7 +156,11 @@ async function connectHostWalletForNamespace(
 
 function isSameTradeState(a: WidgetTradeState | undefined, b: WidgetTradeState): boolean {
   return (
-    a?.chainId === b.chainId && a.sellToken === b.sellToken && a.buyToken === b.buyToken && a.tradeType === b.tradeType
+    a?.chainId === b.chainId &&
+    a.sellToken === b.sellToken &&
+    a.buyToken === b.buyToken &&
+    a.buyTokenChainId === b.buyTokenChainId &&
+    a.tradeType === b.tradeType
   )
 }
 
@@ -178,6 +196,7 @@ function toWidgetTradeState(
     chainId,
     sellToken: sellToken?.chainId === chainId ? sellToken.address : undefined,
     buyToken: buyToken?.chainId === chainId ? buyToken.address : undefined,
+    buyTokenChainId: buyToken?.chainId,
     tradeType: TRADE_TYPE_BY_ORDER_TYPE[orderType],
   }
 }

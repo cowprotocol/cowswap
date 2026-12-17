@@ -120,6 +120,35 @@ describe('useConnectHostWalletForWidgetChain', () => {
     expect(openModal).not.toHaveBeenCalled()
   })
 
+  it('offers the family again to a wallet connected after the previous one was dropped', async () => {
+    connectSameWallet.mockResolvedValue(false)
+    setHostWallet({ evm: true, solana: false })
+
+    const { result, rerender } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    // WDG-04: the EVM-only wallet cannot follow the widget to Solana, so it goes.
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+    await act(async () => {
+      result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA))
+    })
+
+    expect(disconnect).toHaveBeenCalled()
+    connectSameWallet.mockClear()
+
+    // The drop lands, then a different wallet turns up on EVM while the widget stays on Solana.
+    setHostWallet({ evm: false, solana: false })
+    rerender()
+    setHostWallet({ evm: true, solana: false })
+    rerender()
+
+    await act(async () => {
+      result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA))
+    })
+
+    // "Already asked" belonged to the wallet that was dropped; this one has not been asked at all.
+    expect(connectSameWallet).toHaveBeenCalledWith('solana')
+  })
+
   it('leaves the wallet alone when the host drops out of dapp mode mid-attempt', async () => {
     setHostWallet({ evm: true, solana: false })
 
@@ -143,6 +172,29 @@ describe('useConnectHostWalletForWidgetChain', () => {
 
     await act(async () => {
       settleAttempt(false)
+    })
+
+    expect(disconnect).not.toHaveBeenCalled()
+  })
+
+  it('treats the first report after a return from standalone as an opening, not a move', async () => {
+    connectSameWallet.mockResolvedValue(false)
+    setHostWallet({ evm: true, solana: false })
+
+    const { result, rerender } = renderHook(
+      ({ mode }: { mode: WidgetMode }) => useConnectHostWalletForWidgetChain(mode),
+      { initialProps: { mode: 'dapp' as WidgetMode } },
+    )
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+
+    rerender({ mode: 'standalone' })
+    rerender({ mode: 'dapp' })
+
+    // Nothing moved while the widget owned its own wallet, so the first report back is where it
+    // came up — dropping the host's wallet for it would answer a move the user never made.
+    await act(async () => {
+      result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA))
     })
 
     expect(disconnect).not.toHaveBeenCalled()
