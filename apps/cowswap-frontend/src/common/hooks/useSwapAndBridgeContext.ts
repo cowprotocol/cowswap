@@ -44,6 +44,7 @@ export interface SwapAndBridgeContexts {
   swapAndBridgeOverview: SwapAndBridgeOverview | undefined
   intermediateToken: TokenWithLogo | undefined
   isLoading: boolean
+  isBridgeDataUnavailable: boolean
 }
 
 // TODO: Break down this large function into smaller functions
@@ -56,7 +57,12 @@ export function useSwapAndBridgeContext(
   const { account } = useWalletInfo()
   const tokensByAddress = useTokensByAddressMap()
 
-  const { data: crossChainOrder, isLoading: isCrossChainOrderLoading } = useCrossChainOrder(chainId, order?.id)
+  const {
+    data: crossChainOrder,
+    isLoading: isCrossChainOrderLoading,
+    error: crossChainOrderError,
+  } = useCrossChainOrder(chainId, order?.id)
+  const isBridgeDataUnavailable = !!crossChainOrderError && !crossChainOrder
 
   // Try to get the intermediate token from the tokensByAddress map first
   // If not available (common in fresh sessions), create a fallback token from order data
@@ -175,6 +181,7 @@ export function useSwapAndBridgeContext(
         bridgeProvider,
         swapResultContext,
         explorerUrl: crossChainOrder?.explorerUrl,
+        isBridgeDataUnavailable,
       }
     }
 
@@ -232,12 +239,27 @@ export function useSwapAndBridgeContext(
     bridgeFee,
     bridgeMinReceiveAmount,
     bridgeQuoteAmounts,
+    isBridgeDataUnavailable,
   ])
 
   const isLoading = isCrossChainOrderLoading
 
   return useMemo(
-    () => ({ swapAndBridgeContext, swapResultContext, swapAndBridgeOverview, intermediateToken, isLoading }),
-    [swapAndBridgeContext, swapResultContext, swapAndBridgeOverview, intermediateToken, isLoading],
+    () => ({
+      swapAndBridgeContext,
+      swapResultContext,
+      swapAndBridgeOverview,
+      intermediateToken,
+      isLoading,
+      isBridgeDataUnavailable,
+    }),
+    [
+      swapAndBridgeContext,
+      swapResultContext,
+      swapAndBridgeOverview,
+      intermediateToken,
+      isLoading,
+      isBridgeDataUnavailable,
+    ],
   )
 }
