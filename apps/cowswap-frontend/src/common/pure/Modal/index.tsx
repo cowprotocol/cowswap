@@ -29,7 +29,7 @@ interface ModalProps {
 }
 
 /**
- * @deprecated use common/pure/NewModal instead
+ * @deprecated Use `Dialog` from `@cowprotocol/ui` instead.
  */
 // TODO: Break down this large function into smaller functions
 // TODO: Add proper return type annotation
@@ -118,6 +118,9 @@ export function Modal({
   )
 }
 
+/**
+ * @deprecated Use `Dialog` from `@cowprotocol/ui` instead.
+ */
 export const CowModal = styled(Modal)<{
   maxWidth?: number | string
   backgroundColor?: string
