@@ -10934,6 +10934,7 @@ msgstr "Check that you are approving an amount equal to or greater than the inpu
 msgid "Since this contract temporarily holds funds, there's a possibility that funds could get stuck in certain edge cases."
 msgstr "Since this contract temporarily holds funds, there's a possibility that funds could get stuck in certain edge cases."
 
+#: apps/cowswap-frontend/src/common/constants/routes.ts
 #: apps/cowswap-frontend/src/pages/AdvancedOrders/AdvancedOrders.page.tsx
 msgid "DCA"
 msgstr "DCA"
@@ -11790,8 +11791,7 @@ msgstr "Back home"
 msgid "High"
 msgstr "High"
 
-#: apps/cowswap-frontend/src/modules/application/containers/AppMenu/index.tsx
-#: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/CompactTradeMenu.container.tsx
+#: apps/cowswap-frontend/src/common/constants/routes.ts
 msgid "Buy or sell on a recurring schedule"
 msgstr "Buy or sell on a recurring schedule"
 

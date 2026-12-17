@@ -10,7 +10,7 @@ import { t } from '@lingui/core/macro'
 import { useConfirmTradeWithRwaCheck } from 'modules/trade'
 import { TradeFormButtons, TradeFormValidation, useTradeFormButtonContext } from 'modules/tradeFormValidation'
 
-import { CowSwapAnalyticsCategory } from 'common/analytics/types'
+import type { TradeType } from 'common/modules/tradeNavigation'
 
 import { useAreWarningsAccepted } from '../../hooks/useAreWarningsAccepted'
 import { useTwapWarningsContext } from '../../hooks/useTwapWarningsContext'
@@ -18,12 +18,14 @@ import { TwapFormState } from '../../pure/PrimaryActionButton/getTwapFormState'
 import { PrimaryActionButton } from '../../pure/PrimaryActionButton/PrimaryActionButton.pure'
 
 interface ActionButtonsProps {
+  analyticsCategory: TradeType.TWAP | TradeType.DCA
   localFormValidation: TwapFormState | null
   primaryFormValidation: TradeFormValidation | null
   fallbackHandlerIsNotSet: boolean
 }
 
 export function ActionButtons({
+  analyticsCategory,
   localFormValidation,
   primaryFormValidation,
   fallbackHandlerIsNotSet,
@@ -38,12 +40,12 @@ export function ActionButtons({
   // Analytics callback that fires only when trade confirmation is actually opened
   const onConfirmOpen = useCallback(() => {
     cowAnalytics.sendEvent({
-      category: CowSwapAnalyticsCategory.TWAP,
+      category: analyticsCategory,
       action: 'Conversion',
       label: `initiated|${fallbackHandlerIsNotSet ? 'no-handler' : 'handler-set'}`,
       isEoaTwap,
     })
-  }, [cowAnalytics, fallbackHandlerIsNotSet, isEoaTwap])
+  }, [analyticsCategory, cowAnalytics, fallbackHandlerIsNotSet, isEoaTwap])
 
   const hookParams = useMemo(() => ({ onConfirmOpen }), [onConfirmOpen])
   const { confirmTrade } = useConfirmTradeWithRwaCheck(hookParams)

@@ -41,7 +41,6 @@ import { getCowSoundSend } from 'modules/sounds'
 import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
 import { TradeFlowAnalyticsContext, useTradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
 
-import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
 import { TradeType } from 'common/modules/tradeNavigation'
 import { getAreBridgeCurrencies } from 'common/utils/getAreBridgeCurrencies'
@@ -77,7 +76,7 @@ import { getErrorMessage } from '../utils/parseTwapError'
 import { twapOrderToStruct } from '../utils/twapOrderToStruct'
 
 interface TwapAnalyticsEvent {
-  category: CowSwapAnalyticsCategory.TWAP
+  category: TradeType.TWAP | TradeType.DCA
   action: string
   label: string
   isEoaTwap: boolean
@@ -114,7 +113,8 @@ export function useCreateTwapOrder() {
   const { isTwapEoaEnabled } = useFeatureFlags()
   const config = useConfig()
 
-  const { inputCurrencyAmount, outputCurrencyAmount } = useAdvancedOrdersDerivedState()
+  const { inputCurrencyAmount, outputCurrencyAmount, tradeType } = useAdvancedOrdersDerivedState()
+  const analyticsCategory = tradeType ?? TradeType.TWAP
 
   const appDataInfo = useAppData()
   const sendSafeTransactions = useSendBatchTransactions()
@@ -153,27 +153,27 @@ export function useCreateTwapOrder() {
   const sendOrderAnalytics = useCallback(
     (context: string, isEoaTwap: boolean) => {
       const analyticsEvent: TwapOrderEvent = {
-        category: CowSwapAnalyticsCategory.TWAP,
+        category: analyticsCategory,
         action: 'Place Order',
         label: `${UiOrderType.TWAP}|${context}`,
         isEoaTwap,
       }
       analytics.sendEvent(analyticsEvent)
     },
-    [analytics],
+    [analytics, analyticsCategory],
   )
 
   const sendTwapConversionAnalytics = useCallback(
     (status: string, fallbackHandlerIsNotSet: boolean, isEoaTwap: boolean) => {
       const analyticsEvent: TwapConversionEvent = {
-        category: CowSwapAnalyticsCategory.TWAP,
+        category: analyticsCategory,
         action: 'Conversion',
         label: `${status}|${fallbackHandlerIsNotSet ? 'no-handler' : 'handler-set'}`,
         isEoaTwap,
       }
       analytics.sendEvent(analyticsEvent)
     },
-    [analytics],
+    [analytics, analyticsCategory],
   )
 
   return useCallback(

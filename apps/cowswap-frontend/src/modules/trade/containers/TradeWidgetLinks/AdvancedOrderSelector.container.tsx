@@ -5,14 +5,18 @@ import { BasePopover, Radio, RadioGroup } from '@cowprotocol/ui'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronDown } from 'react-feather'
-import { useSearchParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
+
+import { Routes } from 'common/constants/routes'
+import { useNavigate } from 'common/hooks/useNavigate'
+import { getAdvancedOrderPath } from 'common/modules/tradeNavigation'
 
 import * as Styled from './AdvancedOrderSelector.styled'
 import { TwapTabMoment } from './TwapTabMoment/TwapTabMoment.container'
 
-import { getTwapVariant, setTwapVariant, TWAP_VARIANT_PARAM, type TwapVariant } from '../../utils/twapVariant.utils'
+import { ADVANCED_ORDER_VARIANT_KEYS, type AdvancedOrderVariant } from '../../const/common'
 
-const VARIANTS = {
+const ADVANCED_ORDER_VARIANTS = {
   twap: {
     label: 'TWAP',
     title: msg`Split a large trade`,
@@ -25,26 +29,32 @@ const VARIANTS = {
   },
 } as const
 
-export function AdvancedOrderSelector({ anchor }: { anchor: RefObject<HTMLDivElement | null> }): ReactNode {
-  const [params, setParams] = useSearchParams()
+export function AdvancedOrderSelector({
+  anchor,
+  isDca,
+}: {
+  anchor: RefObject<HTMLDivElement | null>
+  isDca: boolean
+}): ReactNode {
+  const params = useParams()
+  const { search } = useLocation()
+  const navigate = useNavigate()
   const chooserId = useId()
-  const variant = getTwapVariant(params) ?? 'twap'
+  const variant = isDca ? 'dca' : 'twap'
 
   const choose = useCallback(
-    (next: TwapVariant): void => {
-      if (params.get(TWAP_VARIANT_PARAM) !== next) {
-        const search = new URLSearchParams(params)
-        setTwapVariant(search, next)
-        setParams(search)
-      }
+    (next: AdvancedOrderVariant): void => {
+      if (next === variant) return
+      const route = next === 'dca' ? Routes.DCA : Routes.TWAP
+      navigate({ pathname: getAdvancedOrderPath(route, params), search })
     },
-    [params, setParams],
+    [navigate, params, search, variant],
   )
 
   return (
     <BasePopover.Root>
       <BasePopover.Trigger render={<Styled.Trigger type="button" />}>
-        <span>{VARIANTS[variant].label}</span>
+        <span>{ADVANCED_ORDER_VARIANTS[variant].label}</span>
         <ChevronDown size={14} aria-hidden="true" />
       </BasePopover.Trigger>
       <BasePopover.Portal container={anchor} style={{ position: 'absolute' }}>
@@ -53,18 +63,14 @@ export function AdvancedOrderSelector({ anchor }: { anchor: RefObject<HTMLDivEle
             <h2 id={chooserId + '-heading'}>
               <Trans>What do you want to do?</Trans>
             </h2>
-            <RadioGroup<TwapVariant>
+            <RadioGroup<AdvancedOrderVariant>
               render={<Styled.Choices />}
               aria-labelledby={chooserId + '-heading'}
               value={variant}
               onValueChange={choose}
             >
-              {(['twap', 'dca'] as const).map((option) => (
-                <VariantChoice
-                  key={option}
-                  variant={option}
-                  onActivate={variant === option ? () => choose(option) : undefined}
-                />
+              {ADVANCED_ORDER_VARIANT_KEYS.map((option) => (
+                <VariantChoice key={option} variant={option} />
               ))}
             </RadioGroup>
           </Styled.Chooser>
@@ -80,16 +86,11 @@ function illustrationMarks(count: number): ReactNode {
   ))
 }
 
-function VariantChoice({ variant, onActivate }: { variant: TwapVariant; onActivate?: () => void }): ReactNode {
+function VariantChoice({ variant }: { variant: AdvancedOrderVariant }): ReactNode {
   const { i18n } = useLingui()
-  const { label, title, description } = VARIANTS[variant]
+  const { label, title, description } = ADVANCED_ORDER_VARIANTS[variant]
   return (
-    <Radio.Root
-      value={variant}
-      nativeButton
-      render={<BasePopover.Close render={<Styled.Choice type="button" />} />}
-      onClick={onActivate}
-    >
+    <Radio.Root value={variant} nativeButton render={<BasePopover.Close render={<Styled.Choice type="button" />} />}>
       <Styled.Art aria-hidden="true">
         {variant === 'twap' ? (
           <Styled.Parts>{illustrationMarks(6)}</Styled.Parts>

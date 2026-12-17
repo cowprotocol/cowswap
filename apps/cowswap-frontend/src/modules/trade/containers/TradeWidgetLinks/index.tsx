@@ -1,4 +1,4 @@
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useAtom, useSetAtom } from 'jotai'
 import { ReactNode, useEffect, useMemo, type RefObject } from 'react'
 
 import { Badge, HoverTooltip } from '@cowprotocol/ui'
@@ -7,7 +7,6 @@ import type { TradeType } from '@cowprotocol/widget-lib'
 import { useLingui } from '@lingui/react/macro'
 import { useInjectedWidgetParams } from 'entities/injectedWidget'
 import SVG from 'react-inlinesvg'
-import { useLocation } from 'react-router'
 
 import { IMenuItem, Routes } from 'common/constants/routes'
 import { useMenuItems } from 'common/hooks/useMenuItems'
@@ -17,7 +16,6 @@ import {
   parameterizeTradeRoute,
   useTradeTypeInfoFromUrl,
 } from 'common/modules/tradeNavigation'
-import { featureFlagsAtom } from 'common/state/featureFlagsState'
 import { isTwapSupportedChain } from 'common/utils/isTwapSupportedChain'
 
 import { AdvancedOrderSelector } from './AdvancedOrderSelector.container'
@@ -29,15 +27,14 @@ import { TwapTabMoment } from './TwapTabMoment/TwapTabMoment.container'
 import { useGetTradeUrlParams } from '../../hooks/useGetTradeUrlParams'
 import { useTradeRouteContext } from '../../hooks/useTradeRouteContext'
 import { useGetTradeStateByRoute } from '../../hooks/useTradeState'
-import { lastTwapVariantAtom } from '../../state/twapVariant.atoms'
+import { lastAdvancedOrderVariantAtom } from '../../state/advancedOrderVariant.atoms'
 import { getDefaultTradeRawState } from '../../types'
-import { addTwapVariantToRoute, getTwapVariant, type TwapVariant } from '../../utils/twapVariant.utils'
 
-const TRADE_TYPE_TO_ROUTE: Record<TradeType, string> = {
-  swap: Routes.SWAP,
-  limit: Routes.LIMIT_ORDERS,
-  advanced: Routes.ADVANCED_ORDERS,
-  yield: Routes.YIELD,
+const WIDGET_TRADE_ROUTES: Record<TradeType, IMenuItem['route'][]> = {
+  swap: [Routes.SWAP],
+  limit: [Routes.LIMIT_ORDERS],
+  advanced: [Routes.TWAP, Routes.DCA],
+  yield: [Routes.YIELD],
 }
 
 interface TradeWidgetLinksProps {
@@ -47,34 +44,31 @@ interface TradeWidgetLinksProps {
 
 export function TradeWidgetLinks({ isDropdown = false, selectorAnchor }: TradeWidgetLinksProps): ReactNode {
   const tradeContext = useTradeRouteContext()
-  const location = useLocation()
   const { enabledTradeTypes } = useInjectedWidgetParams()
-  const menuItems = useMenuItems()
+  const menuItems = useMenuItems(tradeContext.chainId)
   const getTradeStateByType = useGetTradeStateByRoute()
   const getTradeUrlParams = useGetTradeUrlParams()
 
   const enabledItems = useMemo(() => filterTradeMenuItems(menuItems, enabledTradeTypes), [menuItems, enabledTradeTypes])
-  const urlVariant = getTwapVariant(new URLSearchParams(location.search))
-  const { showAdvancedSelector, rememberDca, canPromote, canSelect } = useAdvancedOrderLinks(
-    tradeContext.chainId,
-    enabledItems,
-    urlVariant,
-  )
-
-  const rememberVariant = useSetAtom(lastTwapVariantAtom)
+  const activeRoute = useTradeTypeInfoFromUrl()?.route
+  const [lastVariant, rememberVariant] = useAtom(lastAdvancedOrderVariantAtom)
+  const setTwapVisited = useSetAtom(twapVisitedAtom)
+  const canChoose = enabledItems.some(({ route }) => route === Routes.DCA)
+  const activeAdvancedRoute = activeRoute === Routes.TWAP || activeRoute === Routes.DCA ? activeRoute : undefined
 
   useEffect(() => {
-    if (!showAdvancedSelector) return
-    if (urlVariant) rememberVariant(urlVariant)
-  }, [urlVariant, rememberVariant, showAdvancedSelector])
+    if (activeRoute === Routes.TWAP) setTwapVisited(true)
+    if (canChoose && activeAdvancedRoute) {
+      rememberVariant(activeAdvancedRoute === Routes.DCA ? 'dca' : 'twap')
+    }
+  }, [activeRoute, activeAdvancedRoute, canChoose, rememberVariant, setTwapVisited])
 
   const menuLinks = useMemo(() => {
     return enabledItems.map((item): TradeMenuLink => {
       const isItemYield = item.route === Routes.YIELD
       const chainId = tradeContext.chainId
-      const isAdvanced = item.route === Routes.ADVANCED_ORDERS
-      const isDisabled = isAdvanced && !isTwapSupportedChain(Number(chainId))
-      const isCurrentPathYield = location.pathname.startsWith(addChainIdToRoute(Routes.YIELD, chainId))
+      const isDisabled = item.route === Routes.TWAP && !isTwapSupportedChain(Number(chainId))
+      const isCurrentPathYield = activeRoute === Routes.YIELD
       const itemTradeState = getTradeStateByType(item.route)
       const defaultState = chainId ? getDefaultTradeRawState(+chainId) : null
 
@@ -91,39 +85,28 @@ export function TradeWidgetLinks({ isDropdown = false, selectorAnchor }: TradeWi
           ? addChainIdToRoute(item.route, chainId)
           : parameterizeTradeRoute(tradeUrlParams, item.route, !isCurrentPathYield)
 
-      const routeBasePath = addChainIdToRoute(item.route, chainId)
-      const hooksBasePath = addChainIdToRoute(Routes.HOOKS, chainId)
-      const isActive =
-        location.pathname.startsWith(routeBasePath) &&
-        (item.route === Routes.HOOKS || !location.pathname.startsWith(hooksBasePath))
-
-      return { item, routePath, isActive, isDisabled }
+      return { item, routePath, isActive: item.route === activeRoute, isDisabled }
     })
-  }, [enabledItems, tradeContext.chainId, location.pathname, getTradeStateByType, getTradeUrlParams])
+  }, [enabledItems, tradeContext.chainId, activeRoute, getTradeStateByType, getTradeUrlParams])
 
   const stocks = menuItems.find(({ route }) => route === Routes.RWA)
 
-  if (isDropdown)
-    return <CompactTradeMenu links={menuLinks} stocks={stocks} canSelectDca={canSelect} anchor={selectorAnchor} />
+  if (isDropdown) return <CompactTradeMenu links={menuLinks} stocks={stocks} anchor={selectorAnchor} />
+
+  const selectedAdvancedRoute = activeAdvancedRoute ?? (lastVariant === 'dca' ? Routes.DCA : Routes.TWAP)
+  const hiddenAdvancedRoute = selectedAdvancedRoute === Routes.DCA ? Routes.TWAP : Routes.DCA
+  const showTwapMoment = activeRoute === Routes.SWAP || activeRoute === Routes.LIMIT_ORDERS
 
   return (
     <styledEl.Wrapper>
       {menuLinks.map((link) => {
-        const { item } = link
-        const isAdvanced = item.route === Routes.ADVANCED_ORDERS
-        if (isAdvanced && showAdvancedSelector) {
-          return <AdvancedOrderSelector key={item.label} anchor={selectorAnchor} />
+        const { route, label } = link.item
+        if (canChoose && route === hiddenAdvancedRoute) return null
+        if (canChoose && route === activeAdvancedRoute) {
+          return <AdvancedOrderSelector key="advanced" anchor={selectorAnchor} isDca={route === Routes.DCA} />
         }
 
-        return (
-          <MenuItem
-            key={item.label}
-            {...link}
-            item={isAdvanced && rememberDca ? { ...item, label: 'DCA' } : item}
-            routePath={isAdvanced && rememberDca ? addTwapVariantToRoute(link.routePath, 'dca') : link.routePath}
-            showTwapMoment={canPromote && isAdvanced}
-          />
-        )
+        return <MenuItem key={label} {...link} showTwapMoment={showTwapMoment && route === Routes.TWAP} />
       })}
       <RwaMenuItem item={stocks} />
     </styledEl.Wrapper>
@@ -134,7 +117,7 @@ function filterTradeMenuItems(items: IMenuItem[], enabledTradeTypes?: readonly T
   return items.filter(
     ({ route }) =>
       route !== Routes.RWA &&
-      (!enabledTradeTypes?.length || enabledTradeTypes.some((type) => TRADE_TYPE_TO_ROUTE[type] === route)),
+      (!enabledTradeTypes?.length || enabledTradeTypes.some((type) => WIDGET_TRADE_ROUTES[type]?.includes(route))),
   )
 }
 
@@ -190,36 +173,4 @@ function RwaMenuItem({ item }: { item?: IMenuItem }): ReactNode {
       </styledEl.PageLink>
     </styledEl.MenuItem>
   )
-}
-
-function useAdvancedOrderLinks(
-  chainId: string | undefined,
-  items: IMenuItem[],
-  urlVariant: TwapVariant | undefined,
-): {
-  showAdvancedSelector: boolean
-  rememberDca: boolean
-  canPromote: boolean
-  canSelect: boolean
-} {
-  const activeRoute = useTradeTypeInfoFromUrl()?.route
-  const { isDcaEnabled } = useAtomValue(featureFlagsAtom)
-  const canSelect = !!isDcaEnabled && isTwapSupportedChain(Number(chainId))
-  const rememberDca = useAtomValue(lastTwapVariantAtom) === 'dca' && canSelect
-  const setTwapVisited = useSetAtom(twapVisitedAtom)
-
-  const visitingTwap = activeRoute === Routes.ADVANCED_ORDERS && (urlVariant !== 'dca' || isDcaEnabled === false)
-  useEffect(() => {
-    if (visitingTwap) setTwapVisited(true)
-  }, [setTwapVisited, visitingTwap])
-
-  return {
-    canSelect,
-    showAdvancedSelector:
-      canSelect &&
-      activeRoute === Routes.ADVANCED_ORDERS &&
-      items.some(({ route }) => route === Routes.ADVANCED_ORDERS),
-    rememberDca,
-    canPromote: !rememberDca && (activeRoute === Routes.SWAP || activeRoute === Routes.LIMIT_ORDERS),
-  }
 }

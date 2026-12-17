@@ -10,7 +10,6 @@ import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders/hooks/useA
 import { BottomBanners } from 'modules/advancedOrders/pure/BottomBanners/BottomBanners.pure'
 import { advancedOrdersSettingsAtom } from 'modules/advancedOrders/state/advancedOrdersSettingsAtom'
 import {
-  twapVariantAtom,
   TradeWidget,
   TradeWidgetSlots,
   useTradePriceImpact,
@@ -19,6 +18,7 @@ import {
 } from 'modules/trade'
 import { useTradeQuote } from 'modules/tradeQuote'
 
+import { TradeType } from 'common/modules/tradeNavigation'
 import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
 
 import { useUpdateAdvancedOrdersRawState } from '../../hooks/useAdvancedOrdersRawState'
@@ -65,6 +65,7 @@ export function AdvancedOrdersWidget({
     recipient,
     orderKind,
     isUnlocked,
+    tradeType,
   } = useAdvancedOrdersDerivedState()
   const actions = useAdvancedOrdersActions()
   const { isLoading: isTradePriceUpdating } = useTradeQuote()
@@ -72,7 +73,6 @@ export function AdvancedOrdersWidget({
   const priceImpact = useTradePriceImpact()
   const receiveAmountInfo = useGetReceiveAmountInfo()
 
-  const variant = useAtomValue(twapVariantAtom)
   const setDcaUnlocked = useSetAtom(dcaUnlockedAtom)
   const updateAdvancedOrdersState = useUpdateAdvancedOrdersRawState()
 
@@ -105,7 +105,7 @@ export function AdvancedOrdersWidget({
       return children(warnings, captcha)
     },
     updaters,
-    lockScreen: isUnlocked ? undefined : variant === 'dca' ? (
+    lockScreen: isUnlocked ? undefined : tradeType === TradeType.DCA ? (
       <DcaUnlockScreen onUnlock={() => setDcaUnlocked(true)} />
     ) : (
       <TwapUnlockScreen onUnlock={() => updateAdvancedOrdersState({ isUnlocked: true })} />

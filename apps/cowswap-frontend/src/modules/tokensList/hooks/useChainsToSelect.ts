@@ -11,7 +11,7 @@ import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { Field } from 'legacy/state/types'
 
-import { TradeType } from 'common/modules/tradeNavigation'
+import { isSingleChainTrade } from 'common/modules/tradeNavigation'
 
 import { useSelectTokenWidgetState } from './useSelectTokenWidgetState'
 import { useSupportedChains } from './useSupportedChains'
@@ -37,7 +37,7 @@ export function useChainsToSelect(): ChainsToSelectState | undefined {
   const { field, selectedTargetChainId = chainId, tradeType, oppositeToken } = useSelectTokenWidgetState()
   const { data: bridgeSupportedNetworks, isLoading } = useBridgeSupportedNetworks()
   const isBridgingEnabled = useIsBridgingEnabled() // Reads from Jotai atom
-  const isAdvancedTradeType = tradeType === TradeType.LIMIT_ORDER || tradeType === TradeType.ADVANCED_ORDERS
+  const isAdvancedTradeType = isSingleChainTrade(tradeType)
   const shouldHideNetworkSelector = useAtomValue(isNetworkSwitchUnsupportedAtom)
   const allowedChainIds = getTokenSelectorFilter(field, useInjectedWidgetParams())?.selectableChainIds
 
