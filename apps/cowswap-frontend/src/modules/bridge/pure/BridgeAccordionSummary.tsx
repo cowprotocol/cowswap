@@ -5,6 +5,8 @@
 
 import { ReactNode } from 'react'
 
+import { i18n } from '@lingui/core'
+
 import { displayTime } from '@cowprotocol/common-utils'
 import { BridgeProviderInfo } from '@cowprotocol/sdk-bridging'
 import { UI } from '@cowprotocol/ui'
@@ -63,7 +65,7 @@ export function BridgeAccordionSummary({
             })}
             isOpen={isOpen}
           >
-            / {displayTime(bridgeEstimatedTime * 1000, true)}
+            / {displayTime(bridgeEstimatedTime * 1000, true, i18n.locale)}
           </EstimatedTimeSpan>
         )}
       </span>

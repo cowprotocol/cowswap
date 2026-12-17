@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ConnectorAlreadyConnectedError, useConnection } from 'wagmi'
 
+import { HAS_WIDGET_RPC_URLS } from '@cowprotocol/common-const'
 import { isInjectedWidget, logWallet, normalizeError } from '@cowprotocol/common-utils'
 
 import { ConnectorController, OptionsController } from '@reown/appkit-controllers'
@@ -73,7 +74,7 @@ export function WidgetStandaloneModeUpdater({ standaloneMode }: WidgetStandalone
   }, [setAppWalletContext, standaloneMode])
 
   useEffect(() => {
-    if (!isInjectedWidget() || isSafeApp) return
+    if (!isWidgetSession() || isSafeApp) return
 
     // Widget defaults to standalone when `standaloneMode` is omitted.
     syncInjectedWalletDiscovery(standaloneMode !== false)
@@ -126,7 +127,7 @@ export function WidgetStandaloneModeUpdater({ standaloneMode }: WidgetStandalone
    * In standalone mode never connect to widget connector
    */
   useEffect(() => {
-    if (!isInjectedWidget()) return
+    if (!isWidgetSession()) return
     if (!connector) return
     // Do not disconnect Safe App
     if (isSafeApp && isSafeConnector) return
@@ -171,6 +172,14 @@ async function connectWidgetConnector(): Promise<void> {
 
     logWallet.error(new Error('Failed to connect widget connector', { cause: error }))
   }
+}
+
+/**
+ * Integrator RPCs stay active after the embedding page navigates the iframe off the widget route,
+ * so they keep the widget wallet restrictions in force.
+ */
+function isWidgetSession(): boolean {
+  return isInjectedWidget() || HAS_WIDGET_RPC_URLS
 }
 
 /**

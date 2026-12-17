@@ -106,7 +106,7 @@ describe('TradeFees', () => {
     expect(screen.getByText(/Protocol fee \(0\.02%\)/)).toBeTruthy()
   })
 
-  it('keeps the Fee label when Wait & Save is on and there is no protocol fee', () => {
+  it('keeps the Protocol fee row when Wait & Save is on and the waived fee is still loading', () => {
     render(
       <StyledComponentsThemeProvider theme={getCowswapTheme(false)}>
         <I18nProvider i18n={i18n}>
@@ -118,14 +118,16 @@ describe('TradeFees', () => {
             protocolFeeUsd={null}
             protocolFeeBps={0}
             protocolFeeWaived
+            loading
             volumeFeeTooltip={volumeFeeTooltip}
           />
         </I18nProvider>
       </StyledComponentsThemeProvider>,
     )
 
-    expect(screen.getByText('Fee')).toBeTruthy()
-    expect(screen.queryByText(/Protocol fee/)).toBeNull()
+    expect(screen.getByText(/Protocol fee/)).toBeTruthy()
+    expect(screen.queryByText(/^Fee$/)).toBeNull()
+    expect(screen.getByTestId('waived-fee-skeleton')).toBeTruthy()
     expect(screen.getByText('FREE')).toBeTruthy()
     expect(screen.queryByTestId('struck-amount')).toBeNull()
   })

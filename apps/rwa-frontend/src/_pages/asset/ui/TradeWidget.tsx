@@ -1,7 +1,7 @@
 'use client'
 
 import { useAtomValue } from 'jotai'
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -137,11 +137,25 @@ function toTokenInfo(
   return { chainId, address, name, decimals, symbol, ...(logoURI ? { logoURI } : {}) }
 }
 
+const SKELETON_FADE_MS = 350
+
 function TradeWidgetFrame({ widgetParams, provider, listeners }: TradeWidgetFrameProps): ReactNode {
   const params = useWidgetParamsTradeType(widgetParams, provider)
   const widgetHandlerRef = useAtomValue(tradeWidgetHandlerRefAtom)
   const [isWidgetLoading, setIsWidgetLoading] = useState(true)
-  const onWidgetSettled = useCallback(() => setIsWidgetLoading(false), [])
+  const [showSkeleton, setShowSkeleton] = useState(true)
+  const onWidgetReady = useCallback(() => setIsWidgetLoading(false), [])
+
+  useEffect(() => {
+    if (isWidgetLoading) {
+      setShowSkeleton(true)
+      return
+    }
+
+    const fadeOut = window.setTimeout(() => setShowSkeleton(false), SKELETON_FADE_MS)
+
+    return () => window.clearTimeout(fadeOut)
+  }, [isWidgetLoading])
 
   if (!params) return null
 
@@ -153,10 +167,9 @@ function TradeWidgetFrame({ widgetParams, provider, listeners }: TradeWidgetFram
           provider={provider}
           listeners={listeners}
           handlerRef={widgetHandlerRef}
-          onReady={onWidgetSettled}
-          onLoadingError={onWidgetSettled}
+          onReady={onWidgetReady}
         />
-        {isWidgetLoading && <TradeWidgetSkeleton overlay />}
+        {showSkeleton && <TradeWidgetSkeleton overlay />}
       </div>
     </div>
   )

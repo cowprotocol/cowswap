@@ -42,6 +42,10 @@
   .controls {
     align-items: flex-start;
   }
+
+  .filters > .resetFilters {
+    padding-inline: 0;
+  }
 }
 
 .filters {

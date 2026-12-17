@@ -17,7 +17,7 @@ const legacyPriceChartVisibleAtom = atomWithStorage<unknown>(
 function createPriceChartVisibleAtom(key: string, defaultVisible: boolean): WritableAtom<boolean, [boolean], void> {
   const savedVisibilityAtom = atomWithStorage<unknown>(key, null, getJotaiIsolatedStorage(), { getOnInit: true })
 
-  return atom(
+  const visibilityAtom = atom(
     (get) => {
       const visible = get(savedVisibilityAtom)
       if (typeof visible === 'boolean') return visible
@@ -29,6 +29,12 @@ function createPriceChartVisibleAtom(key: string, defaultVisible: boolean): Writ
       set(savedVisibilityAtom, visible)
     },
   )
+
+  if (process.env.NODE_ENV === 'development') {
+    visibilityAtom.debugLabel = key
+    savedVisibilityAtom.debugLabel = `${key}.stored`
+  }
+  return visibilityAtom
 }
 
 const priceChartVisibleAtoms: Record<TradeType, WritableAtom<boolean, [boolean], void>> = {

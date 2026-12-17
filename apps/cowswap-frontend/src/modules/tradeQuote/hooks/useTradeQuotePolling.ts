@@ -1,4 +1,4 @@
-import { useAtom, useAtomValue } from 'jotai'
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { useLayoutEffect, useRef } from 'react'
 
 import { useIsOnline, useIsWindowVisible, usePrevious } from '@cowprotocol/common-hooks'
@@ -17,6 +17,7 @@ import { useTradeQuoteManager } from './useTradeQuoteManager'
 import { QUOTE_POLLING_INTERVAL } from '../consts'
 import { tradeQuoteCounterAtom } from '../state/tradeQuoteCounterAtom'
 import { tradeQuoteInputAtom } from '../state/tradeQuoteInputAtom'
+import { tradeQuoteParamsAtom } from '../state/tradeQuoteParamsAtom'
 import { TradeQuotePollingParameters } from '../types'
 import { isQuoteExpired } from '../utils/quoteDeadline'
 
@@ -41,6 +42,7 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
 
   const amountStr = amount?.quotient.toString()
   const quoteParamsState = useQuoteParams(amountStr, partiallyFillable)
+  usePublishTradeQuoteParams(quoteParamsState)
   const { quoteParams, inputCurrency } = quoteParamsState || {}
 
   const currentAmountRef = useRef<string | null>(null)
@@ -159,4 +161,18 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
   }, [tradeQuote, setTradeQuotePolling])
 
   return null
+}
+
+function usePublishTradeQuoteParams(quoteParamsState: ReturnType<typeof useQuoteParams>): void {
+  const setTradeQuoteParams = useSetAtom(tradeQuoteParamsAtom)
+
+  useLayoutEffect(() => {
+    setTradeQuoteParams(quoteParamsState ?? null)
+  }, [quoteParamsState, setTradeQuoteParams])
+
+  useLayoutEffect(() => {
+    return () => {
+      setTradeQuoteParams(null)
+    }
+  }, [setTradeQuoteParams])
 }

@@ -51,6 +51,7 @@ module.exports = {
 async function getPublishedEntries(collection, fields) {
   const cmsBaseUrl = process.env.NEXT_PUBLIC_CMS_BASE_URL || 'https://cms.cow.fi/api'
   const signal = AbortSignal.timeout(CMS_COLLECTION_TIMEOUT_MS)
+  const headers = process.env.CMS_API_KEY ? { Authorization: `Bearer ${process.env.CMS_API_KEY}` } : {}
   const entries = []
 
   for (let page = 1; page <= MAX_CMS_PAGES; page++) {
@@ -61,7 +62,7 @@ async function getPublishedEntries(collection, fields) {
       url.searchParams.set('pagination[pageSize]', String(CMS_PAGE_SIZE))
       fields.forEach((field, index) => url.searchParams.set(`fields[${index}]`, field))
 
-      const response = await fetch(url, { signal })
+      const response = await fetch(url, { signal, headers })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
       const { data, meta } = await response.json()

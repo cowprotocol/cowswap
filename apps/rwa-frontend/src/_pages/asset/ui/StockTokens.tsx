@@ -5,10 +5,10 @@ import { type ReactNode, useId, useMemo, useState } from 'react'
 
 import tableStyles from './AccountTable.module.css'
 import styles from './StockTokens.module.css'
+import { TokenStat } from './TokenStat'
 
 import { getPremiumNote } from '../lib/premiumNote'
 import { getTokenPriceSharesPerToken } from '../lib/tokenPriceShares'
-import { formatTokenStat } from '../lib/tokenStat'
 import { tokenStatsQueryAtomFamily } from '../model/tradeQueryAtoms'
 import { useSelectTradeToken } from '../model/useSelectTradeToken'
 import { useTradeSelection } from '../model/useTradeSelection'
@@ -26,10 +26,11 @@ import {
   type RwaTokenNetworkStats,
 } from '@/entities/asset'
 import { getChainLabel, getExplorerAddressUrl } from '@/shared/lib/chain'
-import { formatPercent, formatUsd, shortenAddress } from '@/shared/lib/format'
+import { formatPercent, shortenAddress } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
 import { useNetworkOptions } from '@/shared/ui/network-logos'
 import { ResetFiltersButton } from '@/shared/ui/reset-filters-button'
+import { RoundedUsd } from '@/shared/ui/rounded-value'
 import { Select } from '@/shared/ui/select'
 import { StatusMessage } from '@/shared/ui/status-message'
 import { TokenLogo } from '@/shared/ui/token-logo'
@@ -117,6 +118,7 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
             {(issuer !== null || network !== null) && (
               <ResetFiltersButton
                 variant="small"
+                className={styles.resetFilters}
                 onClick={() => {
                   setIssuer(null)
                   setNetwork(null)
@@ -197,7 +199,7 @@ function IssuerLegalDocs({ issuers }: { issuers: string[] }): ReactNode {
       <span className={styles.legalDocsTitle}>Issuer legal docs</span>
       {links.map(({ issuer, url }) => (
         <a key={issuer} href={url} target="_blank" rel="noopener noreferrer">
-          {issuer} <span aria-hidden="true">↗</span>
+          {issuer}&nbsp;<span aria-hidden="true">↗</span>
         </a>
       ))}
     </p>
@@ -230,7 +232,7 @@ function StockTokenRow({
                 {' · '}
                 {legalDocsUrl ? (
                   <a href={legalDocsUrl} target="_blank" rel="noopener noreferrer">
-                    {token.issuer} <span aria-hidden="true">↗</span>
+                    {token.issuer}&nbsp;<span aria-hidden="true">↗</span>
                   </a>
                 ) : (
                   token.issuer
@@ -241,7 +243,7 @@ function StockTokenRow({
               {network} ·{' '}
               {explorerUrl ? (
                 <a href={explorerUrl} target="_blank" rel="noopener noreferrer">
-                  {shortenAddress(token.address)} <span aria-hidden="true">↗</span>
+                  {shortenAddress(token.address)}&nbsp;<span aria-hidden="true">↗</span>
                 </a>
               ) : (
                 shortenAddress(token.address)
@@ -251,13 +253,17 @@ function StockTokenRow({
         </div>
       </td>
       <td className={tableStyles.numeric}>
-        {typeof price === 'number' ? `≈ ${formatUsd(price)}` : formatUsd(price)}
+        <RoundedUsd value={price} approximate />
         {typeof price === 'number' && stockPrice ? (
           <VsStock token={token} sharesPerToken={sharesPerToken} premium={price / stockPrice - 1} />
         ) : null}
       </td>
-      <td className={tableStyles.numeric}>{formatTokenStat(stats?.dexVolume24h)}</td>
-      <td className={tableStyles.numeric}>{formatTokenStat(market?.marketCap)}</td>
+      <td className={tableStyles.numeric}>
+        <TokenStat value={stats?.dexVolume24h} />
+      </td>
+      <td className={tableStyles.numeric}>
+        <TokenStat value={market?.marketCap} />
+      </td>
       <td>
         <div className={styles.actions}>
           <button

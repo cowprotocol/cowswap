@@ -7,7 +7,7 @@ import { Order, OrderStatus } from 'legacy/state/orders/actions'
 import { UNWATCHED_CREATING_ORDER_TIMEOUT } from 'legacy/state/orders/consts'
 import { classifyOrder, OrderTransitionStatus } from 'legacy/state/orders/utils'
 
-import { getIsOrderNotFoundError, getOrder } from 'api/cowProtocol'
+import { getIsOrderNotFoundError, getOrdersByUids } from 'api/cowProtocol'
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 import { getIsComposableCowChildOrder } from 'utils/orderUtils/getIsComposableCowChildOrder'
 import { getOrderFeeAmount } from 'utils/orderUtils/getOrderFeeAmount'
@@ -24,31 +24,31 @@ export type OrderTransitionData = {
 
 export type OrderTypesByUid = Record<string, UiOrderType>
 
-export async function fetchAndClassifyOrder(
-  orderFromStore: Order,
+export async function fetchAndClassifyOrders(
+  ordersFromStore: Order[],
   chainId: ChainId,
-): Promise<OrderTransitionData | null> {
+): Promise<OrderTransitionData[]> {
   // Creating orders (EthFlow, Solana) aren't indexed by the order-book yet; _updateCreatingOrders handles those
-  if (orderFromStore.status === OrderStatus.CREATING) {
-    return null
-  }
+  const orders = ordersFromStore.filter((order) => order.status !== OrderStatus.CREATING)
+  // For ComposableCow child orders always request PROD order-book
+  const childOrderUids = orders.filter(getIsComposableCowChildOrder).map(({ id }) => id)
+  const otherOrderUids = orders.filter((order) => !getIsComposableCowChildOrder(order)).map(({ id }) => id)
 
   try {
-    const isComposableCowChildOrder = getIsComposableCowChildOrder(orderFromStore)
-    // For ComposableCow child orders always request PROD order-book
-    const order = await getOrder(chainId, orderFromStore.id, isComposableCowChildOrder ? 'prod' : undefined)
+    const apiOrders = await Promise.all([
+      getOrdersByUids(chainId, otherOrderUids),
+      getOrdersByUids(chainId, childOrderUids, 'prod'),
+    ])
+    const apiOrdersByUid = new Map(apiOrders.flat().map((order) => [order.uid, order]))
 
-    if (!order) return null
+    return orders.flatMap((orderFromStore) => {
+      const order = apiOrdersByUid.get(orderFromStore.id)
 
-    const status = classifyOrder(order)
-    const orderType = getUiOrderType(orderFromStore)
-
-    return { status, order, orderType }
+      return order ? [{ status: classifyOrder(order), order, orderType: getUiOrderType(orderFromStore) }] : []
+    })
   } catch {
-    console.debug(
-      `[PendingOrdersUpdater] Failed to fetch order popup data on chain ${chainId} for order ${orderFromStore.id}`,
-    )
-    return null
+    console.debug(`[PendingOrdersUpdater] Failed to fetch orders on chain ${chainId}`)
+    return []
   }
 }
 

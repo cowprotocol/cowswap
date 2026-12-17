@@ -4,6 +4,8 @@ import { normalizeError } from '@cowprotocol/common-utils'
 import { Command } from '@cowprotocol/types'
 import { Loader, UI, Toggle } from '@cowprotocol/ui'
 
+import { useLingui } from '@lingui/react/macro'
+
 import { ConnectTelegramModal } from '../../containers/ConnectTelegram/ConnectTelegramModal'
 import { ConnectState } from '../../hooks/useTelegramConnect'
 
@@ -32,6 +34,7 @@ export function TelegramConnectionStatus({
   connect,
   cancelConnect,
 }: TelegramConnectionStatusProps): ReactNode {
+  const { t } = useLingui()
   const handleToggle = useCallback(async () => {
     // Unsubscribing only happens from the bot side (rendered as a plain link below),
     // so this only ever handles the subscribe flow.
@@ -63,7 +66,7 @@ export function TelegramConnectionStatus({
           href={botDeepLink}
           target={botDeepLink ? '_blank' : undefined}
           rel={botDeepLink ? 'noopener noreferrer' : undefined}
-          aria-label="Unsubscribe from Telegram notifications (opens Telegram)"
+          aria-label={t`Unsubscribe from Telegram notifications (opens Telegram)`}
         />
       ) : (
         <Toggle

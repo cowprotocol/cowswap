@@ -33,6 +33,7 @@ const ignoreCaptchaEvent: typeof trackCaptchaEvent = () => undefined
 
 // Turnstile needs a laid-out container to run its check, so off trade pages it sits off-screen instead of hidden.
 const OFFSCREEN_STYLE = { position: 'fixed', top: 0, left: '-10000px', width: '300px' } as const satisfies CSSProperties
+const VISIBLE_STYLE = { width: '100%', display: 'block' } as const satisfies CSSProperties
 
 /* eslint-disable max-lines-per-function */
 export function CaptchaWidget(): ReactNode {
@@ -142,15 +143,21 @@ export function CaptchaWidget(): ReactNode {
     }
 
     logCaptcha.error(error, undefined, context)
-    if (reason) trackCaptcha({ action: 'captcha_challenge_failed', reason })
+    if (reason) trackCaptcha({ action: 'captcha_challenge_failed', reason, errorCode: context?.errorCode })
   }
+
+  // After an error, Turnstile shows its failure screen until it retries, often again and again (a browser extension
+  // can break its frame). Quotes already go out without a JWT by then, so the trade form hides it. The modal shows it.
+  const target = (isModalOpen ? modalTarget : null) ?? slot
+  const isHiddenAfterError = !!slot && target === slot && !!captchaError
 
   const turnstile = (
     <Turnstile
       key={siteKey}
       ref={captchaRef}
       siteKey={siteKey}
-      style={{ width: '100%', display: 'block' }}
+      style={isHiddenAfterError ? OFFSCREEN_STYLE : VISIBLE_STYLE}
+      inert={isHiddenAfterError}
       options={{
         theme: theme.darkMode ? 'dark' : 'light',
         // Turnstile matches language codes in lowercase (`en-us`) and warns on the app's `en-US`.
@@ -251,7 +258,6 @@ export function CaptchaWidget(): ReactNode {
     />
   )
 
-  const target = slot ?? (isModalOpen ? modalTarget : null)
   const placedTurnstile = target ? (
     createPortal(turnstile, target)
   ) : (

@@ -7,8 +7,8 @@ import { TOTAL_VOLUME_HINT } from '../lib/marketDataHint'
 
 import type { RwaMarketOverviewItem } from '@/entities/asset'
 
-import { formatCompactUsd } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
+import { RoundedCompactUsd } from '@/shared/ui/rounded-value'
 import { Tooltip } from '@/shared/ui/tooltip'
 
 interface MostTradedCardProps {
@@ -38,7 +38,7 @@ export function MostTradedCard({ items, degraded }: MostTradedCardProps): ReactN
         degraded={degraded}
         emptyText="No trades in the last 24 hours"
         tone="neutral"
-        renderValue={(item) => formatCompactUsd(item.volume24h)}
+        renderValue={(item) => <RoundedCompactUsd value={item.volume24h} />}
       />
     </section>
   )

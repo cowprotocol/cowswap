@@ -25,7 +25,7 @@ const SCHEDULE_ERROR_REFETCH_INTERVAL_MS = 30_000
  * Refetches when `nextBatch` is due, backs off while that refetch is failing, and refetches when chainId changes.
  * `enabled` also requires `isWaitForCowsEnabled`: subscribers such as AppDataUpdater must not fetch while the flag is off.
  */
-export const canonicalBatchScheduleQueryAtom = atomWithQuery<CanonicalBatchSchedule | null>((get) => {
+export const canonicalBatchScheduleQueryAtom = atomWithQuery<CanonicalBatchSchedule | null>(function batchTimes(get) {
   const { chainId } = get(walletInfoAtom)
   const timeOffsetSec = get(localTimeOffsetAtom)
   const isWaitForCowsEnabled = get(featureFlagsAtom).isWaitForCowsEnabled === true
@@ -64,7 +64,7 @@ const canonicalBatchScheduleClockAtom = atom(0)
 canonicalBatchScheduleClockAtom.onMount = () => {
   let timeoutId = 0
 
-  const unobserve = observe((get, set) => {
+  const unobserve = observe(function scheduleCanonicalBatchTick(get, set) {
     get(localTimeOffsetAtom)
     get(canonicalBatchScheduleQueryAtom)
 

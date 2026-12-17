@@ -1,5 +1,7 @@
 import styled from 'styled-components/macro'
 
+import { UI } from '../../enum'
+
 export type SimpleStyledTextSpacing = 'tight' | 'wide'
 
 const SIMPLE_STYLED_TEXT_GAP: Record<SimpleStyledTextSpacing, string> = {
@@ -13,6 +15,10 @@ export const SimpleStyledText = styled.div<{ $spacing?: SimpleStyledTextSpacing 
   & ol,
   & li {
     margin: 0;
+  }
+
+  & strong {
+    font-weight: var(${UI.FONT_WEIGHT_SEMIBOLD});
   }
 
   & ul,

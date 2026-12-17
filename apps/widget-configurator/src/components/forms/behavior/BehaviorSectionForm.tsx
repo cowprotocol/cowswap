@@ -28,11 +28,7 @@ export function BehaviorSectionForm({ values, onChange, toastManager }: Behavior
         label="Show progress bar"
         onChange={(enabled) => onChange('disableProgressBar', !enabled)}
       />
-      <SwitchInput
-        checked={!values.disablePostTradeTips}
-        label="Show post-trade tips"
-        onChange={(enabled) => onChange('disablePostTradeTips', !enabled)}
-      />
+      <TipsSettings values={values} onChange={onChange} />
       <SwitchInput
         checked={isLimitEnabled && !values.disablePricePercentageShortcuts}
         disabled={!isLimitEnabled}
@@ -108,6 +104,24 @@ export function BehaviorSectionForm({ values, onChange, toastManager }: Behavior
           min: 0,
           step: 'any',
         }}
+      />
+    </>
+  )
+}
+
+function TipsSettings({ values, onChange }: SidebarSectionFormProps): ReactNode {
+  return (
+    <>
+      <SwitchInput
+        checked={!values.disablePostTradeTips}
+        label="Show post-trade tips"
+        onChange={(enabled) => onChange('disablePostTradeTips', !enabled)}
+      />
+      <SwitchInput
+        checked={!values.disableFeatureTips}
+        label="Show feature tips"
+        helperText="Show tips and announcements about CoW Swap features."
+        onChange={(enabled) => onChange('disableFeatureTips', !enabled)}
       />
     </>
   )

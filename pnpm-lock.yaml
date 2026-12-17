@@ -30,7 +30,7 @@ packageExtensionsChecksum: sha256-MJ/weFfhczWAxcKBkOSA2U6hqYQqwBJPmicil25hZZ4=
 
 patchedDependencies:
   '@reown/appkit-adapter-solana@1.8.19':
-    hash: fee5558e91887779a6e66ef2ccf29fc0227f1c081808fb5c6999cae26a3ba568
+    hash: b260786aa68d5cf13bdf57ecaa7cb7c01c2c4eee98c971c602c6fbf4c37d4a54
     path: patches/@reown__appkit-adapter-solana@1.8.19.patch
   '@reown/appkit-adapter-wagmi@1.8.19':
     hash: f5d5bcfc35eb309bb1946d7ce76d6031a30b9083aabc86fd84b071abea138fb2
@@ -41,6 +41,9 @@ patchedDependencies:
   '@reown/appkit-scaffold-ui@1.8.19':
     hash: bfaef64fbacfd6e8e7ac5d6a15b4ac5312d551627a93f9dd2c21e7cb11da1f05
     path: patches/@reown__appkit-scaffold-ui@1.8.19.patch
+  '@reown/appkit@1.8.19':
+    hash: 2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd
+    path: patches/@reown__appkit@1.8.19.patch
   '@synthetixio/synpress-metamask@0.0.11':
     hash: 100ec0150aa2ec3de3d7e3d9c9f8f3be971da9c2a6b0d7b82539efa8998c848f
     path: patches/@synthetixio__synpress-metamask@0.0.11.patch
@@ -562,11 +565,11 @@ importers:
   apps/cowswap-e2e-tests:
     dependencies:
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/sdk-order-book':
-        specifier: 5.0.0
-        version: 5.0.0(encoding@0.1.13)
+        specifier: 5.1.0
+        version: 5.1.0(encoding@0.1.13)
       '@cowprotocol/test-ids':
         specifier: workspace:*
         version: link:../../libs/test-ids
@@ -620,8 +623,8 @@ importers:
         specifier: https://registry.npmjs.org/@cowprotocol/cow-runner-game/-/cow-runner-game-0.2.9.tgz
         version: 0.2.9(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/cowswap-abis':
         specifier: workspace:*
         version: link:../../libs/abis
@@ -647,14 +650,14 @@ importers:
         specifier: workspace:*
         version: link:../../libs/permit-utils
       '@cowprotocol/sdk-bridging':
-        specifier: 5.0.0
-        version: 5.0.0(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 5.0.2
+        version: 5.0.2(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/sdk-common':
         specifier: 0.14.11
         version: 0.14.11
       '@cowprotocol/sdk-composable':
-        specifier: 1.8.19
-        version: 1.8.19(encoding@0.1.13)(typescript@5.9.3)
+        specifier: 1.8.21
+        version: 1.8.21(encoding@0.1.13)(typescript@5.9.3)
       '@cowprotocol/sdk-contracts-ts':
         specifier: 5.0.0
         version: 5.0.0
@@ -662,14 +665,14 @@ importers:
         specifier: 0.6.12
         version: 0.6.12
       '@cowprotocol/sdk-order-book':
-        specifier: 5.0.0
-        version: 5.0.0(encoding@0.1.13)
+        specifier: 5.1.0
+        version: 5.1.0(encoding@0.1.13)
       '@cowprotocol/sdk-trading':
-        specifier: 2.8.6
-        version: 2.8.6(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 2.8.8
+        version: 2.8.8(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/sdk-trading-solana':
-        specifier: 3.0.1
-        version: 3.0.1(ajv@8.17.1)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(multiformats@14.0.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
+        specifier: 3.0.3
+        version: 3.0.3(ajv@8.17.1)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(multiformats@14.0.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
       '@cowprotocol/sdk-viem-adapter':
         specifier: 1.0.0
         version: 1.0.0(viem@2.55.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))
@@ -726,10 +729,10 @@ importers:
         version: 1.9.5(react-redux@8.1.2(@types/react-dom@19.1.3(@types/react@19.1.3))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)(redux@4.2.1))(react@19.1.2)
       '@reown/appkit':
         specifier: 1.8.19
-        version: 1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+        version: 1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-adapter-solana':
         specifier: 1.8.19
-        version: 1.8.19(patch_hash=fee5558e91887779a6e66ef2ccf29fc0227f1c081808fb5c6999cae26a3ba568)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+        version: 1.8.19(patch_hash=b260786aa68d5cf13bdf57ecaa7cb7c01c2c4eee98c971c602c6fbf4c37d4a54)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-adapter-wagmi':
         specifier: 1.8.19
         version: 1.8.19(patch_hash=f5d5bcfc35eb309bb1946d7ce76d6031a30b9083aabc86fd84b071abea138fb2)(e1ded4bfcb8cbdcfcdb2e5c6227845a0)
@@ -990,8 +993,8 @@ importers:
         specifier: 3.0.3
         version: 3.0.3(encoding@0.1.13)
       jotai-devtools:
-        specifier: 0.8.0
-        version: 0.8.0(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)(redux@4.2.1)
+        specifier: 0.13.1
+        version: 0.13.1(@types/react@19.1.3)(jotai@2.16.2(@babel/core@7.28.4)(@babel/template@7.28.6)(@types/react@19.1.3)(react@19.1.2))(react-dom@19.1.2(react@19.1.2))(react@19.1.2)(redux@4.2.1)
       react-cosmos:
         specifier: 7.0.0
         version: 7.0.0(@types/express@4.17.21)(bufferutil@4.0.8)(utf-8-validate@5.0.10)
@@ -1023,17 +1026,17 @@ importers:
         specifier: workspace:*
         version: link:../../libs/core
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/hook-dapp-lib':
         specifier: workspace:*
         version: link:../../libs/hook-dapp-lib
       '@cowprotocol/sdk-bridging':
-        specifier: 5.0.0
-        version: 5.0.0(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 5.0.2
+        version: 5.0.2(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/sdk-composable':
-        specifier: 1.8.19
-        version: 1.8.19(encoding@0.1.13)(typescript@5.9.3)
+        specifier: 1.8.21
+        version: 1.8.21(encoding@0.1.13)(typescript@5.9.3)
       '@cowprotocol/sdk-contracts-ts':
         specifier: 5.0.0
         version: 5.0.0
@@ -1295,14 +1298,14 @@ importers:
         specifier: workspace:*
         version: link:../../libs/common-utils
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/events':
         specifier: workspace:*
         version: link:../../libs/events
       '@cowprotocol/sdk-composable':
-        specifier: 1.8.19
-        version: 1.8.19(encoding@0.1.13)(typescript@5.9.3)
+        specifier: 1.8.21
+        version: 1.8.21(encoding@0.1.13)(typescript@5.9.3)
       '@cowprotocol/sdk-viem-adapter':
         specifier: 1.0.0
         version: 1.0.0(viem@2.55.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))
@@ -1314,7 +1317,7 @@ importers:
         version: link:../../libs/widget-react
       '@reown/appkit':
         specifier: 1.8.19
-        version: 1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+        version: 1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-adapter-wagmi':
         specifier: 1.8.19
         version: 1.8.19(patch_hash=f5d5bcfc35eb309bb1946d7ce76d6031a30b9083aabc86fd84b071abea138fb2)(e1ded4bfcb8cbdcfcdb2e5c6227845a0)
@@ -1389,11 +1392,11 @@ importers:
         specifier: workspace:*
         version: link:../../libs/common-const
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/sdk-composable':
-        specifier: 1.8.19
-        version: 1.8.19(encoding@0.1.13)(typescript@5.9.3)
+        specifier: 1.8.21
+        version: 1.8.21(encoding@0.1.13)(typescript@5.9.3)
       '@cowprotocol/sdk-viem-adapter':
         specifier: 1.0.0
         version: 1.0.0(viem@2.55.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))
@@ -1501,8 +1504,8 @@ importers:
         specifier: workspace:*
         version: link:../../libs/common-utils
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/events':
         specifier: workspace:*
         version: link:../../libs/events
@@ -1523,7 +1526,7 @@ importers:
         version: 5.17.1(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(@emotion/styled@11.14.0(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(@types/react@19.1.3)(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
       '@reown/appkit':
         specifier: 1.8.19
-        version: 1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+        version: 1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-adapter-wagmi':
         specifier: 1.8.19
         version: 1.8.19(patch_hash=f5d5bcfc35eb309bb1946d7ce76d6031a30b9083aabc86fd84b071abea138fb2)(e1ded4bfcb8cbdcfcdb2e5c6227845a0)
@@ -1578,9 +1581,9 @@ importers:
       widget-react-v2.0.2:
         specifier: npm:@cowprotocol/widget-react@2.0.2
         version: '@cowprotocol/widget-react@2.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@14.0.0)(react@19.1.2)'
-      widget-react-v3.2.0:
-        specifier: npm:@cowprotocol/widget-react@3.2.0
-        version: '@cowprotocol/widget-react@3.2.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)(react@19.1.2)'
+      widget-react-v3.3.10:
+        specifier: npm:@cowprotocol/widget-react@3.3.10
+        version: '@cowprotocol/widget-react@3.3.10(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)(react@19.1.2)'
     devDependencies:
       '@testing-library/react':
         specifier: 16.3.0
@@ -1612,8 +1615,8 @@ importers:
         specifier: workspace:*
         version: link:../common-utils
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/currency':
         specifier: workspace:*
         version: link:../currency
@@ -1667,8 +1670,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/cowswap-abis':
         specifier: workspace:*
         version: link:../abis
@@ -1676,8 +1679,8 @@ importers:
         specifier: workspace:*
         version: link:../currency
       '@cowprotocol/sdk-trading-solana':
-        specifier: 3.0.1
-        version: 3.0.1(ajv@8.17.1)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(multiformats@14.0.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
+        specifier: 3.0.3
+        version: 3.0.3(ajv@8.17.1)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(multiformats@14.0.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
       '@cowprotocol/tokens':
         specifier: workspace:*
         version: link:../tokens
@@ -1692,7 +1695,7 @@ importers:
         version: link:../wallet-provider
       '@reown/appkit-adapter-solana':
         specifier: 1.8.19
-        version: 1.8.19(patch_hash=fee5558e91887779a6e66ef2ccf29fc0227f1c081808fb5c6999cae26a3ba568)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+        version: 1.8.19(patch_hash=b260786aa68d5cf13bdf57ecaa7cb7c01c2c4eee98c971c602c6fbf4c37d4a54)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@solana/spl-token':
         specifier: 0.4.14
         version: 0.4.14(@solana/web3.js@1.98.4(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10))(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@5.0.10)
@@ -1737,8 +1740,8 @@ importers:
   libs/common-const:
     dependencies:
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/currency':
         specifier: workspace:*
         version: link:../currency
@@ -1771,8 +1774,8 @@ importers:
         specifier: workspace:*
         version: link:../common-utils
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/types':
         specifier: workspace:*
         version: link:../types
@@ -1835,8 +1838,8 @@ importers:
         specifier: workspace:*
         version: link:../common-const
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/currency':
         specifier: workspace:*
         version: link:../currency
@@ -1935,8 +1938,8 @@ importers:
         specifier: workspace:*
         version: link:../common-utils
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@safe-global/api-kit':
         specifier: 4.2.0
         version: 4.2.0(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
@@ -1969,8 +1972,8 @@ importers:
   libs/currency:
     dependencies:
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       jsbi:
         specifier: 3.2.5
         version: 3.2.5
@@ -1990,8 +1993,8 @@ importers:
         specifier: workspace:*
         version: link:../common-utils
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/cowswap-abis':
         specifier: workspace:*
         version: link:../abis
@@ -2018,11 +2021,11 @@ importers:
   libs/events:
     dependencies:
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/sdk-bridging':
-        specifier: 5.0.0
-        version: 5.0.0(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 5.0.2
+        version: 5.0.2(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/types':
         specifier: workspace:*
         version: link:../types
@@ -2048,8 +2051,8 @@ importers:
         specifier: workspace:*
         version: link:../common-const
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/cowswap-abis':
         specifier: workspace:*
         version: link:../abis
@@ -2082,8 +2085,8 @@ importers:
         specifier: 1.5.2
         version: 1.5.2(bufferutil@4.0.8)(utf-8-validate@5.0.10)
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/hook-dapp-lib':
         specifier: workspace:*
         version: link:../hook-dapp-lib
@@ -2158,8 +2161,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/currency':
         specifier: workspace:*
         version: link:../currency
@@ -2177,7 +2180,7 @@ importers:
         version: 5.5.1(@lingui/babel-plugin-lingui-macro@5.5.1(babel-plugin-macros@3.1.0))(babel-plugin-macros@3.1.0)
       '@reown/appkit-adapter-solana':
         specifier: 1.8.19
-        version: 1.8.19(patch_hash=fee5558e91887779a6e66ef2ccf29fc0227f1c081808fb5c6999cae26a3ba568)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+        version: 1.8.19(patch_hash=b260786aa68d5cf13bdf57ecaa7cb7c01c2c4eee98c971c602c6fbf4c37d4a54)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@sentry/browser':
         specifier: 7.80.0
         version: 7.80.0
@@ -2240,14 +2243,14 @@ importers:
   libs/types:
     dependencies:
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/currency':
         specifier: workspace:*
         version: link:../currency
       '@cowprotocol/sdk-bridging':
-        specifier: 5.0.0
-        version: 5.0.0(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 5.0.2
+        version: 5.0.2(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
       eventemitter3:
         specifier: 4.0.7
         version: 4.0.7
@@ -2276,8 +2279,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/currency':
         specifier: workspace:*
         version: link:../currency
@@ -2394,8 +2397,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/currency':
         specifier: workspace:*
         version: link:../currency
@@ -2422,10 +2425,10 @@ importers:
         version: 0.31.4(bufferutil@4.0.8)(encoding@0.1.13)(utf-8-validate@5.0.10)
       '@reown/appkit':
         specifier: 1.8.19
-        version: 1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+        version: 1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-adapter-solana':
         specifier: 1.8.19
-        version: 1.8.19(patch_hash=fee5558e91887779a6e66ef2ccf29fc0227f1c081808fb5c6999cae26a3ba568)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+        version: 1.8.19(patch_hash=b260786aa68d5cf13bdf57ecaa7cb7c01c2c4eee98c971c602c6fbf4c37d4a54)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-adapter-wagmi':
         specifier: 1.8.19
         version: 1.8.19(patch_hash=f5d5bcfc35eb309bb1946d7ce76d6031a30b9083aabc86fd84b071abea138fb2)(e1ded4bfcb8cbdcfcdb2e5c6227845a0)
@@ -2519,8 +2522,8 @@ importers:
   libs/widget-lib:
     dependencies:
       '@cowprotocol/cow-sdk':
-        specifier: 10.0.0
-        version: 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+        specifier: 10.0.2
+        version: 10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@cowprotocol/events':
         specifier: workspace:*
         version: link:../events
@@ -3522,6 +3525,18 @@ packages:
       multiformats:
         optional: true
 
+  '@cowprotocol/cow-sdk@10.0.2':
+    resolution: {integrity: sha512-/ArIxjl5IRiSdm82TmgyU4vzxMD1jtZ5U514ohPEalmRC+lfJw4gWVVXsDbJdNoL5HCGSvY5rMbQ/Wc4sZ+pwA==}
+    peerDependencies:
+      '@openzeppelin/merkle-tree': ^1.x
+      cross-fetch: ^3.x
+      multiformats: ^9.x
+    peerDependenciesMeta:
+      '@openzeppelin/merkle-tree':
+        optional: true
+      multiformats:
+        optional: true
+
   '@cowprotocol/cow-sdk@8.1.0':
     resolution: {integrity: sha512-hoA9ZNPnjoFu0FbNexafFbu+M1yiGryVB1h3l2ay1qh4NCsEMZiySearfegK95M8kSvICoBkL4xO8ILMRdj2rw==}
     peerDependencies:
@@ -3552,14 +3567,23 @@ packages:
   '@cowprotocol/currency@1.4.0':
     resolution: {integrity: sha512-JPkprluc++IVVOMGbL7AnaN9rdyXhtKqrCOkw5BT2qQR3q1yJP1S3EQoOJ3/yURm+gXpxiolBkizW3wALnos5A==}
 
+  '@cowprotocol/currency@2.0.0':
+    resolution: {integrity: sha512-4OjU/MVFT58aR4jZqjbB+Gj8Qu1jMKsEf1jwsHTeojXI7y/9CU7eSySoEdCXG1nrMlAOgLp9v+uOZFSz1JToUQ==}
+
   '@cowprotocol/events@1.6.1':
     resolution: {integrity: sha512-4ea0JYS5OE5FV58rxm5jUiwxzlMe96gpL2EaZIjov0MRincS5/RhlsfcBziWUQrPmTBTr1qxQ1Dbzw78D5eIbQ==}
 
   '@cowprotocol/events@4.11.0':
     resolution: {integrity: sha512-LqR7+n9vtF/c/u4kvdVCr5oYmvDHe2NrQK3cxlD2HEmD7oE4UMwIefuDcQbPj6QV8qtOkYBNybEnkMUDz20Zag==}
 
+  '@cowprotocol/events@5.0.0':
+    resolution: {integrity: sha512-YRNFJ9ggIYKNZFy3XPVjmUc0qpRIHWBzKPWrqIvge2bbG0IciCekXWwTt890J0+IBoQcbkO5NTnHEQ8zAixMJA==}
+
   '@cowprotocol/iframe-transport@1.2.0':
     resolution: {integrity: sha512-M7LfVHoiCm4I+q0pRGYW7pLf81D1XhZxno8EkYHFUOcThor/ir7R4eN2QTygw3BtFF9Ll4e7G+p6WRdO+RgbxQ==}
+
+  '@cowprotocol/iframe-transport@2.3.18':
+    resolution: {integrity: sha512-5FMy1xfMOavW5okAdgUGvK+JYNIw+ITKShY4Amo9pLJHUwWnVokJJKZyNx896hDbYmAVWU3hKA2WPpLHx1ZhTQ==}
 
   '@cowprotocol/iframe-transport@2.3.6':
     resolution: {integrity: sha512-8plGKV5POqzwchMXTC42gbPKwP3Wbp8Mc1kJcKD8oCISOjvolhoTzSWUcdAkEC4+oXg/DTTfs6COsgfqstND/A==}
@@ -3590,6 +3614,9 @@ packages:
   '@cowprotocol/sdk-bridging@5.0.0':
     resolution: {integrity: sha512-5BWlUbDlFziUBQIgvBgDwAXHYIb40dFecpoGdjG8Rvayt9CwVBST5Fl8/rOcG4880BPLyjK/rRiHTRBQIHV8oQ==}
 
+  '@cowprotocol/sdk-bridging@5.0.2':
+    resolution: {integrity: sha512-bdTenuxXoU9S53SZGyUlSis7ad6lRGu/4x7IvIIlcBAtEWy9aPMNtXOsq8j8HitZ+JsE7tb4YWz93he3O18gqQ==}
+
   '@cowprotocol/sdk-common@0.10.1':
     resolution: {integrity: sha512-2EYpgXDwD0F5KR9W+jT2Vr/vzaJ8meAvEPm4fGjJUVr2otrUkhUG7ayx68L1AgKZWYzDtNrlM/+1EeyEjjEaWg==}
 
@@ -3599,8 +3626,8 @@ packages:
   '@cowprotocol/sdk-common@0.14.11':
     resolution: {integrity: sha512-5yPKrvQzC+Z4mOhKc6q1P58LHC4Y/0/4swvfOYO31VNJG+qmOxX3SdVCihdJHSj8vSEvNWnY4roMTBieavMTwA==}
 
-  '@cowprotocol/sdk-composable@1.8.19':
-    resolution: {integrity: sha512-nAYmxbxap9FcdFiSlzCtVAdYB3yZXq09PIsMhD3Fhbvlm7D9oGNPd6W+3Ny5RpuibaMSxtls2MF7ww+WAFFNog==}
+  '@cowprotocol/sdk-composable@1.8.21':
+    resolution: {integrity: sha512-5X/nfzHdmTOV6FMymycKHNkuki9IfA4GnEGtEnhXyDYXYXizkBvG1d7Hb9PAR6gbOr7tET1VVIa1gPXggFf9Pg==}
 
   '@cowprotocol/sdk-config@1.2.0':
     resolution: {integrity: sha512-upZ2OPycc+rikwAnfNt58qBMlYb+7zpFPzG6zT/sfE50FS1f2ba4SMtw37HVq+v0e9R32o/rWZFcDZT5Ty5yyQ==}
@@ -3635,11 +3662,17 @@ packages:
   '@cowprotocol/sdk-order-book@5.0.0':
     resolution: {integrity: sha512-yEeGkSGrmSzoECi8CvG/Gb6Xb2btD9eUnCPFLj/DuDcNIO6XqzoxIBRMh3FpT1vDGIRIdQrc8duzQ1MCizO9YA==}
 
+  '@cowprotocol/sdk-order-book@5.1.0':
+    resolution: {integrity: sha512-Rxzp8/jdpBfpFFy5CDnwcQLBN3iXD1xt9dKVWi4tvu8n5pECuyNK8XUfGBEMRGjtbvi08AS0+s15eK0k9jEYbw==}
+
   '@cowprotocol/sdk-order-signing@0.3.0':
     resolution: {integrity: sha512-7+SVwsxW7tMipXhu+Se1pzvKm9XfSvHMNZbF28t0VCKigA39bUY9n5LZ6KLF9GTejswK6Rn/BKo6f7sl0RjKFw==}
 
   '@cowprotocol/sdk-order-signing@1.1.30':
     resolution: {integrity: sha512-W8IvMzYLFzi56XuTPrhQQ5aXoaOvZYKC2t2vCzv7MlWV3nWWrl4sa4RBb0eoMkJQ5YTO9AljmcPKYvKCPg26ew==}
+
+  '@cowprotocol/sdk-order-signing@1.1.32':
+    resolution: {integrity: sha512-cXdPQ1DcGMs+U04PcQ0Ompt01LBsjyh2lrScZWqschauewKx8wbIYu+RJ4LVoTTt895gWwMO+0IvLRLwawsjGQ==}
 
   '@cowprotocol/sdk-order-signing@1.1.7':
     resolution: {integrity: sha512-0n1/Jsk/YHWfXoTx7IC9T5sCDd5NllRotkptjcV7cUWXS8HZVaUuw0EI+17gFHd/S+dro5s8e8Bmydvxq//8XQ==}
@@ -3647,8 +3680,8 @@ packages:
   '@cowprotocol/sdk-subgraph@2.0.0':
     resolution: {integrity: sha512-2PNJzHjNsk/7jsLsHlNYvYv3m9ORjUG/JfrGimLnFDH1NQsedfm7jxUTDLxzl+R3ckLuHBPN30ZyQE/fIEaxmQ==}
 
-  '@cowprotocol/sdk-trading-solana@3.0.1':
-    resolution: {integrity: sha512-9Kt0AXbNda3mGf51NAjtPgrYkBR3EGuQvLY2guwcRofV4YK6fnH1JTY6sB0MCZWYdoClzWniUuhFxDXU/Rp61A==}
+  '@cowprotocol/sdk-trading-solana@3.0.3':
+    resolution: {integrity: sha512-Gmz8YORTwezZSVe1PW/jVoWWWaNlbKIKJ8qLEXNEi4N6wML7+AvSvRgsqP/l4WsQa7vzcJXJ0WA/KVITMMqq7A==}
 
   '@cowprotocol/sdk-trading@1.3.0':
     resolution: {integrity: sha512-xzBwRWCSTPoKDyc2DjgjMhvE2vUMkSkag3hGNTLDb8smJD0zTVhk0oruEQiX7T0MrgGgwgenxeF4ZpywtWhAZg==}
@@ -3658,6 +3691,9 @@ packages:
 
   '@cowprotocol/sdk-trading@2.8.6':
     resolution: {integrity: sha512-8IERKc6bYmA/EXpYlnNFxGSo9KgrGdgXekkUi1+X7u7pmrz63GJeli2QmYEJgN44xJ1ZURRAG1uj1Sx+xiL88w==}
+
+  '@cowprotocol/sdk-trading@2.8.8':
+    resolution: {integrity: sha512-gmGKLuk2PXCQOb1HkeXyO5kqmADjK0bULP4uD84H1zO9t02V+GG7ULEFqpSoK1ktR77ZiOMrU72uahPqisZbpA==}
 
   '@cowprotocol/sdk-viem-adapter@1.0.0':
     resolution: {integrity: sha512-Q54K7s/Mxta7lG8gWHgB628mfc+TLcVJVWWOO9JPR5DhU48lnXfW+xJ7m8EaEbP5A4wW/cFTXef1E5mB0XyEhg==}
@@ -3676,6 +3712,9 @@ packages:
   '@cowprotocol/types@4.9.0':
     resolution: {integrity: sha512-GThvpt1sjHI8XKXuif9vtSoiUqQrzYS8/BaVKjNZSDYJER6PpKbPANCvI7l81Rjoz0xyVSwOPPlNstx25zpBlg==}
 
+  '@cowprotocol/types@5.0.0':
+    resolution: {integrity: sha512-aCoKiS3KC1mXbNUmFFjyPBH4puJ25HcIdkoyuiguRBXDmcONiHEsV4IAlQqcaIo9hhMZzIRM5wGm8gwp2kTEUQ==}
+
   '@cowprotocol/widget-lib@0.18.0':
     resolution: {integrity: sha512-uv4FBAqnoTEPwF7x7g1X65owuMRKfSoFSiDx3BRPvBBCIN3tvRMeOC9ZFlBEiJT677YnS4JWLItOIwQbwKxFrg==}
 
@@ -3685,8 +3724,8 @@ packages:
   '@cowprotocol/widget-lib@3.1.1':
     resolution: {integrity: sha512-rTHcYyACt5hfnhi9g/gO7XnL+j6wKsdpkdTes+cJiNj0QAD9aojIgHWuKIbqbpcI9aIVzGOHunAYERAXKPqhiA==}
 
-  '@cowprotocol/widget-lib@4.6.0':
-    resolution: {integrity: sha512-pu34G7fCO/5ng7OOrqxYi4nAZPh3OvinUZtKkaVOr6W7TGOFg9Kn0D0yO5DfOFTLirkAL8lleX8cl9xzmPMddg==}
+  '@cowprotocol/widget-lib@5.0.0':
+    resolution: {integrity: sha512-Cer/1/6D95h3hXSsIfFmZccKEi5PbHp3r83o+O0NIwFdYq6uUZVpVpmxtJgMeIDgC5GH/Fa4qbwKFLky6ZL2DQ==}
 
   '@cowprotocol/widget-react@0.13.0':
     resolution: {integrity: sha512-kYyio+nF0kjK5CZzM5GesFeZLbbV87wz1JgnCtzcMSf7iDDK/buyw5kQQloyz5Xkli6J8yayO1g11yH5ZuFk8Q==}
@@ -3701,8 +3740,8 @@ packages:
     peerDependencies:
       react: 19.1.2
 
-  '@cowprotocol/widget-react@3.2.0':
-    resolution: {integrity: sha512-BaLaqvNr+1/LtszlSpMeUrKcRen6MypVQsJvSbC2pc+EYSGEvgrEeCekjEFYCRkWvoLkGCcGy70p7jQpaqyxaQ==}
+  '@cowprotocol/widget-react@3.3.10':
+    resolution: {integrity: sha512-akJhwa/GK1F7IxyfYIUgDOqegvUC05jTY8ENtvLYkyD83940INSLJMMpj4RutCwa6E82bXIYykNwlh/dec3tFA==}
     peerDependencies:
       react: 19.1.2
 
@@ -4856,20 +4895,14 @@ packages:
   '@floating-ui/dom@1.8.0':
     resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
 
-  '@floating-ui/react-dom@1.3.0':
-    resolution: {integrity: sha512-htwHm67Ji5E/pROEAr7f8IKFShuiCKHwUC/UY4vC3I5jiSvGFAYnSYiZO5MlGmads+QqvUkR9ANHEguGrDv72g==}
-    peerDependencies:
-      react: '>=16.8.0'
-      react-dom: '>=16.8.0'
-
   '@floating-ui/react-dom@2.1.9':
     resolution: {integrity: sha512-JDjEFGCpImxDCA7JJKviA0M9+RtmJdj0m/NVU5IMgBK+AmZouAQQ7/+2GLH0GXXY0YMw9oXPB8hKdbPYg5QLYg==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
 
-  '@floating-ui/react@0.19.2':
-    resolution: {integrity: sha512-JyNk4A0Ezirq8FlXECvRtQOX/iBe5Ize0W/pLkrZjfHW9GUV7Xnq6zm6fyZuQzaHHqEnVizmvlA96e1/CkZv+w==}
+  '@floating-ui/react@0.26.28':
+    resolution: {integrity: sha512-yORQuuAtVpiRjpMhdc0wJj06b9JFjrYF4qp96j++v2NBpbi6SEGF7donUJ3TMieerQ6qVkAv1tgr7L4r5roTqw==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -5523,37 +5556,25 @@ packages:
     resolution: {integrity: sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA==}
     engines: {node: '>=8'}
 
-  '@mantine/core@6.0.22':
-    resolution: {integrity: sha512-6kv0eY7n565fyjgS20qUYeCSxg3f1TJ5vurzbP1HHtFXXKSY0bYoqqDoHipFCt6NxsPQGeiC6cC0c/IWIlxoKQ==}
+  '@mantine/code-highlight@7.17.4':
+    resolution: {integrity: sha512-Ewi4X/4a5Lbty7MmOg5OTOv7QexxuVA5dwUZ79zWEvqB3e/AHzGK//5Nb92x78FvmuEZ9M0rK5eRtWTT/+4zeA==}
     peerDependencies:
-      '@mantine/hooks': 6.0.22
-      react: '>=16.8.0'
-      react-dom: '>=16.8.0'
+      '@mantine/core': 7.17.4
+      '@mantine/hooks': 7.17.4
+      react: ^18.x || ^19.x
+      react-dom: ^18.x || ^19.x
 
-  '@mantine/hooks@6.0.22':
-    resolution: {integrity: sha512-e10//QTN2sAmC4Ryeu5X5L/TsxnrjXMOaGq3dxFPIPsCSwLzyxqySfjzVViWmoPWAj0Ak9MvE2MHFjzmOpA80w==}
+  '@mantine/core@7.17.4':
+    resolution: {integrity: sha512-Ea4M/98jxgIWCuxCdM0YIotVYjfLTGQsfIA6zDg0LsClgjo/ZLnnh4zbi+bLNgM+GGjP4ju7gv4MZvaTKuLO8g==}
     peerDependencies:
-      react: '>=16.8.0'
+      '@mantine/hooks': 7.17.4
+      react: ^18.x || ^19.x
+      react-dom: ^18.x || ^19.x
 
-  '@mantine/prism@6.0.22':
-    resolution: {integrity: sha512-EW3SCmRzg2MlfJPAxkHXFLYMoPdmRp2EhCxqTcgCEeKwSk4TLlLF39aAjFtk2B+rtiqWlA/7Kh7YrhOZ78TdpA==}
+  '@mantine/hooks@7.17.4':
+    resolution: {integrity: sha512-PBcJxDAfGm8k1/JJmaDcxzRVQ3JSE1iXGktbgGz+qEOJmCxwbbAYe+CtGFFgi1xX2bPZ+7dtRr/+XFhnKtt/aw==}
     peerDependencies:
-      '@mantine/core': 6.0.22
-      '@mantine/hooks': 6.0.22
-      react: '>=16.8.0'
-      react-dom: '>=16.8.0'
-
-  '@mantine/styles@6.0.22':
-    resolution: {integrity: sha512-Rud/IQp2EFYDiP4csRy2XBrho/Ct+W2/b+XbvCRTeQTmpFy/NfAKm/TWJa5zPvuv/iLTjGkVos9SHw/DteESpQ==}
-    peerDependencies:
-      '@emotion/react': '>=11.9.0'
-      react: '>=16.8.0'
-      react-dom: '>=16.8.0'
-
-  '@mantine/utils@6.0.22':
-    resolution: {integrity: sha512-RSKlNZvxhMCkOFZ6slbYvZYbWjHUM+PxDQnupIOxIdsTZQQjx/BFfrfJ7kQFOP+g7MtpOds8weAetEs5obwMOQ==}
-    peerDependencies:
-      react: '>=16.8.0'
+      react: ^18.x || ^19.x
 
   '@manypkg/find-root@1.1.0':
     resolution: {integrity: sha512-mki5uBvhHzO8kYYix/WRy2WX8S3B5wdVSc9D6KcU5lQNglP2yt58/VfLuAK49glRXChosY8ap2oJ1qgma3GUVA==}
@@ -6870,60 +6891,6 @@ packages:
 
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
-
-  '@radix-ui/number@1.0.0':
-    resolution: {integrity: sha512-Ofwh/1HX69ZfJRiRBMTy7rgjAzHmwe4kW9C9Y99HTRUcYLUuVT0KESFj15rPjRgKJs20GPq8Bm5aEDJ8DuA3vA==}
-
-  '@radix-ui/primitive@1.0.0':
-    resolution: {integrity: sha512-3e7rn8FDMin4CgeL7Z/49smCA3rFYY3Ha2rUQ7HRWFadS5iCRw08ZgVT1LaNTCNqgvrUiyczLflrVrF0SRQtNA==}
-
-  '@radix-ui/react-compose-refs@1.0.0':
-    resolution: {integrity: sha512-0KaSv6sx787/hK3eF53iOkiSLwAGlFMx5lotrqD2pTjB18KbybKoEIgkNZTKC60YECDQTKGTRcDBILwZVqVKvA==}
-    peerDependencies:
-      react: ^16.8 || ^17.0 || ^18.0
-
-  '@radix-ui/react-context@1.0.0':
-    resolution: {integrity: sha512-1pVM9RfOQ+n/N5PJK33kRSKsr1glNxomxONs5c49MliinBY6Yw2Q995qfBUUo0/Mbg05B/sGA0gkgPI7kmSHBg==}
-    peerDependencies:
-      react: ^16.8 || ^17.0 || ^18.0
-
-  '@radix-ui/react-direction@1.0.0':
-    resolution: {integrity: sha512-2HV05lGUgYcA6xgLQ4BKPDmtL+QbIZYH5fCOTAOOcJ5O0QbWS3i9lKaurLzliYUDhORI2Qr3pyjhJh44lKA3rQ==}
-    peerDependencies:
-      react: ^16.8 || ^17.0 || ^18.0
-
-  '@radix-ui/react-presence@1.0.0':
-    resolution: {integrity: sha512-A+6XEvN01NfVWiKu38ybawfHsBjWum42MRPnEuqPsBZ4eV7e/7K321B5VgYMPv3Xx5An6o1/l9ZuDBgmcmWK3w==}
-    peerDependencies:
-      react: ^16.8 || ^17.0 || ^18.0
-      react-dom: ^16.8 || ^17.0 || ^18.0
-
-  '@radix-ui/react-primitive@1.0.1':
-    resolution: {integrity: sha512-fHbmislWVkZaIdeF6GZxF0A/NH/3BjrGIYj+Ae6eTmTCr7EB0RQAAVEiqsXK6p3/JcRqVSBQoceZroj30Jj3XA==}
-    peerDependencies:
-      react: ^16.8 || ^17.0 || ^18.0
-      react-dom: ^16.8 || ^17.0 || ^18.0
-
-  '@radix-ui/react-scroll-area@1.0.2':
-    resolution: {integrity: sha512-k8VseTxI26kcKJaX0HPwkvlNBPTs56JRdYzcZ/vzrNUkDlvXBy8sMc7WvCpYzZkHgb+hd72VW9MqkqecGtuNgg==}
-    peerDependencies:
-      react: ^16.8 || ^17.0 || ^18.0
-      react-dom: ^16.8 || ^17.0 || ^18.0
-
-  '@radix-ui/react-slot@1.0.1':
-    resolution: {integrity: sha512-avutXAFL1ehGvAXtPquu0YK5oz6ctS474iM3vNGQIkswrVhdrS52e3uoMQBzZhNRAIE0jBnUyXWNmSjGHhCFcw==}
-    peerDependencies:
-      react: ^16.8 || ^17.0 || ^18.0
-
-  '@radix-ui/react-use-callback-ref@1.0.0':
-    resolution: {integrity: sha512-GZtyzoHz95Rhs6S63D2t/eqvdFCm7I+yHMLVQheKM7nBD8mbZIt+ct1jz4536MDnaOGKIxynJ8eHTkVGVVkoTg==}
-    peerDependencies:
-      react: ^16.8 || ^17.0 || ^18.0
-
-  '@radix-ui/react-use-layout-effect@1.0.0':
-    resolution: {integrity: sha512-6Tpkq+R6LOlmQb1R5NNETLG0B4YP0wc+klfXafpUCj6JGyaUc8il7/kUZ7m59rGbXGczE9Bs+iz2qloqsZBduQ==}
-    peerDependencies:
-      react: ^16.8 || ^17.0 || ^18.0
 
   '@rainbow-me/rainbowkit@1.3.7':
     resolution: {integrity: sha512-VZ12R8mgpwSuupajG5pkEHftKHP+h16Ci5JBmjuFzPhERqYTL3S/FzRDhha7gl+ZpQMWzF7NkMjURMK8Xjdb8A==}
@@ -10540,10 +10507,6 @@ packages:
   argparse@2.0.1:
     resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
 
-  aria-hidden@1.2.6:
-    resolution: {integrity: sha512-ik3ZgC9dY/lYVVM++OISsaYDeg1tb0VtP5uL3ouh1koGOaUMDPpbFIei4JkFimWUFPn90sbMNMXQAIVOlnYKJA==}
-    engines: {node: '>=10'}
-
   aria-query@5.3.0:
     resolution: {integrity: sha512-b0P0sZPKtyu8HkeRAfCq0IfURZK+SuwMjY1UXGBU27wpAiTwQAIlq56IbIO+ytk/JjS1fMR14ee5WBBfKi5J6A==}
 
@@ -11380,10 +11343,6 @@ packages:
     resolution: {integrity: sha512-3Pe/CF1Nn94hyhIYpjtiLhdCoEoz0DqQ+988E9gmeEdQZlojxnOb74wctFyuwWQHzqyf9X7C7MG8juUpqBJT8w==}
     engines: {node: '>=0.8'}
 
-  clsx@1.1.1:
-    resolution: {integrity: sha512-6/bPho624p3S2pMyvP5kKBPXnI3ufHLObBFCfgx+LkeR5lg2XYy2hqZqUf45ypD8COn2bhgGJSUE+l5dhNBieA==}
-    engines: {node: '>=6'}
-
   clsx@1.2.1:
     resolution: {integrity: sha512-EcR6r5a8bj6pu3ycsa/E/cKVGuTgZJZdsyUYHOksG/UHIiKfjxzRxYJpyVBwYaQeOvghal9fcc4PidlgzugAQg==}
     engines: {node: '>=6'}
@@ -11866,9 +11825,6 @@ packages:
 
   csstype@2.6.21:
     resolution: {integrity: sha512-Z1PhmomIfypOpoMjRQB70jfvy/wxT50qW08YXO5lMIJkrdq4yOTR+AW7FqutScmB9NkLwxo+jU+kZLbofZZq/w==}
-
-  csstype@3.0.9:
-    resolution: {integrity: sha512-rpw6JPxK6Rfg1zLOYCSwle2GFOOsnjmDYDaBwEcwoOg4qlsIVCN789VkBZDJAGi4T07gI4YSutR43t9Zz4Lzuw==}
 
   csstype@3.1.3:
     resolution: {integrity: sha512-M1uQkMl8rQK/szD0LNhtqxIPLpimGm8sOBwU7lLnCpSbTyY3yeU1Vc7l4KT5zT4s/yOxHH5O7tIuuLOCnLADRw==}
@@ -13197,15 +13153,6 @@ packages:
     resolution: {integrity: sha512-YtHxjX7a0IC0ZACL5wsX8QdncXofWpGPNoVMuI/nZUrPGp6LmNI6+D5j0pPj+v8Kw5EpweA+T5yImK0rnWf7oQ==}
     engines: {node: '>=10'}
 
-  follow-redirects@1.15.11:
-    resolution: {integrity: sha512-deG2P0JfjrTxl50XGCDyfI97ZGVCxIpfKYmfyrQ54n5FO/0gfIES8C/Psl6kWVDolizcaaxZJnTS0QSMxvnsBQ==}
-    engines: {node: '>=4.0'}
-    peerDependencies:
-      debug: '*'
-    peerDependenciesMeta:
-      debug:
-        optional: true
-
   follow-redirects@1.16.3:
     resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
     engines: {node: '>=4.0'}
@@ -13257,10 +13204,6 @@ packages:
 
   form-data@3.0.4:
     resolution: {integrity: sha512-f0cRzm6dkyVYV3nPoooP8XlccPQukegwhAnpoLcXy+X+A8KfpGOoXwDr9FLZd3wzgLaBGQBE3lY93Zm/i1JvIQ==}
-    engines: {node: '>= 6'}
-
-  form-data@4.0.5:
-    resolution: {integrity: sha512-8RipRLol37bNs2bhoV67fiTEvdTrbMUYcFTiy3+wuuOnUog2QBHCZWXDRijWQfAkhBj2Uf5UnVaiWwA5vdd82w==}
     engines: {node: '>= 6'}
 
   form-data@4.0.6:
@@ -13678,6 +13621,10 @@ packages:
 
   highlight.js@10.7.3:
     resolution: {integrity: sha512-tzcUFauisWKNHaRkN4Wjl/ZA07gENAjFl3J/c480dprkGTg5EQstgaNFqBfUqCq54kZRIEcreTsAgF/m2quD7A==}
+
+  highlight.js@11.12.0:
+    resolution: {integrity: sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg==}
+    engines: {node: '>=12.0.0'}
 
   history@5.3.0:
     resolution: {integrity: sha512-ZqaKwjjrAYUYfLG+htGaIIZ4nioX2L70ZUMIFysS3xvBsSG4x/n1V6TXV3N8ZYNuFGlDirFg32T7B6WOUPDYcQ==}
@@ -14577,11 +14524,11 @@ packages:
   jose@6.2.2:
     resolution: {integrity: sha512-d7kPDd34KO/YnzaDOlikGpOurfF0ByC2sEV4cANCtdqLlTfBlw2p14O/5d/zv40gJPbIQxfES3nSx1/oYNyuZQ==}
 
-  jotai-devtools@0.8.0:
-    resolution: {integrity: sha512-dSxiDuEz/fvgxC5hCWJfRHTSaDz8RBaQ2DUO3SJqvskIP44BUxx5EJSQHN9WdbPqp9VQ2Db8yIR9jLGbpnuLtA==}
+  jotai-devtools@0.13.1:
+    resolution: {integrity: sha512-nd7W5+Pcf/W6d9wNVX+ao4qkjdLUBTbgSXIeQ9+SEvQ79dU2qrqZ/3TkKWC9Ie7gss+En6mxkU70iuuLJS2cMg==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
-      '@emotion/react': '>=11.0.0'
+      jotai: '>=2.14.0'
       react: '>=17.0.0'
 
   jotai-effect@2.2.3:
@@ -16657,11 +16604,6 @@ packages:
     resolution: {integrity: sha512-mX+LIbtS0anKtl2PykYabxninwloblUQMRO6CubeSmjxb+kKlATuJoH9UeN8NLE4TgIEFWfBXw7V3GkWbBrSmg==}
     engines: {node: '>=12'}
 
-  prism-react-renderer@1.3.5:
-    resolution: {integrity: sha512-IJ+MSwBWKG+SM3b2SUfdrhC+gu01QkV2KmRQgREThBfSQRoufqRfxfHUxpG1WcaFjP+kojcFyO9Qqtpgt3qLCg==}
-    peerDependencies:
-      react: '>=0.14.9'
-
   prismjs@1.27.0:
     resolution: {integrity: sha512-t13BGPUlFDR7wRB5kQDG4jjl7XeuH6jbJGt11JHPL96qwsEHNX2+68tFXqc1/k+/jALsbSWJKUOT/hcYAZ5LkA==}
     engines: {node: '>=6'}
@@ -16902,8 +16844,8 @@ packages:
     peerDependencies:
       react: ^19.1.2
 
-  react-error-boundary@4.1.2:
-    resolution: {integrity: sha512-GQDxZ5Jd+Aq/qUxbCm1UtzmL/s++V7zKgE8yMktJiCQXCCFZnMZh9ng+6/Ne6PjNSXH0L9CjeOEREfRnq6Duag==}
+  react-error-boundary@5.0.0:
+    resolution: {integrity: sha512-tnjAxG+IkpLephNcePNA7v6F/QpWLH8He65+DmedchDwg162JZqx4NmbXj0mlAYVVEd81OW7aFhmbsScYfiAFQ==}
     peerDependencies:
       react: '>=16.13.1'
 
@@ -16972,6 +16914,12 @@ packages:
       '@types/react': 19.1.3
       react: '>=18'
 
+  react-number-format@5.4.5:
+    resolution: {integrity: sha512-y8O2yHHj3w0aE9XO8d2BCcUOOdQTRSVq+WIuMlLVucAm5XNjJAy+BoOJiuQMldVYVOKTMyvVNfnbl2Oqp+YxGw==}
+    peerDependencies:
+      react: ^0.14 || ^15.0.0 || ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^0.14 || ^15.0.0 || ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
   react-popper@2.3.0:
     resolution: {integrity: sha512-e1hj8lL3uM+sgSR4Lxzn5h1GxBlpa4CQz0XLF8kx4MDrDRWY0Ena4c97PUeSX9i5W3UAfDP0z0FXCTQkoXUl3Q==}
     peerDependencies:
@@ -17020,6 +16968,16 @@ packages:
       '@types/react':
         optional: true
 
+  react-remove-scroll-bar@2.3.8:
+    resolution: {integrity: sha512-9r+yi9+mgU33AKcj6IbT9oRCO78WriSj6t/cF8DWBZJ9aOGPOTEDvdUDz1FwKim7QXWwmHqtdHnRJfhAxEG46Q==}
+    engines: {node: '>=10'}
+    peerDependencies:
+      '@types/react': 19.1.3
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   react-remove-scroll@2.4.3:
     resolution: {integrity: sha512-lGWYXfV6jykJwbFpsuPdexKKzp96f3RbvGapDSIdcyGvHb7/eqyn46C7/6h+rUzYar1j5mdU+XECITHXCKBk9Q==}
     engines: {node: '>=8.5.0'}
@@ -17040,11 +16998,21 @@ packages:
       '@types/react':
         optional: true
 
-  react-resizable-panels@0.0.54:
-    resolution: {integrity: sha512-f8hHdQrqvXoiZGdRNuoOi/C2cdYT2nEpaOb1KIWVWorSTPZmnE+ZQiamGeu+AMx3iZ/tqBtlAkBOpKXzTnDCoA==}
+  react-remove-scroll@2.7.2:
+    resolution: {integrity: sha512-Iqb9NjCCTt6Hf+vOdNIZGdTiH1QSqr27H/Ek9sv/a97gfueI/5h1s3yRi1nngzMUaOOToin5dI1dXKdXiF+u0Q==}
+    engines: {node: '>=10'}
     peerDependencies:
-      react: ^16.14.0 || ^17.0.0 || ^18.0.0
-      react-dom: ^16.14.0 || ^17.0.0 || ^18.0.0
+      '@types/react': 19.1.3
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  react-resizable-panels@2.1.7:
+    resolution: {integrity: sha512-JtT6gI+nURzhMYQYsx8DKkx6bSoOGFp7A3CwMrOb8y5jFHFyqwo9m68UhmXRw57fRVJksFn1TSlm3ywEQ9vMgA==}
+    peerDependencies:
+      react: ^16.14.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc
+      react-dom: ^16.14.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc
 
   react-router@7.13.0:
     resolution: {integrity: sha512-PZgus8ETambRT17BUm/LL8lX3Of+oiLaPuVTRH3l1eLvSPpKO3AvhAEb5N7ihAFZQrYDqkvvWfFh9p0z9VsjLw==}
@@ -17077,16 +17045,26 @@ packages:
       '@types/react':
         optional: true
 
+  react-style-singleton@2.2.3:
+    resolution: {integrity: sha512-b6jSvxvVnyptAiLjbkWLE/lOnR4lfTtDAl+eUC7RZy+QQWc6wRzIV2CE6xBuMmDxc2qIihtDCZD5NPOFl7fRBQ==}
+    engines: {node: '>=10'}
+    peerDependencies:
+      '@types/react': 19.1.3
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   react-syntax-highlighter@15.5.0:
     resolution: {integrity: sha512-+zq2myprEnQmH5yw6Gqc8lD55QHnpKaU8TOcFeC/Lg/MQSs8UknEA0JC4nTZGFAXC2J2Hyj/ijJ7NlabyPi2gg==}
     peerDependencies:
       react: '>= 0.14.0'
 
-  react-textarea-autosize@8.3.4:
-    resolution: {integrity: sha512-CdtmP8Dc19xL8/R6sWvtknD/eCXkQr30dtvC4VmGInhRsfF8X/ihXCq6+9l9qbxmKRiq407/7z5fxE7cVWQNgQ==}
+  react-textarea-autosize@8.5.9:
+    resolution: {integrity: sha512-U1DGlIQN5AwgjTyOEnI1oCcMuEr1pv1qOtklB2l4nyMGbHzWrI0eFsYK0zos2YWqAolJyG0IWJaqWmWj5ETh0A==}
     engines: {node: '>=10'}
     peerDependencies:
-      react: ^16.8.0 || ^17.0.0 || ^18.0.0
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
   react-transition-group@4.4.5:
     resolution: {integrity: sha512-pZcd1MCJoiKiBR2NRxeCRg13uCXbydPnmB4EOeRrY7480qNWO8IIgQG6zlDkm6uRMsURXPuKq0GWtiM59a5Q6g==}
@@ -19063,6 +19041,16 @@ packages:
       '@types/react':
         optional: true
 
+  use-callback-ref@1.3.3:
+    resolution: {integrity: sha512-jQL3lRnocaFtu3V00JToYz/4QkNWswxijDaCVNZRiRTO3HQDLsdu1ZtmIUvV4yPp+rvWm5j0y0TG/S61cuijTg==}
+    engines: {node: '>=10'}
+    peerDependencies:
+      '@types/react': 19.1.3
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   use-composed-ref@1.4.0:
     resolution: {integrity: sha512-djviaxuOOh7wkj0paeO1Q/4wMZ8Zrnag5H6yBvzN7AKKe8beOaED9SF5/ByLqsku8NP4zQqsvM2u3ew/tJK8/w==}
     peerDependencies:
@@ -19096,6 +19084,16 @@ packages:
     peerDependencies:
       '@types/react': 19.1.3
       react: ^16.8.0 || ^17.0.0 || ^18.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  use-sidecar@1.1.3:
+    resolution: {integrity: sha512-Fedw0aZvkhynoPYlA5WXrMCAMm+nSWdZt6lzJQ7Ok8S6Q+VsHmHpRWndVRJ8Be0ZbkfPc5LRYH+5XrzXcEeLRQ==}
+    engines: {node: '>=10'}
+    peerDependencies:
+      '@types/react': 19.1.3
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc
     peerDependenciesMeta:
       '@types/react':
         optional: true
@@ -21381,6 +21379,23 @@ snapshots:
       - ajv
       - encoding
 
+  '@cowprotocol/cow-sdk@10.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/sdk-app-data': 6.1.4(ajv@8.17.1)(multiformats@14.0.0)
+      '@cowprotocol/sdk-common': 0.14.11
+      '@cowprotocol/sdk-config': 3.0.0
+      '@cowprotocol/sdk-contracts-ts': 5.0.0
+      '@cowprotocol/sdk-order-book': 5.1.0(encoding@0.1.13)
+      '@cowprotocol/sdk-order-signing': 1.1.32(encoding@0.1.13)
+      '@cowprotocol/sdk-trading': 2.8.8(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+      cross-fetch: 4.0.0(encoding@0.1.13)
+    optionalDependencies:
+      '@openzeppelin/merkle-tree': 1.0.8
+      multiformats: 14.0.0
+    transitivePeerDependencies:
+      - ajv
+      - encoding
+
   '@cowprotocol/cow-sdk@8.1.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@14.0.0)':
     dependencies:
       '@cowprotocol/sdk-app-data': 4.7.0(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@14.0.0)
@@ -21427,6 +21442,17 @@ snapshots:
       - encoding
       - multiformats
 
+  '@cowprotocol/currency@2.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/cow-sdk': 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      jsbi: 3.2.5
+    transitivePeerDependencies:
+      - '@openzeppelin/merkle-tree'
+      - ajv
+      - cross-fetch
+      - encoding
+      - multiformats
+
   '@cowprotocol/events@1.6.1':
     dependencies:
       '@cowprotocol/types': 1.2.0
@@ -21443,8 +21469,36 @@ snapshots:
       - debug
       - encoding
       - multiformats
+      - supports-color
+
+  '@cowprotocol/events@5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/cow-sdk': 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/sdk-bridging': 5.0.0(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/types': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+    transitivePeerDependencies:
+      - '@openzeppelin/merkle-tree'
+      - ajv
+      - cross-fetch
+      - debug
+      - encoding
+      - multiformats
+      - supports-color
 
   '@cowprotocol/iframe-transport@1.2.0': {}
+
+  '@cowprotocol/iframe-transport@2.3.18(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/types': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      eventemitter3: 4.0.7
+    transitivePeerDependencies:
+      - '@openzeppelin/merkle-tree'
+      - ajv
+      - cross-fetch
+      - debug
+      - encoding
+      - multiformats
+      - supports-color
 
   '@cowprotocol/iframe-transport@2.3.6(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
     dependencies:
@@ -21457,6 +21511,7 @@ snapshots:
       - debug
       - encoding
       - multiformats
+      - supports-color
 
   '@cowprotocol/sdk-app-data@4.7.0(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@14.0.0)':
     dependencies:
@@ -21498,6 +21553,7 @@ snapshots:
       - debug
       - encoding
       - multiformats
+      - supports-color
 
   '@cowprotocol/sdk-bridging@5.0.0(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)':
     dependencies:
@@ -21516,6 +21572,26 @@ snapshots:
       - debug
       - encoding
       - multiformats
+      - supports-color
+
+  '@cowprotocol/sdk-bridging@5.0.2(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/sdk-app-data': 6.1.4(ajv@8.17.1)(multiformats@14.0.0)
+      '@cowprotocol/sdk-common': 0.14.11
+      '@cowprotocol/sdk-config': 3.0.0
+      '@cowprotocol/sdk-contracts-ts': 5.0.0
+      '@cowprotocol/sdk-cow-shed': 0.6.12
+      '@cowprotocol/sdk-order-book': 5.1.0(encoding@0.1.13)
+      '@cowprotocol/sdk-trading': 2.8.8(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/sdk-weiroll': 0.2.18
+      '@defuse-protocol/one-click-sdk-typescript': 0.1.26
+      json-stable-stringify: 1.3.0
+    transitivePeerDependencies:
+      - ajv
+      - debug
+      - encoding
+      - multiformats
+      - supports-color
 
   '@cowprotocol/sdk-common@0.10.1':
     dependencies:
@@ -21529,14 +21605,14 @@ snapshots:
     dependencies:
       '@cowprotocol/sdk-config': 3.0.0
 
-  '@cowprotocol/sdk-composable@1.8.19(encoding@0.1.13)(typescript@5.9.3)':
+  '@cowprotocol/sdk-composable@1.8.21(encoding@0.1.13)(typescript@5.9.3)':
     dependencies:
       '@cowprotocol/sdk-common': 0.14.11
       '@cowprotocol/sdk-config': 3.0.0
       '@cowprotocol/sdk-contracts-ts': 5.0.0
       '@cowprotocol/sdk-cow-shed': 0.6.12
-      '@cowprotocol/sdk-order-book': 5.0.0(encoding@0.1.13)
-      '@cowprotocol/sdk-order-signing': 1.1.30(encoding@0.1.13)
+      '@cowprotocol/sdk-order-book': 5.1.0(encoding@0.1.13)
+      '@cowprotocol/sdk-order-signing': 1.1.32(encoding@0.1.13)
       '@openzeppelin/merkle-tree': 1.0.8
       valibot: 1.4.2(typescript@5.9.3)
     transitivePeerDependencies:
@@ -21616,6 +21692,16 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
+  '@cowprotocol/sdk-order-book@5.1.0(encoding@0.1.13)':
+    dependencies:
+      '@cowprotocol/sdk-common': 0.14.11
+      '@cowprotocol/sdk-config': 3.0.0
+      cross-fetch: 3.2.0(encoding@0.1.13)
+      exponential-backoff: 3.1.3
+      limiter: 3.0.0
+    transitivePeerDependencies:
+      - encoding
+
   '@cowprotocol/sdk-order-signing@0.3.0(encoding@0.1.13)':
     dependencies:
       '@cowprotocol/sdk-common': 0.10.1
@@ -21631,6 +21717,15 @@ snapshots:
       '@cowprotocol/sdk-config': 3.0.0
       '@cowprotocol/sdk-contracts-ts': 5.0.0
       '@cowprotocol/sdk-order-book': 5.0.0(encoding@0.1.13)
+    transitivePeerDependencies:
+      - encoding
+
+  '@cowprotocol/sdk-order-signing@1.1.32(encoding@0.1.13)':
+    dependencies:
+      '@cowprotocol/sdk-common': 0.14.11
+      '@cowprotocol/sdk-config': 3.0.0
+      '@cowprotocol/sdk-contracts-ts': 5.0.0
+      '@cowprotocol/sdk-order-book': 5.1.0(encoding@0.1.13)
     transitivePeerDependencies:
       - encoding
 
@@ -21652,13 +21747,13 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@cowprotocol/sdk-trading-solana@3.0.1(ajv@8.17.1)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(multiformats@14.0.0)(typescript@5.9.3)(utf-8-validate@5.0.10)':
+  '@cowprotocol/sdk-trading-solana@3.0.3(ajv@8.17.1)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(multiformats@14.0.0)(typescript@5.9.3)(utf-8-validate@5.0.10)':
     dependencies:
       '@cowprotocol/sdk-app-data': 6.1.4(ajv@8.17.1)(multiformats@14.0.0)
       '@cowprotocol/sdk-common': 0.14.11
       '@cowprotocol/sdk-config': 3.0.0
-      '@cowprotocol/sdk-order-book': 5.0.0(encoding@0.1.13)
-      '@cowprotocol/sdk-trading': 2.8.6(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/sdk-order-book': 5.1.0(encoding@0.1.13)
+      '@cowprotocol/sdk-trading': 2.8.8(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
       '@noble/hashes': 1.8.0
       '@solana/spl-token': 0.4.14(@solana/web3.js@1.98.4(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10))(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@5.0.10)
       '@solana/web3.js': 1.98.4(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10)
@@ -21716,6 +21811,20 @@ snapshots:
       - encoding
       - multiformats
 
+  '@cowprotocol/sdk-trading@2.8.8(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/sdk-app-data': 6.1.4(ajv@8.17.1)(multiformats@14.0.0)
+      '@cowprotocol/sdk-common': 0.14.11
+      '@cowprotocol/sdk-config': 3.0.0
+      '@cowprotocol/sdk-contracts-ts': 5.0.0
+      '@cowprotocol/sdk-order-book': 5.1.0(encoding@0.1.13)
+      '@cowprotocol/sdk-order-signing': 1.1.32(encoding@0.1.13)
+      deepmerge: 4.3.1
+    transitivePeerDependencies:
+      - ajv
+      - encoding
+      - multiformats
+
   '@cowprotocol/sdk-viem-adapter@1.0.0(viem@2.55.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))':
     dependencies:
       '@cowprotocol/sdk-common': 0.14.11
@@ -21746,6 +21855,22 @@ snapshots:
       - debug
       - encoding
       - multiformats
+      - supports-color
+
+  '@cowprotocol/types@5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+    dependencies:
+      '@cowprotocol/cow-sdk': 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/currency': 2.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/sdk-bridging': 5.0.0(ajv@8.17.1)(encoding@0.1.13)(multiformats@14.0.0)
+      eventemitter3: 4.0.7
+    transitivePeerDependencies:
+      - '@openzeppelin/merkle-tree'
+      - ajv
+      - cross-fetch
+      - debug
+      - encoding
+      - multiformats
+      - supports-color
 
   '@cowprotocol/widget-lib@0.18.0':
     dependencies:
@@ -21765,6 +21890,7 @@ snapshots:
       - encoding
       - ipfs-only-hash
       - multiformats
+      - supports-color
 
   '@cowprotocol/widget-lib@3.1.1(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@14.0.0)':
     dependencies:
@@ -21779,12 +21905,13 @@ snapshots:
       - encoding
       - ipfs-only-hash
       - multiformats
+      - supports-color
 
-  '@cowprotocol/widget-lib@4.6.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
+  '@cowprotocol/widget-lib@5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)':
     dependencies:
-      '@cowprotocol/cow-sdk': 9.2.7(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
-      '@cowprotocol/events': 4.11.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
-      '@cowprotocol/iframe-transport': 2.3.6(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/cow-sdk': 10.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/events': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/iframe-transport': 2.3.18(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
     transitivePeerDependencies:
       - '@openzeppelin/merkle-tree'
       - ajv
@@ -21792,6 +21919,7 @@ snapshots:
       - debug
       - encoding
       - multiformats
+      - supports-color
 
   '@cowprotocol/widget-react@0.13.0':
     dependencies:
@@ -21811,6 +21939,7 @@ snapshots:
       - encoding
       - ipfs-only-hash
       - multiformats
+      - supports-color
 
   '@cowprotocol/widget-react@2.0.2(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(ipfs-only-hash@4.0.0(encoding@0.1.13))(multiformats@14.0.0)(react@19.1.2)':
     dependencies:
@@ -21826,12 +21955,13 @@ snapshots:
       - encoding
       - ipfs-only-hash
       - multiformats
+      - supports-color
 
-  '@cowprotocol/widget-react@3.2.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)(react@19.1.2)':
+  '@cowprotocol/widget-react@3.3.10(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)(react@19.1.2)':
     dependencies:
-      '@cowprotocol/events': 4.11.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
-      '@cowprotocol/types': 4.9.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
-      '@cowprotocol/widget-lib': 4.6.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/events': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/types': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
+      '@cowprotocol/widget-lib': 5.0.0(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       react: 19.1.2
     transitivePeerDependencies:
       - '@openzeppelin/merkle-tree'
@@ -21840,6 +21970,7 @@ snapshots:
       - debug
       - encoding
       - multiformats
+      - supports-color
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -21875,23 +22006,25 @@ snapshots:
     dependencies:
       '@noble/hashes': 1.8.0
       '@scure/base': 1.2.6
-      axios: 1.13.6
-      form-data: 4.0.5
+      axios: 1.20.0
+      form-data: 4.0.6
       json-stable-stringify: 1.3.0
       tweetnacl: 1.0.3
     transitivePeerDependencies:
       - debug
+      - supports-color
 
   '@defuse-protocol/one-click-sdk-typescript@0.1.26':
     dependencies:
       '@noble/hashes': 1.8.0
       '@scure/base': 1.2.6
-      axios: 1.13.6
-      form-data: 4.0.5
+      axios: 1.20.0
+      form-data: 4.0.6
       json-stable-stringify: 1.3.0
       tweetnacl: 1.0.3
     transitivePeerDependencies:
       - debug
+      - supports-color
 
   '@depay/solana-web3.js@1.98.3':
     dependencies:
@@ -22906,22 +23039,16 @@ snapshots:
       '@floating-ui/core': 1.8.0
       '@floating-ui/utils': 0.2.12
 
-  '@floating-ui/react-dom@1.3.0(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
-    dependencies:
-      '@floating-ui/dom': 1.8.0
-      react: 19.1.2
-      react-dom: 19.1.2(react@19.1.2)
-
   '@floating-ui/react-dom@2.1.9(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
     dependencies:
       '@floating-ui/dom': 1.8.0
       react: 19.1.2
       react-dom: 19.1.2(react@19.1.2)
 
-  '@floating-ui/react@0.19.2(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
+  '@floating-ui/react@0.26.28(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
     dependencies:
-      '@floating-ui/react-dom': 1.3.0(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
-      aria-hidden: 1.2.6
+      '@floating-ui/react-dom': 2.1.9(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
+      '@floating-ui/utils': 0.2.12
       react: 19.1.2
       react-dom: 19.1.2(react@19.1.2)
       tabbable: 6.4.0
@@ -23589,43 +23716,30 @@ snapshots:
 
   '@lukeed/ms@2.0.2': {}
 
-  '@mantine/core@6.0.22(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(@mantine/hooks@6.0.22(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
+  '@mantine/code-highlight@7.17.4(@mantine/core@7.17.4(@mantine/hooks@7.17.4(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2))(@mantine/hooks@7.17.4(react@19.1.2))(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
     dependencies:
-      '@floating-ui/react': 0.19.2(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
-      '@mantine/hooks': 6.0.22(react@19.1.2)
-      '@mantine/styles': 6.0.22(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
-      '@mantine/utils': 6.0.22(react@19.1.2)
-      '@radix-ui/react-scroll-area': 1.0.2(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
+      '@mantine/core': 7.17.4(@mantine/hooks@7.17.4(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
+      '@mantine/hooks': 7.17.4(react@19.1.2)
+      clsx: 2.1.1
+      highlight.js: 11.12.0
       react: 19.1.2
       react-dom: 19.1.2(react@19.1.2)
-      react-remove-scroll: 2.5.7(@types/react@19.1.3)(react@19.1.2)
-      react-textarea-autosize: 8.3.4(@types/react@19.1.3)(react@19.1.2)
+
+  '@mantine/core@7.17.4(@mantine/hooks@7.17.4(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
+    dependencies:
+      '@floating-ui/react': 0.26.28(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
+      '@mantine/hooks': 7.17.4(react@19.1.2)
+      clsx: 2.1.1
+      react: 19.1.2
+      react-dom: 19.1.2(react@19.1.2)
+      react-number-format: 5.4.5(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
+      react-remove-scroll: 2.7.2(@types/react@19.1.3)(react@19.1.2)
+      react-textarea-autosize: 8.5.9(@types/react@19.1.3)(react@19.1.2)
+      type-fest: 4.41.0
     transitivePeerDependencies:
-      - '@emotion/react'
       - '@types/react'
 
-  '@mantine/hooks@6.0.22(react@19.1.2)':
-    dependencies:
-      react: 19.1.2
-
-  '@mantine/prism@6.0.22(@mantine/core@6.0.22(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(@mantine/hooks@6.0.22(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2))(@mantine/hooks@6.0.22(react@19.1.2))(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
-    dependencies:
-      '@mantine/core': 6.0.22(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(@mantine/hooks@6.0.22(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
-      '@mantine/hooks': 6.0.22(react@19.1.2)
-      '@mantine/utils': 6.0.22(react@19.1.2)
-      prism-react-renderer: 1.3.5(react@19.1.2)
-      react: 19.1.2
-      react-dom: 19.1.2(react@19.1.2)
-
-  '@mantine/styles@6.0.22(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
-    dependencies:
-      '@emotion/react': 11.14.0(@types/react@19.1.3)(react@19.1.2)
-      clsx: 1.1.1
-      csstype: 3.0.9
-      react: 19.1.2
-      react-dom: 19.1.2(react@19.1.2)
-
-  '@mantine/utils@6.0.22(react@19.1.2)':
+  '@mantine/hooks@7.17.4(react@19.1.2)':
     dependencies:
       react: 19.1.2
 
@@ -24017,7 +24131,7 @@ snapshots:
       '@module-federation/third-party-dts-extractor': 0.21.6
       adm-zip: 0.5.16
       ansi-colors: 4.1.3
-      axios: 1.13.6
+      axios: 1.20.0
       chalk: 3.0.0
       fs-extra: 9.1.0
       isomorphic-ws: 5.0.0(ws@8.18.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
@@ -24042,7 +24156,7 @@ snapshots:
       '@module-federation/third-party-dts-extractor': 0.23.0
       adm-zip: 0.5.16
       ansi-colors: 4.1.3
-      axios: 1.13.6
+      axios: 1.20.0
       chalk: 3.0.0
       fs-extra: 9.1.0
       isomorphic-ws: 5.0.0(ws@8.18.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))
@@ -25320,75 +25434,6 @@ snapshots:
 
   '@protobufjs/utf8@1.1.2': {}
 
-  '@radix-ui/number@1.0.0':
-    dependencies:
-      '@babel/runtime': 7.27.0
-
-  '@radix-ui/primitive@1.0.0':
-    dependencies:
-      '@babel/runtime': 7.27.0
-
-  '@radix-ui/react-compose-refs@1.0.0(react@19.1.2)':
-    dependencies:
-      '@babel/runtime': 7.27.0
-      react: 19.1.2
-
-  '@radix-ui/react-context@1.0.0(react@19.1.2)':
-    dependencies:
-      '@babel/runtime': 7.27.0
-      react: 19.1.2
-
-  '@radix-ui/react-direction@1.0.0(react@19.1.2)':
-    dependencies:
-      '@babel/runtime': 7.27.0
-      react: 19.1.2
-
-  '@radix-ui/react-presence@1.0.0(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
-    dependencies:
-      '@babel/runtime': 7.27.0
-      '@radix-ui/react-compose-refs': 1.0.0(react@19.1.2)
-      '@radix-ui/react-use-layout-effect': 1.0.0(react@19.1.2)
-      react: 19.1.2
-      react-dom: 19.1.2(react@19.1.2)
-
-  '@radix-ui/react-primitive@1.0.1(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
-    dependencies:
-      '@babel/runtime': 7.27.0
-      '@radix-ui/react-slot': 1.0.1(react@19.1.2)
-      react: 19.1.2
-      react-dom: 19.1.2(react@19.1.2)
-
-  '@radix-ui/react-scroll-area@1.0.2(react-dom@19.1.2(react@19.1.2))(react@19.1.2)':
-    dependencies:
-      '@babel/runtime': 7.27.0
-      '@radix-ui/number': 1.0.0
-      '@radix-ui/primitive': 1.0.0
-      '@radix-ui/react-compose-refs': 1.0.0(react@19.1.2)
-      '@radix-ui/react-context': 1.0.0(react@19.1.2)
-      '@radix-ui/react-direction': 1.0.0(react@19.1.2)
-      '@radix-ui/react-presence': 1.0.0(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
-      '@radix-ui/react-primitive': 1.0.1(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
-      '@radix-ui/react-use-callback-ref': 1.0.0(react@19.1.2)
-      '@radix-ui/react-use-layout-effect': 1.0.0(react@19.1.2)
-      react: 19.1.2
-      react-dom: 19.1.2(react@19.1.2)
-
-  '@radix-ui/react-slot@1.0.1(react@19.1.2)':
-    dependencies:
-      '@babel/runtime': 7.27.0
-      '@radix-ui/react-compose-refs': 1.0.0(react@19.1.2)
-      react: 19.1.2
-
-  '@radix-ui/react-use-callback-ref@1.0.0(react@19.1.2)':
-    dependencies:
-      '@babel/runtime': 7.27.0
-      react: 19.1.2
-
-  '@radix-ui/react-use-layout-effect@1.0.0(react@19.1.2)':
-    dependencies:
-      '@babel/runtime': 7.27.0
-      react: 19.1.2
-
   '@rainbow-me/rainbowkit@1.3.7(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)(viem@2.55.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))(wagmi@3.6.9(@coinbase/wallet-sdk@4.3.7(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))(@safe-global/safe-apps-provider@0.18.6(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))(@safe-global/safe-apps-sdk@9.1.0(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))(@tanstack/query-core@5.90.20)(@tanstack/react-query@5.90.20(react@19.1.2))(@types/react@19.1.3)(@walletconnect/ethereum-provider@2.23.10(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76))(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(viem@2.55.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)))':
     dependencies:
       '@vanilla-extract/css': 1.14.0
@@ -25528,9 +25573,9 @@ snapshots:
       react: 19.1.2
       react-redux: 8.1.2(@types/react-dom@19.1.3(@types/react@19.1.3))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)(redux@4.2.1)
 
-  '@reown/appkit-adapter-solana@1.8.19(patch_hash=fee5558e91887779a6e66ef2ccf29fc0227f1c081808fb5c6999cae26a3ba568)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)':
+  '@reown/appkit-adapter-solana@1.8.19(patch_hash=b260786aa68d5cf13bdf57ecaa7cb7c01c2c4eee98c971c602c6fbf4c37d4a54)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)':
     dependencies:
-      '@reown/appkit': 1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+      '@reown/appkit': 1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-common': 1.8.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-controllers': 1.8.19(patch_hash=451403154498a6d93d261fd413027711691e91dc82ec6e60827822b226fa00f5)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(react@19.1.2)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-polyfills': 1.8.19
@@ -25578,7 +25623,7 @@ snapshots:
 
   '@reown/appkit-adapter-wagmi@1.8.19(patch_hash=f5d5bcfc35eb309bb1946d7ce76d6031a30b9083aabc86fd84b071abea138fb2)(e1ded4bfcb8cbdcfcdb2e5c6227845a0)':
     dependencies:
-      '@reown/appkit': 1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+      '@reown/appkit': 1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-common': 1.8.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-controllers': 1.8.19(patch_hash=451403154498a6d93d261fd413027711691e91dc82ec6e60827822b226fa00f5)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(react@19.1.2)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-polyfills': 1.8.19
@@ -25937,7 +25982,7 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@reown/appkit@1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)':
+  '@reown/appkit@1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)':
     dependencies:
       '@reown/appkit-common': 1.8.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-controllers': 1.8.19(patch_hash=451403154498a6d93d261fd413027711691e91dc82ec6e60827822b226fa00f5)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(react@19.1.2)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
@@ -25980,7 +26025,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@reown/appkit@1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)':
+  '@reown/appkit@1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)':
     dependencies:
       '@reown/appkit-common': 1.8.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@reown/appkit-controllers': 1.8.19(patch_hash=451403154498a6d93d261fd413027711691e91dc82ec6e60827822b226fa00f5)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(react@19.1.2)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
@@ -29816,7 +29861,7 @@ snapshots:
 
   '@walletconnect/ethereum-provider@2.23.10(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)':
     dependencies:
-      '@reown/appkit': 1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+      '@reown/appkit': 1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@walletconnect/jsonrpc-provider': 1.0.14
       '@walletconnect/jsonrpc-types': 1.0.4
       '@walletconnect/jsonrpc-utils': 1.0.8
@@ -29855,7 +29900,7 @@ snapshots:
 
   '@walletconnect/ethereum-provider@2.23.10(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)':
     dependencies:
-      '@reown/appkit': 1.8.19(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
+      '@reown/appkit': 1.8.19(patch_hash=2b5dba1fcc8a83fe1f5d460768aa07f337f0e68d432018c77475175bdf49f1dd)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(immer@10.2.0)(react@19.1.2)(typescript@5.9.3)(use-sync-external-store@1.5.0(react@19.1.2))(utf-8-validate@5.0.10)(zod@3.25.76)
       '@walletconnect/jsonrpc-provider': 1.0.14
       '@walletconnect/jsonrpc-types': 1.0.4
       '@walletconnect/jsonrpc-utils': 1.0.8
@@ -30514,10 +30559,6 @@ snapshots:
 
   argparse@2.0.1: {}
 
-  aria-hidden@1.2.6:
-    dependencies:
-      tslib: 2.8.1
-
   aria-query@5.3.0:
     dependencies:
       dequal: 2.0.3
@@ -30686,15 +30727,15 @@ snapshots:
 
   axios@1.13.6:
     dependencies:
-      follow-redirects: 1.15.11(debug@4.4.3)
-      form-data: 4.0.5
+      follow-redirects: 1.16.3(debug@4.4.3)
+      form-data: 4.0.6
       proxy-from-env: 1.1.0
     transitivePeerDependencies:
       - debug
 
   axios@1.20.0:
     dependencies:
-      follow-redirects: 1.16.3
+      follow-redirects: 1.16.3(debug@4.4.3)
       form-data: 4.0.6
       https-proxy-agent: 5.0.1
       proxy-from-env: 2.1.0
@@ -30704,8 +30745,8 @@ snapshots:
 
   axios@1.6.7:
     dependencies:
-      follow-redirects: 1.15.11(debug@4.4.3)
-      form-data: 4.0.5
+      follow-redirects: 1.16.3(debug@4.4.3)
+      form-data: 4.0.6
       proxy-from-env: 1.1.0
     transitivePeerDependencies:
       - debug
@@ -31491,8 +31532,6 @@ snapshots:
 
   clone@2.1.2: {}
 
-  clsx@1.1.1: {}
-
   clsx@1.2.1: {}
 
   clsx@2.1.0: {}
@@ -32008,8 +32047,6 @@ snapshots:
       - postcss
 
   csstype@2.6.21: {}
-
-  csstype@3.0.9: {}
 
   csstype@3.1.3: {}
 
@@ -32652,7 +32689,7 @@ snapshots:
       has-property-descriptors: 1.0.2
       has-proto: 1.2.0
       has-symbols: 1.1.0
-      hasown: 2.0.2
+      hasown: 2.0.4
       internal-slot: 1.1.0
       is-array-buffer: 3.0.5
       is-callable: 1.2.7
@@ -32719,11 +32756,11 @@ snapshots:
       es-errors: 1.3.0
       get-intrinsic: 1.3.0
       has-tostringtag: 1.0.2
-      hasown: 2.0.2
+      hasown: 2.0.4
 
   es-shim-unscopables@1.1.0:
     dependencies:
-      hasown: 2.0.2
+      hasown: 2.0.4
 
   es-to-primitive@1.3.0:
     dependencies:
@@ -33711,11 +33748,9 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  follow-redirects@1.15.11(debug@4.4.3):
+  follow-redirects@1.16.3(debug@4.4.3):
     optionalDependencies:
       debug: 4.4.3(supports-color@5.5.0)
-
-  follow-redirects@1.16.3: {}
 
   fontkit@2.0.4:
     dependencies:
@@ -33777,15 +33812,7 @@ snapshots:
       asynckit: 0.4.0
       combined-stream: 1.0.8
       es-set-tostringtag: 2.1.0
-      hasown: 2.0.2
-      mime-types: 2.1.35
-
-  form-data@4.0.5:
-    dependencies:
-      asynckit: 0.4.0
-      combined-stream: 1.0.8
-      es-set-tostringtag: 2.1.0
-      hasown: 2.0.2
+      hasown: 2.0.4
       mime-types: 2.1.35
 
   form-data@4.0.6:
@@ -33896,7 +33923,7 @@ snapshots:
       call-bound: 1.0.4
       define-properties: 1.2.1
       functions-have-names: 1.2.3
-      hasown: 2.0.2
+      hasown: 2.0.4
       is-callable: 1.2.7
 
   functions-have-names@1.2.3: {}
@@ -33921,7 +33948,7 @@ snapshots:
       get-proto: 1.0.1
       gopd: 1.2.0
       has-symbols: 1.1.0
-      hasown: 2.0.2
+      hasown: 2.0.4
       math-intrinsics: 1.1.0
 
   get-nonce@1.0.1: {}
@@ -34313,6 +34340,8 @@ snapshots:
 
   highlight.js@10.7.3: {}
 
+  highlight.js@11.12.0: {}
+
   history@5.3.0:
     dependencies:
       '@babel/runtime': 7.27.0
@@ -34454,7 +34483,7 @@ snapshots:
   http-proxy@1.18.1(debug@4.4.3):
     dependencies:
       eventemitter3: 4.0.7
-      follow-redirects: 1.15.11(debug@4.4.3)
+      follow-redirects: 1.16.3(debug@4.4.3)
       requires-port: 1.0.0
     transitivePeerDependencies:
       - debug
@@ -34625,7 +34654,7 @@ snapshots:
   internal-slot@1.1.0:
     dependencies:
       es-errors: 1.3.0
-      hasown: 2.0.2
+      hasown: 2.0.4
       side-channel: 1.1.0
 
   internmap@2.0.3: {}
@@ -34749,7 +34778,7 @@ snapshots:
 
   is-core-module@2.16.1:
     dependencies:
-      hasown: 2.0.2
+      hasown: 2.0.4
 
   is-data-view@1.0.2:
     dependencies:
@@ -34859,7 +34888,7 @@ snapshots:
       call-bound: 1.0.4
       gopd: 1.2.0
       has-tostringtag: 1.0.2
-      hasown: 2.0.2
+      hasown: 2.0.4
 
   is-regexp@1.0.0: {}
 
@@ -35440,19 +35469,21 @@ snapshots:
   jose@6.2.2:
     optional: true
 
-  jotai-devtools@0.8.0(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)(redux@4.2.1):
+  jotai-devtools@0.13.1(@types/react@19.1.3)(jotai@2.16.2(@babel/core@7.28.4)(@babel/template@7.28.6)(@types/react@19.1.3)(react@19.1.2))(react-dom@19.1.2(react@19.1.2))(react@19.1.2)(redux@4.2.1):
     dependencies:
-      '@emotion/react': 11.14.0(@types/react@19.1.3)(react@19.1.2)
-      '@mantine/core': 6.0.22(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(@mantine/hooks@6.0.22(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
-      '@mantine/hooks': 6.0.22(react@19.1.2)
-      '@mantine/prism': 6.0.22(@mantine/core@6.0.22(@emotion/react@11.14.0(@types/react@19.1.3)(react@19.1.2))(@mantine/hooks@6.0.22(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2))(@mantine/hooks@6.0.22(react@19.1.2))(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
+      '@mantine/code-highlight': 7.17.4(@mantine/core@7.17.4(@mantine/hooks@7.17.4(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2))(@mantine/hooks@7.17.4(react@19.1.2))(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
+      '@mantine/core': 7.17.4(@mantine/hooks@7.17.4(react@19.1.2))(@types/react@19.1.3)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
+      '@mantine/hooks': 7.17.4(react@19.1.2)
       '@redux-devtools/extension': 3.3.0(redux@4.2.1)
+      clsx: 2.1.1
       javascript-stringify: 2.1.0
+      jotai: 2.16.2(@babel/core@7.28.4)(@babel/template@7.28.6)(@types/react@19.1.3)(react@19.1.2)
       jsondiffpatch: 0.5.0
       react: 19.1.2
-      react-error-boundary: 4.1.2(react@19.1.2)
+      react-base16-styling: 0.9.1
+      react-error-boundary: 5.0.0(react@19.1.2)
       react-json-tree: 0.18.0(@types/react@19.1.3)(react@19.1.2)
-      react-resizable-panels: 0.0.54(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
+      react-resizable-panels: 2.1.7(react-dom@19.1.2(react@19.1.2))(react@19.1.2)
     transitivePeerDependencies:
       - '@types/react'
       - react-dom
@@ -37957,10 +37988,6 @@ snapshots:
 
   prexit@2.3.0: {}
 
-  prism-react-renderer@1.3.5(react@19.1.2):
-    dependencies:
-      react: 19.1.2
-
   prismjs@1.27.0: {}
 
   prismjs@1.29.0: {}
@@ -38248,7 +38275,7 @@ snapshots:
       react: 19.1.2
       scheduler: 0.26.0
 
-  react-error-boundary@4.1.2(react@19.1.2):
+  react-error-boundary@5.0.0(react@19.1.2):
     dependencies:
       '@babel/runtime': 7.27.0
       react: 19.1.2
@@ -38336,6 +38363,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  react-number-format@5.4.5(react-dom@19.1.2(react@19.1.2))(react@19.1.2):
+    dependencies:
+      react: 19.1.2
+      react-dom: 19.1.2(react@19.1.2)
+
   react-popper@2.3.0(@popperjs/core@2.11.8)(react-dom@19.1.2(react@19.1.2))(react@19.1.2):
     dependencies:
       '@popperjs/core': 2.11.8
@@ -38375,6 +38407,14 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.1.3
 
+  react-remove-scroll-bar@2.3.8(@types/react@19.1.3)(react@19.1.2):
+    dependencies:
+      react: 19.1.2
+      react-style-singleton: 2.2.3(@types/react@19.1.3)(react@19.1.2)
+      tslib: 2.8.1
+    optionalDependencies:
+      '@types/react': 19.1.3
+
   react-remove-scroll@2.4.3(@types/react@19.1.3)(react@19.1.2):
     dependencies:
       react: 19.1.2
@@ -38397,7 +38437,18 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.1.3
 
-  react-resizable-panels@0.0.54(react-dom@19.1.2(react@19.1.2))(react@19.1.2):
+  react-remove-scroll@2.7.2(@types/react@19.1.3)(react@19.1.2):
+    dependencies:
+      react: 19.1.2
+      react-remove-scroll-bar: 2.3.8(@types/react@19.1.3)(react@19.1.2)
+      react-style-singleton: 2.2.3(@types/react@19.1.3)(react@19.1.2)
+      tslib: 2.8.1
+      use-callback-ref: 1.3.3(@types/react@19.1.3)(react@19.1.2)
+      use-sidecar: 1.1.3(@types/react@19.1.3)(react@19.1.2)
+    optionalDependencies:
+      '@types/react': 19.1.3
+
+  react-resizable-panels@2.1.7(react-dom@19.1.2(react@19.1.2))(react@19.1.2):
     dependencies:
       react: 19.1.2
       react-dom: 19.1.2(react@19.1.2)
@@ -38429,6 +38480,14 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.1.3
 
+  react-style-singleton@2.2.3(@types/react@19.1.3)(react@19.1.2):
+    dependencies:
+      get-nonce: 1.0.1
+      react: 19.1.2
+      tslib: 2.8.1
+    optionalDependencies:
+      '@types/react': 19.1.3
+
   react-syntax-highlighter@15.5.0(react@19.1.2):
     dependencies:
       '@babel/runtime': 7.27.0
@@ -38438,7 +38497,7 @@ snapshots:
       react: 19.1.2
       refractor: 3.6.0
 
-  react-textarea-autosize@8.3.4(@types/react@19.1.3)(react@19.1.2):
+  react-textarea-autosize@8.5.9(@types/react@19.1.3)(react@19.1.2):
     dependencies:
       '@babel/runtime': 7.27.0
       react: 19.1.2
@@ -40748,6 +40807,13 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.1.3
 
+  use-callback-ref@1.3.3(@types/react@19.1.3)(react@19.1.2):
+    dependencies:
+      react: 19.1.2
+      tslib: 2.8.1
+    optionalDependencies:
+      '@types/react': 19.1.3
+
   use-composed-ref@1.4.0(@types/react@19.1.3)(react@19.1.2):
     dependencies:
       react: 19.1.2
@@ -40768,6 +40834,14 @@ snapshots:
       '@types/react': 19.1.3
 
   use-sidecar@1.1.2(@types/react@19.1.3)(react@19.1.2):
+    dependencies:
+      detect-node-es: 1.1.0
+      react: 19.1.2
+      tslib: 2.8.1
+    optionalDependencies:
+      '@types/react': 19.1.3
+
+  use-sidecar@1.1.3(@types/react@19.1.3)(react@19.1.2):
     dependencies:
       detect-node-es: 1.1.0
       react: 19.1.2

@@ -144,6 +144,7 @@ export async function safeBundleApprovalFlow({
             isHidden: true,
           },
           orderParams.waitAndSaveNextBatch,
+          orderParams.waitAndSaveVolumeFee,
         ),
         isSafeWallet,
       },

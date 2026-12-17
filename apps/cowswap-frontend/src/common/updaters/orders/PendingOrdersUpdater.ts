@@ -56,7 +56,7 @@ import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 import { getUiOrderType } from 'utils/orderUtils/getUiOrderType'
 
 import {
-  fetchAndClassifyOrder,
+  fetchAndClassifyOrders,
   getFulfilledOrderUidsForSurplusQueue,
   getIsAbandonedCreatingOrder,
   getOrdersFromTransitionData,
@@ -401,12 +401,9 @@ async function _updateOrders({
     _triggerNps(pending, chainId, account)
   }
 
-  // Iterate over pending orders fetching API data
-  const unfilteredOrdersData = await Promise.all(
-    pending.map(async (orderFromStore) => fetchAndClassifyOrder(orderFromStore, chainId)),
-  )
+  const unfilteredOrdersData = await fetchAndClassifyOrders(pending, chainId)
 
-  // Group resolved promises by status
+  // Group by status
   // Only pick the status that are final
   const { fulfilled, expired, cancelled, presigned } = unfilteredOrdersData.reduce<
     Record<OrderTransitionStatus, OrderTransitionData[]>

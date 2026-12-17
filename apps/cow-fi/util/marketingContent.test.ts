@@ -104,6 +104,8 @@ describe('marketing CMS content', () => {
     'http://example.com',
     'https://',
     'https://a:b@example.com',
+    'https:example.com/learn',
+    ' https://example.com',
   ])('rejects an unsafe or malformed button URL: %s', (url) => {
     const page = careersPage()
     const cta = page.attributes.contentSections[0].buttons?.[0]

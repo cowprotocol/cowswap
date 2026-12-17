@@ -1,6 +1,8 @@
-const LOADING_TIMEOUT = 30_000
+const LOADING_TIMEOUT = 60_000
 const WIDGET_LOADING_ERROR_CLASS = 'cow-widget-loading-error'
+const WIDGET_LOADING_ERROR_LEAVE_CLASS = `${WIDGET_LOADING_ERROR_CLASS}-leave`
 const STYLE_MARKER_ATTRIBUTE = `data-${WIDGET_LOADING_ERROR_CLASS}`
+const ERROR_LEAVE_MS = 320
 
 interface WidgetIframeLoadingContext {
   cancelWidgetLoading(): void
@@ -10,17 +12,50 @@ interface WidgetIframeLoadingContext {
 export function widgetIframeLoading(
   container: HTMLElement,
   iframe: HTMLIFrameElement,
+  getSrc: () => string,
   setup: () => void,
   destroy: (skipIframeDestroy?: boolean) => void,
   onWidgetLoadingError?: () => void,
 ): WidgetIframeLoadingContext {
-  const originalSrc = iframe.src
-
   let cancelled = false
   let timeout: number | null = null
+  let iframeDisplayBeforeHide: string | null = null
+
+  function clearLoadingTimeout(): void {
+    if (timeout === null) return
+
+    clearTimeout(timeout)
+    timeout = null
+  }
+
+  function dismissLoadingError(): void {
+    if (iframeDisplayBeforeHide !== null) {
+      iframe.style.display = iframeDisplayBeforeHide
+      iframeDisplayBeforeHide = null
+    }
+
+    container.querySelectorAll(`.${WIDGET_LOADING_ERROR_CLASS}`).forEach((node) => {
+      removeLoadingError(node)
+    })
+  }
+
+  function cancelWidgetLoading(): void {
+    cancelled = true
+    clearLoadingTimeout()
+  }
+
+  function onWidgetReady(): void {
+    clearLoadingTimeout()
+    dismissLoadingError()
+  }
 
   function onLoadingError(): void {
+    clearLoadingTimeout()
     onWidgetLoadingError?.()
+
+    if (iframeDisplayBeforeHide === null) {
+      iframeDisplayBeforeHide = iframe.style.display
+    }
 
     iframe.style.display = 'none'
     ensureLoadingErrorStyles()
@@ -31,13 +66,14 @@ export function widgetIframeLoading(
 
     reloadBtn.innerText = 'Reload'
     reloadBtn.addEventListener('click', () => {
-      container.removeChild(loadingContainer)
+      removeLoadingError(loadingContainer, true)
       destroy(true)
       iframe.src = 'about:blank'
       iframe.style.display = ''
+      iframeDisplayBeforeHide = null
 
       setTimeout(() => {
-        iframe.src = originalSrc
+        iframe.src = getSrc()
         setup()
       }, 100)
     })
@@ -66,16 +102,32 @@ export function widgetIframeLoading(
   }, LOADING_TIMEOUT)
 
   return {
-    onWidgetReady() {
-      if (timeout) clearTimeout(timeout)
-
-      const loadingContainer = document.getElementsByClassName(WIDGET_LOADING_ERROR_CLASS)[0]
-      if (loadingContainer) container.removeChild(loadingContainer)
-    },
-    cancelWidgetLoading() {
-      cancelled = true
-    },
+    cancelWidgetLoading,
+    onWidgetReady,
   }
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function removeLoadingError(node: Element, immediate = false): void {
+  if (!(node instanceof HTMLElement) || !node.isConnected) return
+
+  if (immediate || prefersReducedMotion()) {
+    node.remove()
+    return
+  }
+
+  if (node.classList.contains(WIDGET_LOADING_ERROR_LEAVE_CLASS)) return
+
+  const remove = (): void => {
+    node.remove()
+  }
+
+  node.classList.add(WIDGET_LOADING_ERROR_LEAVE_CLASS)
+  node.addEventListener('transitionend', remove, { once: true })
+  window.setTimeout(remove, ERROR_LEAVE_MS)
 }
 
 let sharedLoadingErrorStyleSheet: CSSStyleSheet | null = null
@@ -136,6 +188,11 @@ const LOADING_ERROR_STYLES = `
   font-size: 14px;
   line-height: 1.5;
   font-weight: 500;
+}
+
+.${WIDGET_LOADING_ERROR_LEAVE_CLASS} {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .${WIDGET_LOADING_ERROR_CLASS} p {

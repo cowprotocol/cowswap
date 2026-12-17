@@ -91,7 +91,7 @@ export const ErrorWithStackTrace = ({ error, eventId }: ErrorWithStackTraceProps
         <StyledTitle>
           <Trans>Something went wrong</Trans>
         </StyledTitle>
-        <img src={imgCowErrorSrc} alt={t`CowSwap Error`} height="125" />
+        <img src={imgCowErrorSrc} alt={t`CoW Swap Error`} height="125" />
       </FlexContainer>
       <AutoColumn gap={'md'}>
         {eventId && (

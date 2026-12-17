@@ -86,12 +86,34 @@ describe('ProtocolFeeRow', () => {
     expect(screen.getByText('FREE')).toBeTruthy()
   })
 
-  it('renders nothing when there is no protocol fee to waive', () => {
-    renderRow({ waived: true, protocolFeeAmount: null, protocolFeeUsd: null, protocolFeeBps: undefined })
+  it('shows a placeholder beside FREE while the waived fee is still loading', () => {
+    renderRow({
+      waived: true,
+      loading: true,
+      protocolFeeAmount: null,
+      protocolFeeUsd: null,
+      protocolFeeBps: undefined,
+    })
 
+    expect(screen.getByTestId('waived-fee-skeleton')).toBeTruthy()
     expect(screen.queryByTestId('struck-amount')).toBeNull()
-    expect(screen.queryByText(/Protocol fee/)).toBeNull()
-    expect(screen.queryByText('FREE')).toBeNull()
+    expect(screen.getByText('FREE')).toBeTruthy()
+    expect(screen.getByText(/Protocol fee/)).toBeTruthy()
+    expect(screen.getByTestId('info-tooltip').textContent).toContain('waived with Wait & Save')
+  })
+
+  it('keeps FREE without a placeholder when Wait & Save is on and there is no fee to load', () => {
+    renderRow({
+      waived: true,
+      protocolFeeAmount: null,
+      protocolFeeUsd: null,
+      protocolFeeBps: undefined,
+    })
+
+    expect(screen.queryByTestId('waived-fee-skeleton')).toBeNull()
+    expect(screen.queryByTestId('struck-amount')).toBeNull()
+    expect(screen.getByText('FREE')).toBeTruthy()
+    expect(screen.getByText(/Protocol fee/)).toBeTruthy()
   })
 
   it('shows the fee as charged when Wait & Save is off', () => {

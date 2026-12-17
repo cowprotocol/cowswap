@@ -8,8 +8,9 @@ import { MarketKindSelector } from './MarketKindSelector'
 import { useAssetPriceStats } from '../model/useAssetPriceStats'
 
 import { RWA_ASSET_TYPE_LABELS, RWA_REGISTRY_EDIT_URL, type RwaAsset } from '@/entities/asset'
-import { formatCompactUsd, formatDate, formatUsd } from '@/shared/lib/format'
+import { formatDate } from '@/shared/lib/format'
 import { ChevronDownIcon, PencilIcon } from '@/shared/ui/icons'
+import { RoundedCompactUsd, RoundedUsd } from '@/shared/ui/rounded-value'
 import { TokenLogo } from '@/shared/ui/token-logo'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -53,9 +54,9 @@ export function AssetAbout({ asset }: { asset: RwaAsset }): ReactNode {
           <>
             <ValueStat
               label={isStock ? 'Market cap' : 'Tokenized market cap'}
-              value={formatCompactUsd(stats.marketCap)}
+              value={<RoundedCompactUsd value={stats.marketCap} />}
             />
-            <ValueStat label="Volume (24h)" value={formatCompactUsd(stats.volume24h)} />
+            <ValueStat label="Volume (24h)" value={<RoundedCompactUsd value={stats.volume24h} />} />
           </>
         )}
       </dl>
@@ -103,7 +104,7 @@ function ProfileLinks({ profile }: { profile: NonNullable<RwaAsset['profile']> }
     <span className={styles.links}>
       {profile.website && (
         <a className={styles.website} href={profile.website} target="_blank" rel="noopener noreferrer">
-          {new URL(profile.website).hostname.replace(/^www\./, '')} <span aria-hidden="true">↗</span>
+          {new URL(profile.website).hostname.replace(/^www\./, '')}&nbsp;<span aria-hidden="true">↗</span>
         </a>
       )}
       {profile.description && (
@@ -129,16 +130,20 @@ function RangeStat({ label, low, high, price }: RangeStatProps): ReactNode {
           {position !== null && <span className={styles.dot} style={{ left: `${position * 100}%` }} />}
         </span>
         <span className={styles.rangeLabels}>
-          <span>{formatUsd(low)}</span>
+          <span>
+            <RoundedUsd value={low} />
+          </span>
           <span className={styles.visuallyHidden}> to </span>
-          <span>{formatUsd(high)}</span>
+          <span>
+            <RoundedUsd value={high} />
+          </span>
         </span>
       </dd>
     </div>
   )
 }
 
-function ValueStat({ label, value }: { label: string; value: string }): ReactNode {
+function ValueStat({ label, value }: { label: string; value: ReactNode }): ReactNode {
   return (
     <div className={styles.stat}>
       <dt>{label}</dt>
