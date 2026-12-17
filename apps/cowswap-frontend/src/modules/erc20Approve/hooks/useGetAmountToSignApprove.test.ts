@@ -46,7 +46,8 @@ jest.mock('modules/trade', () => ({
   TradeType: {
     SWAP: 'SWAP',
     LIMIT_ORDER: 'LIMIT_ORDER',
-    ADVANCED_ORDERS: 'ADVANCED_ORDERS',
+    TWAP: 'TWAP',
+    DCA: 'DCA',
     YIELD: 'YIELD',
   },
   useDerivedTradeState: jest.fn(),
@@ -157,13 +158,11 @@ describe('useGetAmountToSignApprove', () => {
       expect(result.current).toEqual(mockPartialAmount)
     })
 
-    it('should return partial amount when partial approval is selected and trade type is advanced orders (TWAP)', () => {
+    it.each([TradeType.TWAP, TradeType.DCA])('returns the partial approval amount for %s', (tradeType) => {
       mockUseNeedsApproval.mockReturnValue(true)
       mockUseIsPartialApproveSelectedByUser.mockReturnValue(true)
       mockUseAtomValue.mockReturnValue(true)
-      mockUseDerivedTradeState.mockReturnValue({ tradeType: TradeType.ADVANCED_ORDERS } as ReturnType<
-        typeof useDerivedTradeState
-      >)
+      mockUseDerivedTradeState.mockReturnValue({ tradeType } as ReturnType<typeof useDerivedTradeState>)
 
       const { result } = renderHook(() => useGetAmountToSignApprove())
 
@@ -174,9 +173,7 @@ describe('useGetAmountToSignApprove', () => {
       mockUseNeedsApproval.mockReturnValue(true)
       mockUseIsPartialApproveSelectedByUser.mockReturnValue(true)
       mockUseAtomValue.mockReturnValue(true)
-      mockUseDerivedTradeState.mockReturnValue({ tradeType: TradeType.ADVANCED_ORDERS } as ReturnType<
-        typeof useDerivedTradeState
-      >)
+      mockUseDerivedTradeState.mockReturnValue({ tradeType: TradeType.TWAP } as ReturnType<typeof useDerivedTradeState>)
       mockUsePermitInfo.mockReturnValue({ type: 'dai-like', name: 'DAI', version: '1' })
 
       const { result } = renderHook(() => useGetAmountToSignApprove())

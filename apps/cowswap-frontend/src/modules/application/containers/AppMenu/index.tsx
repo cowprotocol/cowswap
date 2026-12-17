@@ -64,7 +64,8 @@ interface SettingsNavItem {
 export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMenuProps): ReactNode {
   const { chainId } = useWalletInfo()
   const isInjectedWidgetMode = isInjectedWidget()
-  const menuItems = useMenuItems()
+  const { chainId: tradeChainId } = useTradeRouteContext()
+  const menuItems = useMenuItems(tradeChainId)
   const { isSolversEnabled, isRwaEnabled } = useFeatureFlags()
   const [darkMode, toggleDarkMode] = useDarkModeManager()
   const { setLocale } = useUserLocaleManager()
@@ -87,11 +88,9 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
   }
 
   const tradeMenuItems = useMemo(
-    () => menuItems.filter((item) => item.route !== Routes.ADVANCED_ORDERS || isTwapSupportedChain(chainId)),
-    [menuItems, chainId],
+    () => menuItems.filter((item) => item.route !== Routes.TWAP || isTwapSupportedChain(Number(tradeChainId))),
+    [menuItems, tradeChainId],
   )
-
-  const { chainId: tradeChainId } = useTradeRouteContext()
   const logoHref = useMemo(() => addChainIdToRoute(Routes.SWAP, tradeChainId), [tradeChainId])
 
   const navItems = useMemo(() => {
