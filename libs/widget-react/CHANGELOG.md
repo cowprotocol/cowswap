@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.3.12](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.11...widget-react-v3.3.12) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/widget-lib@5.2.0
+  - @cowprotocol/types@5.1.1
+  - @cowprotocol/events@5.1.1
+
 ## [3.3.11](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.10...widget-react-v3.3.11) (2026-12-10)
 
 ### Patch Changes
