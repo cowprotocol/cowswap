@@ -3,7 +3,6 @@ import { useCallback } from 'react'
 import { getIsNativeToken } from '@cowprotocol/common-utils'
 import { TokenAmount, TokenSymbol } from '@cowprotocol/ui'
 
-import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 
 import { ConfirmationPendingContent } from 'common/pure/ConfirmationPendingContent'
@@ -26,8 +25,6 @@ export function WrapNativeModal() {
 
   const inputCurrency = inputCurrencyAmount?.currency
   const isNativeIn = !!inputCurrency && getIsNativeToken(inputCurrency)
-
-  const operationLabel = isNativeIn ? t`Wrapping` : t`Unwrapping`
 
   const sentAmount = <TokenAmount amount={sendAmount ?? inputCurrencyAmount} tokenSymbol={inputCurrency} />
   const receivedAmount = receiveAmount ? (
@@ -56,7 +53,7 @@ export function WrapNativeModal() {
       onDismiss={handleDismiss}
       title={title}
       description={isNativeIn ? <Trans>Wrapping {inputSymbol}</Trans> : <Trans>Unwrapping {inputSymbol}</Trans>}
-      operationLabel={operationLabel.toLowerCase()}
+      operation={isNativeIn ? 'wrap' : 'unwrap'}
     />
   )
 }

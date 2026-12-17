@@ -1,5 +1,90 @@
 # Changelog
 
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/analytics-v4.1.0...analytics-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/types@5.1.1
+  - @cowprotocol/events@5.1.1
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/analytics-v4.0.0...analytics-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/currency@2.1.0
+  - @cowprotocol/events@5.1.0
+  - @cowprotocol/types@5.1.0
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/analytics-v3.21.2...analytics-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.21.2](https://github.com/cowprotocol/cowswap/compare/analytics-v3.21.1...analytics-v3.21.2) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/types@4.16.1
+
+## [3.21.1](https://github.com/cowprotocol/cowswap/compare/analytics-v3.21.0...analytics-v3.21.1) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+
+## [3.21.0](https://github.com/cowprotocol/cowswap/compare/analytics-v3.20.1...analytics-v3.21.0) (2026-11-25)
+
+### Minor Changes
+
+- feat: extend cookie consent to CoW Swap, Explorer and RWA (#8555)
+
+### Patch Changes
+
+- fix(analytics): clear X tracker cookies on rejection (#8696)
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-hooks@3.22.2
+  - @cowprotocol/common-const@3.26.0
+
 ## [3.20.1](https://github.com/cowprotocol/cowswap/compare/analytics-v3.20.0...analytics-v3.20.1) (2026-11-19)
 
 ### Patch Changes

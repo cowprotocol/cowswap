@@ -102,13 +102,18 @@ export function useNavigateOnCurrencySelection(enableSellEqBuy = false): Currenc
       // A sell token from a chain that can't bridge (e.g. Solana) can't keep a buy token from another chain
       const isUnsupportedBridgeSource =
         isInputField && areBridgeCurrencies && !isBridgeSourceChainSupported(targetChainId, bridgeSupportedNetworks)
-      const isBridgeTrade = areBridgeCurrencies && !isUnsupportedBridgeSource
+      // Mirror of the above: a buy token on a chain that can't be bridged *to* (e.g. Solana) can't be kept
+      // as the destination once the sell token moves to another chain
+      const isUnsupportedBridgeTarget = isInputField && areBridgeCurrencies && !isOutputCurrencyBridgeSupported
+      // Neither side can be carried over, so the buy token falls back to the new sell chain's default
+      const shouldResetBuyToChainDefault = isUnsupportedBridgeSource || isUnsupportedBridgeTarget
+      const isBridgeTrade = areBridgeCurrencies && !shouldResetBuyToChainDefault
 
       // The preserved (non-bridge-aware) side just reads the sticky ref — it's already updated on
       // every render with this exact `(currency && resolve(currency)) ?? tradeRawState?....id`
       // fallback chain, so it's always at least as fresh as recomputing it here.
       const inputCurrencyId = lastKnownInputCurrencyIdRef.current
-      const outputCurrencyId = isUnsupportedBridgeSource
+      const outputCurrencyId = shouldResetBuyToChainDefault
         ? getDefaultBuyCurrencyId(targetChainId, currency)
         : outputCurrency
           ? // For cross-chain order always use address for outputCurrencyId
@@ -149,7 +154,7 @@ export function useNavigateOnCurrencySelection(enableSellEqBuy = false): Currenc
         }
       }
 
-      if (!isOutputCurrencyBridgeSupported || isUnsupportedBridgeSource) delete searchParams?.targetChainId
+      if (!isOutputCurrencyBridgeSupported || shouldResetBuyToChainDefault) delete searchParams?.targetChainId
       if (shouldResetBuyOrder) searchParams = { ...searchParams, kind: OrderKind.SELL, amount: '1' }
 
       const currencyIds =

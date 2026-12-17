@@ -1,5 +1,70 @@
 # Changelog
 
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/core-v4.1.0...core-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/core-v4.0.0...core-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/core-v3.16.4...core-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+
+## [3.16.4](https://github.com/cowprotocol/cowswap/compare/core-v3.16.3...core-v3.16.4) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-utils@3.24.1
+
+## [3.16.3](https://github.com/cowprotocol/cowswap/compare/core-v3.16.2...core-v3.16.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+
+## [3.16.2](https://github.com/cowprotocol/cowswap/compare/core-v3.16.1...core-v3.16.2) (2026-11-25)
+
+### Patch Changes
+
+- fix(rwa): apply geo restrictions to all RWA tokens via BFF (#8636)
+
+- fix(cowswap): resolve solver names regardless of the CMS active flag (#8657)
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-const@3.26.0
+
 ## [3.16.1](https://github.com/cowprotocol/cowswap/compare/core-v3.16.0...core-v3.16.1) (2026-11-19)
 
 ### Patch Changes

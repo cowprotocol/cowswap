@@ -5,6 +5,12 @@ import { toFixed as divToFixed } from '../../utils/toFixed'
 import { toSignificant } from '../../utils/toSignificant'
 import { BigintIsh, Rounding } from '../constants'
 
+/** JSON shape emitted by {@link Fraction.toJSON}. */
+export interface SerializedFraction {
+  numerator: string
+  denominator: string
+}
+
 export class Fraction {
   readonly numerator: bigint
   readonly denominator: bigint
@@ -128,7 +134,7 @@ export class Fraction {
 
   // Called by JSON.stringify. Native bigint throws when serialized directly,
   // so we emit string representations that can be parsed back via `new Fraction(n, d)`.
-  toJSON(): { numerator: string; denominator: string } {
+  toJSON(): SerializedFraction {
     return {
       numerator: this.numerator.toString(),
       denominator: this.denominator.toString(),

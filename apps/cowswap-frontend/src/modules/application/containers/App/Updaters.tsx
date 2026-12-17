@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import { ReactNode } from 'react'
+import { lazy, ReactNode, Suspense } from 'react'
 
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import {
@@ -20,8 +20,9 @@ import { useInjectedWidgetParams } from 'entities/injectedWidget'
 import { ThemeConfigUpdater } from 'theme/ThemeConfigUpdater'
 import { TradingSdkUpdater } from 'tradingSdk/TradingSdkUpdater'
 
-import { BalancesDevtools, CommonPriorityBalancesAndAllowancesUpdater } from 'modules/balancesAndAllowances'
+import { CommonPriorityBalancesAndAllowancesUpdater } from 'modules/balancesAndAllowances'
 import { PendingBridgeOrdersUpdater, BridgingEnabledUpdater } from 'modules/bridge'
+import { CaptchaWidget } from 'modules/captcha'
 import { BalancesCombinedUpdater } from 'modules/combinedBalances'
 import { InFlightOrderFinalizeUpdater } from 'modules/ethFlow'
 import { CowEventsUpdater, InjectedWidgetUpdater } from 'modules/injectedWidget'
@@ -66,6 +67,11 @@ import { WidgetTokensUpdater } from 'common/updaters/WidgetTokensUpdater'
 
 import { FaviconAnimationUpdater } from './FaviconAnimationUpdater'
 
+const JotaiDevTools =
+  process.env.NODE_ENV === 'development'
+    ? lazy(() => import('./JotaiDevTools.container').then(({ JotaiDevTools }) => ({ default: JotaiDevTools })))
+    : null
+
 export function Updaters(): ReactNode {
   useAtomValue(eoaTwapOrdersEffectAtom)
   useAtomValue(twapAppziSurveyEffectAtom)
@@ -83,6 +89,7 @@ export function Updaters(): ReactNode {
       <CowSdkUpdater />
       <BlockNumberUpdater />
       <FeatureFlagsUpdater />
+      <CaptchaWidget />
       <BridgeProvidersUpdater />
       <ThemeConfigUpdater />
       <ThemeFromUrlUpdater />
@@ -139,7 +146,11 @@ export function Updaters(): ReactNode {
       <LpTokensWithBalancesUpdater />
       <VampireAttackUpdater />
       <BalancesCombinedUpdater />
-      <BalancesDevtools />
+      {JotaiDevTools && (
+        <Suspense fallback={null}>
+          <JotaiDevTools />
+        </Suspense>
+      )}
       <CorrelatedTokensUpdater />
       <BridgeOrdersCleanUpdater />
       <PendingBridgeOrdersUpdater />

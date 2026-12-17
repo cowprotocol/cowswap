@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { TradeType } from '@cowprotocol/widget-lib'
 
+import { useLingui } from '@lingui/react/macro'
 import ms from 'ms.macro'
 
 import { useInjectedWidgetDeadline } from 'modules/injectedWidget'
@@ -28,9 +29,10 @@ export function DeadlineInput() {
   const { deadlineMilliseconds, customDeadlineTimestamp } = useAtomValue(limitOrdersSettingsAtom)
   const updateSettingsState = useSetAtom(updateLimitOrdersSettingsAtom)
   const currentDeadlineNode = useRef<HTMLButtonElement>(undefined)
+  const { i18n } = useLingui()
   const existingDeadline = useMemo(
-    () => getLimitOrderDeadlines(deadlineMilliseconds).find((item) => item.value === deadlineMilliseconds),
-    [deadlineMilliseconds],
+    () => getLimitOrderDeadlines(deadlineMilliseconds, i18n.locale).find((item) => item.value === deadlineMilliseconds),
+    [deadlineMilliseconds, i18n.locale],
   )
 
   const widgetDeadlineMinutes = useInjectedWidgetDeadline(TradeType.LIMIT)

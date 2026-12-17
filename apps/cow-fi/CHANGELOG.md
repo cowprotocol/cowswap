@@ -1,5 +1,116 @@
 # Changelog
 
+## [2.21.1](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.21.0...cow-fi-v2.21.1) (2026-12-17)
+
+### Patch Changes
+
+- fix(cowfi): move cms article calls behind api key (#8805)
+
+## [2.21.0](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.20.1...cow-fi-v2.21.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.15.0
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/ui@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/wallet@4.2.0
+  - @cowprotocol/analytics@4.1.1
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/core@4.1.1
+  - @cowprotocol/types@5.1.1
+  - @cowprotocol/widget-react@3.3.12
+  - @cowprotocol/events@5.1.1
+
+## [2.20.1](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.20.0...cow-fi-v2.20.1) (2026-12-10)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.0
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/core@4.1.0
+  - @cowprotocol/events@5.1.0
+  - @cowprotocol/types@5.1.0
+  - @cowprotocol/ui@4.1.0
+  - @cowprotocol/wallet@4.1.0
+  - @cowprotocol/widget-react@3.3.11
+
+## [2.20.0](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.19.4...cow-fi-v2.20.0) (2026-12-08)
+
+### Minor Changes
+
+- feat: keep 2-columns visible on slightly narrower viewports (#8153)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/wallet@4.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/widget-react@3.3.10
+
+## [2.19.4](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.19.3...cow-fi-v2.19.4) (2026-12-01)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@3.21.2
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/ui@3.26.2
+  - @cowprotocol/wallet@3.23.4
+  - @cowprotocol/widget-react@3.3.9
+
+## [2.19.3](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.19.2...cow-fi-v2.19.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/analytics@3.21.1
+  - @cowprotocol/ui@3.26.1
+  - @cowprotocol/wallet@3.23.3
+  - @cowprotocol/core@3.16.3
+  - @cowprotocol/widget-react@3.3.8
+
+## [2.19.2](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.19.1...cow-fi-v2.19.2) (2026-11-25)
+
+### Patch Changes
+
+- fix(utm): emit utm_source instead of utm\_\_source on cow.fi links (#8543)
+
+- fix(cow-fi): server-render pages by isolating UTM useSearchParams (#8548)
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-hooks@3.22.2
+  - @cowprotocol/analytics@3.21.0
+  - @cowprotocol/assets@2.14.0
+  - @cowprotocol/common-const@3.26.0
+  - @cowprotocol/ui@3.26.0
+  - @cowprotocol/core@3.16.2
+  - @cowprotocol/widget-react@3.3.7
+  - @cowprotocol/wallet@3.23.2
+
 ## [2.19.1](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.19.0...cow-fi-v2.19.1) (2026-11-19)
 
 ### Patch Changes

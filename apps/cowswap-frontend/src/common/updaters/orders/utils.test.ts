@@ -6,26 +6,28 @@ import {
   SigningScheme,
   SupportedChainId,
 } from '@cowprotocol/cow-sdk'
+import { Token } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
 
 import { Order, OrderStatus } from 'legacy/state/orders/actions'
 import { UNWATCHED_CREATING_ORDER_TIMEOUT } from 'legacy/state/orders/consts'
 
-import { getOrder } from 'api/cowProtocol'
+import { getOrdersByUids } from 'api/cowProtocol'
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 
 import {
-  fetchAndClassifyOrder,
+  fetchAndClassifyOrders,
   getIsAbandonedCreatingOrder,
   getFulfilledOrderUidsForSurplusQueue,
   getOrdersFromTransitionData,
   getOrderTypesByUid,
+  getUltimateOrderTradeAmounts,
   OrderTransitionData,
   resolveValidToOnCreation,
 } from './utils'
 
 jest.mock('api/cowProtocol', () => ({
-  getOrder: jest.fn(),
+  getOrdersByUids: jest.fn(),
   getIsOrderNotFoundError: jest.requireActual('api/cowProtocol/getIsOrderNotFoundError').getIsOrderNotFoundError,
 }))
 
@@ -33,7 +35,7 @@ jest.mock('common/utils/getIsBridgeOrder', () => ({
   getIsBridgeOrder: jest.fn(() => false),
 }))
 
-const getOrderMock = getOrder as jest.MockedFunction<typeof getOrder>
+const getOrdersByUidsMock = getOrdersByUids as jest.MockedFunction<typeof getOrdersByUids>
 const getIsBridgeOrderMock = getIsBridgeOrder as jest.MockedFunction<typeof getIsBridgeOrder>
 
 const CHAIN_ID = SupportedChainId.MAINNET
@@ -84,7 +86,13 @@ describe('order updater utils', () => {
     jest.clearAllMocks()
   })
 
-  describe('fetchAndClassifyOrder', () => {
+  describe('fetchAndClassifyOrders', () => {
+    function mockApiOrders(...apiOrders: EnrichedOrder[]): void {
+      getOrdersByUidsMock.mockImplementation(async (_chainId, uids) =>
+        apiOrders.filter((order) => uids.includes(order.uid)),
+      )
+    }
+
     it('keeps the fetched API order intact while deriving TWAP from the stored child order metadata', async () => {
       const apiOrder = buildApiOrder({
         uid: '0xtwap-child',
@@ -97,17 +105,19 @@ describe('order updater utils', () => {
         composableCowInfo: { parentId: '0xtwap-parent', isVirtualPart: false },
       })
 
-      getOrderMock.mockResolvedValue(apiOrder)
+      mockApiOrders(apiOrder)
 
-      const result = await fetchAndClassifyOrder(storedOrder, CHAIN_ID)
+      const result = await fetchAndClassifyOrders([storedOrder], CHAIN_ID)
 
-      expect(getOrderMock).toHaveBeenCalledWith(CHAIN_ID, '0xtwap-child', 'prod')
-      expect(result).toEqual({
-        status: 'fulfilled',
-        order: apiOrder,
-        orderType: UiOrderType.TWAP,
-      })
-      expect(result?.order).toBe(apiOrder)
+      expect(getOrdersByUidsMock).toHaveBeenCalledWith(CHAIN_ID, ['0xtwap-child'], 'prod')
+      expect(result).toEqual([
+        {
+          status: 'fulfilled',
+          order: apiOrder,
+          orderType: UiOrderType.TWAP,
+        },
+      ])
+      expect(result[0].order).toBe(apiOrder)
     })
 
     it.each([
@@ -124,21 +134,43 @@ describe('order updater utils', () => {
     ])('derives $expectedOrderType from the stored $name', async ({ storedOrder, expectedOrderType }) => {
       const apiOrder = buildApiOrder({ uid: storedOrder.id, class: OrderClass.LIMIT })
 
-      getOrderMock.mockResolvedValue(apiOrder)
+      mockApiOrders(apiOrder)
 
-      await expect(fetchAndClassifyOrder(storedOrder, CHAIN_ID)).resolves.toMatchObject({
-        status: 'fulfilled',
-        order: apiOrder,
-        orderType: expectedOrderType,
-      })
-      expect(getOrderMock).toHaveBeenCalledWith(CHAIN_ID, storedOrder.id, undefined)
+      await expect(fetchAndClassifyOrders([storedOrder], CHAIN_ID)).resolves.toMatchObject([
+        {
+          status: 'fulfilled',
+          order: apiOrder,
+          orderType: expectedOrderType,
+        },
+      ])
+      expect(getOrdersByUidsMock).toHaveBeenCalledWith(CHAIN_ID, [storedOrder.id])
+    })
+
+    it('fetches all orders in one call and leaves out the ones the API does not return', async () => {
+      const found = buildStoredOrder({ id: '0xfound' })
+      const missing = buildStoredOrder({ id: '0xmissing' })
+
+      mockApiOrders(buildApiOrder({ uid: '0xfound' }))
+
+      const result = await fetchAndClassifyOrders([found, missing], CHAIN_ID)
+
+      expect(getOrdersByUidsMock).toHaveBeenCalledWith(CHAIN_ID, ['0xfound', '0xmissing'])
+      expect(result.map(({ order }) => order.uid)).toEqual(['0xfound'])
+    })
+
+    it('returns nothing when the request fails', async () => {
+      getOrdersByUidsMock.mockRejectedValue(new Error('429'))
+
+      await expect(fetchAndClassifyOrders([buildStoredOrder()], CHAIN_ID)).resolves.toEqual([])
     })
 
     it('does not fetch creating orders', async () => {
       const storedOrder = buildStoredOrder({ status: OrderStatus.CREATING })
 
-      await expect(fetchAndClassifyOrder(storedOrder, CHAIN_ID)).resolves.toBeNull()
-      expect(getOrderMock).not.toHaveBeenCalled()
+      mockApiOrders()
+
+      await expect(fetchAndClassifyOrders([storedOrder], CHAIN_ID)).resolves.toEqual([])
+      expect(getOrdersByUidsMock.mock.calls.flatMap(([, uids]) => uids)).toEqual([])
     })
   })
 
@@ -217,6 +249,45 @@ describe('order updater utils', () => {
         '0xswap': UiOrderType.SWAP,
         '0xtwap': UiOrderType.TWAP,
       })
+    })
+  })
+
+  describe('getUltimateOrderTradeAmounts', () => {
+    const solToken = new Token(
+      SupportedChainId.SOLANA,
+      'So11111111111111111111111111111111111111112',
+      9,
+      'SOL',
+      'Wrapped SOL',
+    )
+    const evmToken = new Token(CHAIN_ID, '0x0000000000000000000000000000000000000003', 18, 'COW', 'CoW')
+
+    it('adds the fee an EVM order was quoted net of', () => {
+      const orderFromStore = buildStoredOrder({
+        inputToken: evmToken,
+        outputToken: evmToken,
+        sellAmount: '100',
+        feeAmount: '5',
+        buyAmount: '200',
+        apiAdditionalInfo: undefined,
+      })
+
+      expect(getUltimateOrderTradeAmounts({ orderFromStore }).inputAmount.quotient.toString()).toBe('105')
+    })
+
+    // A Solana order's on-chain sell amount is already gross, so a quote fee left on a stored order
+    // would be counted a second time in the order notification and the cancellation modal.
+    it('ignores a fee stored on a Solana order', () => {
+      const orderFromStore = buildStoredOrder({
+        inputToken: solToken,
+        outputToken: solToken,
+        sellAmount: '100',
+        feeAmount: '5',
+        buyAmount: '200',
+        apiAdditionalInfo: undefined,
+      })
+
+      expect(getUltimateOrderTradeAmounts({ orderFromStore }).inputAmount.quotient.toString()).toBe('100')
     })
   })
 

@@ -8,6 +8,7 @@ import { Currency, Token } from '@cowprotocol/currency'
 import { useENSAddress } from '@cowprotocol/ens'
 import { useIsTradeUnsupported, useIsXstockToken, useTryFindToken } from '@cowprotocol/tokens'
 import {
+  isAnySafeAtom,
   isSafeWalletAtom,
   useGnosisSafeInfo,
   useIsRestoringConnection,
@@ -23,14 +24,23 @@ import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { useCurrentAccountProxy } from 'modules/accountProxy'
 import { useTokensBalancesCombined } from 'modules/combinedBalances'
-import { useApproveState, useGetAmountToSignApprove, useIsApprovalOrPermitRequired } from 'modules/erc20Approve'
+import {
+  ApproveRequiredReason,
+  useApproveState,
+  useGetAmountToSignApprove,
+  useIsApprovalOrPermitRequired,
+} from 'modules/erc20Approve'
 import { RwaTokenStatus, useRwaTokenStatus } from 'modules/rwa'
 import {
+  canonicalBatchScheduleQueryAtom,
+  isCanonicalBatchScheduleErrorAtom,
   useDerivedTradeState,
   useGetReceiveAmountInfo,
+  useIsWaitAndSaveAvailable,
   useIsWrapOrUnwrap,
   useNonEvmReceiverConfirmed,
   useTradePriceImpact,
+  waitAndSaveEnabledAtom,
 } from 'modules/trade'
 import { useTradeQuote } from 'modules/tradeQuote'
 
@@ -47,7 +57,7 @@ import { TradeFormValidationCommonContext } from '../types'
 import { getSwapMaximumSellAmount } from '../utils/getSwapMaximumSellAmount.utils'
 import { isUnsupportedTokenInQuote } from '../utils/isUnsupportedTokenInQuote.utils'
 
-// eslint-disable-next-line max-lines-per-function
+// eslint-disable-next-line max-lines-per-function, complexity
 export function useTradeFormValidationContext(): TradeFormValidationCommonContext | null {
   const { account } = useWalletInfo()
   const derivedTradeState = useDerivedTradeState()
@@ -91,10 +101,24 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
   // Temporary: keep limit-order bundles Safe-only until EIP-5792 order lifecycle tracking lands.
   const isBundlingSupportedForContext =
     tradeType === TradeType.LIMIT_ORDER ? isSafeWallet && isBundlingSupported : isBundlingSupported
-  const isApproveRequired = useIsApprovalOrPermitRequired({
+
+  const rawApprovalReason = useIsApprovalOrPermitRequired({
     isBundlingSupportedOrEnabledForContext: isBundlingSupportedForContext,
     allowsOffchainSigning,
   }).reason
+
+  const isAnySafe = useAtomValue(isAnySafeAtom)
+  const waitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
+  const isNativeSellApproval = !!inputCurrency && getIsNativeToken(inputCurrency)
+
+  // safeBundleApprovalFlow posts orders with SigningScheme.PRESIGN, so Wait & save won't work unless we do a separate approval and swap
+  const isApproveRequired =
+    waitAndSaveEnabled &&
+    !isAnySafe &&
+    !isNativeSellApproval &&
+    rawApprovalReason === ApproveRequiredReason.BundleApproveRequired
+      ? ApproveRequiredReason.Required
+      : rawApprovalReason
 
   const isInsufficientBalanceOrderAllowed = tradeType === TradeType.LIMIT_ORDER
 
@@ -112,6 +136,16 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
   const isRestrictedForCountry = rwaStatus === RwaTokenStatus.Restricted
 
   const solanaNativeShortfall = useSolanaNativeShortfall()
+  const isWaitAndSaveAvailable = useIsWaitAndSaveAvailable()
+  const isWaitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
+  const canonicalBatchSchedule = useAtomValue(canonicalBatchScheduleQueryAtom)
+  const isCanonicalBatchScheduleError = useAtomValue(isCanonicalBatchScheduleErrorAtom)
+  const isCanonicalBatchScheduleLoading =
+    tradeType === TradeType.SWAP &&
+    isWaitAndSaveAvailable &&
+    isWaitAndSaveEnabled &&
+    !isCanonicalBatchScheduleError &&
+    canonicalBatchSchedule.data?.nextBatchValidTo == null
 
   return useMemo(() => {
     if (!derivedTradeState) return null
@@ -149,6 +183,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
         featureFlagsStatus === 'loading' ||
         (featureFlagsStatus === 'ready' && !canQuote && !captchaInteractionRequired),
       isCaptchaRequired: featureFlagsStatus === 'ready' && !canQuote && captchaInteractionRequired,
+      isCanonicalBatchScheduleLoading,
       swapMaximumSellAmount,
       solanaNativeShortfall,
     }
@@ -188,6 +223,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
     captchaInteractionRequired,
     swapMaximumSellAmount,
     solanaNativeShortfall,
+    isCanonicalBatchScheduleLoading,
   ])
 }
 

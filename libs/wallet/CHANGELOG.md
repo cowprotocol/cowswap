@@ -1,5 +1,120 @@
 # Changelog
 
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/wallet-v4.1.0...wallet-v4.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat: enable wait & save for smart wallets (#8796)
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.15.0
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/ui@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/core@4.1.1
+  - @cowprotocol/ens@4.1.1
+  - @cowprotocol/types@5.1.1
+  - @cowprotocol/iframe-transport@2.3.20
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/wallet-v4.0.0...wallet-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/core@4.1.0
+  - @cowprotocol/currency@2.1.0
+  - @cowprotocol/ens@4.1.0
+  - @cowprotocol/types@5.1.0
+  - @cowprotocol/ui@4.1.0
+  - @cowprotocol/iframe-transport@2.3.19
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.4...wallet-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(wallet): switch between EVM and Solana without reconnecting (#8732)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- fix(rwa): load the widget on the trade network and keep it on the app's wallet connection (#8717)
+
+- fix(sentry): drop wallet/LaunchDarkly/rejection noise and sample SSE transport errors (#8744)
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/ens@4.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/iframe-transport@2.3.18
+
+## [3.23.4](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.3...wallet-v3.23.4) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/ens@3.13.4
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/ui@3.26.2
+  - @cowprotocol/iframe-transport@2.3.17
+
+## [3.23.3](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.2...wallet-v3.23.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/ui@3.26.1
+  - @cowprotocol/core@3.16.3
+  - @cowprotocol/ens@3.13.3
+
+## [3.23.2](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.1...wallet-v3.23.2) (2026-11-25)
+
+### Patch Changes
+
+- fix(wallet): report solana rpc failures by outcome (#8690)
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-hooks@3.22.2
+  - @cowprotocol/assets@2.14.0
+  - @cowprotocol/common-const@3.26.0
+  - @cowprotocol/ui@3.26.0
+  - @cowprotocol/core@3.16.2
+  - @cowprotocol/ens@3.13.2
+
 ## [3.23.1](https://github.com/cowprotocol/cowswap/compare/wallet-v3.23.0...wallet-v3.23.1) (2026-11-19)
 
 ### Patch Changes

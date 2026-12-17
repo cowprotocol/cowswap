@@ -34,12 +34,20 @@ import { OrderProgressBar } from '../OrderProgressBar'
 import { SolanaOrderStepper } from '../SolanaOrderStepper'
 import { FinishedSuccessHeading } from '../steps/FinishedStep'
 
-const activityStatusLabels: Partial<Record<ActivityStatus, MessageDescriptor>> = {
-  [ActivityStatus.CONFIRMED]: msg`Confirmed`,
-  [ActivityStatus.EXPIRED]: msg`Expired`,
-  [ActivityStatus.CANCELLED]: msg`Cancelled`,
-  [ActivityStatus.CANCELLING]: msg`Cancelling`,
-  [ActivityStatus.FAILED]: msg`Failed`,
+const ORDER_TITLES: Partial<Record<ActivityStatus, MessageDescriptor>> = {
+  [ActivityStatus.CONFIRMED]: msg`Order confirmed`,
+  [ActivityStatus.EXPIRED]: msg`Order expired`,
+  [ActivityStatus.CANCELLED]: msg`Order cancelled`,
+  [ActivityStatus.CANCELLING]: msg`Cancelling order`,
+  [ActivityStatus.FAILED]: msg`Order failed`,
+}
+
+const TRANSACTION_TITLES: Partial<Record<ActivityStatus, MessageDescriptor>> = {
+  [ActivityStatus.CONFIRMED]: msg`Transaction confirmed`,
+  [ActivityStatus.EXPIRED]: msg`Transaction expired`,
+  [ActivityStatus.CANCELLED]: msg`Transaction cancelled`,
+  [ActivityStatus.CANCELLING]: msg`Cancelling transaction`,
+  [ActivityStatus.FAILED]: msg`Transaction failed`,
 }
 
 export interface TransactionSubmittedContentProps {
@@ -224,8 +232,10 @@ function getTitleStatus(activityDerivedState: ActivityDerivedState | null): stri
     return ''
   }
 
-  const prefix = activityDerivedState.isOrder ? t`Order` : t`Transaction`
-  const postfix = i18n._(activityStatusLabels[activityDerivedState.status] as MessageDescriptor) || t`Submitted`
+  const { isOrder, status } = activityDerivedState
+  const title = (isOrder ? ORDER_TITLES : TRANSACTION_TITLES)[status]
 
-  return `${prefix} ${postfix}`
+  if (title) return i18n._(title)
+
+  return isOrder ? t`Order submitted` : t`Transaction submitted`
 }

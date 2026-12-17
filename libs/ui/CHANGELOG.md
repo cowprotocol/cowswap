@@ -1,5 +1,112 @@
 # Changelog
 
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/ui-v4.1.0...ui-v4.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(rwa): align Stocks branding with CoW Swap
+
+- feat: show wait and save amounts in post-trade confirmation (#8756)
+
+- feat: update Wait and save tooltip (#8784)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.15.0
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/analytics@4.1.1
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/core@4.1.1
+  - @cowprotocol/types@5.1.1
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/ui-v4.0.0...ui-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.0
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/core@4.1.0
+  - @cowprotocol/currency@2.1.0
+  - @cowprotocol/types@5.1.0
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/ui-v3.26.2...ui-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: disable canonicalBatchSchedule query if isWaitForCowsEnabled is off (#8754)
+
+- feat: keep 2-columns visible on slightly narrower viewports (#8153)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+- feat: Get next canonical batch time from backend API (#8670)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.26.2](https://github.com/cowprotocol/cowswap/compare/ui-v3.26.1...ui-v3.26.2) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@3.21.2
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/types@4.16.1
+
+## [3.26.1](https://github.com/cowprotocol/cowswap/compare/ui-v3.26.0...ui-v3.26.1) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/analytics@3.21.1
+  - @cowprotocol/core@3.16.3
+
+## [3.26.0](https://github.com/cowprotocol/cowswap/compare/ui-v3.25.0...ui-v3.26.0) (2026-11-25)
+
+### Minor Changes
+
+- feat(theme): add Vice sunset theme behind a feature flag (#8678)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-hooks@3.22.2
+  - @cowprotocol/analytics@3.21.0
+  - @cowprotocol/assets@2.14.0
+  - @cowprotocol/common-const@3.26.0
+  - @cowprotocol/core@3.16.2
+
 ## [3.25.0](https://github.com/cowprotocol/cowswap/compare/ui-v3.24.0...ui-v3.25.0) (2026-11-19)
 
 ### Minor Changes

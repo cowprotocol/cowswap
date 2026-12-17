@@ -8,7 +8,7 @@ import { Command } from '@cowprotocol/types'
 import { ButtonSecondary, HoverTooltip, Loader, TokenAmount, TokenAmountProps, UI } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { Select, Trans } from '@lingui/react/macro'
 import SVG from 'react-inlinesvg'
 import { Nullish } from 'types'
 
@@ -187,7 +187,7 @@ export function OrderEstimatedExecutionPrice({
     </styledEl.UnfillableLabel>
   )
 
-  const marketPriceDirection = marketPriceNeedsToGoDown ? t`down` + ` 📉` : t`up` + ` 📈`
+  const marketPriceDirection = marketPriceNeedsToGoDown ? 'down' : 'up'
   const percentageDifferenceInvertedFormatted = percentageDifferenceInverted?.toFixed(2)
 
   return (
@@ -215,7 +215,7 @@ export function OrderEstimatedExecutionPrice({
                         {...rest}
                       />
                     </b>{' '}
-                    and needs to go {marketPriceDirection} by{' '}
+                    and needs to go <Select value={marketPriceDirection} _down="down 📉" other="up 📈" /> by{' '}
                     <b>
                       <TokenAmount {...rest} amount={absoluteDifferenceAmount} round={false} />
                     </b>{' '}

@@ -1,10 +1,11 @@
-import { useAtom, useAtomValue } from 'jotai'
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { useLayoutEffect, useRef } from 'react'
 
 import { useIsOnline, useIsWindowVisible, usePrevious } from '@cowprotocol/common-hooks'
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
 
 import { captchaCanQuoteAtom } from 'entities/captcha/state/captchaCanQuoteAtom'
+import { quoteRateLimitedUntilAtom } from 'entities/captcha/state/quoteRateLimitedUntilAtom'
 import ms from 'ms.macro'
 
 import { usePollQuoteCallback } from './usePollQuoteCallback'
@@ -16,16 +17,20 @@ import { useTradeQuoteManager } from './useTradeQuoteManager'
 import { QUOTE_POLLING_INTERVAL } from '../consts'
 import { tradeQuoteCounterAtom } from '../state/tradeQuoteCounterAtom'
 import { tradeQuoteInputAtom } from '../state/tradeQuoteInputAtom'
+import { tradeQuoteParamsAtom } from '../state/tradeQuoteParamsAtom'
 import { TradeQuotePollingParameters } from '../types'
 import { isQuoteExpired } from '../utils/quoteDeadline'
 
 const ONE_SEC = 1000
 const QUOTE_VALIDATION_INTERVAL = ms`2s`
 
+// eslint-disable-next-line max-lines-per-function
 export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParameters): null {
   const { isConfirmOpen, isQuoteUpdatePossible } = quotePollingParams
 
   const canQuote = useAtomValue(captchaCanQuoteAtom)
+  const quoteRateLimitedUntil = useAtomValue(quoteRateLimitedUntilAtom)
+  const isPauseCleared = !!usePrevious(quoteRateLimitedUntil) && !quoteRateLimitedUntil
   const { amount, partiallyFillable } = useAtomValue(tradeQuoteInputAtom)
   const [tradeQuotePolling, setTradeQuotePolling] = useAtom(tradeQuoteCounterAtom)
   const resetQuoteCounter = useResetQuoteCounter()
@@ -37,6 +42,7 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
 
   const amountStr = amount?.quotient.toString()
   const quoteParamsState = useQuoteParams(amountStr, partiallyFillable)
+  usePublishTradeQuoteParams(quoteParamsState)
   const { quoteParams, inputCurrency } = quoteParamsState || {}
 
   const currentAmountRef = useRef<string | null>(null)
@@ -85,6 +91,11 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
       resetQuoteCounter()
     }
   }, [canQuote, isConfirmOpen, isQuoteUpdatePossible, quoteParams, resetQuoteCounter])
+
+  // A new JWT cleared the pause. Forced, as the rate-limited quote may still hold a response for the same params.
+  useLayoutEffect(() => {
+    if (!isConfirmOpen && isPauseCleared && pollQuoteRef.current(false, true)) resetQuoteCounter()
+  }, [isConfirmOpen, isPauseCleared, resetQuoteCounter])
 
   /**
    * Update quote once a QUOTE_POLLING_INTERVAL
@@ -150,4 +161,18 @@ export function useTradeQuotePolling(quotePollingParams: TradeQuotePollingParame
   }, [tradeQuote, setTradeQuotePolling])
 
   return null
+}
+
+function usePublishTradeQuoteParams(quoteParamsState: ReturnType<typeof useQuoteParams>): void {
+  const setTradeQuoteParams = useSetAtom(tradeQuoteParamsAtom)
+
+  useLayoutEffect(() => {
+    setTradeQuoteParams(quoteParamsState ?? null)
+  }, [quoteParamsState, setTradeQuoteParams])
+
+  useLayoutEffect(() => {
+    return () => {
+      setTradeQuoteParams(null)
+    }
+  }, [setTradeQuoteParams])
 }

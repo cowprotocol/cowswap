@@ -81,17 +81,19 @@ const SOLANA_CONTRACTS_VERSIONS: Record<string, VersionInfo> = {
   },
 }
 
-const orderbookApiVersionQueryAtom = atomWithQuery(() => ({
-  queryKey: ['orderbookApiVersion'],
-  queryFn: async (): Promise<string> => {
-    try {
-      return await orderBookApi.getVersion()
-    } catch (error) {
-      console.error('Failed to fetch OrderBook API version', error)
-      return 'unknown'
-    }
-  },
-}))
+const orderbookApiVersionQueryAtom = atomWithQuery(function orderbookApiVersion() {
+  return {
+    queryKey: ['orderbookApiVersion'],
+    queryFn: async (): Promise<string> => {
+      try {
+        return await orderBookApi.getVersion()
+      } catch (error) {
+        console.error('Failed to fetch OrderBook API version', error)
+        return 'unknown'
+      }
+    },
+  }
+})
 
 const Dropdown = styled.div`
   position: relative;

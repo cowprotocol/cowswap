@@ -11,12 +11,18 @@ import { OverlayLayer } from '../surfaces/OverlayLayer.styled'
 
 export interface DialogProps extends BaseSurfaceProps {
   variant?: DialogVariant
+  /** CSS length. Overrides the variant max width above the extra-small breakpoint. */
+  maxWidth?: string
+  /** CSS length. Overrides the default max height above the extra-small breakpoint. */
+  maxHeight?: string
 }
 
 export type DialogVariant = 'default' | 'narrow'
 
 function DialogComponent({
   variant = 'default',
+  maxWidth,
+  maxHeight,
   isOpen,
   onOpenChange,
   onOpenChangeComplete,
@@ -39,7 +45,7 @@ function DialogComponent({
         <OverlayLayer data-dialog-layer="">
           <styledEl.Backdrop data-dialog-backdrop="" forceRender />
           <styledEl.Viewport data-dialog-viewport="">
-            <styledEl.Popup className={className} $variant={variant}>
+            <styledEl.Popup className={className} $variant={variant} $maxWidth={maxWidth} $maxHeight={maxHeight}>
               {a11yTitle ? <styledEl.VisuallyHiddenTitle>{a11yTitle}</styledEl.VisuallyHiddenTitle> : null}
               {children}
             </styledEl.Popup>

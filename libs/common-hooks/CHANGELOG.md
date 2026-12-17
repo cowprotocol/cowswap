@@ -1,5 +1,80 @@
 # Changelog
 
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v4.1.0...common-hooks-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/types@5.1.1
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v4.0.0...common-hooks-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/types@5.1.0
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.23.1...common-hooks-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: add Robinhood to RWA chains (#8741)
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.23.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.23.0...common-hooks-v3.23.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/types@4.16.1
+
+## [3.23.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.2...common-hooks-v3.23.0) (2026-11-30)
+
+### Minor Changes
+
+- feat: use milk glass animation/countdown for Wait & Save too (#8667)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+
+## [3.22.2](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.1...common-hooks-v3.22.2) (2026-11-25)
+
+### Patch Changes
+
+- fix(cow-fi): server-render pages by isolating UTM useSearchParams (#8548)
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-const@3.26.0
+
 ## [3.22.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v3.22.0...common-hooks-v3.22.1) (2026-11-19)
 
 ### Patch Changes

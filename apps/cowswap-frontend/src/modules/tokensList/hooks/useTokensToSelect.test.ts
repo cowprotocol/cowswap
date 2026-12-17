@@ -78,9 +78,9 @@ const mainnetToken = {
   name: 'USD Coin',
 } as TokenWithLogo
 
-const lineaToken = {
+const plasmaToken = {
   address: '0x176211869ca2b568f2a7d4ee941e073a821ee1ff',
-  chainId: SupportedChainId.LINEA,
+  chainId: SupportedChainId.PLASMA,
   decimals: 6,
   symbol: 'USDC',
   name: 'USD Coin',
@@ -151,7 +151,7 @@ describe('useTokensToSelect', () => {
     mockUseFavoriteTokens.mockReturnValue([])
     mockUseInjectedWidgetParams.mockReturnValue({})
     mockUseBridgeSupportedTokens.mockReturnValue({
-      data: { tokens: [lineaToken], isRouteAvailable: true },
+      data: { tokens: [plasmaToken], isRouteAvailable: true },
       isLoading: false,
     } as ReturnType<typeof useBridgeSupportedTokens>)
     mockUseChainsToSelect.mockReturnValue(undefined)
@@ -166,7 +166,7 @@ describe('useTokensToSelect', () => {
       }),
     )
     mockUseChainsToSelect.mockReturnValue({
-      defaultChainId: SupportedChainId.LINEA,
+      defaultChainId: SupportedChainId.PLASMA,
       chains: [],
       isLoading: false,
     })
@@ -174,11 +174,11 @@ describe('useTokensToSelect', () => {
     const { result } = renderHook(() => useTokensToSelect())
 
     expect(mockUseBridgeSupportedTokens).toHaveBeenCalledWith({
-      buyChainId: SupportedChainId.LINEA,
+      buyChainId: SupportedChainId.PLASMA,
       sellChainId: SupportedChainId.MAINNET,
     })
     expect(result.current.areTokensFromBridge).toBe(true)
-    expect(result.current.tokens).toEqual([lineaToken])
+    expect(result.current.tokens).toEqual([plasmaToken])
     expect(result.current.allowedRecentTokens).toBeUndefined()
   })
 
@@ -191,7 +191,7 @@ describe('useTokensToSelect', () => {
       }),
     )
     mockUseChainsToSelect.mockReturnValue({
-      defaultChainId: SupportedChainId.LINEA,
+      defaultChainId: SupportedChainId.PLASMA,
       chains: [],
       isLoading: false,
     })
@@ -199,7 +199,7 @@ describe('useTokensToSelect', () => {
     renderHook(() => useTokensToSelect())
 
     expect(mockUseBridgeSupportedTokens).toHaveBeenCalledWith({
-      buyChainId: SupportedChainId.LINEA,
+      buyChainId: SupportedChainId.PLASMA,
       sellChainId: SupportedChainId.MAINNET,
     })
   })
@@ -265,15 +265,15 @@ describe('useTokensToSelect', () => {
   })
 
   it('filters bridge favorites to the field-scoped selectable token set', () => {
-    const scopedBridgeFavorite = { ...scopedFavoriteToken, chainId: SupportedChainId.LINEA } as TokenWithLogo
+    const scopedBridgeFavorite = { ...scopedFavoriteToken, chainId: SupportedChainId.PLASMA } as TokenWithLogo
     const scopedUnsupportedRecent = {
       address: '0x3333333333333333333333333333333333333333',
-      chainId: SupportedChainId.LINEA,
+      chainId: SupportedChainId.PLASMA,
       decimals: 18,
       symbol: 'RECENT',
       name: 'Scoped unsupported recent',
     } as TokenWithLogo
-    const leakedBridgeFavorite = { ...leakedFavoriteToken, chainId: SupportedChainId.LINEA } as TokenWithLogo
+    const leakedBridgeFavorite = { ...leakedFavoriteToken, chainId: SupportedChainId.PLASMA } as TokenWithLogo
 
     mockAtomValues([scopedBridgeFavorite, scopedUnsupportedRecent])
     mockUseFavoriteTokens.mockReturnValue([scopedBridgeFavorite, leakedBridgeFavorite])
@@ -285,7 +285,7 @@ describe('useTokensToSelect', () => {
     mockUseSelectTokenWidgetState.mockReturnValue(
       createWidgetState({
         field: Field.OUTPUT,
-        selectedTargetChainId: SupportedChainId.LINEA,
+        selectedTargetChainId: SupportedChainId.PLASMA,
         oppositeToken: mainnetToken,
       }),
     )
@@ -358,18 +358,18 @@ describe('useTokensToSelect', () => {
     })
 
     it('narrows bridge tokens to the given tokens only', () => {
-      const bridgeToken = { ...leakedFavoriteToken, chainId: SupportedChainId.LINEA } as TokenWithLogo
+      const bridgeToken = { ...leakedFavoriteToken, chainId: SupportedChainId.PLASMA } as TokenWithLogo
 
       mockUseInjectedWidgetParams.mockReturnValue({
-        buyTokensFilter: { tokens: [lineaToken.address, bridgeToken.address], onlyWithBalance: true },
+        buyTokensFilter: { tokens: [plasmaToken.address, bridgeToken.address], onlyWithBalance: true },
       })
       mockUseSelectTokenWidgetState.mockReturnValue(
-        createWidgetState({ field: Field.OUTPUT, selectedTargetChainId: SupportedChainId.LINEA }),
+        createWidgetState({ field: Field.OUTPUT, selectedTargetChainId: SupportedChainId.PLASMA }),
       )
 
       const { result } = renderHook(() => useTokensToSelect())
 
-      expect(result.current.tokens).toEqual([lineaToken])
+      expect(result.current.tokens).toEqual([plasmaToken])
     })
   })
 })

@@ -90,14 +90,50 @@ describe('quoteUsingSameParameters() slippage', () => {
       )
     })
   })
+
+  describe('bridge quote', () => {
+    const bridgeQuoteState = (slippageBps: number): TradeQuoteState =>
+      ({
+        ...quoteState(slippageBps, false),
+        bridgeQuote: {
+          tradeParameters: {
+            validFor: 1800,
+            receiver: 'owner',
+            sellTokenChainId: 1,
+            buyTokenAddress: BUY_TOKEN,
+            buyTokenChainId: 8453,
+          },
+        },
+      }) as unknown as TradeQuoteState
+
+    const bridgeNextParams = (swapSlippageBps: number | undefined): QuoteBridgeRequest =>
+      ({ ...nextParams(swapSlippageBps), sellTokenChainId: 1, buyTokenChainId: 8453 }) as QuoteBridgeRequest
+
+    it.each([
+      ['requotes when the slippage changes from 0', 0, 2, 2, false],
+      ['requotes when switching to auto raises the signed slippage', 10, undefined, 50, false],
+      ['keeps the quote when the signed slippage is lower', 50, undefined, 30, true],
+    ])('%s', (_, quoteBps, nextBps, signedBps, isSame) => {
+      const appData = appDataDoc('market', signedBps)
+      const isAuto = nextBps === undefined
+
+      expect(
+        quoteUsingSameParameters(bridgeQuoteState(quoteBps), bridgeNextParams(nextBps), appData, appData, isAuto),
+      ).toBe(isSame)
+    })
+  })
 })
 
 type AppDataDoc = Parameters<typeof quoteUsingSameParameters>[3]
 
-function appDataDoc(orderClass: string, slippageBips: number): AppDataDoc {
+function appDataDoc(orderClass: string, slippageBips: number, enableWaitForCow?: boolean): AppDataDoc {
   return {
     appCode: 'CoW Swap',
-    metadata: { orderClass: { orderClass }, quote: { slippageBips } },
+    metadata: {
+      orderClass: { orderClass },
+      quote: { slippageBips },
+      ...(enableWaitForCow !== undefined ? { enableWaitForCow } : {}),
+    },
   } as unknown as AppDataDoc
 }
 
@@ -149,5 +185,25 @@ describe('quoteUsingSameParameters() order type', () => {
         true,
       ),
     ).toBe(true)
+  })
+})
+
+describe('quoteUsingSameParameters() enableWaitForCow', () => {
+  it.each([
+    ['requotes when enableWaitForCow changes from true to missing', true, undefined, false],
+    ['requotes when enableWaitForCow changes from true to false', true, false, false],
+    ['requotes when enableWaitForCow changes from missing to false', undefined, false, false],
+    ['keeps the quote when enableWaitForCow stays true', true, true, true],
+    ['keeps the quote when enableWaitForCow stays false', false, false, true],
+  ])('%s', (_, currentFlag, nextFlag, isSame) => {
+    expect(
+      quoteUsingSameParameters(
+        evmQuoteState(false),
+        evmNextParams(false),
+        appDataDoc('market', 10, currentFlag),
+        appDataDoc('market', 10, nextFlag),
+        false,
+      ),
+    ).toBe(isSame)
   })
 })

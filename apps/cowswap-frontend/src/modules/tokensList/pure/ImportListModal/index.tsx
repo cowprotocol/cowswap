@@ -4,7 +4,7 @@ import { getTokenListViewLink, ListState, TokenLogo } from '@cowprotocol/tokens'
 import { ButtonPrimary, Modal } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { AlertTriangle } from 'react-feather'
 
 import * as styledEl from './styled'
@@ -28,6 +28,7 @@ export function ImportListModal(props: ImportListModalProps): ReactNode {
   const [isAccepted, setIsAccepted] = useState(false)
 
   const viewLink = getTokenListViewLink(list.source)
+  const tokensCount = list.list.tokens.length
 
   return (
     <styledEl.Wrapper>
@@ -38,7 +39,8 @@ export function ImportListModal(props: ImportListModalProps): ReactNode {
         <TokenLogo logoURI={list.list.logoURI} size={36} />
         <div>
           <styledEl.ListTitle>
-            {list.list.name} · {list.list.tokens.length} tokens
+            {list.list.name} ·{' '}
+            <Plural value={tokensCount} one="# token" few="# tokens" many="# tokens" other="# tokens" />
           </styledEl.ListTitle>
           <styledEl.ListLink target="_blank" href={viewLink} rel="noreferrer">
             {list.source}

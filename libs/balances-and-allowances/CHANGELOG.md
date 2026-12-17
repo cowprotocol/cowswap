@@ -1,5 +1,112 @@
 # Changelog
 
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v4.1.0...balances-and-allowances-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/wallet@4.2.0
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/core@4.1.1
+  - @cowprotocol/tokens@4.1.1
+  - @cowprotocol/types@5.1.1
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v4.0.0...balances-and-allowances-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/core@4.1.0
+  - @cowprotocol/currency@2.1.0
+  - @cowprotocol/tokens@4.1.0
+  - @cowprotocol/types@5.1.0
+  - @cowprotocol/wallet@4.1.0
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.22.1...balances-and-allowances-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- fix(sentry): drop wallet/LaunchDarkly/rejection noise and sample SSE transport errors (#8744)
+
+- fix: fix package versions after merge conflicts (#8762)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/wallet@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/tokens@4.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.22.1](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.22.0...balances-and-allowances-v3.22.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/tokens@3.22.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/wallet@3.23.4
+
+## [3.22.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.21.0...balances-and-allowances-v3.22.0) (2026-11-30)
+
+### Minor Changes
+
+- feat(solana): return order rent when an order is cancelled (#8692)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/tokens@3.22.0
+  - @cowprotocol/wallet@3.23.3
+  - @cowprotocol/core@3.16.3
+
+## [3.21.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.20.1...balances-and-allowances-v3.21.0) (2026-11-25)
+
+### Minor Changes
+
+- feat(solana): set the compute budget on sponsored creation transactions (#8615)
+
+- feat(solana): return order rent when an order is cancelled (#8692)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-hooks@3.22.2
+  - @cowprotocol/tokens@3.21.0
+  - @cowprotocol/common-const@3.26.0
+  - @cowprotocol/core@3.16.2
+  - @cowprotocol/wallet@3.23.2
+
 ## [3.20.1](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v3.20.0...balances-and-allowances-v3.20.1) (2026-11-19)
 
 ### Patch Changes

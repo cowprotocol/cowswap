@@ -39,10 +39,10 @@ export function PriceChartTooltip({ data, metric, locale }: PriceChartTooltipPro
   const placeOnLeft = data.x + TOOLTIP_OFFSET + width > data.chartWidth
   const rows = data.ohlc
     ? [
-        { label: t`Open`, value: data.ohlc.open },
+        { label: t({ message: 'Open', context: 'OHLC candle' }), value: data.ohlc.open },
         { label: t`High`, value: data.ohlc.high },
         { label: t`Low`, value: data.ohlc.low },
-        { label: t`Close`, value: data.ohlc.close },
+        { label: t({ message: 'Close', context: 'OHLC candle' }), value: data.ohlc.close },
       ]
     : [{ label: metric === 'marketCap' ? t`Market Cap` : t`Price`, value: data.price }]
   const halfHeight =

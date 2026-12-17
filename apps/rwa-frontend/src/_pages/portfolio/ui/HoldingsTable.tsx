@@ -10,10 +10,24 @@ import styles from './Portfolio.module.css'
 import type { Holding, TokenHolding } from '../lib/holdings'
 import type { Portfolio } from '../model/usePortfolio'
 
-import { DividendNotes, getTokenKey, isListedAsset, RWA_ASSET_TYPE_LABELS } from '@/entities/asset'
+import {
+  DividendNotes,
+  getAssetPath,
+  getTokenKey,
+  isListedAsset,
+  isRwaChain,
+  RWA_ASSET_TYPE_LABELS,
+} from '@/entities/asset'
 import { getChainLabel, getExplorerAddressUrl } from '@/shared/lib/chain'
-import { EMPTY_VALUE, formatUsd, toTokenUnits } from '@/shared/lib/format'
-import { ChevronDownIcon } from '@/shared/ui/icons'
+import {
+  EMPTY_VALUE,
+  formatExactNumber,
+  formatExactTokenAmount,
+  formatWithMinimum,
+  toTokenUnits,
+} from '@/shared/lib/format'
+import { ArrowRightIcon, ChevronDownIcon, LinkIcon } from '@/shared/ui/icons'
+import { RoundedUsd, RoundedValue } from '@/shared/ui/rounded-value'
 import { StatusMessage } from '@/shared/ui/status-message'
 import { TokenLogo } from '@/shared/ui/token-logo'
 import { RowMenu } from '@/widgets/account'
@@ -99,14 +113,6 @@ function EmptyWallet(): ReactNode {
   )
 }
 
-function formatShares(shares: number): string {
-  return `${sharesFormatter.format(shares)} equivalent ${shares === 1 ? 'share' : 'shares'}`
-}
-
-function formatValue(value: number | null): string {
-  return value === null ? EMPTY_VALUE : `≈ ${formatUsd(value)}`
-}
-
 function getWellClassName(index: number, count: number): string {
   return [styles.tokenRow, index === 0 && styles.firstTokenRow, index === count - 1 && styles.lastTokenRow]
     .filter(Boolean)
@@ -118,7 +124,7 @@ function HoldingRows({ holding, getLogoUrl }: HoldingRowsProps): ReactNode {
   const router = useRouter()
   const [isExpanded, setIsExpanded] = useState(tokens.length > 1)
   const tokensLabel = `${tokens.length} stock token${tokens.length === 1 ? '' : 's'}`
-  const hasPage = isListedAsset(asset)
+  const assetPath = isListedAsset(asset) ? getAssetPath(asset.ticker, { from: 'portfolio' }) : null
 
   return (
     <tbody className={styles.group}>
@@ -136,8 +142,8 @@ function HoldingRows({ holding, getLogoUrl }: HoldingRowsProps): ReactNode {
             </button>
             <TokenLogo symbol={asset.ticker} logoUrl={getLogoUrl(asset)} />
             <div className={styles.holdingIdentity}>
-              {hasPage ? (
-                <Link className={styles.holdingTitle} href={`/asset/${asset.ticker}`}>
+              {assetPath ? (
+                <Link className={styles.holdingTitle} href={assetPath}>
                   {asset.title}
                 </Link>
               ) : (
@@ -149,13 +155,19 @@ function HoldingRows({ holding, getLogoUrl }: HoldingRowsProps): ReactNode {
             </div>
           </div>
         </td>
-        <td className={`${styles.numeric} ${styles.strong}`}>{formatShares(shares)}</td>
-        <td className={`${styles.numeric} ${styles.strong}`}>{formatValue(value)}</td>
+        <td className={`${styles.numeric} ${styles.strong}`}>
+          <Shares shares={shares} />
+        </td>
+        <td className={`${styles.numeric} ${styles.strong}`}>
+          <Value value={value} />
+        </td>
         <td className={styles.menuColumn}>
-          {hasPage && (
+          {assetPath && (
             <RowMenu
               label={`${asset.title} actions`}
-              items={[{ label: `Open ${asset.title}`, onSelect: () => router.push(`/asset/${asset.ticker}`) }]}
+              items={[
+                { label: `Open ${asset.title}`, icon: <ArrowRightIcon />, onSelect: () => router.push(assetPath) },
+              ]}
             />
           )}
         </td>
@@ -174,42 +186,71 @@ function HoldingRows({ holding, getLogoUrl }: HoldingRowsProps): ReactNode {
   )
 }
 
+function Shares({ shares }: { shares: number }): ReactNode {
+  return (
+    <>
+      <RoundedValue exact={formatExactNumber(shares)}>{formatWithMinimum(shares, sharesFormatter)}</RoundedValue>{' '}
+      equivalent {shares === 1 ? 'share' : 'shares'}
+    </>
+  )
+}
+
 function TokenRow({ holding: { asset }, tokenHolding, getLogoUrl, className }: TokenRowProps): ReactNode {
   const { token, balance, shares, value } = tokenHolding
   const router = useRouter()
   const explorerUrl = getExplorerAddressUrl(token.chainId, token.address)
+  const assetPath = isRwaChain(token.chainId) ? getAssetPath(asset.ticker, { token, from: 'portfolio' }) : null
   const amount =
-    token.decimals === null ? EMPTY_VALUE : tokenAmountFormatter.format(toTokenUnits(balance, token.decimals))
+    token.decimals === null
+      ? EMPTY_VALUE
+      : formatWithMinimum(toTokenUnits(balance, token.decimals), tokenAmountFormatter)
 
   return (
     <tr className={className}>
       <td>
         <div className={styles.holding}>
-          <TokenLogo symbol={token.symbol} logoUrl={getLogoUrl(asset, token)} chainId={token.chainId} />
+          <TokenLogo symbol={token.symbol} logoUrl={getLogoUrl(asset, token)} chainId={token.chainId} token={token} />
           <div className={styles.holdingIdentity}>
-            <span className={styles.tokenTitle}>
-              {token.symbol} · {token.issuer}
-            </span>
+            {assetPath ? (
+              <Link className={styles.tokenTitle} href={assetPath}>
+                {token.symbol} · {token.issuer}
+              </Link>
+            ) : (
+              <span className={styles.tokenTitle}>
+                {token.symbol} · {token.issuer}
+              </span>
+            )}
             <span className={styles.secondary}>{getChainLabel(token.chainId)}</span>
           </div>
         </div>
       </td>
       <td className={styles.numeric}>
-        {amount} {token.symbol}
-        <span className={`${styles.secondary} ${styles.block}`}>{formatShares(shares)}</span>
+        <RoundedValue exact={formatExactTokenAmount(balance, token.decimals)}>{amount}</RoundedValue> {token.symbol}
+        <span className={`${styles.secondary} ${styles.block}`}>
+          <Shares shares={shares} />
+        </span>
       </td>
-      <td className={styles.numeric}>{formatValue(value)}</td>
+      <td className={styles.numeric}>
+        <Value value={value} />
+      </td>
       <td className={styles.menuColumn}>
         <RowMenu
           label={`${token.symbol} on ${getChainLabel(token.chainId)} actions`}
           items={[
-            ...(isListedAsset(asset)
-              ? [{ label: `Open ${asset.title}`, onSelect: () => router.push(`/asset/${asset.ticker}`) }]
+            ...(assetPath
+              ? [
+                  {
+                    label: `Open ${token.symbol} · ${token.issuer}`,
+                    icon: <ArrowRightIcon />,
+                    onSelect: () => router.push(assetPath),
+                  },
+                ]
               : []),
             ...(explorerUrl
               ? [
                   {
                     label: 'View token on explorer',
+                    icon: <LinkIcon />,
                     onSelect: () => window.open(explorerUrl, '_blank', 'noopener,noreferrer'),
                   },
                 ]
@@ -219,4 +260,8 @@ function TokenRow({ holding: { asset }, tokenHolding, getLogoUrl, className }: T
       </td>
     </tr>
   )
+}
+
+function Value({ value }: { value: number | null }): ReactNode {
+  return <RoundedUsd value={value} approximate />
 }

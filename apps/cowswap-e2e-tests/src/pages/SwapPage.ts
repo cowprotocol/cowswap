@@ -46,6 +46,8 @@ export class SwapPage implements TradePage {
   readonly receiveAmountLabel: Locator
   readonly receiveAmountTooltipTrigger: Locator
   readonly receiveAmountValue: Locator
+  readonly tradeDetailsToggle: Locator
+  readonly tradeDetailsFeeRow: Locator
   readonly routePanel: BridgeRoutePanel
   /** `AddressInputPanel`'s wrapping `ReceiverPanel` — `id="recipient"` set by `SetRecipient`. */
   readonly recipientPanel: Locator
@@ -114,6 +116,8 @@ export class SwapPage implements TradePage {
     // The exact "<amount> <symbol>" value lives directly on `ReceiveAmountValue`'s own `title` +
     // `data-testid`.
     this.receiveAmountValue = page.locator(`[data-testid="${TEST_IDS.receiveAmountValue}"]`)
+    this.tradeDetailsToggle = page.locator(`[data-testid="${TEST_IDS.tradeDetailsAccordionToggle}"]`).first()
+    this.tradeDetailsFeeRow = page.locator(`[data-testid="${TEST_IDS.confirmOrderAmount}"]`, { hasText: 'Fee' })
     this.swapButton = page.locator('#do-trade-button')
     this.approveButton = page.locator('#approve-trade-button')
     this.primaryActionButton = page.locator('#do-trade-button, #approve-trade-button')

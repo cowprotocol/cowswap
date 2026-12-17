@@ -5,7 +5,7 @@ import { getInvalidBridgeOutputPatch, getUnsupportedBridgePairPatch } from './In
 describe('getInvalidBridgeOutputPatch', () => {
   it('returns null when route check is still loading', () => {
     const result = getInvalidBridgeOutputPatch({
-      sourceChainId: SupportedChainId.LINEA,
+      sourceChainId: SupportedChainId.PLASMA,
       targetChainId: SupportedChainId.MAINNET,
       selectedOutputCurrencyId: '0x0000000000000000000000000000000000000001',
       bridgeRouteData: undefined,
@@ -17,7 +17,7 @@ describe('getInvalidBridgeOutputPatch', () => {
 
   it('clears output when route is available but selected output is not supported', () => {
     const result = getInvalidBridgeOutputPatch({
-      sourceChainId: SupportedChainId.LINEA,
+      sourceChainId: SupportedChainId.PLASMA,
       targetChainId: SupportedChainId.MAINNET,
       selectedOutputCurrencyId: '0x0000000000000000000000000000000000000001',
       bridgeRouteData: {
@@ -35,7 +35,7 @@ describe('getInvalidBridgeOutputPatch', () => {
 
   it('returns reset patch when route is unavailable for active bridge pair', () => {
     const result = getInvalidBridgeOutputPatch({
-      sourceChainId: SupportedChainId.LINEA,
+      sourceChainId: SupportedChainId.PLASMA,
       targetChainId: SupportedChainId.MAINNET,
       selectedOutputCurrencyId: '0x0000000000000000000000000000000000000001',
       bridgeRouteData: { tokens: [], isRouteAvailable: false },
@@ -51,7 +51,7 @@ describe('getInvalidBridgeOutputPatch', () => {
 
   it('returns null when selected output token is supported for the route', () => {
     const result = getInvalidBridgeOutputPatch({
-      sourceChainId: SupportedChainId.LINEA,
+      sourceChainId: SupportedChainId.PLASMA,
       targetChainId: SupportedChainId.MAINNET,
       selectedOutputCurrencyId: '0x00000000000000000000000000000000000000aa',
       bridgeRouteData: {
@@ -66,8 +66,8 @@ describe('getInvalidBridgeOutputPatch', () => {
 
   it('returns null when source and target are equal', () => {
     const result = getInvalidBridgeOutputPatch({
-      sourceChainId: SupportedChainId.LINEA,
-      targetChainId: SupportedChainId.LINEA,
+      sourceChainId: SupportedChainId.PLASMA,
+      targetChainId: SupportedChainId.PLASMA,
       selectedOutputCurrencyId: '0x0000000000000000000000000000000000000001',
       bridgeRouteData: { tokens: [], isRouteAvailable: false },
       isBridgeRouteLoading: false,
@@ -80,7 +80,7 @@ describe('getInvalidBridgeOutputPatch', () => {
 describe('getUnsupportedBridgePairPatch', () => {
   it('returns null while supported networks are still loading', () => {
     const result = getUnsupportedBridgePairPatch({
-      sourceChainId: SupportedChainId.LINEA,
+      sourceChainId: SupportedChainId.PLASMA,
       targetChainId: SupportedChainId.BASE,
       bridgeSupportedNetworks: undefined,
       isBridgeSupportedNetworksLoading: true,
@@ -91,7 +91,7 @@ describe('getUnsupportedBridgePairPatch', () => {
 
   it('returns null while supported networks are unresolved', () => {
     const result = getUnsupportedBridgePairPatch({
-      sourceChainId: SupportedChainId.LINEA,
+      sourceChainId: SupportedChainId.PLASMA,
       targetChainId: SupportedChainId.BASE,
       bridgeSupportedNetworks: undefined,
       isBridgeSupportedNetworksLoading: false,
@@ -102,7 +102,7 @@ describe('getUnsupportedBridgePairPatch', () => {
 
   it('clears cross-chain state when the source chain is not bridge-supported', () => {
     const result = getUnsupportedBridgePairPatch({
-      sourceChainId: SupportedChainId.LINEA,
+      sourceChainId: SupportedChainId.PLASMA,
       targetChainId: SupportedChainId.BASE,
       bridgeSupportedNetworks: [{ id: SupportedChainId.MAINNET }, { id: SupportedChainId.BASE }],
       isBridgeSupportedNetworksLoading: false,
@@ -130,7 +130,7 @@ describe('getUnsupportedBridgePairPatch', () => {
     const SOLANA_CHAIN_ID = 1000000001
 
     const result = getUnsupportedBridgePairPatch({
-      sourceChainId: SupportedChainId.LINEA,
+      sourceChainId: SupportedChainId.PLASMA,
       targetChainId: SOLANA_CHAIN_ID,
       bridgeSupportedNetworks: [{ id: SupportedChainId.MAINNET }, { id: SOLANA_CHAIN_ID }],
       isBridgeSupportedNetworksLoading: false,

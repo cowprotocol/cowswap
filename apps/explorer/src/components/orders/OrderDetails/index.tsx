@@ -87,9 +87,10 @@ const tabItems = (
   const showFills = order?.partiallyFillable && !order.txHash && hasMultipleTrades
 
   const { data: crossChainOrder, isLoading: crossChainOrderLoading } = crossChainOrderResponse
-  const bridgeProviderType: BridgeProviderType | undefined =
-    crossChainOrder?.provider.type ||
-    knownBridgeProviders.find((provider) => provider.info.dappId === order?.bridgeProviderId)?.type
+  const bridgeProvider =
+    crossChainOrder?.provider ||
+    knownBridgeProviders.find((provider) => provider.info.dappId === order?.bridgeProviderId)
+  const bridgeProviderType: BridgeProviderType | undefined = bridgeProvider?.type
 
   const noTokens = Boolean(!isOrderLoading && order && !areTokensLoaded)
 
@@ -111,6 +112,8 @@ const tabItems = (
           viewFills={() => onChangeTab(TabView.FILLS)}
           isPriceInverted={isPriceInverted}
           invertPrice={invertPrice}
+          crossChainOrder={crossChainOrder}
+          bridgeProvider={bridgeProvider}
         />
       </FullDetailsTable>
     ) : null

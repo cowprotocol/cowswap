@@ -55,7 +55,7 @@ const mockUseRecentTokenSection = useRecentTokenSection as jest.MockedFunction<t
 
 const mockToken = {
   address: '0x0000000000000000000000000000000000000001',
-  chainId: SupportedChainId.LINEA,
+  chainId: SupportedChainId.PLASMA,
   decimals: 18,
   symbol: 'TEST',
   name: 'Test Token',
@@ -90,7 +90,7 @@ describe('useTokenListContext', () => {
       }),
     )
     mockUseChainsToSelect.mockReturnValue({
-      defaultChainId: SupportedChainId.LINEA,
+      defaultChainId: SupportedChainId.PLASMA,
       chains: [],
       isLoading: false,
     })
@@ -122,10 +122,10 @@ describe('useTokenListContext', () => {
   it('uses resolved default chain for active chain and exposed target chain', () => {
     const { result } = renderHook(() => useTokenListContext())
 
-    expect(mockUseRecentTokenSection).toHaveBeenCalledWith([mockToken], [mockToken], SupportedChainId.LINEA, [
+    expect(mockUseRecentTokenSection).toHaveBeenCalledWith([mockToken], [mockToken], SupportedChainId.PLASMA, [
       mockToken,
     ])
-    expect(result.current.selectedTargetChainId).toBe(SupportedChainId.LINEA)
+    expect(result.current.selectedTargetChainId).toBe(SupportedChainId.PLASMA)
   })
 
   it('preserves unrestricted recent-token hydration when no allowed set is provided', () => {
@@ -142,6 +142,6 @@ describe('useTokenListContext', () => {
 
     renderHook(() => useTokenListContext())
 
-    expect(mockUseRecentTokenSection).toHaveBeenCalledWith([mockToken], [], SupportedChainId.LINEA, undefined)
+    expect(mockUseRecentTokenSection).toHaveBeenCalledWith([mockToken], [], SupportedChainId.PLASMA, undefined)
   })
 })

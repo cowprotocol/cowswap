@@ -6,6 +6,7 @@ import Box from '@mui/material/Box'
 import { useTheme } from '@mui/material/styles'
 
 import { LOGO_LOADER_PALETTE } from '../../../theme/palettes.constants'
+import { COW_CONFIGURATOR_LOADER_ATTR } from '../../configurator/configurator.styles'
 
 export function LogoLoader(): ReactNode {
   const {
@@ -15,6 +16,7 @@ export function LogoLoader(): ReactNode {
   return (
     <Box
       aria-hidden
+      {...{ [COW_CONFIGURATOR_LOADER_ATTR]: '' }}
       sx={{
         position: 'absolute',
         top: 'calc(50% - 14px)',

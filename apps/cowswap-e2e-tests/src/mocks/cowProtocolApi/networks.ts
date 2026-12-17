@@ -11,7 +11,6 @@ export const NETWORK_SLUG_TO_CHAIN_ID: Readonly<Record<string, number>> = {
   base: 8453,
   arbitrum_one: 42161,
   avalanche: 43114,
-  linea: 59144,
   ink: 57073,
   robinhood: 4663,
   lens: 232,

@@ -1,5 +1,112 @@
 # Changelog
 
+## [5.2.0](https://github.com/cowprotocol/cowswap/compare/explorer-v5.1.0...explorer-v5.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(explorer): order details: show bridge destination, collapse tech details (#8751)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/ui@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/analytics@4.1.1
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/core@4.1.1
+  - @cowprotocol/types@5.1.1
+  - @cowprotocol/hook-dapp-lib@2.5.8
+
+## [5.1.0](https://github.com/cowprotocol/cowswap/compare/explorer-v5.0.0...explorer-v5.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.0
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/core@4.1.0
+  - @cowprotocol/types@5.1.0
+  - @cowprotocol/ui@4.1.0
+  - @cowprotocol/hook-dapp-lib@2.5.7
+
+## [5.0.0](https://github.com/cowprotocol/cowswap/compare/explorer-v4.21.2...explorer-v5.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: keep 2-columns visible on slightly narrower viewports (#8153)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- fix(explorer): drop the trailing decimal separator from rounded amounts (#8721)
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/core@4.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/hook-dapp-lib@2.5.6
+
+## [4.21.2](https://github.com/cowprotocol/cowswap/compare/explorer-v4.21.1...explorer-v4.21.2) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@3.21.2
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-hooks@3.23.1
+  - @cowprotocol/common-utils@3.24.1
+  - @cowprotocol/core@3.16.4
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/ui@3.26.2
+  - @cowprotocol/hook-dapp-lib@2.5.5
+
+## [4.21.1](https://github.com/cowprotocol/cowswap/compare/explorer-v4.21.0...explorer-v4.21.1) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-hooks@3.23.0
+  - @cowprotocol/common-utils@3.24.0
+  - @cowprotocol/analytics@3.21.1
+  - @cowprotocol/ui@3.26.1
+  - @cowprotocol/core@3.16.3
+
+## [4.21.0](https://github.com/cowprotocol/cowswap/compare/explorer-v4.20.1...explorer-v4.21.0) (2026-11-25)
+
+### Minor Changes
+
+- feat: extend cookie consent to CoW Swap, Explorer and RWA (#8555)
+
+- feat(explorer): add solver logo preparation page (#8607)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-hooks@3.22.2
+  - @cowprotocol/analytics@3.21.0
+  - @cowprotocol/common-const@3.26.0
+  - @cowprotocol/ui@3.26.0
+  - @cowprotocol/core@3.16.2
+
 ## [4.20.1](https://github.com/cowprotocol/cowswap/compare/explorer-v4.20.0...explorer-v4.20.1) (2026-11-19)
 
 ### Patch Changes

@@ -33,6 +33,7 @@ export interface ConfiguratorFormValues {
   currentTradeType: TradeType
   chainId: SupportedChainId
   disableCrossChainSwap: boolean
+  enableSolana: boolean
   // slippage?: SlippageConfig // TODO: Not used for whatever reason.
 
   // Tokens:
@@ -62,6 +63,7 @@ export interface ConfiguratorFormValues {
 
   disableProgressBar: boolean
   disablePostTradeTips: boolean
+  disableFeatureTips: boolean
   disablePricePercentageShortcuts: boolean
   disableTokenImport: boolean
   disableSwitchingTokens: boolean
@@ -96,6 +98,7 @@ export interface ConfiguratorFormValues {
 
   sdkVersion: WidgetSdkVersion
   baseUrl: string | null
+  rpcUrlsText: Partial<Record<SupportedChainId, string>>
   enabledWidgetHooks: WidgetHookEvents[]
   rawParamsJson: string | null
 }

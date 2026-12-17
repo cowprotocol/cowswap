@@ -15,14 +15,7 @@ import { CowSwapTheme, Media, UI } from '@cowprotocol/ui'
 import * as CSS from 'csstype'
 import styled, { css } from 'styled-components/macro'
 
-import {
-  graffitiWallBackdropCss,
-  graffitiWallCardVeilCss,
-  graffitiWallFooterCss,
-  isGraffitiTheme,
-} from 'modules/graffitiWall'
-
-import { isViceTheme, viceThemeBackground, viceThemeCardCss, viceThemeFooterCss } from './viceTheme.styled'
+import { graffitiWallBackdropCss, graffitiWallFooterCss, isGraffitiTheme } from 'modules/graffitiWall'
 
 import type { PageBackgroundVariant } from '../../contexts/PageBackgroundContext'
 
@@ -108,7 +101,6 @@ export const FooterSlot = styled.div<{ customTheme?: CowSwapTheme }>`
   gap: 0;
 
   ${({ customTheme }) => graffitiWallFooterCss(customTheme)}
-  ${({ customTheme }) => viceThemeFooterCss(customTheme)}
 `
 
 export const BodyWrapper = styled.div<{
@@ -141,21 +133,12 @@ export const BodyWrapper = styled.div<{
         return 'transparent'
       }
 
-      if (isViceTheme(customTheme)) {
-        return viceThemeBackground(backgroundVariant !== 'nocows')
-      }
-
       const backgroundColor = theme.darkMode ? '#0E0F2D' : `var(${UI.COLOR_BLUE_300_PRIMARY})`
 
       return `${backgroundColor} ${sceneLayer(theme.darkMode, customTheme, backgroundVariant)}`
     }
   }};
   background-blend-mode: normal;
-
-  ${({ theme, customTheme, $fullBleed }) =>
-    graffitiWallCardVeilCss({ customTheme, fullBleed: $fullBleed, paper: theme.paper })}
-
-  ${({ customTheme }) => viceThemeCardCss(customTheme)}
 
   ${Media.upToMedium()} {
     padding: ${({ theme, $hasActiveSpeechBubbleNotification }) =>

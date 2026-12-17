@@ -99,7 +99,6 @@ const ONCHAIN_NETWORKS: Partial<Record<number, string>> = {
   8453: 'base',
   42161: 'arbitrum',
   43114: 'avax',
-  59144: 'linea',
 }
 
 /**

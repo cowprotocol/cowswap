@@ -1,5 +1,75 @@
 # Changelog
 
+## [5.2.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.1.0...widget-lib-v5.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.1.1
+  - @cowprotocol/iframe-transport@2.3.20
+
+## [5.1.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.0.0...widget-lib-v5.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.1.0
+  - @cowprotocol/iframe-transport@2.3.19
+
+## [5.0.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.18.1...widget-lib-v5.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/iframe-transport@2.3.18
+
+## [4.18.1](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.18.0...widget-lib-v4.18.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/events@4.19.1
+  - @cowprotocol/iframe-transport@2.3.17
+
+## [4.18.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.17.0...widget-lib-v4.18.0) (2026-11-30)
+
+### Minor Changes
+
+- feat(widget): add priority tokens setting to the widget (#8687)
+
+## [4.17.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.16.0...widget-lib-v4.17.0) (2026-11-25)
+
+### Minor Changes
+
+- feat(widget): add priority tokens setting to the widget (#8687)
+
+### Patch Changes
+
+- fix(rwa): medium bugs of the RWA UI backlog (#8661)
+
 ## [4.16.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v4.15.0...widget-lib-v4.16.0) (2026-11-18)
 
 ### Minor Changes

@@ -383,6 +383,8 @@ describe('createCowSwapWidget baseUrl origin', () => {
   afterEach(() => {
     widgetHandlers.splice(0).forEach((handler) => handler.destroy())
     document.body.innerHTML = ''
+    jest.restoreAllMocks()
+    jest.useRealTimers()
   })
 
   it('rejects reloading the iframe on another origin, keeping the loaded widget', () => {
@@ -401,6 +403,28 @@ describe('createCowSwapWidget baseUrl origin', () => {
 
     expect(iframe.src).toBe(srcBefore)
     expect(iframe.getAttribute('sandbox')).toBe(WIDGET_IFRAME_SANDBOX)
+  })
+
+  it('rejects another origin without a reload too, so retrying after a loading error stays on the trusted origin', () => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => void 0)
+    const handler = createWidget('https://swap.cow.fi')
+    const iframe = handler.iframe
+
+    expect(() =>
+      handler.updateParams({
+        appCode: 'test-app',
+        baseUrl: 'https://other.example',
+        chainId: 1,
+        tradeType: TradeType.SWAP,
+      }),
+    ).toThrow('Changing `baseUrl` to another origin requires creating a new widget')
+
+    iframe.dispatchEvent(new Event('error'))
+    iframe.parentElement?.querySelector<HTMLButtonElement>('.cow-widget-loading-error button')?.click()
+    jest.advanceTimersByTime(100)
+
+    expect(new URL(iframe.src).origin).toBe('https://swap.cow.fi')
   })
 })
 
@@ -423,6 +447,181 @@ describe('createCowSwapWidget closeAllModals', () => {
       undefined,
       new URL(iframe.src).origin,
     )
+  })
+})
+
+describe('createCowSwapWidget Solana opt-in', () => {
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+    jest.restoreAllMocks()
+  })
+
+  it('reloads the iframe with the Solana flag when enableSolana is turned on via updateParams', () => {
+    const handler = createWidget()
+    const iframe = handler.iframe
+
+    expect(iframe.src).not.toContain('solanaEnabled')
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 1,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+
+    expect(iframe.src).toContain('solanaEnabled=true')
+  })
+
+  it('keeps the iframe when enableSolana is unchanged on updateParams', () => {
+    const handler = createWidget(undefined, { enableSolana: true })
+    const iframe = handler.iframe
+    const srcBefore = iframe.src
+
+    expect(srcBefore).toContain('solanaEnabled=true')
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 100,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe(srcBefore)
+  })
+
+  it('carries params that arrive while the reload is still parked on about:blank', () => {
+    const handler = createWidget()
+    const iframe = handler.iframe
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 1,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 100,
+      tradeType: TradeType.SWAP,
+      enableSolana: true,
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+
+    expect(iframe.src).toContain('solanaEnabled=true')
+    expect(iframe.src).toContain('/100/')
+  })
+})
+
+describe('createCowSwapWidget rpcUrls', () => {
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+    jest.restoreAllMocks()
+    jest.useRealTimers()
+  })
+
+  it('reloads the iframe with the new rpcUrls when they change on updateParams', () => {
+    const handler = createWidget(undefined, { standaloneMode: false })
+    const iframe = handler.iframe
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 1,
+      tradeType: TradeType.SWAP,
+      standaloneMode: false,
+      rpcUrls: { 1: 'https://eth.example.com' },
+    })
+
+    expect(iframe.src).toBe('about:blank')
+
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+
+    expect(new URL(iframe.src.replace('/#/', '/')).searchParams.get('rpcUrls')).toBe('{"1":"https://eth.example.com"}')
+  })
+
+  it.each([
+    [
+      'replaced',
+      (rpcUrls: Record<number, string>): void => void (rpcUrls[1] = 'https://eth-2.example.com'),
+      '{"1":"https://eth-2.example.com","100":"https://gnosis.example.com"}',
+    ],
+    [
+      'removed',
+      (rpcUrls: Record<number, string>): void => void delete rpcUrls[1],
+      '{"100":"https://gnosis.example.com"}',
+    ],
+  ])('reloads the iframe when an entry of a reused rpcUrls map is %s', (_, mutate, expectedRpcUrls) => {
+    const rpcUrls: Record<number, string> = { 1: 'https://eth.example.com', 100: 'https://gnosis.example.com' }
+    const params = { appCode: 'test-app', chainId: 1, tradeType: TradeType.SWAP, standaloneMode: false, rpcUrls }
+    const handler = createWidget(undefined, params)
+    const iframe = handler.iframe
+
+    mutate(rpcUrls)
+    handler.updateParams(params)
+
+    expect(iframe.src).toBe('about:blank')
+
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+
+    expect(new URL(iframe.src.replace('/#/', '/')).searchParams.get('rpcUrls')).toBe(expectedRpcUrls)
+  })
+
+  it('reloads with the latest rpcUrls when retrying after a loading error', () => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => void 0)
+    jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+    const handler = createWidget(undefined, { standaloneMode: false })
+    const iframe = handler.iframe
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 1,
+      tradeType: TradeType.SWAP,
+      standaloneMode: false,
+      rpcUrls: { 1: 'https://eth.example.com' },
+    })
+    iframe.dispatchEvent(new Event('load'))
+    iframe.dispatchEvent(new Event('error'))
+    iframe.parentElement?.querySelector<HTMLButtonElement>('.cow-widget-loading-error button')?.click()
+    jest.advanceTimersByTime(100)
+
+    expect(new URL(iframe.src.replace('/#/', '/')).searchParams.get('rpcUrls')).toBe('{"1":"https://eth.example.com"}')
+  })
+
+  it('keeps the iframe when updateParams passes equal rpcUrls in a new object', () => {
+    const handler = createWidget(undefined, { standaloneMode: false, rpcUrls: { 1: 'https://eth.example.com' } })
+    const iframe = handler.iframe
+    const srcBefore = iframe.src
+
+    handler.updateParams({
+      appCode: 'test-app',
+      chainId: 100,
+      tradeType: TradeType.SWAP,
+      standaloneMode: false,
+      rpcUrls: { 1: 'https://eth.example.com' },
+    })
+
+    expect(iframe.src).toBe(srcBefore)
   })
 })
 
@@ -463,6 +662,28 @@ describe('createCowSwapWidget param validation', () => {
     expect(container.querySelector('iframe')).toBeNull()
   })
 
+  it('throws when rpcUrls are set outside dapp mode', () => {
+    expect(() => createWidget(undefined, { rpcUrls: { 1: 'https://eth.example.com' } })).toThrow(
+      '`rpcUrls` requires `standaloneMode: false`',
+    )
+  })
+
+  it.each([
+    ['in dapp mode', { standaloneMode: false }],
+    ['in standalone mode', {}],
+  ])('treats an undefined rpcUrls entry as no override %s', (_, modeParams) => {
+    expect(() => createWidget(undefined, { ...modeParams, rpcUrls: { 1: undefined } })).not.toThrow()
+  })
+
+  it.each(['http://eth.example.com', 'https:eth.example.com'])(
+    'throws when an rpcUrls entry is not https: %s',
+    (url) => {
+      expect(() => createWidget(undefined, { standaloneMode: false, rpcUrls: { 1: url } })).toThrow(
+        '`rpcUrls[1]` must be an https URL',
+      )
+    },
+  )
+
   it('throws when updateParams enables disableWindowOpen outside dapp mode', () => {
     const { updateParams } = createWidget()
 
@@ -474,6 +695,112 @@ describe('createCowSwapWidget param validation', () => {
         disableWindowOpen: true,
       }),
     ).toThrow('`disableWindowOpen: true` requires `standaloneMode: false`')
+  })
+})
+
+describe('createCowSwapWidget loading recovery', () => {
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+    jest.useRealTimers()
+    jest.restoreAllMocks()
+  })
+
+  it('still shows the loading error after ACTIVATE without READY', () => {
+    jest.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const onLoadingError = jest.fn()
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi' },
+      onLoadingError,
+    })
+    widgetHandlers.push(handler)
+
+    const iframe = getIframe(container)
+    emitWidgetEvent(iframe, WidgetMethodsEmit.ACTIVATE, {})
+
+    jest.advanceTimersByTime(60_000)
+
+    expect(onLoadingError).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('.cow-widget-loading-error')).not.toBeNull()
+    expect(iframe.style.display).toBe('none')
+  })
+
+  it('does not show the loading error when READY arrives before the timeout', () => {
+    jest.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const onLoadingError = jest.fn()
+    const onReady = jest.fn()
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi' },
+      onLoadingError,
+      onReady,
+    })
+    widgetHandlers.push(handler)
+
+    emitWidgetEvent(getIframe(container), WidgetMethodsEmit.READY, {})
+
+    jest.advanceTimersByTime(60_000)
+
+    expect(onReady).toHaveBeenCalledTimes(1)
+    expect(onLoadingError).not.toHaveBeenCalled()
+    expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
+  })
+
+  it('keeps the loading error after ACTIVATE once the timeout has fired', () => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => void 0)
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi' },
+    })
+    widgetHandlers.push(handler)
+
+    const iframe = getIframe(container)
+    iframe.style.display = 'block'
+
+    jest.advanceTimersByTime(60_000)
+
+    expect(container.querySelector('.cow-widget-loading-error')).not.toBeNull()
+    expect(iframe.style.display).toBe('none')
+
+    emitWidgetEvent(iframe, WidgetMethodsEmit.ACTIVATE, {})
+
+    expect(container.querySelector('.cow-widget-loading-error')).not.toBeNull()
+    expect(iframe.style.display).toBe('none')
+  })
+
+  it('clears the loading error and restores the iframe after READY', () => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => void 0)
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi' },
+    })
+    widgetHandlers.push(handler)
+
+    const iframe = getIframe(container)
+    iframe.style.display = 'block'
+
+    jest.advanceTimersByTime(60_000)
+
+    expect(container.querySelector('.cow-widget-loading-error')).not.toBeNull()
+    expect(iframe.style.display).toBe('none')
+
+    emitWidgetEvent(iframe, WidgetMethodsEmit.READY, {})
+
+    expect(iframe.style.display).toBe('block')
+    expect(
+      container.querySelector('.cow-widget-loading-error')?.classList.contains('cow-widget-loading-error-leave'),
+    ).toBe(true)
+
+    jest.advanceTimersByTime(320)
+
+    expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
   })
 })
 

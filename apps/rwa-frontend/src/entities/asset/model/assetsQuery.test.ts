@@ -10,6 +10,7 @@ import {
   searchAssets,
   sortAssets,
 } from './assetsQuery'
+import { getAssets } from './registry'
 
 import type { RwaAssetListItem, RwaMarketData, RwaToken } from './types'
 
@@ -66,7 +67,7 @@ const MSFT = asset('MSFT', 'Microsoft', 10, market({ marketCap: 300, change24h: 
 const NVDA = asset('NVDA', 'NVIDIA', 9, market({ marketCap: 200, change24h: 3 }), ['NVDAon'])
 const META = asset('META', 'Meta Platforms', 6, null, ['METAx'])
 
-const tickers = (assets: RwaAssetListItem[]): string[] => assets.map(({ ticker }) => ticker)
+const tickers = (assets: { ticker: string }[]): string[] => assets.map(({ ticker }) => ticker)
 
 describe('sortAssets', () => {
   it('sorts by priority desc with ticker as a tie-breaker', () => {
@@ -163,6 +164,11 @@ describe('searchAssets', () => {
     it('ranks title matches above description matches', () => {
       expect(tickers(searchAssets([GOOGL, GOOGLE_FAN], 'google'))).toEqual(['FAN', 'GOOGL'])
     })
+  })
+
+  it('finds Anthropic by its name and by Claude', () => {
+    expect(tickers(searchAssets(getAssets(), 'anthropic'))[0]).toBe('ANT')
+    expect(tickers(searchAssets(getAssets(), 'claude'))).toContain('ANT')
   })
 
   describe('typos', () => {

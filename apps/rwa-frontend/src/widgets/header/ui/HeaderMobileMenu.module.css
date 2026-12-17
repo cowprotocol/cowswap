@@ -8,17 +8,22 @@
   top: calc(100% + 8px);
   right: 0;
   left: 0;
+  height: 100vh;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-widget);
+}
+
+.content {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  height: 100vh;
+  height: 100%;
   padding: 16px 16px 200px;
   overflow-y: auto;
   scrollbar-color: var(--color-border) transparent;
   scrollbar-width: thin;
-  border-radius: 28px;
-  background: var(--color-bg);
-  box-shadow: var(--shadow-widget);
 }
 
 .item {

@@ -17,7 +17,7 @@ import { Nullish } from 'types'
 import { Field } from 'legacy/state/types'
 
 import { useToggleAccountModal } from 'modules/account'
-import { CaptchaWidget } from 'modules/captcha'
+import { CaptchaSlot } from 'modules/captcha'
 import { useOpenTokenSelectWidget } from 'modules/tokensList'
 import { TradeFormValidation, useGetTradeFormValidation, useSolanaTradeOverhead } from 'modules/tradeFormValidation'
 import { WalletStatusButton } from 'modules/wallet'
@@ -50,6 +50,7 @@ import { useSetNonEvmReceiverConfirmed } from '../../state/nonEvmReceiverConfirm
 import { QuotePolingProgress } from '../QuotePolingProgress'
 import { TradeWarnings } from '../TradeWarnings'
 import { TradeWidgetLinks } from '../TradeWidgetLinks'
+import { TwapWalletAnnouncement } from '../TwapWalletAnnouncement/TwapWalletAnnouncement.container'
 import { WrapFlowActionButton } from '../WrapFlowActionButton'
 
 const noop: () => void = () => void 0
@@ -168,16 +169,16 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
   // Disable too frequent tokens switching
   const throttledOnSwitchTokens = useThrottledCallback(onSwitchTokens, 500)
 
-  const isUpToLarge = useMediaQuery(Media.upToLarge(false))
+  const isUpToMedium = useMediaQuery(Media.upToMedium(false))
 
   const isConnectedMarketOrderWidget = !!account && isMarketOrderWidget
 
   const shouldShowMyOrdersButton =
     !shouldLockForAlternativeOrder &&
-    (!isInjectedWidgetMode && isConnectedMarketOrderWidget ? isUpToLarge : true) &&
+    (!isInjectedWidgetMode && isConnectedMarketOrderWidget ? isUpToMedium : true) &&
     (isConnectedMarketOrderWidget || !hideOrdersTable) &&
     ((isConnectedMarketOrderWidget && standaloneMode !== true && !lockScreen) ||
-      (!isMarketOrderWidget && isUpToLarge && !lockScreen))
+      (!isMarketOrderWidget && isUpToMedium && !lockScreen))
 
   const showDropdown = shouldShowMyOrdersButton || isInjectedWidgetMode || isMobile
 
@@ -263,6 +264,7 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
           lockScreen
         ) : (
           <>
+            {!shouldLockForAlternativeOrder && <TwapWalletAnnouncement />}
             {topContent}
             <div>
               <CurrencyInputPanel
@@ -333,7 +335,7 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
                     isTradePriceUpdating={isTradePriceUpdating}
                   />
                 ),
-                <CaptchaWidget />,
+                <CaptchaSlot />,
               )
             )}
           </>

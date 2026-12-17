@@ -3,8 +3,10 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { type ReactNode, useId, useState } from 'react'
 
+import { useIsMutating } from '@tanstack/react-query'
 import { useConnection, useSwitchChain } from 'wagmi'
 
+import { TokenStat } from './TokenStat'
 import {
   isQuoteUnavailable,
   isUnverifiedQuote,
@@ -16,10 +18,10 @@ import styles from './TradeTokenSelector.module.css'
 
 import { TRADE_SIDES } from '../config/tradeSides'
 import { getBestQuoteLabel, getCollapsedQuotedTokens, isRankedQuote } from '../lib/quotedTokens'
-import { formatTokenStat } from '../lib/tokenStat'
 import { trackTradeTokenSelect } from '../lib/tradeAnalytics'
 import { tradeTokenKeyAtom } from '../model/tradeSelectionAtoms'
 import { useIsWalletOffTradeNetwork, useSelectTradeNetwork, useSelectTradeSide } from '../model/useSelectTradeToken'
+import { SWITCH_CHAIN_MUTATION_KEY } from '../model/useSwitchWalletToTradeNetwork'
 
 import type { QuotedToken } from '../lib/quotedTokens'
 import type { TradeSelection } from '../model/useTradeSelection'
@@ -188,7 +190,8 @@ function NetworkSelect({ asset, chainId }: { asset: RwaAsset; chainId: number })
 
 function SwitchNetworkPrompt({ chainId }: { chainId: number }): ReactNode {
   const isWalletOffTradeNetwork = useIsWalletOffTradeNetwork(chainId)
-  const { mutate: switchChain, isPending } = useSwitchChain()
+  const { mutate: switchChain } = useSwitchChain()
+  const isSwitchPending = useIsMutating({ mutationKey: SWITCH_CHAIN_MUTATION_KEY }) > 0
 
   if (!isWalletOffTradeNetwork) return null
 
@@ -197,7 +200,7 @@ function SwitchNetworkPrompt({ chainId }: { chainId: number }): ReactNode {
       <button
         type="button"
         className={styles.switchNetwork}
-        disabled={isPending}
+        disabled={isSwitchPending}
         onClick={() => switchChain({ chainId })}
       >
         Switch to {getChainLabel(chainId)}
@@ -234,11 +237,17 @@ function TradeTokenOption({
         <TradeTokenName quoted={quoted} bestQuoteLabel={bestQuoteLabel} />
         <span className={styles.stats}>
           <span>
-            Tokenized market cap <strong>{formatTokenStat(marketCap)}</strong>
+            Tokenized market cap{' '}
+            <strong>
+              <TokenStat value={marketCap} />
+            </strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            24h vol <strong>{formatTokenStat(stats?.dexVolume24h)}</strong>
+            24h vol{' '}
+            <strong>
+              <TokenStat value={stats?.dexVolume24h} />
+            </strong>
           </span>
         </span>
       </span>

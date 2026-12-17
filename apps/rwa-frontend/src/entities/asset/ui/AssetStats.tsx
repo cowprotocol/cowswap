@@ -9,9 +9,10 @@ import { getMinutesToUsMarketChange, isUsMarketOpen } from '../lib/usMarketStatu
 
 import type { RwaAsset, RwaMarketData, RwaMarketKind, RwaTradingTime } from '../model/types'
 
-import { formatDuration, formatPercent, formatUsd } from '@/shared/lib/format'
+import { formatDuration } from '@/shared/lib/format'
 import { useIsHydrated } from '@/shared/lib/hydrated'
 import { InfoIcon } from '@/shared/ui/icons'
+import { RoundedPercent, RoundedUsd } from '@/shared/ui/rounded-value'
 import { Tooltip } from '@/shared/ui/tooltip'
 
 interface AssetStatsProps {
@@ -30,9 +31,13 @@ export function AssetStats({ asset, market, marketKind, provider }: AssetStatsPr
   return (
     <div className={styles.stats}>
       <div className={styles.priceRow}>
-        <span className={styles.price}>{formatUsd(market?.price)}</span>
+        <span className={styles.price}>
+          <RoundedUsd value={market?.price} />
+        </span>
         <span className={styles.change}>
-          <span className={changeClassName}>{formatPercent(change)}</span>
+          <span className={changeClassName}>
+            <RoundedPercent value={change} />
+          </span>
           <span className={styles.period}>24h</span>
           <Tooltip className={styles.reference} content={getPriceHint(asset, marketKind, provider)}>
             · {marketKind === 'stock' ? 'Stock price' : 'Reference price'}

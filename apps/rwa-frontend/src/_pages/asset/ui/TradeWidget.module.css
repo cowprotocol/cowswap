@@ -25,6 +25,7 @@
 /* Browsers paint an opaque white backdrop behind an iframe whose color scheme differs from the embedding page */
 .widget iframe {
   color-scheme: normal;
+  border-radius: var(--radius-card);
 }
 
 .frameContainer {
@@ -33,6 +34,9 @@
 
 .frame {
   position: relative;
+  /* Clips the load-error panel to the same corners as the iframe */
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 /* The iframe is appended in an effect after the first paint; hold the skeleton height until then */
@@ -40,10 +44,49 @@
   min-height: 640px;
 }
 
+.frame :global(#cowswap-widget) iframe {
+  opacity: 0;
+  filter: blur(8px);
+  transition:
+    opacity 0.35s ease,
+    filter 0.35s ease;
+}
+
+.frame:not([data-loading]) :global(#cowswap-widget) iframe {
+  opacity: 1;
+  filter: blur(0);
+}
+
+/* Error enter/leave is RWA-only; other hosts keep the plain widget-lib styles */
+.frame :global(.cow-widget-loading-error) {
+  animation: widget-loading-error-enter 0.35s ease;
+  transition:
+    opacity 0.35s ease,
+    filter 0.35s ease;
+}
+
+.frame :global(.cow-widget-loading-error-leave) {
+  opacity: 0;
+  filter: blur(8px);
+  pointer-events: none;
+  animation: none;
+}
+
+@keyframes widget-loading-error-enter {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
 /* CoW Swap caps its form at 470px, so in a wider column the card keeps this row as wide as the others */
 @container (min-width: 471px) {
   .frame {
-    border-radius: var(--radius-card);
     background: var(--color-bg);
     box-shadow: var(--shadow-widget);
   }
@@ -65,6 +108,17 @@
   position: absolute;
   inset: 0;
   height: auto;
+  transition:
+    opacity 0.35s ease,
+    filter 0.35s ease;
+}
+
+/* Fade the skeleton out for the load error and again when the widget is ready */
+.frame:has(:global(.cow-widget-loading-error)) .skeletonOverlay,
+.frame:not([data-loading]) .skeletonOverlay {
+  opacity: 0;
+  filter: blur(8px);
+  pointer-events: none;
 }
 
 .skeletonTabs {
@@ -102,5 +156,26 @@
 @media (prefers-reduced-motion: reduce) {
   .skeletonBlock {
     animation: none;
+  }
+
+  .frame :global(#cowswap-widget) iframe,
+  .frame :global(.cow-widget-loading-error),
+  .skeletonOverlay {
+    animation: none;
+    transition: none;
+    filter: none;
+  }
+
+  .frame[data-loading] :global(#cowswap-widget) iframe {
+    opacity: 0;
+  }
+
+  .frame:not([data-loading]) :global(#cowswap-widget) iframe {
+    opacity: 1;
+  }
+
+  .frame:has(:global(.cow-widget-loading-error)) .skeletonOverlay,
+  .frame:not([data-loading]) .skeletonOverlay {
+    opacity: 0;
   }
 }

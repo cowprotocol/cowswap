@@ -56,17 +56,7 @@ const StyledInput = styled.input<{ error?: boolean; fontSize?: string; align?: s
 // Allow decimal point at any position, including at the end
 const inputRegex = /^(\d*\.?\d*)?$/
 
-// TODO: Break down this large function into smaller functions
-export const Input = React.memo(function InnerInput({
-  value,
-  readOnly,
-  onUserInput,
-  placeholder,
-  prependSymbol,
-  onFocus,
-  pattern: _pattern,
-  ...rest
-}: {
+type NumericalInputProps = {
   value: string | number
   readOnly?: boolean
   onUserInput: (input: string) => void
@@ -75,88 +65,101 @@ export const Input = React.memo(function InnerInput({
   align?: 'right' | 'left'
   prependSymbol?: string | undefined
   pattern?: string
-} & Omit<React.HTMLProps<HTMLInputElement>, 'ref' | 'onChange' | 'as'>) {
-  // Keep the input strictly as a string
-  const stringValue = typeof value === 'string' ? value : String(value)
+} & Omit<React.HTMLProps<HTMLInputElement>, 'ref' | 'onChange' | 'as'>
 
-  const titleRef = React.useCallback(
-    (node: HTMLInputElement | null) => {
-      if (node) {
-        node.title = node.scrollWidth > node.clientWidth ? stringValue : ''
+// TODO: Break down this large function into smaller functions
+export const Input = React.memo(
+  React.forwardRef<HTMLInputElement, NumericalInputProps>(function InnerInput(
+    { value, readOnly, onUserInput, placeholder, prependSymbol, onFocus, pattern: _pattern, ...rest },
+    forwardedRef,
+  ) {
+    // Keep the input strictly as a string
+    const stringValue = typeof value === 'string' ? value : String(value)
+
+    const inputRef = React.useCallback(
+      (node: HTMLInputElement | null) => {
+        if (node) {
+          node.title = node.scrollWidth > node.clientWidth ? stringValue : ''
+        }
+        if (typeof forwardedRef === 'function') {
+          forwardedRef(node)
+        } else if (forwardedRef) {
+          forwardedRef.current = node
+        }
+      },
+      [forwardedRef, stringValue],
+    )
+
+    // TODO: Add proper return type annotation
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+    const enforcer = (nextUserInput: string) => {
+      // Always allow empty input
+      if (nextUserInput === '') {
+        onUserInput('')
+        return
       }
-    },
-    [stringValue],
-  )
 
-  // TODO: Add proper return type annotation
-  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-  const enforcer = (nextUserInput: string) => {
-    // Always allow empty input
-    if (nextUserInput === '') {
-      onUserInput('')
-      return
+      // Convert commas to dots
+      const sanitizedValue = nextUserInput.replace(/,/g, '.')
+
+      // Allow the value if it matches our number format
+      if (inputRegex.test(sanitizedValue)) {
+        onUserInput(sanitizedValue)
+      }
     }
 
-    // Convert commas to dots
-    const sanitizedValue = nextUserInput.replace(/,/g, '.')
+    const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>): void => {
+      const cleanedText = normalizePastedAmount(event.clipboardData.getData('text'))
 
-    // Allow the value if it matches our number format
-    if (inputRegex.test(sanitizedValue)) {
-      onUserInput(sanitizedValue)
+      if (inputRegex.test(cleanedText)) {
+        event.preventDefault()
+        enforcer(cleanedText)
+      }
     }
-  }
 
-  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>): void => {
-    const cleanedText = normalizePastedAmount(event.clipboardData.getData('text'))
+    return (
+      <>
+        {prependSymbol && (
+          <PrependSymbol error={rest.error} fontSize={rest.fontSize}>
+            {prependSymbol}
+          </PrependSymbol>
+        )}
+        <StyledInput
+          {...rest}
+          ref={inputRef}
+          value={stringValue}
+          readOnly={readOnly}
+          onFocus={(event) => {
+            autofocus(event)
+            onFocus?.(event)
+          }}
+          onChange={(event) => {
+            const rawValue = event.target.value
 
-    if (inputRegex.test(cleanedText)) {
-      event.preventDefault()
-      enforcer(cleanedText)
-    }
-  }
-
-  return (
-    <>
-      {prependSymbol && (
-        <PrependSymbol error={rest.error} fontSize={rest.fontSize}>
-          {prependSymbol}
-        </PrependSymbol>
-      )}
-      <StyledInput
-        {...rest}
-        ref={titleRef}
-        value={stringValue}
-        readOnly={readOnly}
-        onFocus={(event) => {
-          autofocus(event)
-          onFocus?.(event)
-        }}
-        onChange={(event) => {
-          const rawValue = event.target.value
-
-          if (prependSymbol) {
-            // Remove prepended symbol if it appears in rawValue
-            const formattedValue = rawValue.includes(prependSymbol) ? rawValue.slice(prependSymbol.length) : rawValue
-            enforcer(formattedValue)
-          } else {
-            enforcer(rawValue)
-          }
-        }}
-        onPaste={handlePaste}
-        // Use text inputMode so decimals can be typed
-        inputMode="decimal"
-        autoComplete="off"
-        autoCorrect="off"
-        // Keep type="text" to preserve trailing decimals
-        type="text"
-        placeholder={placeholder || '0'}
-        // minLength to 0 so empty strings are always valid
-        minLength={0}
-        maxLength={79}
-        spellCheck="false"
-      />
-    </>
-  )
-})
+            if (prependSymbol) {
+              // Remove prepended symbol if it appears in rawValue
+              const formattedValue = rawValue.includes(prependSymbol) ? rawValue.slice(prependSymbol.length) : rawValue
+              enforcer(formattedValue)
+            } else {
+              enforcer(rawValue)
+            }
+          }}
+          onPaste={handlePaste}
+          // Use text inputMode so decimals can be typed
+          inputMode="decimal"
+          autoComplete="off"
+          autoCorrect="off"
+          // Keep type="text" to preserve trailing decimals
+          type="text"
+          placeholder={placeholder || '0'}
+          // minLength to 0 so empty strings are always valid
+          minLength={0}
+          maxLength={79}
+          spellCheck="false"
+        />
+      </>
+    )
+  }),
+)
 
 export default Input
