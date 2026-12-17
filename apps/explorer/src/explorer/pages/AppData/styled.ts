@@ -49,6 +49,23 @@ export const HiddenContent = styled(SimpleStyledText).attrs({ $spacing: 'wide' a
   }
 `
 
+export const InfoHeader = styled(SimpleStyledText).attrs({ $spacing: 'wide' as const })`
+  margin-bottom: 2rem;
+  font-size: 1.5rem;
+  padding: 3rem 4rem;
+  background: ${Color.explorer_bg2};
+  border-radius: 0.4rem;
+
+  a {
+    margin: 0 0.5rem;
+    color: ${Color.explorer_orange1};
+  }
+
+  p {
+    line-height: 1.5;
+  }
+`
+
 export const Wrapper = styled(WrapperTemplate)`
   .disclaimer {
     font-size: 1.2rem;
@@ -62,35 +79,6 @@ export const Wrapper = styled(WrapperTemplate)`
       li {
         margin: 0.5rem 0 0.5rem 0;
       }
-    }
-  }
-
-  .info-header {
-    margin-bottom: 2rem;
-    font-size: 1.5rem;
-
-    &.box {
-      padding: 3rem 4rem;
-      background: ${Color.explorer_bg2};
-      border-radius: 0.4rem;
-    }
-
-    a {
-      margin: 0 0.5rem 0 0.5rem;
-      color: ${Color.explorer_orange1};
-    }
-
-    &.inner-form {
-      margin-bottom: 3rem;
-      font-size: 1.2rem;
-
-      h2 {
-        margin-bottom: 2rem;
-      }
-    }
-
-    p {
-      line-height: 1.5;
     }
   }
 
