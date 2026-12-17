@@ -24,10 +24,9 @@ import {
 import { TwapFormState } from 'modules/twap/pure/PrimaryActionButton/getTwapFormState'
 import { TwapWorstAcceptedPriceInput } from 'modules/twap/pure/TwapWorstAcceptedPriceInput/TwapWorstAcceptedPriceInput.pure'
 
-import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { usePrice } from 'common/hooks/usePrice'
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
-import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
+import { TradeType } from 'common/modules/tradeNavigation'
 import { RateInfo } from 'common/pure/RateInfo'
 
 import * as styledEl from './styled'
@@ -73,7 +72,8 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
 
   const { numberOfPartsValue, deadline, customDeadline, isCustomDeadline } = useAtomValue(twapOrdersSettingsAtom)
 
-  const { inputCurrency, outputCurrency, inputCurrencyAmount, outputCurrencyAmount } = useAdvancedOrdersDerivedState()
+  const { inputCurrency, outputCurrency, inputCurrencyAmount, outputCurrencyAmount, tradeType } =
+    useAdvancedOrdersDerivedState()
   const { updateState } = useTradeState()
   const isFallbackHandlerRequired = useIsFallbackHandlerRequired()
   const isFallbackHandlerCompatible = useIsFallbackHandlerCompatible()
@@ -98,10 +98,10 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
     receiveAmountInfo?.amountsToSign.buyAmount,
   )
 
-  const isDca = useTradeTypeInfoFromUrl()?.tradeType === TradeType.DCA
+  const isDca = tradeType === TradeType.DCA
   const widgetDeadline = useInjectedWidgetDeadline(WidgetTradeType.ADVANCED)
 
-  const category = isDca ? CowSwapAnalyticsCategory.DCA : CowSwapAnalyticsCategory.TWAP
+  const category = tradeType ?? TradeType.TWAP
   const cowAnalytics = useCowAnalytics()
   const { trackTwapTabOpened } = useTwapDemandAnalytics()
 
@@ -270,6 +270,7 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
 
       {captcha}
       <ActionButtons
+        analyticsCategory={category}
         fallbackHandlerIsNotSet={isFallbackHandlerRequired}
         localFormValidation={localFormValidation}
         primaryFormValidation={primaryFormValidation}

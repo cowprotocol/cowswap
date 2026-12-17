@@ -26,7 +26,7 @@ export function isAdvancedTrade(tradeType?: TradeType | null): tradeType is Trad
 }
 
 export function isSingleChainTrade(tradeType?: TradeType | null): boolean {
-  return tradeType === TradeType.LIMIT_ORDER || isAdvancedTrade(tradeType)
+  return !!tradeType && tradeType !== TradeType.SWAP
 }
 
 export const TradeTypeToWidgetTradeTypeMap: Record<TradeType, WidgetTradeType> = {
