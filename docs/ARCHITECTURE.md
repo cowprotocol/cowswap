@@ -57,8 +57,8 @@ Hooks and components must not reimplement a derivation a derived atom can expres
 
 Machine checks:
 
-- Core `no-restricted-imports` in [`eslint.config.js`](../eslint.config.js) blocks `react`, `react-redux`, and `legacy/state` under `state/` and `utils/`. Existing files are an allowlist in that config.
-- `pnpm arch:check` (`tools/scripts/architecture-and-tests-guardrail.mjs`) ratchets legacy Redux imports, multi-hook orchestration, atom-alias hooks, and mock-heavy `render` / `renderHook` tests.
+- Core `no-restricted-imports` in [`eslint.config.js`](../eslint.config.js) blocks `react` and `react-redux` under `state/` and `utils/` for `.ts`/`.tsx` only. Value imports of `legacy/state` (including relative paths) are banned there with `no-restricted-syntax`; `import type` is allowed. Both skip `*.test.ts(x)`, `src/legacy/**`, and the allowlist in that config.
+- `pnpm arch:check` (`tools/scripts/architecture-and-tests-guardrail.mjs`) ratchets legacy Redux value imports, multi-hook orchestration, atom-alias hooks, and mock-heavy `render` / `renderHook` tests. Growth fails the check; a drop or cleared file requires `pnpm arch:baseline:update` in the same PR.
 
 ## Mechanical Enforcement
 

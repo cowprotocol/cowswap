@@ -1,4 +1,49 @@
+/**
+ * Detectors for the cowswap-frontend architecture ratchet (`pnpm arch:check`).
+ *
+ * Each counter below is compared to `tools/baselines/architecture-and-tests-baseline.json`.
+ * Growth fails. A lower count or a file that disappears also fails until
+ * `pnpm arch:baseline:update` runs in the same PR.
+ *
+ * ## `legacyStateImportBindings`
+ * Prevents new Redux store coupling. Counts value bindings from `legacy/state`
+ * (absolute, relative that resolve into that tree, bare, and dynamic `import()`).
+ * Skips `import type` / `export type` and inline `type X` specifiers — types do
+ * not pull the store into runtime code.
+ *
+ * @example Counts: `import { Order } from 'legacy/state/orders/actions'`
+ * @example Counts: `import { useIsDarkMode } from '../legacy/state/user/hooks'`
+ * @example Skips: `import type { Order } from 'legacy/state/orders/actions'`
+ *
+ * ## `hookOrchestration`
+ * Prevents deriving domain state by chaining hooks inside React lifecycle helpers.
+ * Flags `hooks/` files under `modules/` / `entities/` / `common/` that *call*
+ * 3+ domain hooks inside a `useMemo` / `useCallback` / `useEffect` /
+ * `useLayoutEffect` callback. React, Jotai, SWR, and Lingui hooks do not count.
+ * A listener-only effect that only writes atoms (no domain hook calls inside)
+ * is allowed.
+ *
+ * @example Flags: `useMemo(() => { useA(); useB(); useC(); return … }, [])`
+ * @example Allows: call `useA`/`useB`/`useC` at the top of the hook, memo only values
+ *
+ * ## `highMockRenderTests`
+ * Prevents unit tests that re-mount the tree under a stack of mocks. Flags
+ * `*.test.ts(x)` / `*.spec.ts(x)` with more than 3 `jest.mock()` calls plus
+ * `render` / `renderHook` from `@testing-library/react` or `test-utils`
+ * (including relative paths to that file). Prefer pure/atom tests with
+ * `createStore()`.
+ *
+ * ## `atomAliasHooks`
+ * Prevents thin wrappers that only forward `useAtomValue` / `useSetAtom` /
+ * `useAtom`. Call those at the component. A property access, index, or
+ * atom-family argument is extra logic and can stay a hook.
+ */
+
+import path from 'node:path'
+
 const LEGACY_STATE_PREFIX = 'legacy/state'
+const LEGACY_STATE_ROOT = 'apps/cowswap-frontend/src/legacy/state'
+const TEST_UTILS_ROOT = 'apps/cowswap-frontend/src/test-utils'
 const DOMAIN_HOOK_IMPORT_LIMIT = 3
 const HIGH_MOCK_LIMIT = 3
 
@@ -6,16 +51,20 @@ const SNAPSHOT_KEYS = ['legacyStateImportBindings', 'hookOrchestration', 'highMo
 
 const ATOM_READ_CALL = String.raw`use(?:AtomValue|SetAtom|Atom)\(\s*[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?\s*(?:as\s+[^()]*)?\)`
 const ATOM_READ_TAIL = String.raw`\s*!?\s*(?:as\s+[^;]+)?\s*;?`
-const ATOM_ALIAS_RETURN = new RegExp(String.raw`^return\s+${ATOM_READ_CALL}${ATOM_READ_TAIL}$`)
+const ATOM_ALIAS_RETURN = new RegExp(
+  String.raw`^return\s+(?:\(\s*${ATOM_READ_CALL}\s*\)|${ATOM_READ_CALL})${ATOM_READ_TAIL}$`,
+)
 const ATOM_ALIAS_EXPR = new RegExp(String.raw`^${ATOM_READ_CALL}${ATOM_READ_TAIL}$`)
 const ATOM_ALIAS_TEMP = new RegExp(
-  String.raw`^const\s+[A-Za-z_$][\w$]*\s*(?::\s*[^;=]+)?=\s*${ATOM_READ_CALL}${ATOM_READ_TAIL}\s*return\s+[A-Za-z_$][\w$]*\s*;?$`,
+  String.raw`^const\s+([A-Za-z_$][\w$]*)\s*(?::\s*[^;=]+)?=\s*${ATOM_READ_CALL}${ATOM_READ_TAIL}\s*return\s+\1\s*;?$`,
 )
 
 const FROM_CLAUSE_RE =
   /\b(import|export)\s+type\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]|\b(import|export)\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g
 
-const DYNAMIC_LEGACY_STATE_RE = /import\s*\(\s*['"](legacy\/state(?:\/[^'"]*)?)['"]\s*\)/g
+const DYNAMIC_IMPORT_RE = /import\s*\(\s*['"]([^'"]+)['"]\s*\)/g
+const BARE_IMPORT_RE = /\bimport\s+['"]([^'"]+)['"]/g
+const LIFECYCLE_HOOK_CALL_RE = /\buse(?:Memo|Callback|Effect|LayoutEffect)\s*\(/g
 
 export function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
@@ -23,6 +72,35 @@ export function stripComments(source) {
 
 export function isLegacyStateSource(source) {
   return source === LEGACY_STATE_PREFIX || source.startsWith(`${LEGACY_STATE_PREFIX}/`)
+}
+
+export function resolveImportPath(importerRelPath, specifier) {
+  if (!specifier.startsWith('.')) return specifier
+  const importerDir = path.posix.dirname(importerRelPath.split('\\').join('/'))
+  return path.posix.normalize(path.posix.join(importerDir, specifier)).replace(/\.(?:tsx?|jsx?)$/, '')
+}
+
+/**
+ * True for `legacy/state…` and relative paths that resolve under
+ * `apps/cowswap-frontend/src/legacy/state` (closes the `../legacy/state` bypass).
+ */
+export function isLegacyStateImportSource(specifier, importerRelPath) {
+  if (isLegacyStateSource(specifier)) return true
+  if (!specifier.startsWith('.')) return false
+  const resolved = resolveImportPath(importerRelPath, specifier)
+  return resolved === LEGACY_STATE_ROOT || resolved.startsWith(`${LEGACY_STATE_ROOT}/`)
+}
+
+/**
+ * True for `@testing-library/react`, the `test-utils` alias, and relative paths
+ * to that file (`export * from '@testing-library/react'` would otherwise dodge
+ * the high-mock render ratchet).
+ */
+export function isRenderApiSource(specifier, importerRelPath) {
+  if (specifier === '@testing-library/react' || specifier === 'test-utils') return true
+  if (!specifier.startsWith('.')) return false
+  const resolved = resolveImportPath(importerRelPath, specifier)
+  return resolved === TEST_UTILS_ROOT
 }
 
 export function isExcludedHookSource(source) {
@@ -48,6 +126,7 @@ export function parseFromClauses(source) {
     const isTypeForm = Boolean(match[1])
     clauses.push({
       kind: isTypeForm ? match[1] : match[4],
+      typeOnly: isTypeForm,
       clause: isTypeForm ? match[2] : match[5],
       source: isTypeForm ? match[3] : match[6],
     })
@@ -58,15 +137,21 @@ export function parseFromClauses(source) {
 }
 
 export function countBindings(clause) {
+  return countValueBindings(clause, { includeTypeSpecifiers: true })
+}
+
+export function countValueBindings(clause, options = {}) {
+  const includeTypeSpecifiers = options.includeTypeSpecifiers === true
   const namedMatch = clause.match(/\{([^}]*)\}/)
   let count = 0
 
   if (namedMatch) {
-    const parts = namedMatch[1]
-      .split(',')
-      .map((part) => part.trim())
-      .filter((part) => part.length > 0)
-    count += parts.length
+    for (const part of namedMatch[1].split(',')) {
+      const trimmed = part.trim()
+      if (!trimmed) continue
+      if (!includeTypeSpecifiers && /^type\s+/.test(trimmed)) continue
+      count += 1
+    }
   }
 
   const side = clause
@@ -104,13 +189,19 @@ export function domainHookLocals(clause) {
   return locals
 }
 
+/**
+ * Runs every detector on one file. Values of `0` / `null` mean “not in the snapshot.”
+ *
+ * @param {string} relPath repo-relative path using `/`
+ * @param {string} source file contents
+ */
 export function analyzeFile(relPath, source) {
   const normalizedPath = relPath.split('\\').join('/')
   const stripped = stripComments(source)
   const clauses = parseFromClauses(stripped)
 
   return {
-    legacyStateImportBindings: countLegacyStateBindings(stripped, clauses),
+    legacyStateImportBindings: countLegacyStateBindings(normalizedPath, stripped, clauses),
     hookOrchestration: countHookOrchestration(normalizedPath, stripped, clauses),
     highMockRenderTests: countHighMockRenderTest(normalizedPath, stripped, clauses),
     atomAliasHooks: countAtomAliasHooks(normalizedPath, stripped),
@@ -157,6 +248,10 @@ export function emptySnapshot() {
   }
 }
 
+/**
+ * Diffs the live snapshot against the committed baseline.
+ * Fails on new files, higher counts, lower counts, and cleared files.
+ */
 export function diffBaseline(current, baseline) {
   const errors = []
   const base = normalizeBaseline(baseline)
@@ -169,63 +264,191 @@ export function diffBaseline(current, baseline) {
   return errors
 }
 
-function countLegacyStateBindings(source, clauses) {
+/** @see file overview — `legacyStateImportBindings` */
+function countLegacyStateBindings(relPath, source, clauses) {
   let count = 0
 
   for (const entry of clauses) {
-    if (!isLegacyStateSource(entry.source)) continue
-    count += Math.max(countBindings(entry.clause), 1)
+    if (!isLegacyStateImportSource(entry.source, relPath)) continue
+    if (entry.typeOnly) continue
+    const valueCount = countValueBindings(entry.clause)
+    if (valueCount > 0) count += valueCount
   }
 
-  const dynamicRe = new RegExp(DYNAMIC_LEGACY_STATE_RE.source, 'g')
-  while (dynamicRe.exec(source)) count += 1
+  const bareRe = new RegExp(BARE_IMPORT_RE.source, 'g')
+  let bareMatch = bareRe.exec(source)
+  while (bareMatch) {
+    if (isLegacyStateImportSource(bareMatch[1], relPath)) count += 1
+    bareMatch = bareRe.exec(source)
+  }
+
+  const dynamicRe = new RegExp(DYNAMIC_IMPORT_RE.source, 'g')
+  let dynamicMatch = dynamicRe.exec(source)
+  while (dynamicMatch) {
+    if (isLegacyStateImportSource(dynamicMatch[1], relPath)) count += 1
+    dynamicMatch = dynamicRe.exec(source)
+  }
 
   return count
 }
 
+/**
+ * @returns {number | null} domain hooks called inside memo/effect callbacks, or null when under the limit
+ * @see file overview — `hookOrchestration`
+ */
 function countHookOrchestration(relPath, source, clauses) {
   if (!isDomainHookFile(relPath)) return null
-  if (!/\buse(?:Memo|Callback|Effect|LayoutEffect)\b/.test(source)) return null
 
-  let count = 0
+  const domainHooks = []
   for (const entry of clauses) {
-    if (entry.kind !== 'import') continue
+    if (entry.kind !== 'import' || entry.typeOnly) continue
     if (isExcludedHookSource(entry.source)) continue
-    count += domainHookLocals(entry.clause).length
+    domainHooks.push(...domainHookLocals(entry.clause))
+  }
+  if (domainHooks.length === 0) return null
+
+  const callbackBodies = extractLifecycleCallbackBodies(source)
+  if (callbackBodies.length === 0) return null
+
+  const combined = callbackBodies.join('\n')
+  let usedInside = 0
+  for (const name of domainHooks) {
+    const callRe = new RegExp(String.raw`\b${escapeRegExp(name)}\s*\(`)
+    if (callRe.test(combined)) usedInside += 1
   }
 
-  return count >= DOMAIN_HOOK_IMPORT_LIMIT ? count : null
+  return usedInside >= DOMAIN_HOOK_IMPORT_LIMIT ? usedInside : null
 }
 
+function extractLifecycleCallbackBodies(source) {
+  const bodies = []
+  const re = new RegExp(LIFECYCLE_HOOK_CALL_RE.source, 'g')
+  let match = re.exec(source)
+
+  while (match) {
+    const openParen = match.index + match[0].length - 1
+    const closeParen = matchingCloser(source, openParen, '(', ')')
+    if (closeParen < 0) {
+      match = re.exec(source)
+      continue
+    }
+    const args = source.slice(openParen + 1, closeParen)
+    const body = extractFirstArgCallbackBody(args)
+    if (body !== null) bodies.push(body)
+    match = re.exec(source)
+  }
+
+  return bodies
+}
+
+function extractFirstArgCallbackBody(args) {
+  let i = 0
+  while (i < args.length && /\s/.test(args[i])) i += 1
+
+  if (args.startsWith('async', i) && (args.length === i + 5 || /\s|\(/.test(args[i + 5] ?? ''))) {
+    i += 5
+    while (i < args.length && /\s/.test(args[i])) i += 1
+  }
+
+  if (args.startsWith('function', i)) {
+    const parenStart = args.indexOf('(', i + 'function'.length)
+    if (parenStart < 0) return null
+    const parenEnd = matchingCloser(args, parenStart, '(', ')')
+    if (parenEnd < 0) return null
+    let j = parenEnd + 1
+    while (j < args.length && /\s/.test(args[j])) j += 1
+    if (args[j] !== '{') return null
+    const braceEnd = matchingCloser(args, j, '{', '}')
+    if (braceEnd < 0) return null
+    return args.slice(j + 1, braceEnd)
+  }
+
+  const arrow = findArrow(args, i)
+  if (arrow < 0) return null
+
+  let j = arrow + 2
+  while (j < args.length && /\s/.test(args[j])) j += 1
+  if (args[j] === '{') {
+    const braceEnd = matchingCloser(args, j, '{', '}')
+    if (braceEnd < 0) return null
+    return args.slice(j + 1, braceEnd)
+  }
+
+  return args.slice(j, findTopLevelCommaOrEnd(args, j))
+}
+
+function findTopLevelCommaOrEnd(source, start) {
+  let paren = 0
+  let bracket = 0
+  let brace = 0
+
+  for (let i = start; i < source.length; i++) {
+    const ch = source[i]
+    if (ch === '"' || ch === "'" || ch === '`') {
+      i = skipString(source, i)
+      continue
+    }
+    if (ch === '(') paren += 1
+    else if (ch === ')') paren = Math.max(0, paren - 1)
+    else if (ch === '[') bracket += 1
+    else if (ch === ']') bracket = Math.max(0, bracket - 1)
+    else if (ch === '{') brace += 1
+    else if (ch === '}') brace = Math.max(0, brace - 1)
+    else if (ch === ',' && paren === 0 && bracket === 0 && brace === 0) return i
+  }
+
+  return source.length
+}
+
+/**
+ * @returns {number | null} jest.mock count when above the limit with render/renderHook, else null
+ * @see file overview — `highMockRenderTests`
+ */
 function countHighMockRenderTest(relPath, source, clauses) {
   if (!isUnitTestFile(relPath)) return null
-  if (!importsRenderApi(clauses)) return null
+  if (!importsRenderApi(relPath, source, clauses)) return null
 
   const mockCount = (source.match(/\bjest\.mock\s*\(/g) || []).length
   return mockCount > HIGH_MOCK_LIMIT ? mockCount : null
 }
 
-function importsRenderApi(clauses) {
+/**
+ * True when the file imports `render` / `renderHook` from RTL or `test-utils`
+ * (alias or relative path to `apps/cowswap-frontend/src/test-utils`).
+ * Namespace imports count only when `.render` / `.renderHook` is used — not `rtl.screen` alone.
+ */
+function importsRenderApi(relPath, source, clauses) {
   for (const entry of clauses) {
-    if (entry.kind !== 'import' || entry.source !== '@testing-library/react') continue
-    if (/\*\s+as\s+[A-Za-z_$][\w$]*/.test(entry.clause)) return true
+    if (entry.kind !== 'import' || !isRenderApiSource(entry.source, relPath)) continue
+    const namespaceMatch = entry.clause.match(/\*\s+as\s+([A-Za-z_$][\w$]*)/)
+    if (namespaceMatch) {
+      const namespace = namespaceMatch[1]
+      const usage = new RegExp(String.raw`\b${escapeRegExp(namespace)}\.(?:renderHook|render)\b`)
+      if (usage.test(source)) return true
+      continue
+    }
     if (/\brenderHook\b/.test(entry.clause) || /\brender\b/.test(entry.clause)) return true
   }
   return false
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 function isDomainHookFile(relPath) {
   if (!/^apps\/cowswap-frontend\/src\/(modules|entities|common)\//.test(relPath)) return false
   if (!/\/hooks\//.test(relPath)) return false
-  if (/\.test\.tsx?$/.test(relPath)) return false
+  if (/\.(?:test|spec)\.tsx?$/.test(relPath)) return false
   if (/\.d\.ts$/.test(relPath)) return false
   return /\.tsx?$/.test(relPath)
 }
 
 function isUnitTestFile(relPath) {
-  return /^apps\/cowswap-frontend\/src\/.+\.test\.tsx?$/.test(relPath)
+  return /^apps\/cowswap-frontend\/src\/.+\.(?:test|spec)\.tsx?$/.test(relPath)
 }
 
+/** @see file overview — `atomAliasHooks` */
 function countAtomAliasHooks(relPath, source) {
   if (isUnitTestFile(relPath)) return 0
 
@@ -278,6 +501,15 @@ function findImplementationBrace(source, from) {
       continue
     }
     if (ch === '{') {
+      let prev = i - 1
+      while (prev >= 0 && /\s/.test(source[prev])) prev -= 1
+      // Object return types put `{` right after `:`; keep scanning for the body.
+      if (prev >= 0 && source[prev] === ':') {
+        const typeEnd = matchingCloser(source, i, '{', '}')
+        if (typeEnd < 0) return null
+        i = typeEnd + 1
+        continue
+      }
       const end = matchingCloser(source, i, '{', '}')
       if (end < 0) return null
       const inner = source.slice(i + 1, end)
@@ -466,21 +698,40 @@ function localBindingName(part) {
   return idMatch ? idMatch[1] : null
 }
 
+/**
+ * Ratchet comparison for one metric map.
+ * New and increased counts block growth. Decreased and removed counts force a
+ * baseline refresh so paid-down debt cannot leave a stale green snapshot.
+ */
 function compareMap(errors, current, baseline, messageFor) {
-  const files = Object.keys(current).sort((a, b) => a.localeCompare(b))
+  const files = new Set([...Object.keys(current), ...Object.keys(baseline)])
 
-  for (const file of files) {
+  for (const file of [...files].sort((a, b) => a.localeCompare(b))) {
     const count = current[file]
     const previous = baseline[file]
     if (previous === undefined) {
       errors.push(messageFor('new', file, count))
+    } else if (count === undefined) {
+      errors.push(messageFor('removed', file, 0, previous))
     } else if (count > previous) {
       errors.push(messageFor('increased', file, count, previous))
+    } else if (count < previous) {
+      errors.push(messageFor('decreased', file, count, previous))
     }
   }
 }
 
+function baselineUpdateHint() {
+  return 'Run `pnpm arch:baseline:update` in the same PR that paid down the debt.'
+}
+
 function legacyStateMessage(kind, file, count, previous) {
+  if (kind === 'removed') {
+    return `legacy/state imports cleared in ${file} (was ${previous} bindings). ${baselineUpdateHint()}`
+  }
+  if (kind === 'decreased') {
+    return `legacy/state imports in ${file} dropped from ${previous} to ${count} bindings. ${baselineUpdateHint()}`
+  }
   const change =
     kind === 'new'
       ? `New legacy/state import in ${file} (${count} bindings).`
@@ -489,14 +740,26 @@ function legacyStateMessage(kind, file, count, previous) {
 }
 
 function hookOrchestrationMessage(kind, file, count, previous) {
+  if (kind === 'removed') {
+    return `Hook orchestration cleared in ${file} (was ${previous}). ${baselineUpdateHint()}`
+  }
+  if (kind === 'decreased') {
+    return `${file} domain-hook orchestration dropped from ${previous} to ${count}. ${baselineUpdateHint()}`
+  }
   const change =
     kind === 'new'
-      ? `${file} orchestrates ${count} domain hooks with useMemo/useCallback/useEffect.`
-      : `${file} domain-hook imports grew from ${previous} to ${count}.`
+      ? `${file} orchestrates ${count} domain hooks inside useMemo/useCallback/useEffect.`
+      : `${file} domain-hook orchestration grew from ${previous} to ${count}.`
   return `${change} Move the derivation into a Jotai atom under state/ or a pure function under utils/.`
 }
 
 function highMockMessage(kind, file, count, previous) {
+  if (kind === 'removed') {
+    return `High-mock render test cleared in ${file} (was ${previous} mocks). ${baselineUpdateHint()}`
+  }
+  if (kind === 'decreased') {
+    return `${file} jest.mock() calls dropped from ${previous} to ${count} alongside render/renderHook. ${baselineUpdateHint()}`
+  }
   const change =
     kind === 'new'
       ? `${file} has ${count} jest.mock() calls plus render/renderHook.`
@@ -505,6 +768,12 @@ function highMockMessage(kind, file, count, previous) {
 }
 
 function atomAliasMessage(kind, file, count, previous) {
+  if (kind === 'removed') {
+    return `Atom-alias hooks cleared in ${file} (was ${previous}). ${baselineUpdateHint()}`
+  }
+  if (kind === 'decreased') {
+    return `${file} atom-alias hooks dropped from ${previous} to ${count}. ${baselineUpdateHint()}`
+  }
   const change =
     kind === 'new'
       ? `${file} adds ${count} hook${count === 1 ? '' : 's'} that only forward useAtomValue, useSetAtom, or useAtom.`

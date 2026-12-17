@@ -13,6 +13,7 @@ import {
 const HOOK_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'
 const STATE_FILE = 'apps/cowswap-frontend/src/modules/trade/state/exampleAtom.ts'
 const TEST_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.test.ts'
+const SPEC_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.spec.ts'
 
 describe('countBindings', () => {
   it('counts named, default, and namespace bindings', () => {
@@ -31,29 +32,52 @@ describe('domainHookLocals', () => {
 })
 
 describe('analyzeFile legacy/state imports', () => {
-  it('counts static, type, export-from, and dynamic bindings', () => {
+  it('counts value imports, export-from, bare, and dynamic bindings, and skips type-only', () => {
     const source = `
       import { Order, OrderStatus } from 'legacy/state/orders/actions'
       import type { OrdersState } from 'legacy/state/orders/reducer'
+      import { type OrderKind, Field } from 'legacy/state/types'
       export { addPendingOrder } from 'legacy/state/orders/actions'
+      export type { OrdersState } from 'legacy/state/orders/reducer'
+      import 'legacy/state'
       const loader = () => import('legacy/state/orders/utils')
       import { unrelated } from 'legacy/stateMachine'
     `
     const result = analyzeFile(STATE_FILE, source)
-    assert.equal(result.legacyStateImportBindings, 5)
+    assert.equal(result.legacyStateImportBindings, 6)
+  })
+
+  it('counts relative paths that resolve into legacy/state', () => {
+    const themeFile = 'apps/cowswap-frontend/src/theme/ThemeConfigUpdater.ts'
+    const relative = `import { useIsDarkMode } from '../legacy/state/user/hooks'`
+    assert.equal(analyzeFile(themeFile, relative).legacyStateImportBindings, 1)
+
+    const mocksFile = 'apps/cowswap-frontend/src/modules/ethFlow/services/ethFlow/transactionsMocks.ts'
+    const mocks = `
+      import { cowSwapStore } from '../../../../legacy/state'
+      import { addTransaction } from '../../../../legacy/state/enhancedTransactions/actions'
+      const load = () => import('../../../../legacy/state/enhancedTransactions/reducer')
+    `
+    assert.equal(analyzeFile(mocksFile, mocks).legacyStateImportBindings, 3)
+  })
+
+  it('counts a bare side-effect import of legacy/state', () => {
+    assert.equal(analyzeFile(STATE_FILE, `import 'legacy/state'`).legacyStateImportBindings, 1)
+    assert.equal(analyzeFile(STATE_FILE, `import 'legacy/state/orders/actions'`).legacyStateImportBindings, 1)
   })
 
   it('ignores commented imports', () => {
     const source = `
       // import { Order } from 'legacy/state/orders/actions'
       /* import { OrderStatus } from 'legacy/state/orders/actions' */
+      // import 'legacy/state'
     `
     assert.equal(analyzeFile(STATE_FILE, source).legacyStateImportBindings, 0)
   })
 })
 
 describe('analyzeFile hook orchestration', () => {
-  it('flags a hook that memos over three domain hooks', () => {
+  it('flags a hook that calls three domain hooks inside useMemo', () => {
     const source = `
       import { useMemo } from 'react'
       import { useAtomValue } from 'jotai'
@@ -62,13 +86,51 @@ describe('analyzeFile hook orchestration', () => {
       import { useTradeQuote } from './useTradeQuote'
 
       export function useExample() {
+        return useMemo(() => {
+          const wallet = useWalletInfo()
+          const trade = useDerivedTradeState()
+          const quote = useTradeQuote()
+          return { wallet, trade, quote }
+        }, [])
+      }
+    `
+    assert.equal(analyzeFile(HOOK_FILE, source).hookOrchestration, 3)
+  })
+
+  it('ignores domain hooks called outside a memo or effect callback', () => {
+    const source = `
+      import { useMemo } from 'react'
+      import { useWalletInfo } from '@cowprotocol/wallet'
+      import { useDerivedTradeState } from 'modules/trade'
+      import { useTradeQuote } from './useTradeQuote'
+      export function useExample() {
         const wallet = useWalletInfo()
         const trade = useDerivedTradeState()
         const quote = useTradeQuote()
         return useMemo(() => ({ wallet, trade, quote }), [wallet, trade, quote])
       }
     `
-    assert.equal(analyzeFile(HOOK_FILE, source).hookOrchestration, 3)
+    assert.equal(analyzeFile(HOOK_FILE, source).hookOrchestration, null)
+  })
+
+  it('ignores a listener-only useEffect that does not call domain hooks', () => {
+    const source = `
+      import { useEffect } from 'react'
+      import { useSetAtom } from 'jotai'
+      import { useWalletInfo } from '@cowprotocol/wallet'
+      import { useDerivedTradeState } from 'modules/trade'
+      import { useTradeQuote } from './useTradeQuote'
+      export function useExample() {
+        const wallet = useWalletInfo()
+        const trade = useDerivedTradeState()
+        const quote = useTradeQuote()
+        const setValue = useSetAtom(valueAtom)
+        useEffect(() => {
+          setValue({ wallet, trade, quote })
+        }, [wallet, trade, quote, setValue])
+      }
+    `
+    assert.equal(analyzeFile(HOOK_FILE, source).hookOrchestration, null)
   })
 
   it('ignores the same imports when they are not combined with a memo or effect hook', () => {
@@ -103,6 +165,9 @@ describe('analyzeFile hook orchestration', () => {
       import { useA } from './useA'
       import { useB } from './useB'
       import { useC } from './useC'
+      export function useExample() {
+        return useMemo(() => [useA(), useB(), useC()], [])
+      }
     `
     assert.equal(analyzeFile(STATE_FILE, source).hookOrchestration, null)
     assert.equal(analyzeFile(TEST_FILE, source).hookOrchestration, null)
@@ -146,15 +211,89 @@ describe('analyzeFile render tests', () => {
     assert.equal(analyzeFile(TEST_FILE, screenOnly).highMockRenderTests, null)
   })
 
-  it('treats a namespace testing-library import as render usage', () => {
-    const source = `
+  it('flags a namespace testing-library import only when .render or .renderHook is used', () => {
+    const withRender = `
       import * as rtl from '@testing-library/react'
+      rtl.render(<App />)
       jest.mock('a')
       jest.mock('b')
       jest.mock('c')
       jest.mock('d')
     `
-    assert.equal(analyzeFile(TEST_FILE, source).highMockRenderTests, 4)
+    const withRenderHook = `
+      import * as rtl from '@testing-library/react'
+      const view = rtl.renderHook(() => useExample())
+      jest.mock('a')
+      jest.mock('b')
+      jest.mock('c')
+      jest.mock('d')
+    `
+    const screenOnlyNamespace = `
+      import * as rtl from '@testing-library/react'
+      rtl.screen.getByText('ok')
+      jest.mock('a')
+      jest.mock('b')
+      jest.mock('c')
+      jest.mock('d')
+    `
+    assert.equal(analyzeFile(TEST_FILE, withRender).highMockRenderTests, 4)
+    assert.equal(analyzeFile(TEST_FILE, withRenderHook).highMockRenderTests, 4)
+    assert.equal(analyzeFile(TEST_FILE, screenOnlyNamespace).highMockRenderTests, null)
+  })
+
+  it('treats *.spec.ts(x) like *.test.ts(x)', () => {
+    const highMock = `
+      import { renderHook } from '@testing-library/react'
+      jest.mock('a')
+      jest.mock('b')
+      jest.mock('c')
+      jest.mock('d')
+    `
+    assert.equal(analyzeFile(SPEC_FILE, highMock).highMockRenderTests, 4)
+
+    const alias = `
+      export function useVolumeFee() {
+        return useAtomValue(volumeFeeAtom)
+      }
+    `
+    assert.equal(analyzeFile(SPEC_FILE, alias).atomAliasHooks, 0)
+
+    const orchestration = `
+      import { useMemo } from 'react'
+      import { useA } from './useA'
+      import { useB } from './useB'
+      import { useC } from './useC'
+    `
+    assert.equal(analyzeFile(SPEC_FILE, orchestration).hookOrchestration, null)
+  })
+
+  it('treats test-utils and relative paths to it like @testing-library/react', () => {
+    const aliasImport = `
+      import { render } from 'test-utils'
+      jest.mock('a')
+      jest.mock('b')
+      jest.mock('c')
+      jest.mock('d')
+    `
+    assert.equal(analyzeFile(TEST_FILE, aliasImport).highMockRenderTests, 4)
+
+    const relativeImport = `
+      import { renderHook } from '../../../test-utils'
+      jest.mock('a')
+      jest.mock('b')
+      jest.mock('c')
+      jest.mock('d')
+    `
+    assert.equal(analyzeFile(TEST_FILE, relativeImport).highMockRenderTests, 4)
+
+    const helperOnly = `
+      import { WithMockedWeb3 } from 'test-utils'
+      jest.mock('a')
+      jest.mock('b')
+      jest.mock('c')
+      jest.mock('d')
+    `
+    assert.equal(analyzeFile(TEST_FILE, helperOnly).highMockRenderTests, null)
   })
 })
 
@@ -225,6 +364,45 @@ describe('analyzeFile atom alias hooks', () => {
     assert.equal(analyzeFile(TEST_FILE, testSource).atomAliasHooks, 0)
   })
 
+  it('counts a parenthesized return and requires the temporary return name to match', () => {
+    const parenthesized = `
+      export function useVolumeFee() {
+        return (useAtomValue(volumeFeeAtom))
+      }
+    `
+    assert.equal(analyzeFile(HOOK_FILE, parenthesized).atomAliasHooks, 1)
+
+    const mismatchedTemp = `
+      export function useHeld() {
+        const value = useAtomValue(valueAtom)
+        return other
+      }
+    `
+    assert.equal(analyzeFile(HOOK_FILE, mismatchedTemp).atomAliasHooks, 0)
+
+    const matchedTemp = `
+      export function useHeld() {
+        const value = useAtomValue(valueAtom)
+        return value
+      }
+    `
+    assert.equal(analyzeFile(HOOK_FILE, matchedTemp).atomAliasHooks, 1)
+  })
+
+  it('skips an object return type brace and still finds the function body', () => {
+    const source = `
+      export function useParams(): { get: typeof useAtomValue } {
+        return useAtomValue(paramsAtom)
+      }
+
+      export function useOther(): { get: typeof useAtomValue } {
+        const value = useSomethingElse()
+        return value
+      }
+    `
+    assert.equal(analyzeFile(HOOK_FILE, source).atomAliasHooks, 1)
+  })
+
   it('fails a new alias file and an increased alias count', () => {
     const current = collectFromSources([
       {
@@ -255,7 +433,7 @@ describe('analyzeFile atom alias hooks', () => {
 })
 
 describe('diffBaseline', () => {
-  it('fails new files and increased counts, and allows equal or lower counts', () => {
+  it('fails new files, increased counts, drops, and removals', () => {
     const current = collectFromSources([
       {
         relPath: STATE_FILE,
@@ -269,12 +447,20 @@ describe('diffBaseline', () => {
           import { useB } from './useB'
           import { useC } from './useC'
           import { useD } from './useD'
+          export function useExample() {
+            useEffect(() => {
+              useA()
+              useB()
+              useC()
+              useD()
+            }, [])
+          }
         `,
       },
     ])
     const baseline = emptySnapshot()
     baseline.legacyStateImportBindings[STATE_FILE] = 2
-    baseline.hookOrchestration[HOOK_FILE] = 5
+    baseline.hookOrchestration[HOOK_FILE] = 4
 
     const errors = diffBaseline(current, baseline)
     assert.equal(errors.length, 0)
@@ -283,6 +469,24 @@ describe('diffBaseline', () => {
     const increased = diffBaseline(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
+
+    baseline.legacyStateImportBindings[STATE_FILE] = 2
+    baseline.hookOrchestration[HOOK_FILE] = 5
+    const decreased = diffBaseline(current, baseline)
+    assert.equal(decreased.length, 1)
+    assert.match(decreased[0], /dropped from 5 to 4/)
+    assert.match(decreased[0], /arch:baseline:update/)
+
+    const removedBaseline = emptySnapshot()
+    removedBaseline.legacyStateImportBindings[STATE_FILE] = 2
+    removedBaseline.legacyStateImportBindings['apps/cowswap-frontend/src/modules/trade/state/gone.ts'] = 1
+    const removed = diffBaseline(
+      collectFromSources([{ relPath: STATE_FILE, source: `import { Order, OrderStatus } from 'legacy/state/orders/actions'` }]),
+      removedBaseline,
+    )
+    assert.equal(removed.length, 1)
+    assert.match(removed[0], /cleared/)
+    assert.match(removed[0], /arch:baseline:update/)
 
     const fresh = diffBaseline(current, emptySnapshot())
     assert.equal(fresh.length, 2)

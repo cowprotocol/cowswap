@@ -1,5 +1,21 @@
 #!/usr/bin/env node
 
+/**
+ * CLI for `pnpm arch:check` and `pnpm arch:baseline:update`.
+ *
+ * Prevents cowswap-frontend architecture debt from growing unnoticed by comparing
+ * four counts against `tools/baselines/architecture-and-tests-baseline.json`:
+ * legacy Redux value imports, domain-hook orchestration inside memo/effect
+ * callbacks, atom-alias hooks, and mock-heavy `render` / `renderHook` tests.
+ *
+ * Why a ratchet (not a hard ban): existing debt stays until paid down; new or
+ * grown debt fails CI. A drop or cleared file also fails until this script is
+ * re-run with `--update` in the same PR, so the baseline tracks real progress.
+ *
+ * Detectors and examples: `architecture-and-tests-guardrail-lib.mjs`.
+ * Policy: `docs/STATE_MANAGEMENT.md`, `docs/HARNESS_HARDENING.md`.
+ */
+
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -9,6 +25,13 @@ const repoRoot = process.cwd()
 const baselinePath = path.join(repoRoot, 'tools/baselines/architecture-and-tests-baseline.json')
 const sourceRoot = path.join(repoRoot, 'apps/cowswap-frontend/src')
 const update = process.argv.includes('--update')
+
+if (!fs.existsSync(sourceRoot)) {
+  console.error(
+    `arch:check failed: missing ${path.relative(repoRoot, sourceRoot)}. Expected the cowswap-frontend source tree.`,
+  )
+  process.exit(1)
+}
 
 const current = sortSnapshot(collectFrontendSnapshot(sourceRoot, repoRoot))
 
@@ -47,7 +70,6 @@ console.log(
 
 function collectFrontendSnapshot(root, repo) {
   const snapshot = emptySnapshot()
-  if (!fs.existsSync(root)) return snapshot
 
   for (const absolutePath of walkTypeScriptFiles(root)) {
     const relPath = path.relative(repo, absolutePath).split(path.sep).join('/')

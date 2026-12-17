@@ -24,9 +24,9 @@ Derived state and state transitions belong outside React.
 
 Canonical derived atom: `apps/cowswap-frontend/src/modules/volumeFee/state/volumeFeeAtom.ts` (`volumeFeeAtom`). Callers use `useAtomValue(volumeFeeAtom)`.
 
-New files under `state/` and `utils/` must not import `react`, `react-redux`, or `legacy/state`. ESLint enforces that. Existing files are allowlisted in `eslint.config.js`. `pnpm arch:check` ratchets `legacy/state` imports anywhere in `apps/cowswap-frontend`, and ratchets alias hooks: a new file, or a higher alias count in an existing file, fails.
+New files under `state/` and `utils/` must not import `react`, `react-redux`, or value bindings from `legacy/state` (including relative paths into that tree). ESLint enforces that. `import type` from `legacy/state` is allowed. Existing value-import violators are allowlisted in `eslint.config.js`. `pnpm arch:check` ratchets `legacy/state` value imports anywhere in `apps/cowswap-frontend`, and ratchets alias hooks: a new file, or a higher alias count in an existing file, fails. A lower count or a cleared file also fails until `pnpm arch:baseline:update` runs in the same PR.
 
-Thin-hook pressure is the orchestration ratchet in `pnpm arch:check`: a `hooks/` file that combines `useMemo`, `useCallback`, `useEffect`, or `useLayoutEffect` with 3 or more domain hook imports cannot be introduced or grown.
+Thin-hook pressure is the orchestration ratchet in `pnpm arch:check`: a `hooks/` file that calls 3 or more domain hooks inside a `useMemo`, `useCallback`, `useEffect`, or `useLayoutEffect` callback cannot be introduced or grown. A listener-only effect that does not call domain hooks is not orchestration.
 
 ## Side effects
 
@@ -46,7 +46,7 @@ Thin-hook pressure is the orchestration ratchet in `pnpm arch:check`: a `hooks/`
 
 - Test pure functions and atoms in `*.test.ts`. Atoms use `createStore()` from `jotai`.
 - `*.test.tsx`, `render()`, and `renderHook()` are for a complex stateful container or a browser-only hook. The PR notes must say why.
-- A unit test that uses `render` / `renderHook` should not stack `jest.mock()` calls. `pnpm arch:check` fails when a new test, or a test whose mock count grew, has more than 3 `jest.mock()` calls together with `render` / `renderHook`.
+- A unit test that uses `render` / `renderHook` should not stack `jest.mock()` calls. `pnpm arch:check` fails when a new test, or a test whose mock count grew, has more than 3 `jest.mock()` calls together with `render` / `renderHook` (from `@testing-library/react` or `test-utils`). A drop also requires `pnpm arch:baseline:update`.
 - Importing `render` or `renderHook` from `@testing-library/react` in a cowswap-frontend unit test is an ESLint warning.
 - Component markup and visual behavior belong in Cosmos and Playwright, not in unit tests.
 

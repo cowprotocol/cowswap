@@ -13,8 +13,59 @@ const reactHooks = require('eslint-plugin-react-hooks')
 const reactRefresh = require('eslint-plugin-react-refresh')
 const unusedImports = require('eslint-plugin-unused-imports')
 
-// Existing state/ and utils/ files that still import React or legacy/state.
-// Do not add paths. New files must stay framework-agnostic.
+const SHARED_RESTRICTED_SYNTAX = [
+  {
+    selector: 'ImportExpression[source.value="@1inch/permit-signed-approvals-utils"]',
+    message: 'Please import dynamically from @cowprotocol/permit-utils',
+  },
+  {
+    selector:
+      'ImportDeclaration[source.value=/\\.svg$/] > ImportDefaultSpecifier:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
+    message:
+      'Default import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
+  },
+  {
+    selector:
+      'ImportDeclaration[source.value=/\\.svg$/] > ImportNamespaceSpecifier:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
+    message:
+      'Namespace import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
+  },
+  {
+    selector:
+      'ImportDeclaration[source.value=/\\.svg$/] ImportSpecifier[imported.type=Identifier][imported.name=default]:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
+    message:
+      'Default re-export import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
+  },
+]
+
+/**
+ * Value imports of `legacy/state` under `state/` and `utils/`.
+ *
+ * Prevents new Redux coupling in pure helpers and Jotai atoms. Absolute and
+ * relative paths that contain `legacy/state` (path segment) are banned.
+ * `import type { Order } from 'legacy/state/…'` is allowed — types do not load
+ * the store. Prefer `import type` over `import { type Order }` so the whole
+ * declaration is type-only.
+ *
+ * Implemented with `no-restricted-syntax` (not core `no-restricted-imports`
+ * patterns) so type-only imports stay legal without replacing the frontend
+ * `@typescript-eslint/no-restricted-imports` list (no `allowTypeImports` there).
+ */
+const LEGACY_STATE_VALUE_IMPORT_MESSAGE =
+  'Do not import the legacy Redux store from state/ or utils/. Read or write a Jotai atom instead. Type-only imports (`import type`) are allowed.'
+
+const LEGACY_STATE_VALUE_IMPORT_SYNTAX = [
+  {
+    // \x2f is `/` — esquery regex literals cannot contain an unescaped `/` in the body.
+    selector: 'ImportDeclaration[importKind!="type"][source.value=/legacy\\x2fstate(\\x2f|$)/]',
+    message: LEGACY_STATE_VALUE_IMPORT_MESSAGE,
+  },
+]
+
+/**
+ * Existing `state/` / `utils/` files that still import React or value `legacy/state`.
+ * Do not add paths — new files must stay framework-agnostic.
+ */
 const STATE_UTILS_FRAMEWORK_IMPORT_ALLOWLIST = [
   'apps/cowswap-frontend/src/common/state/HydrateAtom.tsx',
   'apps/cowswap-frontend/src/common/state/receiverWalletBannerVisibility/hooks.ts',
@@ -253,31 +304,7 @@ module.exports = [
           ],
         },
       ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'ImportExpression[source.value="@1inch/permit-signed-approvals-utils"]',
-          message: 'Please import dynamically from @cowprotocol/permit-utils',
-        },
-        {
-          selector:
-            'ImportDeclaration[source.value=/\\.svg$/] > ImportDefaultSpecifier:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
-          message:
-            'Default import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
-        },
-        {
-          selector:
-            'ImportDeclaration[source.value=/\\.svg$/] > ImportNamespaceSpecifier:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
-          message:
-            'Namespace import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
-        },
-        {
-          selector:
-            'ImportDeclaration[source.value=/\\.svg$/] ImportSpecifier[imported.type=Identifier][imported.name=default]:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
-          message:
-            'Default re-export import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...SHARED_RESTRICTED_SYNTAX],
       'no-unused-vars': 'off',
       'unused-imports/no-unused-imports': 'error',
       'unused-imports/no-unused-vars': [
@@ -529,8 +556,16 @@ module.exports = [
     ...config,
     files: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx'],
   })),
-  // Core rule on purpose: the @typescript-eslint/no-restricted-imports list stays in effect.
-  // Hook complexity stays at the repo error floor; thin hooks are ratcheted by pnpm arch:check.
+  /**
+   * Framework-agnostic `state/` and `utils/` (`.ts`/`.tsx` only).
+   *
+   * Prevents React/Redux in pure functions and Jotai atoms so derivations stay
+   * testable without the tree. Skips `*.test.ts(x)`, `src/legacy/**`, and the
+   * allowlist above. `react` / `react-redux` use core `no-restricted-imports` so
+   * the global `@typescript-eslint/no-restricted-imports` list is not replaced.
+   * Value `legacy/state` uses `LEGACY_STATE_VALUE_IMPORT_SYNTAX`. Thin-hook and
+   * alias debt are ratcheted by `pnpm arch:check`, not by raising hook complexity here.
+   */
   {
     files: ['apps/cowswap-frontend/src/**/state/**/*.{ts,tsx}', 'apps/cowswap-frontend/src/**/utils/**/*.{ts,tsx}'],
     ignores: [
@@ -555,17 +590,16 @@ module.exports = [
                 'State and utils modules must stay framework-agnostic. Use pure functions or Jotai atoms (`get`/`set`) instead of React hooks or Redux.',
             },
           ],
-          patterns: [
-            {
-              group: ['legacy/state', 'legacy/state/*', 'legacy/state/**'],
-              message:
-                'Do not import the legacy Redux store from state/ or utils/. Read or write a Jotai atom instead.',
-            },
-          ],
         },
       ],
+      // Re-list shared selectors: a later no-restricted-syntax entry replaces the global one for these files.
+      'no-restricted-syntax': ['error', ...SHARED_RESTRICTED_SYNTAX, ...LEGACY_STATE_VALUE_IMPORT_SYNTAX],
     },
   },
+  /**
+   * Soft nudge away from RTL mounts in unit tests. Hard limit (mock count +
+   * render) is the `highMockRenderTests` ratchet in `pnpm arch:check`.
+   */
   {
     files: ['apps/cowswap-frontend/src/**/*.test.{ts,tsx}'],
     rules: {

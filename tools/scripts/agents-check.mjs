@@ -1,5 +1,18 @@
 #!/usr/bin/env node
 
+/**
+ * CLI for `pnpm agents:check`.
+ *
+ * Prevents the contributor harness from drifting: root/app `AGENTS.md` shape,
+ * required docs and plan folders, pinned dependency versions (via a sibling
+ * script), and package.json wiring so `arch:check` / `arch:baseline:update` /
+ * `agents:check` keep invoking the architecture guardrail as their own commands.
+ *
+ * Why: AGENTS rules only work if the docs exist and CI still runs the machine
+ * checks. A script string that merely contains the guardrail path is not enough;
+ * `arch:check` must be exactly the guardrail node command.
+ */
+
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -185,6 +198,7 @@ function checkEnforcementWiring() {
     return
   }
 
+  const ARCH_GUARDRAIL = 'node tools/scripts/architecture-and-tests-guardrail.mjs'
   const packageJson = JSON.parse(readFile(packageJsonPath))
   const agentsCheckScript = packageJson.scripts?.['agents:check']
   if (
@@ -195,19 +209,27 @@ function checkEnforcementWiring() {
       'package.json script "agents:check" must include "tools/scripts/agents-check.mjs"',
     )
   }
-  if (
-    typeof agentsCheckScript !== 'string' ||
-    !agentsCheckScript.includes('tools/scripts/architecture-and-tests-guardrail.mjs')
-  ) {
+  if (typeof agentsCheckScript !== 'string') {
     errors.push(
-      'package.json script "agents:check" must include "tools/scripts/architecture-and-tests-guardrail.mjs"',
+      'package.json script "agents:check" must invoke the architecture-and-tests guardrail as its own && segment',
+    )
+  } else {
+    const segments = agentsCheckScript.split(/\s*&&\s*/).map((segment) => segment.trim())
+    if (!segments.includes(ARCH_GUARDRAIL)) {
+      errors.push(
+        'package.json script "agents:check" must invoke the architecture-and-tests guardrail as its own && segment',
+      )
+    }
+  }
+  if (packageJson.scripts?.['arch:check'] !== ARCH_GUARDRAIL) {
+    errors.push(
+      `package.json script "arch:check" must be exactly "${ARCH_GUARDRAIL}"`,
     )
   }
-  if (typeof packageJson.scripts?.['arch:check'] !== 'string') {
-    errors.push('package.json script "arch:check" must run the architecture-and-tests guardrail')
-  }
-  if (typeof packageJson.scripts?.['arch:baseline:update'] !== 'string') {
-    errors.push('package.json script "arch:baseline:update" must refresh the architecture-and-tests baseline')
+  if (packageJson.scripts?.['arch:baseline:update'] !== `${ARCH_GUARDRAIL} --update`) {
+    errors.push(
+      `package.json script "arch:baseline:update" must be exactly "${ARCH_GUARDRAIL} --update"`,
+    )
   }
 
   const eslintConfigPath = path.join(repoRoot, 'eslint.config.js')
