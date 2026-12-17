@@ -235,6 +235,7 @@ export function Sidebar({
             widgetMode={configuratorFormValues.widgetMode}
             baseUrl={configuratorFormValues.baseUrl || CONFIGURATOR_DEFAULT_WIDGET_BASE_URL}
             sdkVersion={configuratorFormValues.sdkVersion}
+            isSolanaSelectable={isSolanaSelectable(configuratorFormValues)}
           />
 
           <Stack spacing={0} sx={{ display: 'flex', flexDirection: 'column' }}>
