@@ -368,9 +368,9 @@ never a logic bug in the test — check infrastructure contention first.
   (`libs/common-hooks/src/useFeatureFlags.ts`) reads `window.__COWSWAP_E2E_FEATURE_FLAGS__` directly and
   merges it over the real (permanently unresolved) flags; `mocks/launchDarkly.ts` sets that window
   property via `context.addInitScript`, and `mocks.launchDarkly.setFlag(key, value)` is how a spec turns
-  on `isBungeeBridgeProviderEnabled` / `isNearIntentsBridgeProviderEnabled` / `isSolBridgeEnabled` /
-  `isBtcBridgeEnabled`, etc. Bungee alone doesn't need this — it's added to the provider set
-  unconditionally at module load in `tradingSdk/bridgingSdk.ts`.
+  on `isNearIntentsBridgeProviderEnabled` / `isAcrossBridgeProviderEnabled` / `isSolBridgeEnabled` /
+  `isBtcBridgeEnabled`, etc. Near Intents is also the default provider at module load in
+  `tradingSdk/bridgingSdk.ts`, before flags resolve.
 - **Near Intents' attestation is a real ECDSA signature check and cannot be forged.**
   `recoverDepositAddress` verifies the quote/attestation pair against Near's real attestor key — a
   captured fixture pair only satisfies it if replayed byte-for-byte for the exact route it was captured
@@ -492,8 +492,7 @@ never a logic bug in the test — check infrastructure contention first.
 - **"Expected to receive" and "Min. to receive" are computed completely differently for a bridge leg,
   and only one of them gets rescaled to match the swap leg.** `useEstimatedBridgeBuyAmount` rescales the
   swap leg's real output through the bridge quote's own before-fee ratio, so form `Receive (incl. fees)`,
-  the *bridge* stop's `Expected to receive`, and (for Bungee, whose mock scales proportionally) roughly
-  the swap stop's own figure all end up self-consistent. `Min. to receive` at the bridge stop is **not**
+  the *bridge* stop's `Expected to receive` all end up self-consistent. `Min. to receive` at the bridge stop is **not**
   rescaled — it's the bridge SDK quote's raw `amountsAndCosts.afterSlippage.buyAmount`, carrying that
   provider's own real routeFee/slippage. Don't assert equality between a swap leg's and a bridge leg's
   `Min. to receive` — assert presence instead. For Near Intents specifically, both the quote's `sellAmount`
@@ -524,10 +523,6 @@ never a logic bug in the test — check infrastructure contention first.
   `bridgingSdk`'s available-provider set is a page-lifetime singleton seeded once at module load, so a
   test that switches providers mid-test (`mocks.launchDarkly.setFlag` again) needs an actual
   `page.reload()` after the new hash is already in the address bar for the switch to take effect.
-- The Bungee quote fixture's `output.amount` is a single captured absolute number, unrelated to whatever
-  amount a given test's sell leg actually produces — `mocks/bungee.ts`'s `/quote` handler scales every
-  amount field (and their USD counterparts) proportionally to the live `inputAmount` query param to keep
-  the fixture's own input:output ratio (and therefore price impact) realistic for any sell amount.
 
 ## Solana and multi-chain wallets (`chain-family-switch.spec.ts`)
 
