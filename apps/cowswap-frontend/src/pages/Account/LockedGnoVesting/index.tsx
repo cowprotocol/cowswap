@@ -191,7 +191,7 @@ const LockedGnoVesting: React.FC<Props> = ({ openModal, closeModal, vested, allo
               <HoverTooltip
                 wrapInContainer
                 content={
-                  <SimpleStyledText $spacing="wide">
+                  <SimpleStyledText>
                     <p>
                       <Trans>
                         <strong>COW vesting from the GNO lock</strong> is vested linearly over four years, starting on{' '}

@@ -152,7 +152,7 @@ export default function Profile() {
       </VestingBreakdown>
     ),
     vested: (
-      <SimpleStyledText $spacing="wide">
+      <SimpleStyledText>
         <Trans>
           <p>
             <strong>Vested vCOW</strong> is the portion of your vCOW token balance, which is fully available to convert
