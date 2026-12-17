@@ -237,18 +237,6 @@ export const InfoCard = styled.div`
   padding: 24px;
   background: var(${UI.COLOR_PAPER_DARKER});
   color: inherit;
-
-  &:not(:first-child) {
-    margin: 24px 0;
-  }
-
-  ${Media.upToSmall()} {
-    padding: 16px 10px 24px;
-
-    &:not(:first-child) {
-      margin: 16px 0;
-    }
-  }
 `
 
 export const AccountGroupingRow = styled.div`

@@ -35,8 +35,8 @@ import YieldPage from 'pages/Yield'
 
 // Async routes
 const NotFound = lazy(() => import(/* webpackChunkName: "not_found" */ 'pages/error/NotFound'))
-const CowRunner = lazy(() => import(/* webpackChunkName: "cow_runner" */ 'pages/games/CowRunner'))
-const MevSlicer = lazy(() => import(/* webpackChunkName: "mev_slicer" */ 'pages/games/MevSlicer'))
+const CowRunner = lazy(() => import(/* webpackChunkName: "cow_runner" */ 'pages/games/CowRunner/CowRunner.page'))
+const MevSlicer = lazy(() => import(/* webpackChunkName: "mev_slicer" */ 'pages/games/MevSlicer/MevSlicer.page'))
 const Graffiti = lazy(() => import(/* webpackChunkName: "graffiti" */ 'pages/graffiti'))
 
 // External routes

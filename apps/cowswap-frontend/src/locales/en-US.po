@@ -777,7 +777,7 @@ msgstr "Converting vCOW..."
 msgid "Run a simulation"
 msgstr "Run a simulation"
 
-#: apps/cowswap-frontend/src/pages/games/MevSlicer/index.tsx
+#: apps/cowswap-frontend/src/pages/games/MevSlicer/MevSlicer.page.tsx
 msgid "This CoW doesn't run away any more! Not from MEV!"
 msgstr "This CoW doesn't run away any more! Not from MEV!"
 
@@ -828,7 +828,7 @@ msgstr "More"
 msgid "Your order was cancelled"
 msgstr "Your order was cancelled"
 
-#: apps/cowswap-frontend/src/pages/games/MevSlicer/index.tsx
+#: apps/cowswap-frontend/src/pages/games/MevSlicer/MevSlicer.page.tsx
 msgid "Ninja Cow"
 msgstr "Ninja Cow"
 
@@ -1689,7 +1689,7 @@ msgstr "The amount of extra tokens you get on top of your limit price."
 msgid "Connect wallet to activate"
 msgstr "Connect wallet to activate"
 
-#: apps/cowswap-frontend/src/pages/games/MevSlicer/index.tsx
+#: apps/cowswap-frontend/src/pages/games/MevSlicer/MevSlicer.page.tsx
 msgid "sandwich-icon"
 msgstr "sandwich-icon"
 
@@ -2653,8 +2653,8 @@ msgid "Switch to WETH"
 msgstr "Switch to WETH"
 
 #: apps/cowswap-frontend/src/legacy/components/swap/UnsupportedCurrencyFooter/index.tsx
-msgid "CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not operate optimally with CoW Protocol.<0>For more information, please refer to the <1>FAQ</1>.</0>"
-msgstr "CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not operate optimally with CoW Protocol.<0>For more information, please refer to the <1>FAQ</1>.</0>"
+#~ msgid "CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not operate optimally with CoW Protocol.<0>For more information, please refer to the <1>FAQ</1>.</0>"
+#~ msgstr "CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not operate optimally with CoW Protocol.<0>For more information, please refer to the <1>FAQ</1>.</0>"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/index.tsx
 msgid "Transaction confirmed"
@@ -2728,6 +2728,10 @@ msgstr "Closed"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 msgid "Share this tip!"
 msgstr "Share this tip!"
+
+#: apps/cowswap-frontend/src/legacy/components/swap/UnsupportedCurrencyFooter/index.tsx
+msgid "CoW Swap does not support all tokens. Some tokens implement similar, but logically different ERC20 contract methods which do not operate optimally with CoW Protocol."
+msgstr "CoW Swap does not support all tokens. Some tokens implement similar, but logically different ERC20 contract methods which do not operate optimally with CoW Protocol."
 
 #: apps/cowswap-frontend/src/modules/notifications/containers/ConnectTelegram/ConnectTelegramModal.tsx
 msgid "Connect Telegram"
@@ -2932,7 +2936,7 @@ msgstr "This wallet has already traded on CoW Swap."
 msgid "This price is taken from external sources and may not accurately reflect the current on-chain price."
 msgstr "This price is taken from external sources and may not accurately reflect the current on-chain price."
 
-#: apps/cowswap-frontend/src/pages/games/MevSlicer/index.tsx
+#: apps/cowswap-frontend/src/pages/games/MevSlicer/MevSlicer.page.tsx
 msgid "Now is the time to take some action!"
 msgstr "Now is the time to take some action!"
 
@@ -2956,7 +2960,7 @@ msgstr "Explore tokenized stocks, ETFs and commodities"
 msgid "Swap order filled"
 msgstr "Swap order filled"
 
-#: apps/cowswap-frontend/src/pages/games/MevSlicer/index.tsx
+#: apps/cowswap-frontend/src/pages/games/MevSlicer/MevSlicer.page.tsx
 msgid "Let's slice some"
 msgstr "Let's slice some"
 
@@ -3278,7 +3282,7 @@ msgstr "The minimum possible outcome after swap, including costs and slippage."
 msgid "The estimated amount you'll receive after estimated network costs and the max slippage setting"
 msgstr "The estimated amount you'll receive after estimated network costs and the max slippage setting"
 
-#: apps/cowswap-frontend/src/pages/games/CowRunner/index.tsx
+#: apps/cowswap-frontend/src/pages/games/CowRunner/CowRunner.page.tsx
 msgid "Run! ...and try not getting sandwiched"
 msgstr "Run! ...and try not getting sandwiched"
 
@@ -5269,6 +5273,10 @@ msgstr "Add a custom hook"
 #: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ChunkLoadError.tsx
 msgid "This page can't be reached"
 msgstr "This page can't be reached"
+
+#: apps/cowswap-frontend/src/legacy/components/swap/UnsupportedCurrencyFooter/index.tsx
+msgid "CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not operate optimally with CoW Protocol."
+msgstr "CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not operate optimally with CoW Protocol."
 
 #: libs/hook-dapp-lib/src/hookDappsRegistry.ts
 #~ msgid "Aave Collateral Swap"
@@ -8886,7 +8894,7 @@ msgstr "{twapOrderN, plural, one {TWAP order split into # part} few {TWAP order 
 msgid "Quote expired. Please try again and sign the order faster."
 msgstr "Quote expired. Please try again and sign the order faster."
 
-#: apps/cowswap-frontend/src/pages/games/CowRunner/index.tsx
+#: apps/cowswap-frontend/src/pages/games/CowRunner/CowRunner.page.tsx
 msgid "Sandwich icon"
 msgstr "Sandwich icon"
 
@@ -9051,6 +9059,11 @@ msgstr "<0/><1/>Consider waiting for lower network costs.<2/><3/>You may still m
 msgid "Swapping on"
 msgstr "Swapping on"
 
+#: apps/cowswap-frontend/src/legacy/components/swap/UnsupportedCurrencyFooter/index.tsx
+#: apps/cowswap-frontend/src/legacy/components/swap/UnsupportedCurrencyFooter/index.tsx
+msgid "For more information, please refer to the <0>FAQ</0>."
+msgstr "For more information, please refer to the <0>FAQ</0>."
+
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 #~ msgid "month"
 #~ msgstr "month"
@@ -9067,7 +9080,7 @@ msgstr "Couldn't verify your browser. Browser extensions, ad blockers or a firew
 msgid "One of the tokens you are trading is unsupported. Please read the FAQ for more info."
 msgstr "One of the tokens you are trading is unsupported. Please read the FAQ for more info."
 
-#: apps/cowswap-frontend/src/pages/games/MevSlicer/index.tsx
+#: apps/cowswap-frontend/src/pages/games/MevSlicer/MevSlicer.page.tsx
 msgid "Play MEV Slicer"
 msgstr "Play MEV Slicer"
 
@@ -9492,6 +9505,10 @@ msgstr "<0>What happens?</0> Your order is grouped with others in the next batch
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
 #~ msgid "batch in{joinsBatchGap}<0/>"
 #~ msgstr "batch in{joinsBatchGap}<0/>"
+
+#: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
+msgid "Wait & save at least"
+msgstr "Wait & save at least"
 
 #: apps/cowswap-frontend/src/modules/accountProxy/pure/DefaultAccountContent/DefaultAccountContent.pure.tsx
 msgid "on explorer"
@@ -10954,7 +10971,7 @@ msgstr "Min. to deposit"
 #~ msgid "Graffiti theme"
 #~ msgstr "Graffiti theme"
 
-#: apps/cowswap-frontend/src/pages/games/CowRunner/index.tsx
+#: apps/cowswap-frontend/src/pages/games/CowRunner/CowRunner.page.tsx
 msgid "MEV is lethal these days!"
 msgstr "MEV is lethal these days!"
 
@@ -11448,8 +11465,8 @@ msgid "Save changes"
 msgstr "Save changes"
 
 #: apps/cowswap-frontend/src/legacy/components/swap/UnsupportedCurrencyFooter/index.tsx
-msgid "CoW Swap does not support all tokens. Some tokens implement similar, but logically different ERC20 contract methods which do not operate optimally with CoW Protocol.<0>For more information, please refer to the <1>FAQ</1>.</0>"
-msgstr "CoW Swap does not support all tokens. Some tokens implement similar, but logically different ERC20 contract methods which do not operate optimally with CoW Protocol.<0>For more information, please refer to the <1>FAQ</1>.</0>"
+#~ msgid "CoW Swap does not support all tokens. Some tokens implement similar, but logically different ERC20 contract methods which do not operate optimally with CoW Protocol.<0>For more information, please refer to the <1>FAQ</1>.</0>"
+#~ msgstr "CoW Swap does not support all tokens. Some tokens implement similar, but logically different ERC20 contract methods which do not operate optimally with CoW Protocol.<0>For more information, please refer to the <1>FAQ</1>.</0>"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/CancellingStep.tsx
 msgid "Cancelling"

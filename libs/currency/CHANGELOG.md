@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.2.0](https://github.com/cowprotocol/cowswap/compare/currency-v2.1.0...currency-v2.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat: show wait and save amounts in post-trade confirmation (#8756)
+
 ## [2.1.0](https://github.com/cowprotocol/cowswap/compare/currency-v2.0.0...currency-v2.1.0) (2026-12-10)
 
 ### Minor Changes
