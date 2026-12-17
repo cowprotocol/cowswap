@@ -101,10 +101,11 @@ export const FilterRow = styled.tr`
   }
 
   td {
-    padding: 2rem;
+    /* SimpleTable's tbody td selector outranks a single class on this row. */
+    padding: 24px 1rem 12px !important;
     text-align: right;
-    padding-right: 1rem;
     max-width: 100%;
+
     & > * {
       margin-left: 1rem;
     }
