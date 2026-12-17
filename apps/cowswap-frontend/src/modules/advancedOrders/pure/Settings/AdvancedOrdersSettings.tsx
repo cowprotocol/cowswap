@@ -1,4 +1,4 @@
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { ReactNode } from 'react'
 
 import { SettingsDropdownSection, SettingsBox } from '@cowprotocol/ui'
@@ -14,7 +14,7 @@ import { getOrdersTableSettings, SettingsContainer } from 'modules/trade'
 
 import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 
-import { AdvancedOrdersSettingsState } from '../../state/advancedOrdersSettingsAtom'
+import { AdvancedOrdersSettingsState, dcaPartialApprovalEnabledAtom } from '../../state/advancedOrdersSettingsAtom'
 
 export interface SettingsProps {
   state: AdvancedOrdersSettingsState
@@ -23,7 +23,9 @@ export interface SettingsProps {
 
 export function AdvancedOrdersSettingsDropdown({ state, onStateChanged }: SettingsProps): ReactNode {
   const isDca = useTradeTypeInfoFromUrl()?.tradeType === TradeType.DCA
+  const [dcaPartialApprovalEnabled, setDcaPartialApprovalEnabled] = useAtom(dcaPartialApprovalEnabledAtom)
   const { showRecipient, enablePartialApprovalBySettings } = state
+  const partialApprovalEnabled = isDca ? dcaPartialApprovalEnabled : enablePartialApprovalBySettings
   // TODO: we should use limit orders settings in Advanced Orders!
   const limitOrdersSettings = useAtomValue(limitOrdersSettingsAtom)
   const updateLimitOrdersSettings = useSetAtom(updateLimitOrdersSettingsAtom)
@@ -47,8 +49,14 @@ export function AdvancedOrdersSettingsDropdown({ state, onStateChanged }: Settin
         <SettingsBox
           title={t`Enable Partial Approvals`}
           tooltip={t`Allows you to set partial token approvals instead of full approvals.`}
-          checked={isPartialApprovalLockedByWidget ? true : enablePartialApprovalBySettings}
-          toggle={() => onStateChanged({ enablePartialApprovalBySettings: !enablePartialApprovalBySettings })}
+          checked={isPartialApprovalLockedByWidget || partialApprovalEnabled}
+          toggle={() => {
+            if (isDca) {
+              setDcaPartialApprovalEnabled((enabled) => !enabled)
+            } else {
+              onStateChanged({ enablePartialApprovalBySettings: !partialApprovalEnabled })
+            }
+          }}
           disabled={isPartialApprovalLockedByWidget}
         />
       </SettingsDropdownSection>

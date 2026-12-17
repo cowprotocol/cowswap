@@ -8,6 +8,7 @@ import { isSafeViaWcAtom, isSafeWalletAtom, useWalletInfo } from '@cowprotocol/w
 
 import {
   advancedOrdersSettingsAtom,
+  dcaPartialApprovalEnabledAtom,
   useAdvancedOrdersDerivedState,
   useComposableCowContractData,
 } from 'modules/advancedOrders'
@@ -34,6 +35,7 @@ export function TwapUpdaters(): ReactNode {
   const composableCowContract = useComposableCowContractData()
   const twapOrderSlippage = useTwapSlippage()
   const { enablePartialApprovalBySettings } = useAtomValue(advancedOrdersSettingsAtom)
+  const dcaPartialApprovalEnabled = useAtomValue(dcaPartialApprovalEnabledAtom)
 
   const isSafe = isSafeWallet || isSafeViaWc
   const hasSafeContext = !!(isSafe && account && composableCowContract.address)
@@ -54,7 +56,9 @@ export function TwapUpdaters(): ReactNode {
       <QuoteParamsUpdater />
       <AppDataUpdater orderClass="twap" slippageBips={percentToBps(twapOrderSlippage)} />
       <QuoteObserverUpdater />
-      <Erc20ApproveWidget isPartialApprovalEnabled={enablePartialApprovalBySettings} />
+      <Erc20ApproveWidget
+        isPartialApprovalEnabled={isDca ? dcaPartialApprovalEnabled : enablePartialApprovalBySettings}
+      />
       {hasSafeContext && (
         <>
           {!isDca && <FullAmountQuoteUpdater />}
