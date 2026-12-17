@@ -80,7 +80,7 @@ describe('WaitAndSaveRow', () => {
   it('shows a save-amount skeleton while the fee is loading', () => {
     renderRow({ isFeeLoading: true })
 
-    expectExactText('Wait & save')
+    expectExactText('Wait & save at least')
     expect(screen.getByTestId('save-amount-skeleton')).toBeTruthy()
     expect(screen.queryByTestId('batch-time-skeleton')).toBeNull()
     expectExactText('Joins batch in')
@@ -111,7 +111,7 @@ describe('WaitAndSaveRow', () => {
   it('shows the save amount on the title and joins-batch copy when provided', () => {
     renderRow({ saveAmount: '$2.50' })
 
-    expectExactText('Wait & save $2.50')
+    expectExactText('Wait & save at least $2.50')
     expectExactText('No volume fee · Joins batch in')
   })
 

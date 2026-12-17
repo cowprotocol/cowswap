@@ -199,7 +199,7 @@ function WaitAndSaveTitle({
     <styledEl.TitleRow>
       {showAmountSlot ? (
         <>
-          <Trans>Wait & save</Trans>{' '}
+          <Trans>Wait & save at least</Trans>{' '}
         </>
       ) : (
         <Trans>
