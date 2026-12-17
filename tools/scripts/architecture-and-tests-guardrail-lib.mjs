@@ -101,6 +101,84 @@ export function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
 }
 
+/**
+ * Blanks string and template text so import-like prose is not counted.
+ * `from '…'`, bare `import '…'`, and `import('…')` specifiers stay: the import
+ * regexes read those literals. Escaped quotes do not end a literal early.
+ */
+function maskNonImportStrings(source) {
+  const out = []
+
+  for (let i = 0; i < source.length; i++) {
+    const quote = source[i]
+    if (quote !== '"' && quote !== "'" && quote !== '`') {
+      out.push(quote)
+      continue
+    }
+
+    const end = skipString(source, i)
+    const closed = source[end] === quote
+    if (quote !== '`' && closed && isImportSpecifierStart(source, i)) {
+      out.push(source.slice(i, end + 1))
+    } else if (!closed) {
+      out.push(quote + ' '.repeat(end - i))
+    } else {
+      out.push(quote + blankStringBody(source, i, end) + quote)
+    }
+    i = end
+  }
+
+  return out.join('')
+}
+
+function isImportSpecifierStart(source, quoteIndex) {
+  let i = quoteIndex - 1
+  while (i >= 0 && /\s/.test(source[i])) i -= 1
+  if (i < 0) return false
+
+  if (source[i] === '(') {
+    i -= 1
+    while (i >= 0 && /\s/.test(source[i])) i -= 1
+    return wordEndsAt(source, i, 'import')
+  }
+
+  return wordEndsAt(source, i, 'from') || wordEndsAt(source, i, 'import')
+}
+
+function wordEndsAt(source, endIndex, word) {
+  const start = endIndex - word.length + 1
+  if (start < 0 || source.slice(start, endIndex + 1) !== word) return false
+  if (start === 0) return true
+  return !/[A-Za-z0-9_$]/.test(source[start - 1])
+}
+
+function blankStringBody(source, openIndex, closeIndex) {
+  if (source[openIndex] !== '`') return ' '.repeat(closeIndex - openIndex - 1)
+
+  let out = ''
+  for (let i = openIndex + 1; i < closeIndex; i++) {
+    if (source[i] === '\\') {
+      out += '  '
+      i += 1
+      continue
+    }
+    if (source[i] === '$' && source[i + 1] === '{') {
+      const exprEnd = matchingCloser(source, i + 1, '{', '}')
+      if (exprEnd < 0 || exprEnd >= closeIndex) {
+        out += ' '.repeat(closeIndex - i)
+        break
+      }
+      out += '${'
+      out += maskNonImportStrings(source.slice(i + 2, exprEnd))
+      out += '}'
+      i = exprEnd
+      continue
+    }
+    out += ' '
+  }
+  return out
+}
+
 export function isLegacyStateSource(source) {
   return source === LEGACY_STATE_PREFIX || source.startsWith(`${LEGACY_STATE_PREFIX}/`)
 }
@@ -257,7 +335,7 @@ export function domainHookLocals(clause) {
  */
 export function analyzeFile(relPath, source) {
   const normalizedPath = relPath.split('\\').join('/')
-  const stripped = stripComments(source)
+  const stripped = maskNonImportStrings(stripComments(source))
   const clauses = parseFromClauses(stripped)
 
   return {

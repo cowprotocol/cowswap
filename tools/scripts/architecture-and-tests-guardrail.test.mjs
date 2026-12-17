@@ -75,6 +75,26 @@ describe('analyzeFile legacy/state imports', () => {
     `
     assert.equal(analyzeFile(STATE_FILE, source).legacyStateImportBindings, 0)
   })
+
+  it('ignores import-like text inside string and template literals', () => {
+    const source = `
+      const doubleQuoted = "import { Order } from 'legacy/state/orders/actions'"
+      const singleQuoted = 'import "legacy/state"'
+      const template = \`import('legacy/state/orders/utils')\`
+      const escaped = "import { Order } from \\"legacy/state/orders/actions\\""
+    `
+    assert.equal(analyzeFile(STATE_FILE, source).legacyStateImportBindings, 0)
+  })
+
+  it('still counts a real legacy/state import next to import-like string text', () => {
+    const source = `
+      const doubleQuoted = "import { Order } from 'legacy/state/orders/actions'"
+      const singleQuoted = 'import "legacy/state"'
+      const template = \`import('legacy/state/orders/utils')\`
+      import { Field } from 'legacy/state/types'
+    `
+    assert.equal(analyzeFile(STATE_FILE, source).legacyStateImportBindings, 1)
+  })
 })
 
 describe('analyzeFile hook orchestration', () => {

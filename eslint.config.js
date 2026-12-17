@@ -102,6 +102,7 @@ const STATE_UTILS_FRAMEWORK_IMPORT_ALLOWLIST = [
   'apps/cowswap-frontend/src/modules/tokensList/state/tokensToSelectAtom.ts',
   'apps/cowswap-frontend/src/modules/tokensList/utils/filterTokensForSelector.ts',
   'apps/cowswap-frontend/src/modules/trade/state/alternativeOrder/hooks.ts',
+  'apps/cowswap-frontend/src/modules/trade/state/signedOrderValidToAtom.ts',
   'apps/cowswap-frontend/src/modules/trade/utils/addPendingOrderStep.ts',
   'apps/cowswap-frontend/src/modules/trade/utils/analytics.ts',
   'apps/cowswap-frontend/src/modules/trade/utils/takeProfit.utils.ts',
