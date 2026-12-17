@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.3.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v4.2.0...cowswap-v4.3.0) (2026-12-17)
+
+### Minor Changes
+
+- feat: Fix widget messages (e.g. `UPDATE_PARAMS`) being lost (#8820)
+
 ## [4.2.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v4.1.0...cowswap-v4.2.0) (2026-12-15)
 
 ### Minor Changes
