@@ -10,7 +10,12 @@ export interface SolanaProvider {
   disconnect(): Promise<void>
 
   /** @param transactionsBase64 Serialized unsigned transactions. Resolves to the signed ones, same order. */
-  signTransactions(transactionsBase64: string[]): Promise<string[]>
+  /**
+   * @param account base58 address the widget built these for — sign with that one or throw. The
+   * host's connected account can change while a request is in flight, and signing with whichever
+   * one is current then returns bytes the widget never asked for.
+   */
+  signTransactions(transactionsBase64: string[], account: string): Promise<string[]>
 
   on?(event: SolanaProviderEvent, handler: SolanaProviderEventHandler): void
 

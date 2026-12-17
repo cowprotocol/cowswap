@@ -2,7 +2,12 @@
  * @jest-environment jsdom
  */
 
-import type { SolanaProvider } from '@cowprotocol/iframe-transport'
+import {
+  IframeSolanaProviderEvents,
+  iframeSolanaProviderTransport,
+  SolanaProviderMethod,
+  type SolanaProvider,
+} from '@cowprotocol/iframe-transport'
 
 import { CowSwapWidgetHandler, createCowSwapWidget } from './cowSwapWidget'
 import { WIDGET_IFRAME_SANDBOX, WIDGET_IFRAME_SANDBOX_WITHOUT_POPUPS } from './cowSwapWidget.constants'
@@ -632,6 +637,35 @@ describe('createCowSwapWidget Solana in dapp mode', () => {
     expect(handler.iframe.src).toBe(srcBefore)
   })
 
+  it('serves the live document from the wallet it was lent', async () => {
+    const provider = createHostSolanaProvider()
+    const handler = createDappModeWidget(provider)
+
+    dispatchSolanaRequest(handler.iframe.contentWindow, SolanaProviderMethod.SIGN_TRANSACTIONS)
+    await Promise.resolve()
+
+    expect(provider.signTransactions).toHaveBeenCalled()
+  })
+
+  it('leaves the document being replaced with no wallet to reach', async () => {
+    const handler = createDappModeWidget(createHostSolanaProvider())
+    // A same-origin navigation keeps one `Window`, so in a browser the outgoing document posts from
+    // this very object; jsdom swaps it on `src`, which is why it is captured rather than re-read.
+    const outgoingDocument = handler.iframe.contentWindow
+    const nextProvider = createHostSolanaProvider()
+    handler.updateSolanaProvider(nextProvider)
+
+    // The outgoing document keeps running until the navigation commits, and a request it issued
+    // under the old loan must not be answered with the wallet that replaced it.
+    dispatchSolanaRequest(outgoingDocument, SolanaProviderMethod.CONNECT)
+    await Promise.resolve()
+
+    expect(nextProvider.connect).not.toHaveBeenCalled()
+    // That request is still queued, and teardown fails it by posting into the window jsdom threw
+    // away on `src` — which throws there, though not in a browser, where the window survives.
+    jest.spyOn(iframeSolanaProviderTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+  })
+
   it('keeps the iframe when the host passes the same wallet again', () => {
     const solanaProvider = createHostSolanaProvider()
     const handler = createDappModeWidget(solanaProvider)
@@ -1093,6 +1127,21 @@ function dispatchSafeSdkRequest(iframe: HTMLIFrameElement): void {
     configurable: true,
     value: iframe.contentWindow,
   })
+
+  window.dispatchEvent(event)
+}
+
+function dispatchSolanaRequest(source: Window | null, method: SolanaProviderMethod): void {
+  const event = new MessageEvent('message', {
+    origin: 'https://swap.cow.fi',
+    data: {
+      key: iframeSolanaProviderTransport.key,
+      method: IframeSolanaProviderEvents.SOLANA_PROVIDER_REQUEST,
+      solanaRequest: { id: 1, method, params: ['AA=='], account: 'So1anaAccount' },
+    },
+  })
+
+  Object.defineProperty(event, 'source', { configurable: true, value: source })
 
   window.dispatchEvent(event)
 }

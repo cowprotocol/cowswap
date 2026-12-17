@@ -84,14 +84,17 @@ export function solanaProviderFromStandardWallet(wallet: StandardWallet): Solana
       await getFeature<StandardDisconnectFeature>(wallet, STANDARD_DISCONNECT)?.disconnect()
     },
 
-    async signTransactions(transactionsBase64: string[]): Promise<string[]> {
-      const [account] = selectSolanaAccounts(wallet.accounts)
+    async signTransactions(transactionsBase64: string[], address: string): Promise<string[]> {
+      const eligible = selectSolanaAccounts(wallet.accounts)
+      // By address, never "the first one": the wallet can change accounts while the request is in
+      // flight, and signing with the new one answers a question the widget never asked.
+      const account = eligible.find((candidate) => candidate.address === address)
 
       if (!account) {
         throw new Error(
-          wallet.accounts.length === 0
+          eligible.length === 0
             ? 'The wallet has no connected Solana account to sign with.'
-            : `None of the connected accounts supports "${SOLANA_SIGN_TRANSACTION}" on a Solana chain.`,
+            : `The wallet can no longer sign for ${address}.`,
         )
       }
 

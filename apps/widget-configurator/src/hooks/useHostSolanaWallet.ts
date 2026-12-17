@@ -22,7 +22,13 @@ export function toSolanaProvider(provider: AppKitSolanaProvider, address: string
   return {
     connect: () => Promise.resolve([address]),
     disconnect: () => provider.disconnect(),
-    signTransactions: async (transactionsBase64) => {
+    signTransactions: async (transactionsBase64, requestedAddress) => {
+      // The connected account can change while a request crosses the transport, and this provider
+      // signs with whichever one it holds — so refuse rather than return bytes for another signer.
+      if (requestedAddress !== address) {
+        throw new Error(`The host wallet can no longer sign for ${requestedAddress}.`)
+      }
+
       const signed = await provider.signAllTransactions(transactionsBase64.map(decodeTransaction))
 
       return signed.map(encodeTransaction)

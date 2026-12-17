@@ -122,8 +122,18 @@ export class WidgetSolanaStandardWallet implements Wallet {
   ): Promise<readonly SolanaSignTransactionOutput[]> => {
     if (!this.active) throw new Error('The host wallet is not lent to the widget in standalone mode.')
 
+    const [{ account } = { account: undefined }] = inputs
+
+    if (!account) throw new Error('No account to sign with.')
+    // Named in the request so the host cannot sign with whichever account it holds by the time it
+    // gets there. One request, one signer: a batch spanning two of them has no single answer.
+    if (inputs.some((input) => input.account.address !== account.address)) {
+      throw new Error('All transactions in one request must be signed by the same account.')
+    }
+
     const signed = await this.provider.signTransactions(
       inputs.map(({ transaction }) => Buffer.from(transaction).toString('base64')),
+      account.address,
     )
 
     return signed.map((transactionBase64) => ({

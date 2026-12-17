@@ -50,7 +50,8 @@ describe('toSolanaProvider', () => {
     const provider = { signAllTransactions } as unknown as AppKitSolanaProvider
 
     const transactionBase64 = versionedTransactionBase64()
-    const signed = await toSolanaProvider(provider, PAYER.publicKey.toBase58()).signTransactions([transactionBase64])
+    const address = PAYER.publicKey.toBase58()
+    const signed = await toSolanaProvider(provider, address).signTransactions([transactionBase64], address)
 
     // The wallet is handed the transaction rather than an exception: `Transaction.from` parses only
     // the legacy wire format and chokes on the version prefix a v0 message carries.
@@ -64,8 +65,21 @@ describe('toSolanaProvider', () => {
     const provider = { signAllTransactions } as unknown as AppKitSolanaProvider
 
     const transactionBase64 = legacyTransactionBase64()
-    const signed = await toSolanaProvider(provider, PAYER.publicKey.toBase58()).signTransactions([transactionBase64])
+    const address = PAYER.publicKey.toBase58()
+    const signed = await toSolanaProvider(provider, address).signTransactions([transactionBase64], address)
 
     expect(signed[0]).toBe(transactionBase64)
+  })
+
+  it('refuses to sign for an account other than the one it was built around', async () => {
+    const signAllTransactions = jest.fn(async (transactions: unknown[]) => transactions)
+    const provider = { signAllTransactions } as unknown as AppKitSolanaProvider
+
+    // This provider signs with whatever AppKit currently holds, so a request naming another account
+    // has to be refused rather than answered with the wrong signer.
+    await expect(
+      toSolanaProvider(provider, PAYER.publicKey.toBase58()).signTransactions([versionedTransactionBase64()], 'other'),
+    ).rejects.toThrow('can no longer sign for other')
+    expect(signAllTransactions).not.toHaveBeenCalled()
   })
 })

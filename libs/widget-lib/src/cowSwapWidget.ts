@@ -109,6 +109,8 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
   let iFrameCowEventEmitter: IframeCowEventEmitter | null = null
   let iframeRpcProviderBridge: IframeRpcProviderBridge | null = null
   let iframeSolanaProviderBridge: IframeSolanaProviderBridge | null = null
+  // A wallet swap is waiting for the replacement document to come up before the wallet is attached.
+  let isSolanaLoanPending = false
   let iframeSafeSdkBridge: IframeSafeSdkBridge | null = null
 
   let heightChangeListeners: WindowListener[] = []
@@ -143,6 +145,13 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
           // Every document that comes up, not just the first: a replacement load has its own
           // deadline running and its own need for the params.
           notifyWidgetReady()
+          // A wallet swap leaves the bridge listening but lends it nothing, so this is where the new
+          // loan starts — the document being replaced never reaches the wallet that replaced it.
+          if (isSolanaLoanPending) {
+            isSolanaLoanPending = false
+
+            if (solanaProvider) iframeSolanaProviderBridge?.onConnect(solanaProvider)
+          }
           updateParams(contentWindow, iframeOrigin, currentParams, provider)
         },
         iframeOrigin,
@@ -285,19 +294,28 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
       const previousSolanaProvider = solanaProvider
       solanaProvider = newSolanaProvider
+
+      // The widget reads its Solana account once at boot and this provider cannot announce a later
+      // one unless the host implemented `on`, so a new wallet needs a reload. Dapp mode only:
+      // standalone ignores `solanaProvider`, and reloading would throw away a trade in progress.
+      if (previousSolanaProvider !== newSolanaProvider && currentParams.standaloneMode === false) {
+        // The outgoing document keeps running until the navigation commits, so the new wallet must
+        // not be reachable from it. The bridge is rebuilt lending nothing rather than torn down:
+        // it goes on queueing the replacement's opening `connect`, and refuses anything the old
+        // document still sends. READY below is where the new wallet is actually lent.
+        iframeSolanaProviderBridge = updateSolanaProvider(iframeWindow, iframeOrigin, iframeSolanaProviderBridge)
+        isSolanaLoanPending = true
+        reloadWidgetIframe()
+
+        return
+      }
+
       iframeSolanaProviderBridge = updateSolanaProvider(
         iframeWindow,
         iframeOrigin,
         iframeSolanaProviderBridge,
         newSolanaProvider,
       )
-
-      // The widget reads its Solana account once at boot and this provider cannot announce a later
-      // one unless the host implemented `on`, so a new wallet needs a reload. Dapp mode only:
-      // standalone ignores `solanaProvider`, and reloading would throw away a trade in progress.
-      if (previousSolanaProvider !== newSolanaProvider && currentParams.standaloneMode === false) {
-        reloadWidgetIframe()
-      }
     },
     closeAllModals: () => {
       if (!iframeWindow) return

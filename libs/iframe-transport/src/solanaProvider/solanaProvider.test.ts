@@ -71,8 +71,10 @@ describe('Solana iframe provider', () => {
     const wallet = createHostWallet()
     bridge.onConnect(wallet)
 
-    await expect(provider.signTransactions(['dHg='])).resolves.toEqual(['signed:dHg='])
-    expect(wallet.signTransactions).toHaveBeenCalledWith(['dHg='])
+    await expect(provider.signTransactions(['dHg='], ACCOUNT)).resolves.toEqual(['signed:dHg='])
+    // The account travels with the request: the host must not sign with whichever one it holds by
+    // the time it gets there.
+    expect(wallet.signTransactions).toHaveBeenCalledWith(['dHg='], ACCOUNT)
   })
 
   it('rejects with the host wallet error instead of hanging', async () => {
@@ -84,7 +86,7 @@ describe('Solana iframe provider', () => {
       }),
     )
 
-    await expect(provider.signTransactions(['dHg='])).rejects.toThrow('User rejected the request')
+    await expect(provider.signTransactions(['dHg='], ACCOUNT)).rejects.toThrow('User rejected the request')
   })
 
   it('replays requests that arrived before the host connected its wallet', async () => {
@@ -183,7 +185,7 @@ describe('Solana iframe provider', () => {
   })
 
   it('fails a signature asked for before a wallet exists, rather than replaying it later', async () => {
-    const signing = provider.signTransactions(['dHg='])
+    const signing = provider.signTransactions(['dHg='], ACCOUNT)
 
     await expect(signing).rejects.toThrow(/not connected/)
 
@@ -231,6 +233,6 @@ describe('Solana iframe provider', () => {
       timeoutMilliseconds: 10,
     })
 
-    await expect(provider2.signTransactions(['dHg='])).rejects.toThrow(/did not answer/)
+    await expect(provider2.signTransactions(['dHg='], ACCOUNT)).rejects.toThrow(/did not answer/)
   })
 })

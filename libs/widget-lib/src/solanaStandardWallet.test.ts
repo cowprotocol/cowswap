@@ -87,17 +87,18 @@ describe('solanaProviderFromStandardWallet', () => {
     const { wallet, signTransaction } = createStandardWallet()
 
     // `AQID` is base64 for the bytes 1, 2, 3; the fake wallet appends 0xff.
-    await expect(solanaProviderFromStandardWallet(wallet).signTransactions(['AQID'])).resolves.toEqual(['AQID/w=='])
+    await expect(solanaProviderFromStandardWallet(wallet).signTransactions(['AQID'], ACCOUNT.address)).resolves.toEqual(
+      ['AQID/w=='],
+    )
     expect(signTransaction).toHaveBeenCalledWith({ account: ACCOUNT, transaction: Uint8Array.from([1, 2, 3]) })
   })
 
   it('signs a batch in one call, preserving order', async () => {
     const { wallet } = createStandardWallet()
 
-    await expect(solanaProviderFromStandardWallet(wallet).signTransactions(['AQID', 'BAUG'])).resolves.toEqual([
-      'AQID/w==',
-      'BAUG/w==',
-    ])
+    await expect(
+      solanaProviderFromStandardWallet(wallet).signTransactions(['AQID', 'BAUG'], ACCOUNT.address),
+    ).resolves.toEqual(['AQID/w==', 'BAUG/w=='])
   })
 
   it('reports an account switch', () => {
@@ -131,7 +132,7 @@ describe('solanaProviderFromStandardWallet', () => {
 
     await expect(provider.connect()).resolves.toEqual([SOLANA_ACCOUNT.address])
 
-    await provider.signTransactions(['AQID'])
+    await provider.signTransactions(['AQID'], SOLANA_ACCOUNT.address)
 
     expect(signTransaction).toHaveBeenCalledWith({ account: SOLANA_ACCOUNT, transaction: Uint8Array.from([1, 2, 3]) })
   })
@@ -140,9 +141,20 @@ describe('solanaProviderFromStandardWallet', () => {
     const watchOnly = { address: OTHER_ACCOUNT.address, chains: ['solana:mainnet'], features: ['solana:signMessage'] }
     const { wallet } = createStandardWallet({}, [watchOnly])
 
-    await expect(solanaProviderFromStandardWallet(wallet).signTransactions(['AQID'])).rejects.toThrow(
-      'None of the connected accounts',
+    await expect(
+      solanaProviderFromStandardWallet(wallet).signTransactions(['AQID'], watchOnly.address),
+    ).rejects.toThrow('no connected Solana account')
+  })
+
+  it('refuses to sign for an account the wallet has since switched away from', async () => {
+    const { wallet, signTransaction } = createStandardWallet({}, [OTHER_ACCOUNT])
+
+    // The request named the account the widget built for; signing with whatever is current now
+    // would hand back bytes from a signer nobody asked for.
+    await expect(solanaProviderFromStandardWallet(wallet).signTransactions(['AQID'], ACCOUNT.address)).rejects.toThrow(
+      `can no longer sign for ${ACCOUNT.address}`,
     )
+    expect(signTransaction).not.toHaveBeenCalled()
   })
 
   it('reads a switch to an account of another chain as a disconnect', () => {

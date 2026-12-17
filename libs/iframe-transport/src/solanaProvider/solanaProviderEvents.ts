@@ -17,6 +17,8 @@ export interface SolanaProviderRequest {
   id: number
   method: SolanaProviderMethod
   params: string[]
+  /** Base58 address these transactions were built for. Signing requests only. */
+  account?: string
 }
 
 export interface SolanaProviderRequestPayload {

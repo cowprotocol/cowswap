@@ -103,11 +103,11 @@ export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
     this.accounts = []
   }
 
-  signTransactions(transactionsBase64: string[]): Promise<string[]> {
-    return this.request(SolanaProviderMethod.SIGN_TRANSACTIONS, transactionsBase64)
+  signTransactions(transactionsBase64: string[], account: string): Promise<string[]> {
+    return this.request(SolanaProviderMethod.SIGN_TRANSACTIONS, transactionsBase64, account)
   }
 
-  private request(method: SolanaProviderMethod, params: string[]): Promise<string[]> {
+  private request(method: SolanaProviderMethod, params: string[], account?: string): Promise<string[]> {
     const id = getUniqueId()
 
     const promise = new Promise<string[]>((resolve, reject) => {
@@ -117,7 +117,7 @@ export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
     iframeSolanaProviderTransport.postMessageToWindow(
       this.eventTarget,
       IframeSolanaProviderEvents.SOLANA_PROVIDER_REQUEST,
-      { solanaRequest: { id, method, params } },
+      { solanaRequest: { id, method, params, account } },
       this.targetOrigin,
     )
 
