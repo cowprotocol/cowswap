@@ -80,7 +80,7 @@ describe('WaitAndSaveRow', () => {
   it('shows a save-amount skeleton while the fee is loading', () => {
     renderRow({ isFeeLoading: true })
 
-    expectExactText('Wait & save at least')
+    expectExactText('Wait & save')
     expect(screen.getByTestId('save-amount-skeleton')).toBeTruthy()
     expect(screen.queryByTestId('batch-time-skeleton')).toBeNull()
     expectExactText('Joins batch in')
