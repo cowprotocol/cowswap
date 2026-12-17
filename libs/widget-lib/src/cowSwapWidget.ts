@@ -104,6 +104,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
   let updateWidgetHooks: () => void = () => void 0
   let cancelWidgetLoading: () => void = () => void 0
   let restartWidgetLoading: () => void = () => void 0
+  let notifyWidgetReady = (): void => undefined
 
   let iFrameCowEventEmitter: IframeCowEventEmitter | null = null
   let iframeRpcProviderBridge: IframeRpcProviderBridge | null = null
@@ -144,14 +145,16 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
         () => {
           // Every document that comes up, not just the first: a replacement load has its own
           // deadline running and its own need for the params.
-          onWidgetReady()
+          notifyWidgetReady()
           updateParams(contentWindow, iframeOrigin, currentParams, provider)
         },
         iframeOrigin,
       ),
     )
 
-    // 3. Send appCode (once the widget posts the ACTIVATE message)
+    // 3. Send appCode (once the widget posts the ACTIVATE message).
+    // Note: Do not dismiss the load error here: ACTIVATE arrives before the app paints, so restoring
+    // the iframe early leaves a blank host until READY.
     windowListeners.push(sendAppCodeOnActivation(iframeWindow, iframeOrigin, currentParams.appCode))
 
     // 4. Handle widget height changes (re-registered when params change so defaults/maxHeight stay in sync)
@@ -223,7 +226,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
     cancelWidgetLoading = loadingContext.cancelWidgetLoading
     restartWidgetLoading = loadingContext.restartWidgetLoading
-    const onWidgetReady = loadingContext.onWidgetReady
+    notifyWidgetReady = loadingContext.onWidgetReady
   }
 
   function destroy(skipIframeDestroy = false): void {
@@ -561,7 +564,6 @@ function sendAppCodeOnActivation(
     contentWindow,
     WidgetMethodsEmit.ACTIVATE,
     () => {
-      // Update the appData
       widgetIframeTransport.postMessageToWindow(
         contentWindow,
         WidgetMethodsListen.UPDATE_APP_DATA,

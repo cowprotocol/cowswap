@@ -25,7 +25,7 @@ const walletKeyAtom = atom((get) => {
 })
 
 ordersLimitAtom.onMount = () => {
-  return observe((get, set) => {
+  return observe(function resetOrdersLimit(get, set) {
     get(walletKeyAtom)
     set(ordersLimitAtom, DEFAULT_ORDERS_LIMIT)
   }, jotaiStore)

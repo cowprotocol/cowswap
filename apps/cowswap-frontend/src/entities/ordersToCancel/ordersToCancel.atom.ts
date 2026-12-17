@@ -45,7 +45,7 @@ const resetOrdersToCancelKeyAtom = atom((get) => {
 })
 
 ordersToCancelAtom.onMount = () => {
-  return observe((get, set) => {
+  return observe(function resetOrdersToCancel(get, set) {
     get(resetOrdersToCancelKeyAtom)
     set(ordersToCancelAtom, [])
   }, jotaiStore)

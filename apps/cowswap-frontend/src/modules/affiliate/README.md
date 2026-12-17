@@ -148,4 +148,4 @@ Production:
 ## 10) File structure
 
 - Besides this README, there is also a `/apps/cowswap-frontend/src/modules/affiliate/SPEC.md` file with use-cases (useful for AGENTS).
-- The Dune queries are version controlled in `/apps/cowswap-frontend/src/modules/affiliate/misc`.
+- The [affiliate Dune queries](https://github.com/cowprotocol/cow-dagster/tree/main/private_dune_queries/affiliate_program) live in `cow-dagster`.

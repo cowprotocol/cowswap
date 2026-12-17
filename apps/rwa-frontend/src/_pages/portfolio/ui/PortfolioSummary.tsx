@@ -5,7 +5,7 @@ import styles from './Portfolio.module.css'
 import { getPortfolioTotals, type Holding } from '../lib/holdings'
 import { getTotalExclusions } from '../lib/totalExclusions'
 
-import { formatUsd } from '@/shared/lib/format'
+import { formatExactUsd, formatUsd, isSameFormattedValue } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -74,10 +74,18 @@ function TotalValue({ value }: { value: number | null }): ReactNode {
 
   if (value === null || decimalIndex === -1) return formatted
 
+  const exact = formatExactUsd(value)
+  const amount = (
+    <>
+      {formatted.slice(0, decimalIndex)}
+      <span className={styles.cents}>{formatted.slice(decimalIndex)}</span>
+    </>
+  )
+
   return (
     <>
-      ≈ {formatted.slice(0, decimalIndex)}
-      <span className={styles.cents}>{formatted.slice(decimalIndex)}</span>
+      ≈&nbsp;
+      {isSameFormattedValue(formatted, exact) ? amount : <Tooltip content={exact}>{amount}</Tooltip>}
     </>
   )
 }

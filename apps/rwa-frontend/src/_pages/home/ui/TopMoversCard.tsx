@@ -11,8 +11,8 @@ import { type TopMoversTab, topMoversTabAtom } from '../model/topMoversTabAtom'
 
 import type { RwaMarketOverviewItem } from '@/entities/asset'
 
-import { formatPercent } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
+import { RoundedPercent } from '@/shared/ui/rounded-value'
 import { Tooltip } from '@/shared/ui/tooltip'
 
 const TABS: { value: TopMoversTab; label: string; emptyText: string }[] = [
@@ -65,7 +65,7 @@ export function TopMoversCard({ gainers, losers, degraded }: TopMoversCardProps)
         emptyText={TABS.find(({ value }) => value === tab)?.emptyText ?? ''}
         tone={isGainers ? 'positive' : 'negative'}
         valueClassName={isGainers ? styles.positive : styles.negative}
-        renderValue={(item) => formatPercent(item.change24h)}
+        renderValue={(item) => <RoundedPercent value={item.change24h} />}
       />
     </section>
   )
