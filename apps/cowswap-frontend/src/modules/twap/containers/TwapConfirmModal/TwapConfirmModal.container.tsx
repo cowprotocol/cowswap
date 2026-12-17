@@ -167,7 +167,7 @@ export function TwapConfirmModal({
   return (
     <>
       <TradeConfirmModal
-        orderType={UiOrderType.TWAP}
+        orderType={isDca ? UiOrderType.DCA : UiOrderType.TWAP}
         showGetNotifiedMessage
         onViewOrders={onViewOrders}
         submittedTitle={isDca ? t`DCA plan submitted to Safe` : undefined}

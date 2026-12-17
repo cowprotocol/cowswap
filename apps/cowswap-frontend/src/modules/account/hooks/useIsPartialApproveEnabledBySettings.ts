@@ -22,6 +22,7 @@ export function getIsPartialApproveEnabledBySettings(
     case UiOrderType.LIMIT:
       return settings.limit
     case UiOrderType.TWAP:
+    case UiOrderType.DCA:
       return settings.twap
     case UiOrderType.SWAP:
     case UiOrderType.HOOKS:

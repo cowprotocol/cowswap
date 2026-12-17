@@ -148,13 +148,16 @@ describe('useNotifyWidgetTrade', () => {
     expect(payload.orderType).toBe(UiOrderType.LIMIT)
   })
 
-  it.each([TradeType.TWAP, TradeType.DCA])('maps %s to UiOrderType.TWAP', (tradeType) => {
+  it.each([
+    [TradeType.TWAP, UiOrderType.TWAP],
+    [TradeType.DCA, UiOrderType.DCA],
+  ] as const)('maps %s to its widget order type', (tradeType, orderType) => {
     mockedUseDerivedTradeState.mockReturnValue({ ...BASE_STATE, tradeType } as never)
 
     renderHook(() => useNotifyWidgetTrade())
 
     const [, payload] = mockedEmit.mock.calls[0]
-    expect(payload.orderType).toBe(UiOrderType.TWAP)
+    expect(payload.orderType).toBe(orderType)
   })
 
   it('includes recipient when set', () => {

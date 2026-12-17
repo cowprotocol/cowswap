@@ -214,7 +214,7 @@ export function useCreateTwapOrder() {
         outputAmount: outputCurrencyAmount,
       }
 
-      const orderType = UiOrderType.TWAP
+      const orderType = isDca ? UiOrderType.DCA : UiOrderType.TWAP
 
       const twapFlowAnalyticsContext: TradeFlowAnalyticsContext = {
         account,

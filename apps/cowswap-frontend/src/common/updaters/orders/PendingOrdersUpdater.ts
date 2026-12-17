@@ -126,6 +126,7 @@ export function PendingOrdersUpdater(): null {
       [UiOrderType.SWAP]: isUpdatingMarket,
       [UiOrderType.LIMIT]: isUpdatingLimit,
       [UiOrderType.TWAP]: isUpdatingTwap,
+      [UiOrderType.DCA]: isUpdatingTwap,
       [UiOrderType.HOOKS]: isUpdatingHooks,
       [UiOrderType.YIELD]: isUpdatingYield,
     }),

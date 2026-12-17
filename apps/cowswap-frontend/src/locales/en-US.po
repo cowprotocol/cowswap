@@ -812,6 +812,10 @@ msgstr "Insufficient {inputSymbol} balance"
 #~ msgid "got"
 #~ msgstr "got"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/OrderTypeField.tsx
+msgid "DCA sell order"
+msgstr "DCA sell order"
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/OrderIntent.tsx
 msgid "{sellTokenPart} for at least {buyTokenPart}"
 msgstr "{sellTokenPart} for at least {buyTokenPart}"
@@ -3505,6 +3509,10 @@ msgstr "Provide Feedback"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 #~ msgid "solvers"
 #~ msgstr "solvers"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/OrderTypeField.tsx
+msgid "DCA buy order"
+msgstr "DCA buy order"
 
 #: apps/cowswap-frontend/src/modules/tokensList/pure/TokenTags/index.tsx
 msgid "This token supports gas-free approvals. Enjoy! 🐮"
@@ -11365,6 +11373,7 @@ msgid "Since this contract temporarily holds funds, there's a possibility that f
 msgstr "Since this contract temporarily holds funds, there's a possibility that funds could get stuck in certain edge cases."
 
 #: apps/cowswap-frontend/src/common/constants/routes.ts
+#: apps/cowswap-frontend/src/common/pure/PermitModal/index.tsx
 #: apps/cowswap-frontend/src/pages/AdvancedOrders/AdvancedOrders.page.tsx
 msgid "DCA"
 msgstr "DCA"

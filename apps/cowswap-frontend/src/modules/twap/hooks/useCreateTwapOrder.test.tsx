@@ -8,6 +8,7 @@ import { USDC_MAINNET, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-con
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount } from '@cowprotocol/currency'
+import { UiOrderType } from '@cowprotocol/types'
 import {
   isEoaAtom,
   isSafeAppAtom,
@@ -27,7 +28,7 @@ import { hasBytecode } from 'modules/accountProxy'
 import { useAdvancedOrdersDerivedState, useUpdateAdvancedOrdersRawState } from 'modules/advancedOrders'
 import { uploadAppDataDocOrderbookApi, useAppData } from 'modules/appData'
 import { useGetAmountToSignApprove } from 'modules/erc20Approve'
-import { callWidgetHook } from 'modules/injectedWidget'
+import { buildTradeWidgetHookPayload, callWidgetHook } from 'modules/injectedWidget'
 import { emitPostedOrderEvent } from 'modules/orders'
 import { useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
@@ -322,6 +323,8 @@ describe('useCreateTwapOrder', () => {
     await act(async () => {
       await result.current(false)
     })
+    expect(buildTradeWidgetHookPayload).toHaveBeenCalledWith(expect.objectContaining({ orderType: UiOrderType.DCA }))
+    expect(mockedEmitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ uiOrderType: UiOrderType.DCA }))
     expect(createDcaSalt).toHaveBeenCalledTimes(1)
     expect(mockedEnsureEoaTwapSpenderAllowance).toHaveBeenCalledWith(
       expect.objectContaining({ amountToPermitOrApprove: 800_000_000n, sellTokenAmount: 700_000_000n }),
