@@ -26,6 +26,7 @@ import * as styledEl from 'modules/trade'
 import {
   TradeRouteRedirect,
   getLimitPriceFromReceiveAmount,
+  twapVariantAtom,
   useOrdersTableDrawerState,
   useSetOrdersTableDrawerOpen,
 } from 'modules/trade'
@@ -55,6 +56,7 @@ export function AdvancedOrdersPage(): ReactNode {
   useOrdersTable(TabOrderTypes.ADVANCED)
 
   const params = useParams()
+  const isDca = useAtomValue(twapVariantAtom) === 'dca'
   const { i18n, t } = useLingui()
   const [isInverted, setIsInverted] = useAtom(twapRateInvertedAtom)
   const { ordersTableOnLeft } = useAtomValue(limitOrdersSettingsAtom)
@@ -110,7 +112,7 @@ export function AdvancedOrdersPage(): ReactNode {
 
   return (
     <HydrateAtom atom={advancedOrdersDerivedStateAtom} state={advancedOrdersDerivedStateToFill}>
-      <PageTitle title={i18n._(PAGE_TITLES.ADVANCED)} />
+      <PageTitle title={isDca ? t`DCA` : i18n._(PAGE_TITLES.ADVANCED)} />
       <SetupAdvancedOrderAmountsFromUrlUpdater />
       <styledEl.PageWrapper
         isUnlocked={isUnlocked}

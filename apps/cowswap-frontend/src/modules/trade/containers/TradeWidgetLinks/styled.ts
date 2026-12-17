@@ -1,4 +1,4 @@
-import { Badge, UI } from '@cowprotocol/ui'
+import { Badge, BaseDialog, font, UI } from '@cowprotocol/ui'
 
 import { NavLink } from 'react-router'
 import styled, { css } from 'styled-components/macro'
@@ -75,18 +75,24 @@ export const DisabledLabel = styled.span`
   gap: 4px;
 `
 
-export const DropdownButton = styled.div`
+export const DropdownButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  text-decoration: none;
   color: inherit;
   gap: 4px;
   font-size: 14px;
   font-weight: 500;
   padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 
   ${ItemWithIcon};
+
+  &:disabled {
+    cursor: default;
+  }
 `
 
 export const Wrapper = styled.div`
@@ -102,7 +108,14 @@ export const Wrapper = styled.div`
   }
 `
 
-export const MenuItem = styled.div<{ isActive?: boolean; isDropdownVisible: boolean; isDisabled?: boolean }>`
+export const tradeTabSizing = css`
+  font-size: ${({ theme }) => (theme.isWidget ? '16px' : '14px')};
+  line-height: 1;
+  height: ${({ theme }) => (theme.isWidget ? '30px' : '24px')};
+  padding: ${({ theme }) => (theme.isWidget ? '0 7px' : '0 10px')};
+`
+
+export const MenuItem = styled.div<{ isActive?: boolean; isDisabled?: boolean }>`
   display: flex;
   align-items: center;
   color: inherit;
@@ -119,10 +132,9 @@ export const MenuItem = styled.div<{ isActive?: boolean; isDropdownVisible: bool
     align-items: center;
     justify-content: flex-start;
     text-align: left;
-    font-size: ${({ theme }) => (theme.isWidget ? '16px' : '14px')};
+    ${tradeTabSizing};
     font-weight: ${({ theme }) => (theme.isWidget ? '600' : '500')};
     border-radius: var(${UI.BORDER_RADIUS_NORMAL});
-    padding: ${({ theme }) => (theme.isWidget ? '7px' : '5px 10px')};
     background: transparent;
     transition: background var(${UI.ANIMATION_DURATION}) ease-in-out;
     color: inherit;
@@ -144,17 +156,9 @@ export const MenuItem = styled.div<{ isActive?: boolean; isDropdownVisible: bool
           display: none;
         }
       `}
-
-    ${({ isDropdownVisible }) =>
-      isDropdownVisible &&
-      css`
-        padding: 16px;
-        width: 100%;
-        margin: 0 0 10px;
-      `}
   }
 
-  ${({ isDisabled, isDropdownVisible, theme }) =>
+  ${({ isDisabled, theme }) =>
     isDisabled &&
     css`
       ${DisabledLink} {
@@ -162,34 +166,95 @@ export const MenuItem = styled.div<{ isActive?: boolean; isDropdownVisible: bool
       }
 
       ${DisabledLabel} {
-        padding: ${getMenuItemPadding(theme.isWidget, isDropdownVisible)};
+        padding: ${theme.isWidget ? '7px' : '5px 10px'};
       }
     `}
 `
 
-function getMenuItemPadding(isWidget: boolean, isDropdownVisible: boolean): string {
-  if (isDropdownVisible) return '16px'
-
-  return isWidget ? '7px' : '5px 10px'
-}
-
-export const SelectMenu = styled.div`
-  display: block;
-  width: 100%;
-  min-height: 100%;
+export const SelectMenu = styled(BaseDialog.Popup)`
   position: absolute;
+  inset: 0 0 auto;
   z-index: 100;
-  left: 0;
-  top: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: ${({ theme }) => (theme.isWidget ? '100%' : 'auto')};
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: 8px 0 16px;
   background: var(${UI.COLOR_PAPER});
   border-radius: var(${UI.BORDER_RADIUS_NORMAL});
-  overflow: hidden;
-
-  > div:first-child {
-    margin-bottom: ${({ theme }) => (theme.isWidget ? '16px' : '24px')};
-  }
+  color: var(${UI.COLOR_TEXT_PAPER});
 `
 
 export const TradeWidgetContent = styled.div`
-  padding: 16px;
+  display: grid;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 6px;
+  padding: 4px 16px 0;
+`
+
+export const CompactMenuRow = styled.a`
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover,
+  &[aria-current='page'] {
+    background: var(${UI.COLOR_PAPER_DARKER});
+    color: inherit;
+    text-decoration: none;
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  > svg:last-child {
+    color: var(${UI.COLOR_PRIMARY_PAPER});
+  }
+`
+
+export const CompactMenuIcon = styled.span`
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(${UI.COLOR_TEXT_OPACITY_10});
+  color: var(${UI.COLOR_TEXT_OPACITY_70});
+
+  [aria-current='page'] > & {
+    background: var(${UI.COLOR_PRIMARY_OPACITY_10});
+    color: var(${UI.COLOR_PRIMARY_PAPER});
+  }
+`
+
+export const CompactMenuTitle = styled.span`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  ${font('FONT_NORMAL', 'medium')};
+
+  > ${Badge} {
+    line-height: 1;
+  }
+
+  [aria-current='page'] & {
+    font-weight: 600;
+  }
+`
+
+export const CompactMenuDescription = styled.span`
+  display: block;
+  ${font('FONT_SMALL')};
+  color: var(${UI.COLOR_TEXT_OPACITY_70});
 `
