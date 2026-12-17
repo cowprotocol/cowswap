@@ -51,6 +51,13 @@ export const Option = styled(Radio.Root<string | number>)<{ $iconOnly: boolean }
     `}
 `
 
+export const OptionLabel = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+`
+
 export const Group = styled(RadioGroup<string | number | null>)<{ $fullWidth: boolean }>`
   display: flex;
   align-items: center;

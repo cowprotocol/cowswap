@@ -14,6 +14,7 @@ interface SegmentedRadioOption<Value> {
   value: Value
   label: string
   icon?: ReactNode
+  leadingIcon?: ReactNode
 }
 
 export function SegmentedRadioGroup<Value extends string | number>({
@@ -41,7 +42,15 @@ export function SegmentedRadioGroup<Value extends string | number>({
           title={option.label}
           $iconOnly={Boolean(option.icon)}
         >
-          {option.icon ?? option.label}
+          {option.icon ??
+            (option.leadingIcon ? (
+              <styledEl.OptionLabel>
+                <span aria-hidden="true">{option.leadingIcon}</span>
+                {option.label}
+              </styledEl.OptionLabel>
+            ) : (
+              option.label
+            ))}
         </styledEl.Option>
       ))}
     </styledEl.Group>

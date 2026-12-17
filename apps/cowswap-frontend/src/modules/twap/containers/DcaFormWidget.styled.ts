@@ -202,6 +202,15 @@ export const CustomPriceField = styled.div`
   }
 `
 
+export const PriceToken = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  ${font('FONT_SMALL', 'semibold')};
+  color: var(${UI.COLOR_TEXT_PAPER});
+`
+
 export const PriceInput = styled.div`
   display: flex;
   align-items: center;
@@ -218,6 +227,12 @@ export const PriceInput = styled.div`
 
   [role='radiogroup'] {
     flex-shrink: 0;
+    grid-auto-columns: max-content;
+  }
+
+  [role='radio'] {
+    min-height: 26px;
+    padding: 2px 8px;
   }
 `
 

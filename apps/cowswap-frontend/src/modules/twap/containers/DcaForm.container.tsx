@@ -6,7 +6,8 @@ import type { MessageDescriptor } from '@lingui/core'
 import { WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { useFeatureFlags, useMachineTimeMs } from '@cowprotocol/common-hooks'
 import { formatInputAmount, FractionUtils, getIsNativeToken } from '@cowprotocol/common-utils'
-import { CurrencyAmount, type Fraction, Rounding } from '@cowprotocol/currency'
+import { CurrencyAmount, type Fraction, Rounding, type Token } from '@cowprotocol/currency'
+import { TokenLogo } from '@cowprotocol/tokens'
 import {
   BannerOrientation,
   ButtonPrimary,
@@ -39,6 +40,7 @@ import {
   useWrapNativeFlow,
   TradeTotalCostsDetails,
   NetworkCostsRow,
+  ReviewOrderModalAmountRow,
   getTotalCosts,
 } from 'modules/trade'
 import { TradeFormButtons, useTradeFormButtonContext } from 'modules/tradeFormValidation'
@@ -216,10 +218,10 @@ function DcaCustomPrice({
 }): ReactNode {
   const { t } = useLingui()
   const inputId = useId()
-  const { base, quote } = getPriceUnits(setup, isCap)
+  const { base, quote } = getPriceTokens(setup, isCap)
   const [unit, setUnit] = useState<'token' | 'usd'>('token')
   const [usdInput, setUsdInput] = useState<{ value: string; tokenValue: string }>()
-  const tokenUsdPrice = useUsdPrice(isCap ? setup.sellToken : setup.buyToken)?.price
+  const tokenUsdPrice = useUsdPrice(quote)?.price
   const usdRate = tokenUsdPrice && FractionUtils.fromPrice(tokenUsdPrice)
   const canEditUsd = usdRate?.greaterThan(0) === true
   const tokenValue = setup.limit?.value ?? ''
@@ -246,7 +248,15 @@ function DcaCustomPrice({
   return (
     <Styled.CustomPriceField>
       <label htmlFor={inputId}>
-        {isCap ? <Trans>Max price per {base}</Trans> : <Trans>Min price per {base}</Trans>}
+        {isCap ? (
+          <Trans>
+            Max price per <DcaPriceToken token={base} />
+          </Trans>
+        ) : (
+          <Trans>
+            Min price per <DcaPriceToken token={base} />
+          </Trans>
+        )}
       </label>
       <Styled.PriceInput>
         <input
@@ -258,25 +268,13 @@ function DcaCustomPrice({
           readOnly={isUsd && !canEditUsd}
           onChange={(e) => updatePrice(e.target.value)}
         />
-        {quote && (canEditUsd || isUsd) ? (
-          <SegmentedRadioGroup<'token' | 'usd'>
-            label={t`Price unit`}
-            value={unit}
-            options={[
-              { value: 'token', label: quote },
-              { value: 'usd', label: '$' },
-            ]}
-            onChange={setUnit}
-          />
-        ) : (
-          <span>{quote}</span>
-        )}
+        <DcaPriceUnit token={quote} unit={unit} canSwitch={canEditUsd || isUsd} onChange={setUnit} />
       </Styled.PriceInput>
       <Styled.PriceEquivalent>
         {isUsd ? (
           setup.price && (
             <>
-              ~{setup.price.toSignificant(6)} {quote}
+              ~{setup.price.toSignificant(6)} {quote?.symbol}
             </>
           )
         ) : (
@@ -395,7 +393,7 @@ function DcaPriceFields({ setup }: { setup: DcaSetup }): ReactNode {
   const [draft, setDraft] = useAtom(dcaDraftAtom)
   const side = setup.side
   const isCap = side === 'cap'
-  const { quote } = getPriceUnits(setup, isCap)
+  const quote = getPriceTokens(setup, isCap).quote?.symbol
   const { t } = useLingui()
   const priceLabel = isCap ? t`Max price vs market` : t`Min price vs market`
   const selected = setup.pricePreset
@@ -545,8 +543,51 @@ function DcaPriceSliderWarning({
   return null
 }
 
+function DcaPriceToken({ token }: { token?: Token }): ReactNode {
+  if (!token?.symbol) return null
+
+  return (
+    <Styled.PriceToken>
+      <span aria-hidden="true">
+        <TokenLogo token={token} size={16} hideNetworkBadge />
+      </span>
+      {token.symbol}
+    </Styled.PriceToken>
+  )
+}
+
+function DcaPriceUnit({
+  token,
+  unit,
+  canSwitch,
+  onChange,
+}: {
+  token?: Token
+  unit: 'token' | 'usd'
+  canSwitch: boolean
+  onChange(unit: 'token' | 'usd'): void
+}): ReactNode {
+  const { t } = useLingui()
+  if (!token?.symbol) return null
+  if (!canSwitch) return <DcaPriceToken token={token} />
+
+  return (
+    <SegmentedRadioGroup<'token' | 'usd'>
+      label={t`Price unit`}
+      variant="fullWidth"
+      value={unit}
+      options={[
+        { value: 'token', label: token.symbol, leadingIcon: <TokenLogo token={token} size={16} hideNetworkBadge /> },
+        { value: 'usd', label: '$' },
+      ]}
+      onChange={onChange}
+    />
+  )
+}
+
 function DcaRateSummary({ setup }: { setup: DcaSetup }): ReactNode {
-  const { quote, tradeCount: count } = setup
+  const { t } = useLingui()
+  const { minimum, quote, tradeCount: count } = setup
   const amounts = quote?.beforeAllFees
   const rateInfoParams = useRateInfoParams(amounts?.sellAmount, amounts?.buyAmount)
   const [open, setOpen] = useState(false)
@@ -564,6 +605,13 @@ function DcaRateSummary({ setup }: { setup: DcaSetup }): ReactNode {
           networkFeeAmount={quote.costs.networkFee.amountInSellCurrency.multiply(count)}
           networkFeeAmountUsd={null}
         />
+        {minimum && (
+          <ReviewOrderModalAmountRow
+            amount={minimum}
+            label={t`Minimum per buy`}
+            tooltip={t`The least you will receive after costs for each completed trade.`}
+          />
+        )}
       </TradeTotalCostsDetails>
     </TradeRows>
   )
@@ -722,8 +770,8 @@ function getMinimumLocalStart(timestampSeconds: number): string {
   return new Date(nextMinute.getTime() - nextMinute.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
-function getPriceUnits(setup: DcaSetup, isCap: boolean): { base?: string; quote?: string } {
-  const base = (isCap ? setup.buyToken : setup.sellToken)?.symbol
-  const quote = (isCap ? setup.sellToken : setup.buyToken)?.symbol
+function getPriceTokens(setup: DcaSetup, isCap: boolean): { base?: Token; quote?: Token } {
+  const base = isCap ? setup.buyToken : setup.sellToken
+  const quote = isCap ? setup.sellToken : setup.buyToken
   return { base, quote }
 }

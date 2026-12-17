@@ -333,6 +333,7 @@ msgstr "Total earned"
 #~ msgid "day"
 #~ msgstr "day"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/DcaConfirmDetails.tsx
 msgid "The least you will receive after costs for each completed trade."
 msgstr "The least you will receive after costs for each completed trade."
@@ -4199,6 +4200,10 @@ msgstr "Choose a wallet to connect to CoW Swap"
 #~ msgid "are"
 #~ msgstr "are"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+msgid "Min price per <0/>"
+msgstr "Min price per <0/>"
+
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmDetails.tsx
 msgid "The time before your total TWAP order ends."
 msgstr "The time before your total TWAP order ends."
@@ -5028,6 +5033,10 @@ msgstr "Paid weekly by Friday via airdrop"
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/OrderType/index.tsx
 msgid "Fill or kill"
 msgstr "Fill or kill"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+msgid "Minimum per buy"
+msgstr "Minimum per buy"
 
 #: apps/cowswap-frontend/src/common/containers/OrderHooksDetails/HookItem/index.tsx
 msgid "Description"
@@ -11048,8 +11057,8 @@ msgid "Advanced"
 msgstr "Advanced"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
-msgid "Min price per {base}"
-msgstr "Min price per {base}"
+#~ msgid "Min price per {base}"
+#~ msgstr "Min price per {base}"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/DcaConfirmDetails.tsx
 msgid "Your price limit includes trading costs and stays fixed once the plan is placed."
@@ -11441,8 +11450,12 @@ msgid "Continue setup"
 msgstr "Continue setup"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
-msgid "Max price per {base}"
-msgstr "Max price per {base}"
+msgid "Max price per <0/>"
+msgstr "Max price per <0/>"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+#~ msgid "Max price per {base}"
+#~ msgstr "Max price per {base}"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 msgid "{days, plural, one {# day} few {# days} many {# days} other {# days}}"
