@@ -50,7 +50,15 @@ export function useSyncWidgetNetwork(
     setNetworkControlState(walletSupportedChainId)
   }, [availableChains, isConnected, walletChainId, setNetworkControlState, widgetMode])
 
-  useFollowAnArrivingSolanaWallet(widgetMode, isSolanaEnabled, setNetworkControlState, currentChainIdRef, solanaAddress)
+  useFollowAnArrivingSolanaWallet(
+    widgetMode,
+    isSolanaEnabled,
+    setNetworkControlState,
+    currentChainIdRef,
+    solanaAddress,
+    widgetChainId,
+    isConnected,
+  )
 
   useFollowAnArrivingEvmWallet(
     chainId,
@@ -244,7 +252,9 @@ function useFollowAnArrivingSolanaWallet(
   isSolanaEnabled: boolean,
   setNetworkControlState: (chainId: SupportedChainId) => void,
   currentChainIdRef: MutableRefObject<SupportedChainId>,
-  solanaAddress?: string | null,
+  solanaAddress: string | null | undefined,
+  widgetChainId: SupportedChainId | undefined,
+  isEvmConnected: boolean,
 ): void {
   const previousSolanaAddressRef = useRef(solanaAddress)
 
@@ -253,10 +263,24 @@ function useFollowAnArrivingSolanaWallet(
     previousSolanaAddressRef.current = solanaAddress
 
     if (!justConnected || widgetMode === 'standalone' || !isSolanaEnabled) return
+    // An address can also turn up from a carry `useConnectHostWalletForWidgetChain` started for a
+    // Solana chain the widget has since left. That carry only runs with an account in the other
+    // family, so a widget sitting on an EVM chain the host can already sign for is how a late
+    // arrival looks — and moving there would take back the chain the user went to meanwhile. A
+    // wallet the user connects through the host's own button finds no such account waiting.
+    if (widgetChainId !== undefined && !isSolanaChain(widgetChainId) && isEvmConnected) return
 
     currentChainIdRef.current = SupportedChainId.SOLANA
     setNetworkControlState(SupportedChainId.SOLANA)
-  }, [solanaAddress, widgetMode, isSolanaEnabled, setNetworkControlState, currentChainIdRef])
+  }, [
+    currentChainIdRef,
+    isEvmConnected,
+    isSolanaEnabled,
+    setNetworkControlState,
+    solanaAddress,
+    widgetChainId,
+    widgetMode,
+  ])
 }
 
 /**

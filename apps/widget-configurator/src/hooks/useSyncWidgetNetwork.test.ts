@@ -465,6 +465,62 @@ describe('useSyncWidgetNetwork, while the host is moving the widget itself', () 
     expect(setNetworkControlState).not.toHaveBeenCalled()
   })
 
+  it('ignores a Solana address that arrives from a carry the widget has already left', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    // The EVM wallet the carry was started from.
+    mockedUseConnection.mockReturnValue({
+      chainId: SupportedChainId.MAINNET,
+      isConnected: true,
+    } as unknown as ReturnType<typeof useConnection>)
+
+    const { rerender } = renderHook(
+      ({ solanaAddress }: { solanaAddress: string | null }) =>
+        useSyncWidgetNetwork(
+          SupportedChainId.MAINNET,
+          setNetworkControlState,
+          'dapp',
+          true,
+          solanaAddress,
+          asWidgetState(SupportedChainId.MAINNET),
+        ),
+      { initialProps: { solanaAddress: null as string | null } },
+    )
+
+    // The carry finishes after the widget is back on Mainnet.
+    rerender({ solanaAddress: 'So1anaAddress' })
+
+    expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.SOLANA)
+  })
+
+  it('still follows a wallet the user connects through the host while the widget shows an EVM chain', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    // Nothing in the other family, so no carry could have produced this address.
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const { rerender } = renderHook(
+      ({ solanaAddress }: { solanaAddress: string | null }) =>
+        useSyncWidgetNetwork(
+          SupportedChainId.MAINNET,
+          setNetworkControlState,
+          'dapp',
+          true,
+          solanaAddress,
+          asWidgetState(SupportedChainId.MAINNET),
+        ),
+      { initialProps: { solanaAddress: null as string | null } },
+    )
+
+    rerender({ solanaAddress: 'So1anaAddress' })
+
+    expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.SOLANA)
+  })
+
   it('leaves the pair alone while the widget is bridging to another chain', () => {
     const setNetworkControlState = jest.fn()
 
