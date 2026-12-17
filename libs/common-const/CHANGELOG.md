@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/common-const-v4.1.0...common-const-v4.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(rwa): align Stocks branding with CoW Swap
+
+- feat: extend wait n save valid to by 30 seconds (#8772)
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/types@5.1.1
+
 ## [4.1.0](https://github.com/cowprotocol/cowswap/compare/common-const-v4.0.0...common-const-v4.1.0) (2026-12-10)
 
 ### Minor Changes

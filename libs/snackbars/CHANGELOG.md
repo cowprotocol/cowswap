@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.28](https://github.com/cowprotocol/cowswap/compare/snackbars-v2.3.27...snackbars-v2.3.28) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.2.0
+  - @cowprotocol/common-hooks@4.1.1
+
 ## [2.3.27](https://github.com/cowprotocol/cowswap/compare/snackbars-v2.3.26...snackbars-v2.3.27) (2026-12-10)
 
 ### Patch Changes
