@@ -37,6 +37,23 @@
  * Prevents thin wrappers that only forward `useAtomValue` / `useSetAtom` /
  * `useAtom`. Call those at the component. A property access, index, or
  * atom-family argument is extra logic and can stay a hook.
+ *
+ * ## `updaterComponents`
+ * Prevents new React updater components. Counts PascalCase `function` /
+ * `const` declarations whose name ends in `Updater` or `Updaters` (including
+ * composition shells and inner components). Prefer `atom.onMount` + `observe`
+ * from `jotai-effect`, or `atomEffect`.
+ *
+ * ## `moduleIndexOrStyledFiles`
+ * Per-module count of files whose basename is `index.*` or `styled.*`
+ * (not `Foo.styled.ts`). Keys are `modules/<name>`, `entities/<name>`, or a
+ * top-level folder (`common`, `legacy`, …). Growth means a new generic
+ * filename; prefer an explicit suffix.
+ *
+ * ## `deprecatedTooltipModalImports`
+ * Prevents new use of the old tooltip/modal surface: named `InfoTooltip` /
+ * `Tooltip` / `CowModal`, or any value import from `common/pure/Modal`.
+ * Prefer `NewTooltip` and `Dialog` from `@cowprotocol/ui`.
  */
 
 import path from 'node:path'
@@ -44,10 +61,24 @@ import path from 'node:path'
 const LEGACY_STATE_PREFIX = 'legacy/state'
 const LEGACY_STATE_ROOT = 'apps/cowswap-frontend/src/legacy/state'
 const TEST_UTILS_ROOT = 'apps/cowswap-frontend/src/test-utils'
+const COMMON_PURE_MODAL_ROOT = 'apps/cowswap-frontend/src/common/pure/Modal'
+const FRONTEND_SRC_PREFIX = 'apps/cowswap-frontend/src/'
 const DOMAIN_HOOK_IMPORT_LIMIT = 3
 const HIGH_MOCK_LIMIT = 3
+const DEPRECATED_TOOLTIP_MODAL_NAMES = new Set(['InfoTooltip', 'Tooltip', 'CowModal'])
 
-const SNAPSHOT_KEYS = ['legacyStateImportBindings', 'hookOrchestration', 'highMockRenderTests', 'atomAliasHooks']
+const SNAPSHOT_KEYS = [
+  'legacyStateImportBindings',
+  'hookOrchestration',
+  'highMockRenderTests',
+  'atomAliasHooks',
+  'updaterComponents',
+  'moduleIndexOrStyledFiles',
+  'deprecatedTooltipModalImports',
+]
+
+const UPDATER_DECL_RE =
+  /\b(?:export\s+)?(?:async\s+)?function\s+([A-Z][\w]*)(?:Updater|Updaters)\b|\b(?:export\s+)?const\s+([A-Z][\w]*)(?:Updater|Updaters)\s*=/g
 
 const ATOM_READ_CALL = String.raw`use(?:AtomValue|SetAtom|Atom)\(\s*[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?\s*(?:as\s+[^()]*)?\)`
 const ATOM_READ_TAIL = String.raw`\s*!?\s*(?:as\s+[^;]+)?\s*;?`
@@ -101,6 +132,35 @@ export function isRenderApiSource(specifier, importerRelPath) {
   if (!specifier.startsWith('.')) return false
   const resolved = resolveImportPath(importerRelPath, specifier)
   return resolved === TEST_UTILS_ROOT
+}
+
+/**
+ * True for `common/pure/Modal…` and relative paths that resolve under that tree.
+ */
+export function isCommonPureModalSource(specifier, importerRelPath) {
+  if (specifier === 'common/pure/Modal' || specifier.startsWith('common/pure/Modal/')) return true
+  if (!specifier.startsWith('.')) return false
+  const resolved = resolveImportPath(importerRelPath, specifier)
+  return resolved === COMMON_PURE_MODAL_ROOT || resolved.startsWith(`${COMMON_PURE_MODAL_ROOT}/`)
+}
+
+/**
+ * Module key for an `index.*` / `styled.*` file, or null when the basename is
+ * not one of those generic names.
+ */
+export function moduleKeyForIndexOrStyledFile(relPath) {
+  const normalizedPath = relPath.split('\\').join('/')
+  if (!normalizedPath.startsWith(FRONTEND_SRC_PREFIX)) return null
+  if (!/\.tsx?$/.test(normalizedPath) || normalizedPath.endsWith('.d.ts')) return null
+
+  const base = path.posix.basename(normalizedPath)
+  if (!/^(?:index|styled)\./.test(base)) return null
+
+  const rest = normalizedPath.slice(FRONTEND_SRC_PREFIX.length)
+  const parts = rest.split('/')
+  if (parts[0] === 'modules' && parts.length > 1) return `modules/${parts[1]}`
+  if (parts[0] === 'entities' && parts.length > 1) return `entities/${parts[1]}`
+  return parts[0]
 }
 
 export function isExcludedHookSource(source) {
@@ -205,6 +265,8 @@ export function analyzeFile(relPath, source) {
     hookOrchestration: countHookOrchestration(normalizedPath, stripped, clauses),
     highMockRenderTests: countHighMockRenderTest(normalizedPath, stripped, clauses),
     atomAliasHooks: countAtomAliasHooks(normalizedPath, stripped),
+    updaterComponents: countUpdaterComponents(normalizedPath, stripped),
+    deprecatedTooltipModalImports: countDeprecatedTooltipModalImports(normalizedPath, stripped, clauses),
   }
 }
 
@@ -225,6 +287,17 @@ export function collectFromSources(files) {
     if (result.atomAliasHooks > 0) {
       snapshot.atomAliasHooks[file.relPath] = result.atomAliasHooks
     }
+    if (result.updaterComponents > 0) {
+      snapshot.updaterComponents[file.relPath] = result.updaterComponents
+    }
+    if (result.deprecatedTooltipModalImports > 0) {
+      snapshot.deprecatedTooltipModalImports[file.relPath] = result.deprecatedTooltipModalImports
+    }
+
+    const moduleKey = moduleKeyForIndexOrStyledFile(file.relPath)
+    if (moduleKey) {
+      snapshot.moduleIndexOrStyledFiles[moduleKey] = (snapshot.moduleIndexOrStyledFiles[moduleKey] || 0) + 1
+    }
   }
 
   return sortSnapshot(snapshot)
@@ -236,6 +309,9 @@ export function sortSnapshot(snapshot) {
     hookOrchestration: sortRecord(snapshot.hookOrchestration),
     highMockRenderTests: sortRecord(snapshot.highMockRenderTests),
     atomAliasHooks: sortRecord(snapshot.atomAliasHooks),
+    updaterComponents: sortRecord(snapshot.updaterComponents),
+    moduleIndexOrStyledFiles: sortRecord(snapshot.moduleIndexOrStyledFiles),
+    deprecatedTooltipModalImports: sortRecord(snapshot.deprecatedTooltipModalImports),
   }
 }
 
@@ -245,6 +321,9 @@ export function emptySnapshot() {
     hookOrchestration: {},
     highMockRenderTests: {},
     atomAliasHooks: {},
+    updaterComponents: {},
+    moduleIndexOrStyledFiles: {},
+    deprecatedTooltipModalImports: {},
   }
 }
 
@@ -260,6 +339,14 @@ export function diffBaseline(current, baseline) {
   compareMap(errors, current.hookOrchestration, base.hookOrchestration, hookOrchestrationMessage)
   compareMap(errors, current.highMockRenderTests, base.highMockRenderTests, highMockMessage)
   compareMap(errors, current.atomAliasHooks, base.atomAliasHooks, atomAliasMessage)
+  compareMap(errors, current.updaterComponents, base.updaterComponents, updaterComponentsMessage)
+  compareMap(errors, current.moduleIndexOrStyledFiles, base.moduleIndexOrStyledFiles, moduleIndexOrStyledMessage)
+  compareMap(
+    errors,
+    current.deprecatedTooltipModalImports,
+    base.deprecatedTooltipModalImports,
+    deprecatedTooltipModalMessage,
+  )
 
   return errors
 }
@@ -470,6 +557,60 @@ function countAtomAliasHooks(relPath, source) {
   }
 
   return count
+}
+
+/** @see file overview — `updaterComponents` */
+function countUpdaterComponents(relPath, source) {
+  if (isUnitTestFile(relPath)) return 0
+  if (!/\.tsx?$/.test(relPath) || relPath.endsWith('.d.ts')) return 0
+
+  let count = 0
+  const re = new RegExp(UPDATER_DECL_RE.source, 'g')
+  let match = re.exec(source)
+  while (match) {
+    count += 1
+    match = re.exec(source)
+  }
+  return count
+}
+
+/**
+ * @see file overview — `deprecatedTooltipModalImports`
+ */
+function countDeprecatedTooltipModalImports(relPath, source, clauses) {
+  let count = 0
+
+  for (const entry of clauses) {
+    if (entry.typeOnly) continue
+    if (isCommonPureModalSource(entry.source, relPath)) {
+      count += countValueBindings(entry.clause)
+      continue
+    }
+    for (const name of namedImportOriginals(entry.clause)) {
+      if (DEPRECATED_TOOLTIP_MODAL_NAMES.has(name)) count += 1
+    }
+  }
+
+  return count
+}
+
+function namedImportOriginals(clause) {
+  const namedMatch = clause.match(/\{([^}]*)\}/)
+  if (!namedMatch) return []
+
+  const names = []
+  for (const part of namedMatch[1].split(',')) {
+    const trimmed = part.trim()
+    if (!trimmed || /^type\s+/.test(trimmed)) continue
+    const asMatch = trimmed.match(/^([A-Za-z_$][\w$]*)\s+as\s+/)
+    if (asMatch) {
+      names.push(asMatch[1])
+      continue
+    }
+    const idMatch = trimmed.match(/^([A-Za-z_$][\w$]*)/)
+    if (idMatch) names.push(idMatch[1])
+  }
+  return names
 }
 
 function isAtomAliasBody(body) {
@@ -779,6 +920,48 @@ function atomAliasMessage(kind, file, count, previous) {
       ? `${file} adds ${count} hook${count === 1 ? '' : 's'} that only forward useAtomValue, useSetAtom, or useAtom.`
       : `${file} atom-alias hooks grew from ${previous} to ${count}.`
   return `${change} Call useAtomValue, useSetAtom, or useAtom on the atom at the component.`
+}
+
+function updaterComponentsMessage(kind, file, count, previous) {
+  if (kind === 'removed') {
+    return `Updater components cleared in ${file} (was ${previous}). ${baselineUpdateHint()}`
+  }
+  if (kind === 'decreased') {
+    return `${file} updater components dropped from ${previous} to ${count}. ${baselineUpdateHint()}`
+  }
+  const change =
+    kind === 'new'
+      ? `${file} adds ${count} updater component${count === 1 ? '' : 's'}.`
+      : `${file} updater components grew from ${previous} to ${count}.`
+  return `${change} Prefer atom-only logic in state/. A useEffect that writes state after render is the extra pass React tells you to remove when no external system is involved (https://react.dev/learn/you-might-not-need-an-effect). Setting an atom from useEffect should be avoided when the inputs can be atoms, because the Effect runs late; it stays valid only to bridge props or state from a library that cannot be an atom (https://github.com/pmndrs/jotai/discussions/1650). Use atom.onMount plus observe from jotai-effect (preferred) while the atom has listeners, or atomEffect when the effect should stay mounted with the store (https://jotai.org/docs/extensions/effect).`
+}
+
+function moduleIndexOrStyledMessage(kind, moduleKey, count, previous) {
+  if (kind === 'removed') {
+    return `Module ${moduleKey} cleared all index.* / styled.* files (was ${previous}). ${baselineUpdateHint()}`
+  }
+  if (kind === 'decreased') {
+    return `Module ${moduleKey} index.* / styled.* files dropped from ${previous} to ${count}. ${baselineUpdateHint()}`
+  }
+  const change =
+    kind === 'new'
+      ? `Module ${moduleKey} has ${count} index.* / styled.* file${count === 1 ? '' : 's'} (new to baseline).`
+      : `Module ${moduleKey} index.* / styled.* files grew from ${previous} to ${count}.`
+  return `${change} Prefer an explicit suffix (*.container.tsx, *.pure.tsx, Component.styled.ts) over a generic index or styled filename.`
+}
+
+function deprecatedTooltipModalMessage(kind, file, count, previous) {
+  if (kind === 'removed') {
+    return `Deprecated tooltip/modal imports cleared in ${file} (was ${previous} bindings). ${baselineUpdateHint()}`
+  }
+  if (kind === 'decreased') {
+    return `${file} deprecated tooltip/modal imports dropped from ${previous} to ${count} bindings. ${baselineUpdateHint()}`
+  }
+  const change =
+    kind === 'new'
+      ? `New deprecated tooltip/modal import in ${file} (${count} bindings).`
+      : `Deprecated tooltip/modal imports in ${file} grew from ${previous} to ${count} bindings.`
+  return `${change} Use NewTooltip or Dialog from @cowprotocol/ui instead of InfoTooltip, Tooltip, CowModal, or common/pure/Modal.`
 }
 
 function normalizeBaseline(baseline) {

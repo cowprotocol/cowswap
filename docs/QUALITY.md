@@ -28,7 +28,14 @@ source_of_truth_scope: lightweight quality/freshness signal for autonomous contr
 ## Known Cross-Cutting Gaps
 
 - Some architectural boundaries are still documented more strongly than they are lint-enforced.
-- New cowswap-frontend business logic is ratcheted toward Jotai atoms and pure functions (`pnpm arch:check`). Legacy Redux value imports, atom-alias hooks, and mock-heavy render tests remain baselined debt (growth fails; a drop needs `pnpm arch:baseline:update`). Hook orchestration currently has no baseline entries under the call-inside-memo/effect detector. React updaters and `setInterval` deadline waits are discouraged in `docs/STATE_MANAGEMENT.md` and are not yet ratcheted.
+- New cowswap-frontend business logic is ratcheted toward Jotai atoms and pure functions (`pnpm arch:check`). Baselined debt (growth fails; a drop needs `pnpm arch:baseline:update`):
+  - legacy Redux value imports
+  - atom-alias hooks
+  - mock-heavy render tests
+  - updater components
+  - per-module `index.*` / `styled.*` files
+  - deprecated tooltip/modal imports
+- Hook orchestration currently has no baseline entries under the call-inside-memo/effect detector. `setInterval` deadline waits are discouraged in `docs/STATE_MANAGEMENT.md` and are not yet ratcheted.
 - Data fetching pattern (SWR vs `atomWithQuery`) migration is under evaluation.
 - Domain grading should be refreshed continuously with targeted evidence.
 - Hardening roadmap and milestones live in `docs/HARNESS_HARDENING.md`.

@@ -4,9 +4,14 @@
  * CLI for `pnpm arch:check` and `pnpm arch:baseline:update`.
  *
  * Prevents cowswap-frontend architecture debt from growing unnoticed by comparing
- * four counts against `tools/baselines/architecture-and-tests-baseline.json`:
- * legacy Redux value imports, domain-hook orchestration inside memo/effect
- * callbacks, atom-alias hooks, and mock-heavy `render` / `renderHook` tests.
+ * counts against `tools/baselines/architecture-and-tests-baseline.json`:
+ * - legacy Redux value imports
+ * - domain-hook orchestration inside memo/effect callbacks
+ * - atom-alias hooks
+ * - mock-heavy `render` / `renderHook` tests
+ * - updater components
+ * - per-module `index.*` / `styled.*` files
+ * - deprecated tooltip/modal imports
  *
  * Why a ratchet (not a hard ban): existing debt stays until paid down; new or
  * grown debt fails CI. A drop or cleared file also fails until this script is
@@ -19,7 +24,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { analyzeFile, diffBaseline, emptySnapshot, sortSnapshot } from './architecture-and-tests-guardrail-lib.mjs'
+import {
+  analyzeFile,
+  diffBaseline,
+  emptySnapshot,
+  moduleKeyForIndexOrStyledFile,
+  sortSnapshot,
+} from './architecture-and-tests-guardrail-lib.mjs'
 
 const repoRoot = process.cwd()
 const baselinePath = path.join(repoRoot, 'tools/baselines/architecture-and-tests-baseline.json')
@@ -64,8 +75,13 @@ const legacyCount = Object.keys(current.legacyStateImportBindings).length
 const hookCount = Object.keys(current.hookOrchestration).length
 const testCount = Object.keys(current.highMockRenderTests).length
 const aliasCount = Object.keys(current.atomAliasHooks).length
+const updaterCount = Object.keys(current.updaterComponents).length
+const updaterDecls = Object.values(current.updaterComponents).reduce((sum, n) => sum + n, 0)
+const indexStyledModules = Object.keys(current.moduleIndexOrStyledFiles).length
+const indexStyledFiles = Object.values(current.moduleIndexOrStyledFiles).reduce((sum, n) => sum + n, 0)
+const deprecatedCount = Object.keys(current.deprecatedTooltipModalImports).length
 console.log(
-  `arch:check passed (legacy/state files ${legacyCount}, hook orchestration ${hookCount}, high-mock render tests ${testCount}, atom-alias hooks ${aliasCount})`,
+  `arch:check passed (legacy/state files ${legacyCount}, hook orchestration ${hookCount}, high-mock render tests ${testCount}, atom-alias hooks ${aliasCount}, updater components ${updaterDecls} in ${updaterCount} files, index/styled ${indexStyledFiles} files across ${indexStyledModules} modules, deprecated tooltip/modal files ${deprecatedCount})`,
 )
 
 function collectFrontendSnapshot(root, repo) {
@@ -87,6 +103,17 @@ function collectFrontendSnapshot(root, repo) {
     }
     if (result.atomAliasHooks > 0) {
       snapshot.atomAliasHooks[relPath] = result.atomAliasHooks
+    }
+    if (result.updaterComponents > 0) {
+      snapshot.updaterComponents[relPath] = result.updaterComponents
+    }
+    if (result.deprecatedTooltipModalImports > 0) {
+      snapshot.deprecatedTooltipModalImports[relPath] = result.deprecatedTooltipModalImports
+    }
+
+    const moduleKey = moduleKeyForIndexOrStyledFile(relPath)
+    if (moduleKey) {
+      snapshot.moduleIndexOrStyledFiles[moduleKey] = (snapshot.moduleIndexOrStyledFiles[moduleKey] || 0) + 1
     }
   }
 

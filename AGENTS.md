@@ -36,7 +36,7 @@ Normative language:
 - `MUST` preserve module boundaries and import direction constraints already enforced by lint.
 - `MUST` prefer existing shared utilities/hooks over creating near-duplicates.
 - `SHOULD` put business logic, state derivations, and state transitions in pure functions (`utils/`, `services/`) or Jotai atoms (`state/`). `SHOULD NOT` put that logic in React components or custom hooks. `SHOULD NOT` add a hook whose body only forwards `useAtomValue`, `useSetAtom`, or `useAtom`; call those at the component. Hooks are for browser lifecycle or logic that is not an atom read. See [`docs/STATE_MANAGEMENT.md`](./docs/STATE_MANAGEMENT.md).
-- `SHOULD` subscribe to atom changes with `observe` from `jotai-effect`. `SHOULD NOT` add a React updater for that write: an updater runs only after a render.
+- `SHOULD` subscribe to atom changes with `observe` from `jotai-effect` (with `atom.onMount` while the atom has listeners) or use `atomEffect`. `SHOULD NOT` add a React updater for that write: an updater runs only after a render, and `pnpm arch:check` fails a new `*Updater` / `*Updaters` component. An Effect stays valid only to bridge a library that cannot be an atom ([discussion 1650](https://github.com/pmndrs/jotai/discussions/1650); [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect); [Jotai Effect](https://jotai.org/docs/extensions/effect)).
 - `SHOULD` wait for a deadline with `setTimeout` until that moment (`runCountdown`, `useRemainingSeconds` in `@cowprotocol/common-hooks`). `SHOULD NOT` poll a known deadline with `setInterval`.
 - `SHOULD` unit-test pure functions and Jotai atoms in `.test.ts` (`createStore()`). `SHOULD NOT` add `.test.tsx`, `render()`, or `renderHook()` unless the subject is a complex stateful container or a browser-only hook, with the reason in the PR notes.
 - `MUST` pin dependency versions in `package.json` files (exact semver) for `dependencies`, `devDependencies`, `optionalDependencies`, `resolutions`, and `pnpm.overrides`; `workspace:*` and explicit package artifact sources (`https://...tgz`, `file:`, `link:`, `portal:`, `patch:`) are allowed. `peerDependencies` MAY use semver ranges because they express integrator compatibility.
@@ -113,7 +113,7 @@ Mechanical checks are preferred over prose.
   - restricted imports (`@typescript-eslint/no-restricted-imports`)
   - import order and restricted internal module paths
 - Run `pnpm agents:check` to verify AGENTS/doc harness integrity.
-- `pnpm arch:check` ratchets legacy Redux imports, multi-hook orchestration, atom-alias hooks, and mock-heavy `render`/`renderHook` tests (`tools/baselines/architecture-and-tests-baseline.json`).
+- `pnpm arch:check` ratchets legacy Redux imports, multi-hook orchestration, atom-alias hooks, mock-heavy `render`/`renderHook` tests, updater components, per-module `index.*`/`styled.*` files, and deprecated tooltip/modal imports (`tools/baselines/architecture-and-tests-baseline.json`).
 - CI enforcement: `.github/workflows/ci.yml` job `agent-harness` runs `pnpm agents:check` on push and PR.
 - If adding new architectural rules, add machine checks (lint rule, script, or test) in the same PR.
 

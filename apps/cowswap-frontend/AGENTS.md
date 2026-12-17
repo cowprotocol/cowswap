@@ -42,7 +42,7 @@ Root rules: [`../../AGENTS.md`](../../AGENTS.md) (global safety, workflow, and v
   - `pure/` (presentational components)
   - `hooks/`
   - `state/` (Jotai atoms)
-  - `updaters/` (legacy; a new side effect uses `observe` from `jotai-effect` in `state/`. See state notes below)
+  - `updaters/` (legacy; a new side effect uses `atom.onMount` + `observe` from `jotai-effect` in `state/`, or `atomEffect`. `pnpm arch:check` fails a new `*Updater` / `*Updaters` component. See state notes below)
   - `index.ts` (module entry for public exports)
 - Treat `src/common` as a shared module namespace; do not put domain-specific logic there.
 - Before adding code to `src/common`, verify it is truly cross-domain/shared and not owned by a specific module.
@@ -54,7 +54,7 @@ Root rules: [`../../AGENTS.md`](../../AGENTS.md) (global safety, workflow, and v
 - Prefer explicit suffixes: `*.container.tsx`, `*.pure.tsx`, `*.modal.tsx`, `*.input.tsx`, `*.updater.tsx` (legacy; do not add new updater files), `*.styled.ts`, `*.atoms.ts`, `*.types.ts`, `*.constants.ts`, `*.utils.ts`, `*.service.ts`, `*.test.ts`.
 - Non-barrel files should use an explicit approved suffix; hooks remain the naming exception.
 - Hooks are the naming exception: use descriptive `useX.ts`/`useX.tsx` filenames.
-- Avoid generic filenames like `styled` or `index` unless the file is an actual barrel export.
+- Avoid generic filenames like `styled` or `index` unless the file is an actual barrel export. `pnpm arch:check` ratchets per-module counts of files named `index.*` or `styled.*`.
 - Avoid generic type names like `Props`/`Options`; use specific names (for example, `TradeWidgetContainerProps`).
 - Use named exports only (no default exports).
 - In component files, export only components and their interfaces to preserve React Fast Refresh behavior.
@@ -93,8 +93,9 @@ Root rules: [`../../AGENTS.md`](../../AGENTS.md) (global safety, workflow, and v
 - Full rule: [`docs/FONT_CONVENTIONS.md`](../../docs/FONT_CONVENTIONS.md). Do not migrate existing `Font.*` / raw sizes unless already editing that style.
 
 ## State management notes
-- `SHOULD` run side effects with `observe` from `jotai-effect` in `state/`. `SHOULD NOT` add an updater so a `useEffect` can write atoms after render.
+- `SHOULD` run side effects with `atom.onMount` + `observe` from `jotai-effect` in `state/` (preferred), or `atomEffect`. `SHOULD NOT` add an updater so a `useEffect` can write atoms after render; `pnpm arch:check` fails a new `*Updater` / `*Updaters` component. Prefer atom inputs over setting an atom from `useEffect` unless bridging a library that cannot be an atom ([discussion 1650](https://github.com/pmndrs/jotai/discussions/1650); [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect); [Jotai Effect](https://jotai.org/docs/extensions/effect)).
 - Use `atom.onMount` to subscribe to an external source while the atom has listeners.
+- `SHOULD NOT` add new imports of `InfoTooltip`, `Tooltip`, `CowModal`, or `common/pure/Modal`; use `NewTooltip` or `Dialog` from `@cowprotocol/ui`. `pnpm arch:check` ratchets those imports.
 - `SHOULD` wait for a deadline with `setTimeout`. `runCountdown` in `@cowprotocol/common-hooks` wakes when the whole second changes and stops at zero. `useRemainingSeconds` re-renders on that change. `useCountdown` writes text without a render when the value is only displayed.
 - `SHOULD NOT` poll a known deadline with `setInterval`.
 - Both SWR and `jotai/query` (`atomWithQuery`) are acceptable for data fetching; the team is evaluating migration.

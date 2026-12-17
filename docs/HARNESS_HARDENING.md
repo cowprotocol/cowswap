@@ -23,15 +23,18 @@ Implemented:
 Business logic stays in pure functions and Jotai atoms. The rules live in root `AGENTS.md`, `docs/STATE_MANAGEMENT.md`, and `apps/cowswap-frontend/AGENTS.md`.
 
 - `eslint.config.js` uses core `no-restricted-imports` for `react` / `react-redux` so the existing `@typescript-eslint/no-restricted-imports` list stays intact. Value imports of `legacy/state` (absolute or relative) under `state/` and `utils/` are banned with `no-restricted-syntax`; `import type` is allowed. Existing violators are an allowlist in that config.
-- `tools/scripts/architecture-and-tests-guardrail.mjs` ratchets four counts against `tools/baselines/architecture-and-tests-baseline.json`:
+- `tools/scripts/architecture-and-tests-guardrail.mjs` ratchets these counts against `tools/baselines/architecture-and-tests-baseline.json`:
   - `legacy/state` value-import bindings anywhere under `apps/cowswap-frontend/src` (type-only imports are skipped; relative paths that resolve into `legacy/state` count)
   - domain-hook orchestration: `hooks/` files under `modules/`, `entities/`, or `common/` that call 3 or more domain hooks inside a `useMemo` / `useCallback` / `useEffect` / `useLayoutEffect` callback (React, Jotai, SWR, and Lingui hooks do not count; a listener-only effect that does not call domain hooks does not count)
   - atom-alias hooks: a `useX` function or `const useX` arrow whose body only forwards `useAtomValue` / `useSetAtom` / `useAtom` of a bare atom identifier (a property access, an index, or an atom-family call stays allowed)
   - unit tests with more than 3 `jest.mock()` calls plus `render` / `renderHook` from `@testing-library/react` or `test-utils`
+  - updater components: PascalCase `*Updater` / `*Updaters` declarations (including composition shells and inner components). New work uses `atom.onMount` + `observe` from `jotai-effect` (preferred) or `atomEffect`
+  - per-module counts of files named `index.*` or `styled.*` (not `Foo.styled.ts`)
+  - deprecated tooltip/modal imports: named `InfoTooltip` / `Tooltip` / `CowModal`, or any value import from `common/pure/Modal`
 - The ratchet fails on growth and on a drop or cleared file. Paying down debt requires `pnpm arch:baseline:update` in the same PR.
 - Commands: `pnpm arch:check`, `pnpm arch:baseline:update`. `pnpm agents:check` runs the check.
 - `render` / `renderHook` imports from `@testing-library/react` in cowswap-frontend unit tests are ESLint warnings.
-- Side effects and deadline waits are documented in `docs/STATE_MANAGEMENT.md` and are prose. New work uses `observe` from `jotai-effect` instead of an updater, and `setTimeout` via `runCountdown` / `useRemainingSeconds` instead of `setInterval` when the wake-up time is known. Existing updaters are not ratcheted.
+- Deadline waits stay prose in `docs/STATE_MANAGEMENT.md`: use `setTimeout` via `runCountdown` / `useRemainingSeconds` instead of `setInterval` when the wake-up time is known.
 
 Still pending:
 

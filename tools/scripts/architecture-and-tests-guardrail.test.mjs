@@ -8,6 +8,7 @@ import {
   diffBaseline,
   domainHookLocals,
   emptySnapshot,
+  moduleKeyForIndexOrStyledFile,
 } from './architecture-and-tests-guardrail-lib.mjs'
 
 const HOOK_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'
@@ -429,6 +430,138 @@ describe('analyzeFile atom alias hooks', () => {
     const fresh = diffBaseline(current, emptySnapshot())
     assert.equal(fresh.length, 1)
     assert.match(fresh[0], /useAtomValue, useSetAtom, or useAtom/)
+  })
+})
+
+describe('analyzeFile updater components', () => {
+  it('counts PascalCase Updater and Updaters declarations, including inner ones', () => {
+    const source = `
+      export function SwapUpdaters() {
+        return null
+      }
+      export function PendingBridgeOrdersUpdater() {
+        return null
+      }
+      function PendingOrderUpdater() {
+        return null
+      }
+      const AppDataUpdater = () => null
+      export function useCancellingOrderUpdater() {
+        return null
+      }
+    `
+    assert.equal(analyzeFile(HOOK_FILE, source).updaterComponents, 4)
+  })
+
+  it('ignores unit tests', () => {
+    const source = `export function FooUpdater() { return null }`
+    assert.equal(analyzeFile(TEST_FILE, source).updaterComponents, 0)
+    assert.equal(analyzeFile(SPEC_FILE, source).updaterComponents, 0)
+  })
+
+  it('fails a new updater and an increased count with atom guidance', () => {
+    const file = 'apps/cowswap-frontend/src/modules/swap/updaters/SwapUpdaters.tsx'
+    const current = collectFromSources([
+      {
+        relPath: file,
+        source: `
+          export function SwapUpdaters() { return null }
+          function InnerUpdater() { return null }
+        `,
+      },
+    ])
+    const baseline = emptySnapshot()
+    baseline.updaterComponents[file] = 2
+    assert.equal(diffBaseline(current, baseline).length, 0)
+
+    baseline.updaterComponents[file] = 1
+    const increased = diffBaseline(current, baseline)
+    assert.equal(increased.length, 1)
+    assert.match(increased[0], /grew from 1 to 2/)
+    assert.match(increased[0], /onMount/)
+    assert.match(increased[0], /atomEffect/)
+    assert.match(increased[0], /react\.dev\/learn\/you-might-not-need-an-effect/)
+    assert.match(increased[0], /discussions\/1650/)
+    assert.match(increased[0], /bridge props or state from a library that cannot be an atom/)
+
+    const fresh = diffBaseline(current, emptySnapshot())
+    assert.equal(fresh.length, 1)
+    assert.match(fresh[0], /adds 2 updater components/)
+  })
+})
+
+describe('moduleIndexOrStyledFiles', () => {
+  it('keys modules, entities, and top-level folders for index.* / styled.* only', () => {
+    assert.equal(
+      moduleKeyForIndexOrStyledFile('apps/cowswap-frontend/src/modules/swap/pure/Foo/index.tsx'),
+      'modules/swap',
+    )
+    assert.equal(
+      moduleKeyForIndexOrStyledFile('apps/cowswap-frontend/src/modules/swap/pure/Foo/styled.ts'),
+      'modules/swap',
+    )
+    assert.equal(
+      moduleKeyForIndexOrStyledFile('apps/cowswap-frontend/src/entities/bridgeOrders/index.ts'),
+      'entities/bridgeOrders',
+    )
+    assert.equal(moduleKeyForIndexOrStyledFile('apps/cowswap-frontend/src/common/pure/Modal/index.tsx'), 'common')
+    assert.equal(
+      moduleKeyForIndexOrStyledFile('apps/cowswap-frontend/src/modules/swap/pure/Foo/Foo.styled.ts'),
+      null,
+    )
+    assert.equal(moduleKeyForIndexOrStyledFile('apps/cowswap-frontend/src/modules/swap/pure/Foo/Foo.pure.tsx'), null)
+  })
+
+  it('ratchets per-module counts', () => {
+    const current = collectFromSources([
+      { relPath: 'apps/cowswap-frontend/src/modules/swap/pure/A/index.tsx', source: '' },
+      { relPath: 'apps/cowswap-frontend/src/modules/swap/pure/B/styled.ts', source: '' },
+      { relPath: 'apps/cowswap-frontend/src/modules/swap/pure/C/Foo.styled.ts', source: '' },
+    ])
+    assert.equal(current.moduleIndexOrStyledFiles['modules/swap'], 2)
+
+    const baseline = emptySnapshot()
+    baseline.moduleIndexOrStyledFiles['modules/swap'] = 2
+    assert.equal(diffBaseline(current, baseline).length, 0)
+
+    baseline.moduleIndexOrStyledFiles['modules/swap'] = 1
+    const increased = diffBaseline(current, baseline)
+    assert.equal(increased.length, 1)
+    assert.match(increased[0], /Module modules\/swap/)
+    assert.match(increased[0], /grew from 1 to 2/)
+    assert.match(increased[0], /explicit suffix/)
+  })
+})
+
+describe('analyzeFile deprecated tooltip/modal imports', () => {
+  it('counts InfoTooltip, Tooltip, CowModal, and common/pure/Modal imports', () => {
+    const source = `
+      import { InfoTooltip, NewTooltip, HoverTooltip } from '@cowprotocol/ui'
+      import { Tooltip as OldTooltip } from '@cowprotocol/ui'
+      import { CowModal as Modal } from 'common/pure/Modal'
+      import type { InfoTooltip } from '@cowprotocol/ui'
+      import { HelpTooltip } from '@cowprotocol/ui'
+    `
+    assert.equal(analyzeFile(HOOK_FILE, source).deprecatedTooltipModalImports, 3)
+  })
+
+  it('counts relative paths into common/pure/Modal', () => {
+    const file = 'apps/cowswap-frontend/src/common/pure/ConfirmationPendingContent/ConfirmationPendingContent.cosmos.tsx'
+    const source = `import { CowModal } from '../Modal'`
+    assert.equal(analyzeFile(file, source).deprecatedTooltipModalImports, 1)
+  })
+
+  it('fails growth with a NewTooltip / Dialog hint', () => {
+    const file = 'apps/cowswap-frontend/src/modules/trade/pure/ConfirmDetailsItem/ConfirmDetailsItem.pure.tsx'
+    const current = collectFromSources([
+      { relPath: file, source: `import { InfoTooltip, Tooltip } from '@cowprotocol/ui'` },
+    ])
+    const baseline = emptySnapshot()
+    baseline.deprecatedTooltipModalImports[file] = 1
+    const increased = diffBaseline(current, baseline)
+    assert.equal(increased.length, 1)
+    assert.match(increased[0], /grew from 1 to 2/)
+    assert.match(increased[0], /NewTooltip or Dialog/)
   })
 })
 
