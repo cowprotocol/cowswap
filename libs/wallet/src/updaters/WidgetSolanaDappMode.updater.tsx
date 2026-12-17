@@ -9,10 +9,9 @@ interface WidgetSolanaDappModeUpdaterProps {
 }
 
 /**
- * Lends the host dapp's Solana wallet to the widget. `IS_SOLANA_WALLET_ENABLED` comes from the
- * iframe URL, which widget-lib only writes in dapp mode when a `solanaProvider` was passed, so the
- * two together mean a host wallet is waiting. Standalone never registers it — there the user picks
- * their own and the host has no business signing for them.
+ * `IS_SOLANA_WALLET_ENABLED` reflects the partner's opt-in, not whether a host wallet exists, so
+ * this registers and connects even when the host has lent nothing; that connect then waits on the
+ * host. Standalone never registers it: there the user picks their own wallet.
  */
 export function WidgetSolanaDappModeUpdater({ standaloneMode }: WidgetSolanaDappModeUpdaterProps): null {
   useEffect(() => {

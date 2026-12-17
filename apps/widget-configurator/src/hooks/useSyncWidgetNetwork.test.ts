@@ -521,6 +521,34 @@ describe('useSyncWidgetNetwork, while the host is moving the widget itself', () 
     expect(setNetworkControlState).toHaveBeenCalledWith(SupportedChainId.SOLANA)
   })
 
+  it('deliberately stays put when the user connects a second, Solana wallet next to a connected EVM one', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    mockedUseConnection.mockReturnValue({
+      chainId: SupportedChainId.MAINNET,
+      isConnected: true,
+    } as unknown as ReturnType<typeof useConnection>)
+
+    const { rerender } = renderHook(
+      ({ solanaAddress }: { solanaAddress: string | null }) =>
+        useSyncWidgetNetwork(
+          SupportedChainId.MAINNET,
+          setNetworkControlState,
+          'dapp',
+          true,
+          solanaAddress,
+          asWidgetState(SupportedChainId.MAINNET),
+        ),
+      { initialProps: { solanaAddress: null as string | null } },
+    )
+
+    // The hook cannot tell this from a stale carry, so the user picks Solana themselves.
+    rerender({ solanaAddress: 'So1anaAddress' })
+
+    expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.SOLANA)
+  })
+
   it('leaves the pair alone while the widget is bridging to another chain', () => {
     const setNetworkControlState = jest.fn()
 

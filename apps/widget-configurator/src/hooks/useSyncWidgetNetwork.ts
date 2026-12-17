@@ -263,11 +263,11 @@ function useFollowAnArrivingSolanaWallet(
     previousSolanaAddressRef.current = solanaAddress
 
     if (!justConnected || widgetMode === 'standalone' || !isSolanaEnabled) return
-    // An address can also turn up from a carry `useConnectHostWalletForWidgetChain` started for a
-    // Solana chain the widget has since left. That carry only runs with an account in the other
-    // family, so a widget sitting on an EVM chain the host can already sign for is how a late
-    // arrival looks — and moving there would take back the chain the user went to meanwhile. A
-    // wallet the user connects through the host's own button finds no such account waiting.
+    // An address can also turn up late from a carry `useConnectHostWalletForWidgetChain` started for
+    // a Solana chain the widget has since left; moving there would take back the EVM chain the user
+    // went to meanwhile. That carry needs an account in the other family, hence `isEvmConnected`.
+    // A Solana wallet the user connects by hand next to a connected EVM one looks the same, so the
+    // host deliberately stays put then and the user picks Solana themselves.
     if (widgetChainId !== undefined && !isSolanaChain(widgetChainId) && isEvmConnected) return
 
     currentChainIdRef.current = SupportedChainId.SOLANA
