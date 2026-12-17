@@ -264,7 +264,7 @@ function buildOrderStatus(type: 'executing' | 'traded', body: OrderCreation): { 
   }
 }
 
-/** A fake "open" order seeded directly, without ever posting one through the UI. */
+/** A fake "open" market order seeded directly, without ever posting one through the UI. */
 function buildSeededOrder(opts: {
   orderId: string
   owner: string
@@ -291,7 +291,7 @@ function buildSeededOrder(opts: {
     class: 'limit',
     settlementContract: '0xf553d092b50bdcbdded1a99af2ca29fbe5e2cb13',
     isLiquidityOrder: false,
-    fullAppData: '{}',
+    fullAppData: JSON.stringify({ metadata: { orderClass: { orderClass: 'market' } } }),
     sellToken,
     buyToken,
     receiver: owner,
