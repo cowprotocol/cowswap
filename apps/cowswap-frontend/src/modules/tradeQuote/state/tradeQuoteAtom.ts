@@ -133,7 +133,7 @@ function getNextPendingQuotes(
   // A request is identified by its fetchParams object: fetchAndProcessQuote passes the same one to every
   // callback, while two requests of one round can share both the timestamp and the price quality.
   const requests = isSettled
-    ? roundRequests.filter((request) => request !== fetchParams)
+    ? roundRequests.filter((request) => request !== fetchParams && !isSupersededFastRequest(request, fetchParams))
     : [...roundRequests, fetchParams]
 
   if (!requests.length) return null
@@ -143,6 +143,15 @@ function getNextPendingQuotes(
   const hasParamsChanged = !!current?.hasParamsChanged || (!isSettled && fetchParams.hasParamsChanged)
 
   return { fetchStartTimestamp: fetchParams.fetchStartTimestamp, hasParamsChanged, requests }
+}
+
+/**
+ * Once a final quote of the round has settled, the round's fast quote no longer matters: its response is
+ * discarded if it arrives after the final one (see updateTradeQuoteAtom). Waiting for it would keep the form
+ * in the loading state, and nothing cancels a slow fast request until the next poll starts a new round.
+ */
+function isSupersededFastRequest(request: TradeQuoteFetchParams, settled: TradeQuoteFetchParams): boolean {
+  return getIsFinalQuote(settled) && getIsFastQuote(request)
 }
 
 export const currentTradeQuoteAtom = atom<TradeQuoteState>((get) => {
