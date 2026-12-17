@@ -29,7 +29,7 @@ import { Order, ORDER_FINAL_FAILED_STATUSES, Trade } from 'api/operator'
 
 import { FillsTableContext } from './context/FillsTableContext'
 import { TitleUid, StyledExplorerTabs, TabContent } from './styled'
-import { getBridgeTab, getFillsTab, getOverviewTab, TabView } from './tabs'
+import { getBridgeTab, getFillsTab, getOverviewTab, getUnavailableBridgeTab, TabView } from './tabs'
 
 import { FlexContainerVar } from '../../../explorer/pages/styled'
 import { VerboseDetails } from '../DetailsTable/VerboseDetails'
@@ -86,7 +86,11 @@ const tabItems = (
   const filledPercentage = order?.filledPercentage && formatPercentage(order.filledPercentage)
   const showFills = order?.partiallyFillable && !order.txHash && hasMultipleTrades
 
-  const { data: crossChainOrder, isLoading: crossChainOrderLoading } = crossChainOrderResponse
+  const {
+    data: crossChainOrder,
+    isLoading: crossChainOrderLoading,
+    error: crossChainOrderError,
+  } = crossChainOrderResponse
   const bridgeProvider =
     crossChainOrder?.provider ||
     knownBridgeProviders.find((provider) => provider.info.dappId === order?.bridgeProviderId)
@@ -133,7 +137,12 @@ const tabItems = (
 
   // Swap & Bridge
   if (isBridging && !isOrderInFinalStatus) {
-    return [overviewTab, getBridgeTab(order, crossChainOrder, crossChainOrderLoading)]
+    const bridgeTab =
+      crossChainOrderError && !crossChainOrder
+        ? getUnavailableBridgeTab()
+        : getBridgeTab(order, crossChainOrder, crossChainOrderLoading)
+
+    return [overviewTab, bridgeTab]
   }
 
   if (!showFills) {
