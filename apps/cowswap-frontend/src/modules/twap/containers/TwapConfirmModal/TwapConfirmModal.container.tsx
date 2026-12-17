@@ -39,7 +39,7 @@ import { EoaTwapSuccessHeading } from '../EoaTwapSigningPendingContent/EoaTwapSu
 import { TwapFormWarnings } from '../TwapFormWarnings/TwapFormWarnings.container'
 import { FallbackHandlerWarning } from '../TwapFormWarnings/warnings'
 
-import type { DcaReview } from '../../utils/dcaReview.utils'
+import type { DcaReview } from '../../state/dcaDraft.atoms'
 
 export function DcaConfirmModal(): ReactNode {
   const snapshot = useAtomValue(dcaReviewAtom)

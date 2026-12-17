@@ -45,7 +45,6 @@ export const DCA_CADENCES: Record<DcaCadenceKey, DcaCadence> = {
 export interface DcaSchedule {
   orderFields: Pick<TWAPOrder, 'sellAmount' | 'numOfParts' | 'timeInterval' | 'startTime' | 'span'>
   firstWindowStart: number
-  lastWindowStart: number
   validTo: number
 }
 
@@ -81,7 +80,7 @@ export function buildDcaSchedule({
   if (!isValidStartTime(firstWindowStart)) return { error: 'startTime' }
 
   const timing = { t: intervalSeconds, span: 0 }
-  const { start: lastWindowStart, validTo } = getTwapPartWindow(firstWindowStart, tradeCount - 1, timing)
+  const { validTo } = getTwapPartWindow(firstWindowStart, tradeCount - 1, timing)
   if (validTo > MAX_UINT32) return { error: 'validTo' }
 
   const unitsPerTrade = sellPerTrade.quotient
@@ -98,7 +97,6 @@ export function buildDcaSchedule({
       span: timing.span,
     },
     firstWindowStart,
-    lastWindowStart,
     validTo,
   }
 }

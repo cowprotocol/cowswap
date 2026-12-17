@@ -6,7 +6,7 @@ import { useBlock } from 'wagmi'
 
 import { FractionUtils, getIsNativeToken } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
-import { CurrencyAmount, Fraction, Price, Token, type Currency } from '@cowprotocol/currency'
+import { CurrencyAmount, Fraction, Price, safeFromRawAmount, Token, type Currency } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
 import { TradeType } from '@cowprotocol/widget-lib'
 
@@ -20,9 +20,8 @@ import { useGetReceiveAmountInfo } from 'modules/trade'
 import { TradeFormValidation, useGetTradeFormValidations } from 'modules/tradeFormValidation'
 import { useTradeQuote } from 'modules/tradeQuote'
 
-import { dcaDraftAtom, type DcaDraft } from '../state/dcaDraft.atoms'
+import { dcaDraftAtom, type DcaDraft, type DcaReview } from '../state/dcaDraft.atoms'
 import { getDcaDefaultLimit, getDcaMinimumPerTrade, getDcaPriceSide, parseDcaPrice } from '../utils/dcaPriceLimit.utils'
-import { buildDcaReview } from '../utils/dcaReview.utils'
 import {
   buildDcaSchedule,
   DCA_CADENCES,
@@ -43,12 +42,12 @@ interface DcaPriceDetails {
 interface DcaSetup extends DcaTiming, DcaPriceDetails {
   validation: TradeFormValidation | null
   pair: string
-  review: ReturnType<typeof buildDcaReview>
+  review: DcaReview | undefined
   funded: bigint | undefined
   sellToken: Token | undefined
   buyToken: Token | undefined
   nativeSell: boolean
-  costs: NonNullable<ReturnType<typeof useGetReceiveAmountInfo>>['costs'] | undefined
+  quote: ReturnType<typeof useGetReceiveAmountInfo>
 }
 
 interface DcaTiming {
@@ -111,14 +110,15 @@ export function useDcaSetup(): DcaSetup {
   )
 
   const funded = getFundedTrades(inputCurrencyBalance, sellPerTrade)
-  const review = outputCurrencyAmount
-    ? getReview(timing, priceDetails, destination, {
-        quote: currentAmounts,
-        cadence: draft.cadence,
-        balance: getTokenAmount(sellToken, inputCurrencyBalance),
-        funded,
-      })
-    : undefined
+  const review =
+    outputCurrencyAmount && currentAmounts?.isSell
+      ? getReview(timing, priceDetails, destination, {
+          quote: currentAmounts,
+          cadence: draft.cadence,
+          balance: getTokenAmount(sellToken, inputCurrencyBalance),
+          funded,
+        })
+      : undefined
 
   return {
     ...timing,
@@ -130,7 +130,7 @@ export function useDcaSetup(): DcaSetup {
     funded,
     review,
     validation,
-    costs: currentAmounts?.costs,
+    quote: currentAmounts,
   }
 }
 
@@ -241,7 +241,7 @@ function getReview(
   { price, marketPrice, minimum, side }: DcaPriceDetails,
   destination: ReturnType<typeof getDcaDestination>,
   details: {
-    quote: ReturnType<typeof useGetReceiveAmountInfo>
+    quote: DcaReview['quote']
     cadence: DcaDraft['cadence']
     balance: CurrencyAmount<Token> | undefined
     funded: bigint | undefined
@@ -249,15 +249,21 @@ function getReview(
 ): DcaSetup['review'] {
   const { schedule, startInPast } = timing
   if (!schedule || 'error' in schedule || startInPast || !destination) return undefined
-  if (!minimum || !price || !marketPrice || !details.quote?.isSell) return undefined
-  return buildDcaReview(schedule, minimum, destination.receiver, {
+  if (!minimum || !price || !marketPrice) return undefined
+  const { orderFields } = schedule
+  const buyAmount = safeFromRawAmount(minimum.currency, minimum.quotient * BigInt(orderFields.numOfParts))
+  if (!buyAmount) return undefined
+
+  return {
     ...details,
-    quote: details.quote,
     marketPrice,
     price,
     side,
     recipient: destination.recipient,
-  })
+    schedule,
+    minimumPerTrade: minimum,
+    order: { ...orderFields, buyAmount, receiver: destination.receiver },
+  }
 }
 
 function getTokenAmount(

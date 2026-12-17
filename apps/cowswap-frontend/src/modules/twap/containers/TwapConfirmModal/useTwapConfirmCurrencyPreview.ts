@@ -19,7 +19,7 @@ import { useScaledReceiveAmountInfo } from '../../hooks/useScaledReceiveAmountIn
 import { useTwapFormState } from '../../hooks/useTwapFormState'
 import { calculateTwapReceivedAmountInfo } from '../../utils/calculateTwapReceivedAmountInfo'
 
-import type { DcaReview } from '../../utils/dcaReview.utils'
+import type { DcaReview } from '../../state/dcaDraft.atoms'
 
 interface UseTwapConfirmCurrencyPreviewReturn {
   inputCurrencyInfo: CurrencyPreviewInfo

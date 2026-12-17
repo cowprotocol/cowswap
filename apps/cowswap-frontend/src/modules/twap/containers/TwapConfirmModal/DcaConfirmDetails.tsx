@@ -29,7 +29,7 @@ import { CADENCE_SUMMARY } from '../../utils/dcaSchedule.utils'
 import { DcaTopUp } from '../DcaTopUp'
 
 import type { TwapApprovalPreview } from './useEoaTwapPlan'
-import type { DcaReview } from '../../utils/dcaReview.utils'
+import type { DcaReview } from '../../state/dcaDraft.atoms'
 
 interface DcaConfirmDetailsProps {
   review: DcaReview

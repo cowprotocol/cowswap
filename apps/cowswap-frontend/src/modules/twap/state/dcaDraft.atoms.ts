@@ -1,7 +1,11 @@
 import { atom } from 'jotai'
 
-import type { DcaReview } from '../utils/dcaReview.utils'
-import type { DcaCadenceKey } from '../utils/dcaSchedule.utils'
+import type { CurrencyAmount, Fraction, Token } from '@cowprotocol/currency'
+
+import type { ReceiveAmountInfo } from 'modules/trade'
+
+import type { TWAPOrder } from '../types'
+import type { DcaCadenceKey, DcaSchedule } from '../utils/dcaSchedule.utils'
 
 export interface DcaDraft {
   cadence: DcaCadenceKey
@@ -18,5 +22,19 @@ export const dcaDraftAtom = atom<DcaDraft>({
   startsAt: '',
   limit: null,
 })
+
+export interface DcaReview {
+  schedule: DcaSchedule
+  minimumPerTrade: CurrencyAmount<Token>
+  order: Omit<TWAPOrder, 'appData'>
+  quote: ReceiveAmountInfo
+  marketPrice: Fraction
+  price: Fraction
+  side: 'cap' | 'floor'
+  cadence: DcaCadenceKey
+  recipient: string
+  balance: CurrencyAmount<Token> | undefined
+  funded: bigint | undefined
+}
 
 export const dcaReviewAtom = atom<{ plan: DcaReview; owner: string } | null>(null)

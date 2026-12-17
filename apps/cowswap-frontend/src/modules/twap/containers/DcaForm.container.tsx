@@ -36,7 +36,6 @@ import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
 import {
   TradeRows,
   TradeNumberInput,
-  useGetReceiveAmountInfo,
   useConfirmTradeWithRwaCheck,
   useWrapNativeFlow,
   TradeTotalCostsDetails,
@@ -63,7 +62,7 @@ import {
   type DcaScheduleError,
 } from '../utils/dcaSchedule.utils'
 
-import type { DcaReview } from '../utils/dcaReview.utils'
+import type { DcaReview } from '../state/dcaDraft.atoms'
 
 const CADENCE_LABELS: Record<DcaCadenceKey, MessageDescriptor> = {
   every1day: msg`Day`,
@@ -567,12 +566,11 @@ function DcaPriceSliderWarning({
 }
 
 function DcaRateSummary({ setup }: { setup: DcaSetup }): ReactNode {
-  const quote = useGetReceiveAmountInfo()
+  const { quote, tradeCount: count } = setup
   const amounts = quote?.beforeAllFees
   const rateInfoParams = useRateInfoParams(amounts?.sellAmount, amounts?.buyAmount)
   const [open, setOpen] = useState(false)
-  const count = setup.tradeCount
-  if (!quote || !setup.costs || !count || !Number.isSafeInteger(count) || count < 2) return null
+  if (!quote || !Number.isSafeInteger(count) || count < 2) return null
 
   return (
     <TradeRows>
@@ -583,7 +581,7 @@ function DcaRateSummary({ setup }: { setup: DcaSetup }): ReactNode {
         toggleAccordion={() => setOpen(!open)}
       >
         <NetworkCostsRow
-          networkFeeAmount={setup.costs.networkFee.amountInSellCurrency.multiply(count)}
+          networkFeeAmount={quote.costs.networkFee.amountInSellCurrency.multiply(count)}
           networkFeeAmountUsd={null}
         />
       </TradeTotalCostsDetails>
