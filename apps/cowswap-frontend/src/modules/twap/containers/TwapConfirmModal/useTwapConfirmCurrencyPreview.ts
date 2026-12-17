@@ -1,5 +1,4 @@
 import { useAtomValue } from 'jotai'
-import { useMemo } from 'react'
 
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { isSafeViaWcAtom, isSafeWalletAtom } from '@cowprotocol/wallet'
@@ -17,7 +16,6 @@ import { CurrencyPreviewInfo } from 'common/pure/CurrencyAmountPreview'
 import { useEoaTwapSigningStep } from '../../hooks/useEoaTwapSigningStep'
 import { useScaledReceiveAmountInfo } from '../../hooks/useScaledReceiveAmountInfo'
 import { useTwapFormState } from '../../hooks/useTwapFormState'
-import { calculateTwapReceivedAmountInfo } from '../../utils/calculateTwapReceivedAmountInfo'
 
 import type { DcaReview } from '../../state/dcaDraft.atoms'
 
@@ -42,9 +40,8 @@ export function useTwapConfirmCurrencyPreview(dca?: DcaReview): UseTwapConfirmCu
     outputCurrencyFiatAmount,
     outputCurrencyBalance,
   } = useAdvancedOrdersDerivedState()
-  const scaledTwapQuote = useScaledReceiveAmountInfo()
-  const scaledDcaQuote = useMemo(() => scaleReviewedQuote(dca), [dca])
-  const receiveAmountInfo = useFreezeWhileConfirming(scaledDcaQuote ?? scaledTwapQuote)
+  const scaledQuote = useScaledReceiveAmountInfo(dca && { quote: dca.quote, numOfParts: dca.order.numOfParts })
+  const receiveAmountInfo = useFreezeWhileConfirming(scaledQuote)
   const localFormValidation = useTwapFormState()
   const { isConfirming, pendingTrade } = useTradeConfirmState()
   const eoaTwapSigningStep = useEoaTwapSigningStep()
@@ -117,15 +114,6 @@ export function useTwapConfirmCurrencyPreview(dca?: DcaReview): UseTwapConfirmCu
     rateInfoParams,
     receiveAmountInfo,
   }
-}
-
-function scaleReviewedQuote(dca?: DcaReview): ReturnType<typeof useScaledReceiveAmountInfo> {
-  if (!dca) return null
-  const { sellAmount, buyAmount, numOfParts } = dca.order
-  const scaled = calculateTwapReceivedAmountInfo(dca.quote, numOfParts)
-  if (!scaled) return null
-  const signedAmounts = { sellAmount, buyAmount }
-  return { ...scaled, afterSlippage: signedAmounts, amountsToSign: signedAmounts }
 }
 
 function useDcaCurrencyAmounts(dca?: DcaReview): {

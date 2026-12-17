@@ -14,6 +14,7 @@ import {
   RecipientRow,
   ReviewOrderModalAmountRow,
   TradeFeesAndCosts,
+  type ReceiveAmountInfo,
   useFreezeWhileConfirming,
 } from 'modules/trade'
 import { useUsdAmount } from 'modules/usdAmount'
@@ -24,7 +25,6 @@ import { RateInfo, type RateInfoParams } from 'common/pure/RateInfo'
 import * as styledEl from './TwapConfirmDetails.styled'
 
 import { getEoaTwapApprovalAmountLabel } from '../../utils/buildEoaTwapConfirmationPendingSteps'
-import { calculateTwapReceivedAmountInfo } from '../../utils/calculateTwapReceivedAmountInfo'
 import { CADENCE_SUMMARY } from '../../utils/dcaSchedule.utils'
 import { DcaTopUp } from '../DcaTopUp'
 
@@ -36,17 +36,24 @@ interface DcaConfirmDetailsProps {
   account: string | undefined
   approval: TwapApprovalPreview
   rateInfoParams: RateInfoParams
+  receiveAmountInfo: ReceiveAmountInfo | null
 }
 
-export function DcaConfirmDetails({ review, account, approval, rateInfoParams }: DcaConfirmDetailsProps): ReactNode {
-  const { order, quote, recipient } = review
+export function DcaConfirmDetails({
+  review,
+  account,
+  approval,
+  rateInfoParams,
+  receiveAmountInfo,
+}: DcaConfirmDetailsProps): ReactNode {
+  const { order, recipient } = review
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
 
   return (
     <styledEl.Wrapper>
       <RateInfo stylized label={t`Market price`} rateInfoParams={rateInfoParams} noFiat fontSize={13} />
       <TradeFeesAndCosts
-        receiveAmountInfo={calculateTwapReceivedAmountInfo(quote, order.numOfParts)}
+        receiveAmountInfo={receiveAmountInfo}
         withTimelineDot={false}
         networkCostsSuffix={<Trans>+ setup gas</Trans>}
         networkCostsTooltipSuffix={<DcaNetworkCosts review={review} />}

@@ -146,7 +146,13 @@ export function TwapConfirmModal({
 
   const tradeDetailsElement = dca ? (
     !hasSigningPlan && (
-      <DcaConfirmDetails review={dca} account={account} approval={approval} rateInfoParams={frozenRateInfoParams} />
+      <DcaConfirmDetails
+        review={dca}
+        account={account}
+        approval={approval}
+        rateInfoParams={frozenRateInfoParams}
+        receiveAmountInfo={frozenReceiveAmountInfo}
+      />
     )
   ) : frozenReceiveAmountInfo && numOfParts ? (
     <TwapTradeConfirmationDetails

@@ -90,10 +90,11 @@ export function DcaForm({ captcha }: { captcha: ReactNode }): ReactNode {
   const isEoaTwap = !!isTwapEoaEnabled && !isSafe && !isSafeViaWc
   const { confirmTrade } = useConfirmTradeWithRwaCheck()
   const setup = useDcaSetup()
+  const { dca } = useAdvancedOrdersDerivedState()
   const validation = useTwapFormState({
     partTime: setup.interval / 1000,
     numberOfParts: setup.tradeCount,
-    isPerTrade: true,
+    sellAmountPartFiat: dca?.sellFiatAmountPerTrade ?? null,
   })
   const connect = useToggleWalletModal()
   const { t } = useLingui()
