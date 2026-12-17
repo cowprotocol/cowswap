@@ -1,13 +1,12 @@
 import {
   EnrichedOrder,
-  OrderClass,
   OrderKind,
   OrderStatus as ApiOrderStatus,
   SigningScheme,
   SupportedChainId,
 } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
-import { UiOrderType } from '@cowprotocol/types'
+import { OrderClass, UiOrderType } from '@cowprotocol/types'
 
 import { Order, OrderStatus } from 'legacy/state/orders/actions'
 import { UNWATCHED_CREATING_ORDER_TIMEOUT } from 'legacy/state/orders/consts'
@@ -96,7 +95,6 @@ describe('order updater utils', () => {
     it('keeps the fetched API order intact while deriving TWAP from the stored child order metadata', async () => {
       const apiOrder = buildApiOrder({
         uid: '0xtwap-child',
-        class: OrderClass.LIMIT,
         fullAppData: undefined,
       })
       const storedOrder = buildStoredOrder({
@@ -132,7 +130,7 @@ describe('order updater utils', () => {
         expectedOrderType: UiOrderType.LIMIT,
       },
     ])('derives $expectedOrderType from the stored $name', async ({ storedOrder, expectedOrderType }) => {
-      const apiOrder = buildApiOrder({ uid: storedOrder.id, class: OrderClass.LIMIT })
+      const apiOrder = buildApiOrder({ uid: storedOrder.id })
 
       mockApiOrders(apiOrder)
 

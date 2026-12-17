@@ -12,7 +12,6 @@ import {
   shortenAddress,
 } from '@cowprotocol/common-utils'
 import {
-  OrderClass,
   OrderKind,
   OrderSigningUtils,
   SigningScheme,
@@ -21,6 +20,7 @@ import {
   type Signer,
 } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount, Token } from '@cowprotocol/currency'
+import { OrderClass } from '@cowprotocol/types'
 
 import { t } from '@lingui/core/macro'
 import { orderBookApi } from 'cowSdk'

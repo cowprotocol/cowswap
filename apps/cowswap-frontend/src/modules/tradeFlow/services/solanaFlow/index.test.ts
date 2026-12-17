@@ -4,14 +4,13 @@ import { jotaiStore } from '@cowprotocol/core'
 import {
   LATEST_APP_DATA_VERSION,
   OrderBookApiError,
-  OrderClass,
   OrderKind,
   SigningScheme,
   SupportedChainId,
 } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { postSolanaSponsoredOrder } from '@cowprotocol/sdk-trading-solana'
-import { UiOrderType } from '@cowprotocol/types'
+import { OrderClass, UiOrderType } from '@cowprotocol/types'
 
 import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token'
 import { Connection, PublicKey } from '@solana/web3.js'
