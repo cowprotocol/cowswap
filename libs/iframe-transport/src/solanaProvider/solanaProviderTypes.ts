@@ -1,10 +1,7 @@
 /**
- * The Solana wallet a dapp-mode host lends to the widget.
- *
- * Dapp mode means the embedding page owns the wallet connection, so the widget cannot sign
- * Solana transactions itself — it hands them back over the iframe transport instead. Implement
- * this directly, or wrap a Wallet Standard wallet with `solanaProviderFromStandardWallet` from
- * `@cowprotocol/widget-lib`.
+ * The Solana wallet a dapp-mode host lends to the widget, which signs nothing itself and hands
+ * transactions back over the iframe transport. Implement it, or wrap a Wallet Standard wallet with
+ * `solanaProviderFromStandardWallet` from `@cowprotocol/widget-lib`.
  */
 export interface SolanaProvider {
   /** Base58 addresses of the connected accounts; the first one is the account the widget trades from. */
@@ -31,12 +28,8 @@ export enum SolanaProviderEvent {
 }
 
 /**
- * Methods the widget calls on the host's Solana wallet.
- *
- * Solana has no JSON-RPC provider standard to mirror EIP-1193, so this is a closed set rather
- * than an open `request(method, params)`. Every payload is a string — base64 for transactions,
- * base58 for addresses — so it survives `postMessage` unchanged and the host library needs no
- * Solana dependency to relay it.
+ * A closed set rather than an open `request(method, params)`: Solana has no EIP-1193. Every payload
+ * is a string, so it survives `postMessage` and the host library needs no Solana dependency.
  */
 export enum SolanaProviderMethod {
   CONNECT = 'connect',

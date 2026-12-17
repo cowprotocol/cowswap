@@ -37,11 +37,9 @@ export function useSyncWidgetNetwork(
   // eslint-disable-next-line react-hooks/refs
   currentChainIdRef.current = chainId
 
-  // Bind network control to wallet network
   useEffect(() => {
     if (widgetMode === 'standalone' || !isConnected || !walletChainId) return
-    // Solana is lent to the widget by a separate namespace, so the EVM wallet must not pull the
-    // selection back to its own chain.
+    // Solana is lent by a separate namespace, so the EVM wallet must not pull the selection back.
     if (isSolanaChain(currentChainIdRef.current)) return
 
     const walletSupportedChainId = walletChainId as SupportedChainId
@@ -84,7 +82,6 @@ export function useSyncWidgetNetwork(
     widgetTradeState,
   )
 
-  // Send a request to switch network when user changes network in the configurator
   useEffect(() => {
     if (
       !switchChain ||
@@ -102,11 +99,8 @@ export function useSyncWidgetNetwork(
 }
 
 /**
- * Moves the host off Solana once the wallet lending it is gone.
- *
- * The widget offers Solana whether or not a wallet is lent, so losing the host's Solana wallet no
- * longer makes the chain unavailable inside the iframe — nothing there would move the widget off a
- * chain it can no longer sign for. The host has to do it.
+ * Moves the host off Solana once the wallet lending it is gone. The widget offers the chain whether
+ * or not a wallet is lent, so nothing inside the iframe would move it — the host has to.
  */
 function useFallbackFromSolanaWithoutAWallet(
   chainId: SupportedChainId,
@@ -118,15 +112,10 @@ function useFallbackFromSolanaWithoutAWallet(
   widgetChainId?: SupportedChainId,
 ): void {
   const { chainId: walletChainId, isConnected } = useConnection()
-  // The address as this hook last saw it. A copy of what the arriving-wallet hook keeps, not a
-  // duplicate: each has to see the transition for itself, and whichever ran first would otherwise
-  // consume it for both.
+  // A copy of what the arriving-wallet hook keeps: each has to see the transition for itself.
   const lastSolanaAddressRef = useRef(solanaAddress)
   const isFirstSyncRef = useRef(true)
 
-  // The widget now offers Solana whether or not a wallet is lent, so losing the host's Solana wallet
-  // no longer makes the chain unavailable inside the iframe — nothing there would move the widget off
-  // a chain it can no longer sign for. The host has to do it.
   useEffect(() => {
     const hadSolanaWallet = Boolean(lastSolanaAddressRef.current)
     lastSolanaAddressRef.current = solanaAddress
@@ -136,16 +125,9 @@ function useFallbackFromSolanaWithoutAWallet(
     if (widgetMode === 'standalone' || !isSolanaChain(chainId) || solanaAddress) return
     // An earlier effect this render has already chosen somewhere else, and it saw newer state.
     if (currentChainIdRef.current !== chainId) return
-    // Nothing was lost, so there is no wallet to chase away from: Solana is here because somebody
-    // asked for it just now, either the widget (`widgetChainId` agrees) or the user through the
-    // network control (it does not, because the widget's report lags a pick). Both are answered by
-    // getting a wallet, and reverting the selection takes the request back before the user has even
-    // seen the prompt.
-    //
-    // A chain left over from a previous session makes no such request, and that is what the first
-    // run with no report yet means. Later runs are a live pick, however quiet the widget still is —
-    // the network control stays enabled throughout, so the user can reach Solana before the iframe
-    // has said anything at all.
+    // With nothing lost, Solana is here because somebody asked for it just now, and reverting takes
+    // that request back before the user has seen a prompt. Only a chain left over from a previous
+    // session makes no such request — the first run with no report yet.
     if (!hadSolanaWallet && !(isFirstSync && widgetChainId === undefined)) return
 
     const walletSupportedChainId = walletChainId as SupportedChainId
@@ -190,12 +172,8 @@ function useFallbackFromUnavailableChain(
 }
 
 /**
- * Counterpart of the Solana connect in `useSyncWidgetNetwork`, the other way round.
- *
- * A wallet that cannot sign on Solana leaves a widget sitting there with nothing to trade through,
- * and dapp mode gives the widget no connect button of its own — so the host is the only one that
- * can move it. Keyed on the connect itself rather than on staying connected, so a Solana chain
- * picked afterwards is not pulled back.
+ * A wallet that cannot sign on Solana leaves the widget there with nothing, and dapp mode gives it
+ * no connect button of its own. Keyed on the connect, so a Solana chain picked afterwards stays.
  */
 function useFollowAnArrivingEvmWallet(
   chainId: SupportedChainId,
@@ -215,8 +193,7 @@ function useFollowAnArrivingEvmWallet(
     previousEvmReadyRef.current = isEvmReady
 
     if (!justConnected || widgetMode === 'standalone' || solanaAddress || !isSolanaChain(chainId)) return
-    // A wallet covering Solana as well is carried into it by `useConnectHostWalletForWidgetChain`
-    // instead, so moving the widget off Solana would take away a chain this page can in fact sign on.
+    // One covering Solana too is carried into it by `useConnectHostWalletForWidgetChain` instead.
     if (canSameWalletCoverNamespace('solana')) return
 
     const walletSupportedChainId = walletChainId as SupportedChainId
@@ -242,9 +219,8 @@ function useFollowAnArrivingEvmWallet(
 }
 
 /**
- * Moves the widget to Solana when a Solana wallet turns up, the namespace having no wallet chain of
- * its own to report. Keyed on the connect itself rather than on staying connected, so picking an EVM
- * chain afterwards is not pulled back to Solana.
+ * The same for Solana, which has no wallet chain of its own to report. Keyed on the connect, so an
+ * EVM chain picked afterwards stays.
  */
 function useFollowAnArrivingSolanaWallet(
   widgetMode: WidgetMode,
@@ -267,12 +243,8 @@ function useFollowAnArrivingSolanaWallet(
 }
 
 /**
- * Keeps the host's controls on whatever the widget is actually trading.
- *
- * The widget moves itself when the user picks a sell token on another chain, and the host has to
- * follow: otherwise the next params update pushes the stale chain back into the iframe, which
- * navigates the widget back and throws away the token the user just picked. The same goes for a
- * token picked without leaving the chain — a stale pair is pushed back just as readily.
+ * Keeps the host's controls on whatever the widget is trading. Without it the next params update
+ * pushes the stale selection back into the iframe, throwing away what the user just picked.
  */
 function useFollowWidgetTrade(
   chainId: SupportedChainId,
@@ -282,39 +254,30 @@ function useFollowWidgetTrade(
   currentChainIdRef: MutableRefObject<SupportedChainId>,
   widgetTradeState?: WidgetTradeState,
 ): void {
-  // The last chain this hook saw the widget on — nothing, until one arrives.
   const previousWidgetChainIdRef = useRef<SupportedChainId | undefined>(undefined)
-  // The snapshot this hook last handed to the host. `useConnectHostWalletForWidgetChain` keeps one
-  // object for as long as the widget keeps reporting the same thing, so identity is what tells a
-  // fresh report from the effect merely running again.
+  // `useConnectHostWalletForWidgetChain` keeps one object while the widget keeps reporting the same
+  // thing, so identity tells a fresh report from the effect merely running again.
   const lastMirroredTradeStateRef = useRef<WidgetTradeState | undefined>(undefined)
   const widgetChainId = widgetTradeState?.chainId
 
   useEffect(() => {
     if (widgetMode === 'standalone' || !widgetChainId) return
-    // Before the ref below, never after: the available chains arrive with the feature flags, a tick
-    // or two after the widget's first report. Recording a chain this list cannot hold yet would
-    // count it as already handled, and the move would be lost for good once the list caught up.
+    // Before the ref below, never after: the chain list arrives with the feature flags, a tick or
+    // two after the widget's first report, and recording a chain it cannot hold yet loses the move.
     if (!availableChains.includes(widgetChainId)) return
 
     const previousWidgetChainId = previousWidgetChainIdRef.current
     previousWidgetChainIdRef.current = widgetChainId
 
-    // The widget's opening report says where it came up, which is not a move it made. Reading it as
-    // one hands the host back the chain it sent the widget a moment ago, undoing a pick of its own
-    // that has not reached the iframe yet — the Solana wallet just connected being the case that
-    // bites, and a race, since the two orders differ only by which message lands first.
+    // The opening report says where the widget came up, not a move it made. Reading it as one hands
+    // back the chain the host sent a moment ago, undoing a pick that has not reached the iframe yet.
     if (previousWidgetChainId === undefined) return
 
     if (widgetChainId === chainId) {
-      // Mirrored only once the widget has reported this chain before, for the same reason — and only
-      // while nothing else has moved the host this render. An arriving wallet runs before this hook
-      // and sets the ref without `chainId` catching up until the next one, so a snapshot taken from
-      // the chain being left would put the host straight back on it, and the widget's next report
-      // would bring it here again: the two take turns and neither settles.
-      // And only for a report the host has not already adopted: the effect re-runs on things the
-      // widget had no part in — the available chains arriving, the user toggling Solana — and
-      // re-applying the same snapshot then throws away whatever the host has edited since.
+      // An arriving wallet runs before this hook and moves the ref without `chainId` catching up
+      // until the next render, so mirroring then would put the host back on the chain being left and
+      // the two would take turns forever. Re-adopting a snapshot is just as bad: the effect re-runs
+      // on things the widget had no part in, and would throw away what the host has edited since.
       const isFreshReport = widgetTradeState !== lastMirroredTradeStateRef.current
 
       if (previousWidgetChainId === widgetChainId && currentChainIdRef.current === chainId && isFreshReport) {
@@ -325,15 +288,13 @@ function useFollowWidgetTrade(
       return
     }
 
-    // Keyed on the widget reporting a new chain rather than on the two merely differing, so that a
-    // move the host makes on its own — connecting a Solana wallet — is not undone by the chain the
-    // widget named before it.
+    // On a new chain being reported, not on the two merely differing: a move the host made itself
+    // must not be undone by the chain the widget named before it.
     if (previousWidgetChainId === widgetChainId) return
 
     currentChainIdRef.current = widgetChainId
     lastMirroredTradeStateRef.current = widgetTradeState
-    // With the widget's own tokens, not the new chain's defaults: the user picked one of these to
-    // get here, and the previous pair belongs to the chain being left, so neither survives a reset.
+    // The widget's own pair, not the chain's defaults: the user picked one of these to get here.
     setNetworkControlState(widgetChainId, widgetTradeState)
   }, [availableChains, chainId, widgetChainId, widgetTradeState, setNetworkControlState, widgetMode, currentChainIdRef])
 }

@@ -15,9 +15,8 @@ export interface HostSolanaWallet {
 const DISCONNECTED: HostSolanaWallet = { address: null, solanaProvider: undefined }
 
 /**
- * Shapes the host's AppKit wallet as the `solanaProvider` the widget borrows. Exported so the
- * transaction round trip can be exercised without a DOM: @solana/web3.js rejects jsdom's `Buffer`,
- * which comes from another realm and so fails `instanceof Uint8Array`.
+ * Exported so the round trip can be exercised without a DOM: @solana/web3.js rejects jsdom's
+ * `Buffer`, which comes from another realm and fails `instanceof Uint8Array`.
  */
 export function toSolanaProvider(provider: AppKitSolanaProvider, address: string): SolanaProvider {
   return {
@@ -32,17 +31,14 @@ export function toSolanaProvider(provider: AppKitSolanaProvider, address: string
 }
 
 /**
- * The Solana wallet this page has connected, shaped as the widget's `solanaProvider`.
- *
- * Mirrors what a dapp-mode partner does: dapp mode means the host owns the wallet, so the widget
- * cannot sign Solana transactions itself and signs through this object over the iframe transport.
+ * The page's Solana wallet, shaped as the widget's `solanaProvider` — the host owns it, and the
+ * widget signs through this over the iframe transport. What a dapp-mode partner does.
  */
 export function useHostSolanaWallet(): HostSolanaWallet {
   const { address } = useAppKitAccount({ namespace: 'solana' })
   const { walletProvider } = useAppKitProvider<AppKitSolanaProvider>('solana')
 
-  // The widget reloads its iframe whenever this object's identity changes, so it must stay stable
-  // for as long as the underlying wallet does.
+  // The widget reloads its iframe on every identity change here, so this has to stay stable.
   return useMemo(() => {
     if (!walletProvider || !address) return DISCONNECTED
 
@@ -51,10 +47,8 @@ export function useHostSolanaWallet(): HostSolanaWallet {
 }
 
 /**
- * Deliberately the versioned reader for both wire formats, not `Transaction.from`: every Solana
- * order the app builds is a v0 transaction, and the legacy parser throws outright on the version
- * prefix its message carries. `VersionedMessage.deserialize` dispatches on that prefix, so a
- * legacy transaction still round-trips byte for byte.
+ * The versioned reader for both wire formats, not `Transaction.from`: the legacy parser throws on a
+ * v0 version prefix, while this one dispatches on it and still round-trips a legacy transaction.
  */
 function decodeTransaction(transactionBase64: string): VersionedTransaction {
   return VersionedTransaction.deserialize(Buffer.from(transactionBase64, 'base64'))

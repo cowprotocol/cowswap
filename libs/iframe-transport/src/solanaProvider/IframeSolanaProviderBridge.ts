@@ -17,22 +17,13 @@ import type { WindowListener } from '../types'
 const EVENTS_TO_FORWARD_TO_IFRAME = [SolanaProviderEvent.ACCOUNTS_CHANGED, SolanaProviderEvent.DISCONNECT]
 
 /**
- * Serves the widget's Solana wallet requests from the host's wallet, and forwards the host
- * wallet's account changes back into the iframe.
- *
- * Solana counterpart of {@link IframeRpcProviderBridge}. The widget signs nothing itself in dapp
- * mode: it serializes each transaction, posts it up here, and gets the signed bytes back.
+ * Solana counterpart of {@link IframeRpcProviderBridge}: the widget serializes each transaction,
+ * posts it up here, and gets the signed bytes back, plus the host wallet's account changes.
  */
 export class IframeSolanaProviderBridge {
   private solanaProvider: SolanaProvider | null = null
 
-  /**
-   * Requests that arrived before a provider was connected, replayed once one is.
-   *
-   * A dapp-mode host usually connects its Solana wallet asynchronously, so the widget's first
-   * `connect` can genuinely beat it. Dropping it would leave the widget unconnected with nothing
-   * to retry it.
-   */
+  /** The host connects asynchronously, so the widget's first `connect` can genuinely beat it. */
   private requestsWaitingForConnection: SolanaProviderRequest[] = []
 
   private providerEventListeners: Array<{ event: SolanaProviderEvent; handler: SolanaProviderEventHandler }> = []
@@ -85,9 +76,8 @@ export class IframeSolanaProviderBridge {
 
     EVENTS_TO_FORWARD_TO_IFRAME.forEach((event) => {
       const handler: SolanaProviderEventHandler = (accounts) => {
-        // `removeListener` is optional, so a host that implements only `on` cannot be unsubscribed
-        // from and keeps calling this long after the wallet was given up. Comparing the provider is
-        // the only thing between an abandoned wallet and the account the widget is trading with.
+        // `removeListener` is optional, so a host with only `on` keeps calling this after the
+        // wallet was given up.
         if (this.solanaProvider !== newProvider) return
 
         this.onProviderEvent(event, accounts)

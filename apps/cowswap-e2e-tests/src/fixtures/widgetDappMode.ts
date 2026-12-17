@@ -9,67 +9,35 @@ import { E2E_SOLANA_WALLET_INFO } from '../mockWallet/solanaStandardShim'
 const CONFIGURATOR_URL = 'http://localhost:4200'
 const WIDGET_APP_URL = 'http://localhost:3000'
 
-// `WIDGET_IFRAME_ID` in libs/widget-lib/src/cowSwapWidget.constants.ts. Copied rather than imported:
-// this project has no path mapping into the workspace libs, and one string does not earn one.
+// `WIDGET_IFRAME_ID` in libs/widget-lib: copied, this project has no path mapping into the libs.
 const WIDGET_IFRAME_ID = 'cowswap-widget-iframe'
 
-// `sidebar.component.tsx` persists the whole form under this key, and `resolveConfiguratorFormValues`
-// merges whatever it finds onto the defaults — so a handful of fields is a complete seed.
+// `resolveConfiguratorFormValues` merges onto the defaults, so a few fields are a complete seed.
 const CONFIGURATOR_FORM_VALUES_STORAGE_KEY = 'widget-cfg-form-values'
 
 /**
- * `SafeLocalStorageKeys.DISCONNECTED_CONNECTOR_IDS` in @reown/appkit-common: the wallets AppKit has
- * been told to drop, per namespace, which is what stops it reconnecting them on the next load.
- *
- * Deliberately not `@appkit/connected_namespaces`, the obvious-looking key: AppKit puts the
- * namespace straight back there after a disconnect — within the same tick — even while recording
- * the connector here and setting wagmi's own `disconnected` flag. Nor the host's account button,
- * which also disappears when AppKit merely makes another namespace the active one, and so says
- * nothing about whether the wallet is still connected underneath.
+ * The only durable record of a drop. AppKit puts a namespace straight back into
+ * `@appkit/connected_namespaces` within the same tick, and the account button also disappears when
+ * another namespace merely becomes the active one.
  */
 const APPKIT_DISCONNECTED_CONNECTORS_KEY = '@appkit/disconnected_connector_ids'
 
 export interface WidgetDappModeApi {
-  /**
-   * The widget's iframe. Every assertion about what the user sees in the widget goes through this,
-   * never through `page`, which is the host.
-   */
+  /** The widget's iframe — `page` is the host, so every widget assertion goes through this. */
   readonly widget: FrameLocator
-  /**
-   * AppKit's account button on the host page, which is the configurator's whole wallet UI. Its
-   * `address` attribute carries the account of whichever namespace AppKit holds active, so it is
-   * also what says which wallet the host believes it is lending. Absent while nothing is connected.
-   */
+  /** Its `address` is the active namespace's account, i.e. the wallet the host believes it lends. */
   readonly hostAccount: Locator
-  /**
-   * The host's own AppKit wallet list — what a single-family wallet is offered through.
-   *
-   * The card, not `w3m-modal` around it: the modal host stays in the DOM when closed, full screen
-   * at `opacity: 0`, which Playwright still calls visible. Asserting on it passes whether or not
-   * anything opened. The card is rendered only while the list is up.
-   */
+  /** The card, not `w3m-modal`: the modal host stays in the DOM at `opacity: 0` and reads visible. */
   readonly hostWalletList: Locator
-  /**
-   * The widget's own trade-form button when it has no account to trade with. Dapp mode gives the
-   * widget no way to get one, so its absence says the host's wallet arrived.
-   */
+  /** Dapp mode gives the widget no way to get an account, so its absence says the host's arrived. */
   readonly widgetConnectWallet: Locator
   /** The widget's sell balance row, which `CurrencyInputPanel` renders only for a resolved account. */
   readonly widgetSellBalance: Locator
   /** Opens the configurator with the widget already in dapp mode, and waits for the iframe to boot. */
   open(): Promise<void>
-  /**
-   * Waits for the widget to arrive on Solana, where a connected Solana wallet puts it.
-   *
-   * `open()` only means the form is there, and the host's move to Solana reaches the widget a
-   * moment later — a token picked in between is thrown away by the navigation that follows it.
-   */
+  /** `open()` only means the form is there; a token picked before this is lost to the navigation. */
   settleOnSolana(): Promise<void>
-  /**
-   * Connects a wallet through the host's own button — the only connect a dapp-mode page has, since
-   * the widget is given none. `namespace` answers the "Select Chain" step AppKit shows for a wallet
-   * registered in more than one of them.
-   */
+  /** `namespace` answers the "Select Chain" step AppKit shows for a multi-namespace wallet. */
   connectHostWallet(opts?: { walletName?: string; namespace?: 'eip155' | 'solana' }): Promise<void>
   /** Picks a sell token on `chainLabel` inside the widget, the way a user crosses chain families. */
   selectSellToken(chainLabel: string, symbol: string): Promise<void>
@@ -88,15 +56,12 @@ interface WidgetDappModeFixtures {
 }
 
 /**
- * Drives the widget the way a dapp-mode integrator embeds it: the configurator is the host page and
- * owns the wallet, the widget runs in an iframe and borrows it over the transport.
- *
- * The two live on different origins (4200 and 3000), which is the point — it is the same boundary
- * a partner's page has, so a wallet the host holds genuinely has to cross it.
+ * The configurator as the host page, the widget in its iframe borrowing the host's wallet. The two
+ * run on different origins, which is the point: the wallet has to cross the same boundary a
+ * partner's page puts there.
  */
 export const test = mockWalletTest.extend<WidgetDappModeFixtures>({
-  // `auto: true` so the seed is installed before anything navigates, whether or not the body
-  // touches the handle — Playwright builds fixtures lazily otherwise.
+  // `auto: true`: Playwright builds fixtures lazily, and the seed has to precede any navigation.
   widgetDappMode: [
     async ({ context, page }, use) => {
       await context.addInitScript(
@@ -138,8 +103,7 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
     },
     async open() {
       await page.goto(CONFIGURATOR_URL, { waitUntil: 'domcontentloaded' })
-      // The sell field is the first thing a user could act on, so it is what "open" has to mean:
-      // the iframe exists long before its bundle has booted inside it.
+      // The iframe exists long before its bundle has booted, so wait for something actionable.
       await widget.locator('#input-currency-input').waitFor({ timeout: 60_000 })
     },
     async settleOnSolana() {
@@ -147,9 +111,7 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
     },
     async connectHostWallet({ walletName = E2E_SOLANA_WALLET_INFO.name, namespace } = {}) {
       await page.getByTestId('connect-button').click()
-      // AppKit renders its wallet list as `<w3m-list-wallet name="...">` inside a shadow root,
-      // which Playwright pierces. Matching the `name` attribute rather than the rendered text
-      // avoids also hitting the "installed" badge and the wallet image beside it.
+      // By `name` rather than text: the rendered row also carries an "installed" badge and an image.
       await page.locator(`w3m-list-wallet[name="${walletName}"]`).first().click()
 
       if (namespace) await page.getByTestId(`wui-list-chain-${namespace}`).click()
@@ -160,8 +122,7 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
       await widget.locator('#input-currency-input .open-currency-select-button').click()
       await widget.locator('#token-search-input').waitFor()
 
-      // The widget is narrow enough for the compact chain strip (icons plus "View all"), so the
-      // labelled rows the main app's `TokenSelector.selectChain` clicks only exist behind it.
+      // The widget is narrow enough for the compact chain strip, so the labelled rows sit behind it.
       const viewAll = widget.getByRole('button', { name: /view all/i })
 
       if (await viewAll.count()) await viewAll.first().click()

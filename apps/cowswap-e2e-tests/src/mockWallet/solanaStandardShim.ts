@@ -1,21 +1,13 @@
 import { encodeBase58 } from './base58'
 
 export interface SolanaStandardShimConfig {
-  /**
-   * AppKit groups a wallet's per-namespace connectors by name (`mergeMultiChainConnectors`), so
-   * passing the EVM shim's name here is what makes the two look like one dual-namespace wallet,
-   * and passing a different one is what makes them look like two single-family wallets.
-   */
+  /** AppKit groups connectors by name, so sharing the EVM shim's makes one dual-namespace wallet. */
   name: string
   icon: string
   address: string
   /** The 32 raw bytes behind `address` — `addInitScript` JSON-serializes its argument, so a `Uint8Array` would arrive as `{}`. */
   publicKey: number[]
-  /**
-   * Skip every frame but the top one. The widget's dapp mode is only itself when the wallet lives
-   * in the host page: registering here too would let the iframe connect to it directly and pass a
-   * test that the real lending path would fail.
-   */
+  /** Registering inside the iframe too would let the widget connect directly, past the host. */
   topWindowOnly?: boolean
 }
 
@@ -34,18 +26,13 @@ export const E2E_SOLANA_WALLET_INFO = {
 } satisfies SolanaStandardShimConfig
 
 /**
- * Installed via `context.addInitScript(solanaStandardShim, cfg)` — the function is SERIALIZED into
- * the page, so it must not reference any imports or captured identifiers.
+ * SERIALIZED into the page by `addInitScript`, so it must reference no imports or captured
+ * identifiers.
  *
- * Registers a Wallet Standard wallet, which is how AppKit's Solana adapter discovers wallets
- * (`watchStandard` -> `@wallet-standard/app`), the way `injectedShim` registers an EIP-6963 one for
- * the EVM adapter. The feature set is the minimum `isWalletAdapterCompatibleStandardWallet`
- * accepts: `standard:connect`, `standard:events` and one of the two Solana signing features —
- * anything less and the wallet is filtered out before AppKit ever sees it.
- *
- * Signing is delegated to the `__e2eSolanaWalletSign` binding when a fixture exposed one, and
- * refused loudly otherwise: a wallet built around `E2E_SOLANA_WALLET_INFO`'s fixed bytes holds no
- * key, so a test that reaches signing with it is asking for something it was never given.
+ * Registers the Wallet Standard wallet AppKit's Solana adapter discovers, as `injectedShim` does
+ * over EIP-6963 for the EVM one. The feature set is the minimum
+ * `isWalletAdapterCompatibleStandardWallet` accepts; anything less is filtered out before AppKit
+ * sees it. Signing goes to the `__e2eSolanaWalletSign` binding, and is refused loudly without one.
  */
 // eslint-disable-next-line max-lines-per-function
 export function solanaStandardShim(cfg: SolanaStandardShimConfig): void {

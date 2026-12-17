@@ -7,10 +7,8 @@ const SOLANA_SIGN_TRANSACTION = 'solana:signTransaction'
 const SOLANA_CHAIN_PREFIX = 'solana:'
 
 /**
- * The parts of a Wallet Standard wallet this adapter needs.
- *
- * Structural on purpose: widget-lib ships to partners, and pulling the `@wallet-standard/*`
- * packages in just to name these four features would land in every host bundle.
+ * Structural on purpose: widget-lib ships to partners, and pulling `@wallet-standard/*` in to name
+ * four features would land in every host bundle.
  */
 export interface StandardWallet {
   readonly accounts: readonly StandardWalletAccount[]
@@ -19,14 +17,9 @@ export interface StandardWallet {
 
 export interface StandardWalletAccount {
   readonly address: string
-  /**
-   * Wallet Standard chain ids this account is good for, e.g. `solana:mainnet`.
-   *
-   * Required by the standard, optional here: a wallet that reports nothing must keep working as it
-   * did, so an absent field means "cannot tell" and lets the account through rather than hiding it.
-   */
+  /** e.g. `solana:mainnet`. Required by the standard, optional here: absent means "cannot tell". */
   readonly chains?: readonly string[]
-  /** Feature names this account supports — a subset of the wallet's own. Optional for the same reason. */
+  /** A subset of the wallet's own. Optional for the same reason. */
   readonly features?: readonly string[]
 }
 
@@ -177,10 +170,8 @@ function getFeature<T>(wallet: StandardWallet, name: string): T | undefined {
 }
 
 /**
- * Wallet Standard scopes chains and features per account, and a wallet's own lists are only their
- * union — so a wallet that signs Solana says nothing about whether *this* account can. Picking the
- * first account regardless hands an EVM address to a multi-chain wallet's user, or an account that
- * cannot sign to anyone holding a watch-only one beside their own.
+ * Chains and features are per account, and the wallet's own lists are only their union — so a wallet
+ * that signs Solana says nothing about whether *this* account can.
  */
 function selectSolanaAccounts(accounts: readonly StandardWalletAccount[]): readonly StandardWalletAccount[] {
   return accounts.filter(({ chains, features }) => {

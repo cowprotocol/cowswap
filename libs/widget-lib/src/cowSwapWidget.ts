@@ -128,17 +128,12 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
     const contentWindow = iframeWindow
 
-    // The widget starts listening for params while its bundle boots, which can be well after the
-    // iframe's own `load` — and a reload widens that window, since the document is replaced while
-    // the host goes on posting. READY is the widget saying it is listening now, so the params go
-    // out again here. Posting only on `load` leaves a widget that booted slowly with none at all,
-    // and a widget with no params does not know it is in dapp mode: it asks for its own wallet
-    // instead of using the one the host lent it. Unlatched on purpose — every document says READY.
+    // READY is the widget saying it is listening, which can be well after the iframe's own `load`.
+    // Posting only there leaves a slow widget with no params at all, and one with no params does
+    // not know it is in dapp mode — it asks for its own wallet. Unlatched: every document says it.
     //
-    // Before the host's callback below, never after: both answer the same message, and a host that
-    // lends a new Solana provider from `onReady` starts a replacement load whose deadline this one
-    // would then clear — leaving a document that stalls without an `error` event unwatched, with no
-    // `onLoadingError` for the host and no Reload button for the user.
+    // Before the host's callback below, never after: a host that lends a new Solana provider from
+    // `onReady` starts a replacement load whose deadline this one would otherwise clear.
     windowListeners.push(
       widgetIframeTransport.listenToMessageFromWindow(
         window,
@@ -297,14 +292,9 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
         newSolanaProvider,
       )
 
-      // The widget reads its Solana account once, while the bundle loads, and this provider has no
-      // way to announce a later one unless the host implemented `on`. Reload so the new account
-      // cannot stay stale on screen.
-      //
-      // Dapp mode only: standalone ignores `solanaProvider` entirely — the widget owns its wallet
-      // there — so reloading for one would throw away a trade the user is in the middle of, for a
-      // wallet that is never going to be used. The provider is still recorded above, ready for a
-      // later switch back into dapp mode.
+      // The widget reads its Solana account once at boot and this provider cannot announce a later
+      // one unless the host implemented `on`, so a new wallet needs a reload. Dapp mode only:
+      // standalone ignores `solanaProvider`, and reloading would throw away a trade in progress.
       if (previousSolanaProvider !== newSolanaProvider && currentParams.standaloneMode === false) {
         reloadWidgetIframe()
       }

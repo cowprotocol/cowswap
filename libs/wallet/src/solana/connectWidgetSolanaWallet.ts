@@ -8,14 +8,11 @@ import { WIDGET_SOLANA_WALLET_NAME } from './WidgetSolanaStandardWallet'
 let settled: Promise<void> = Promise.resolve()
 
 /**
- * Connects the widget to the host dapp's Solana wallet.
+ * Connects the widget to the host dapp's Solana wallet. Dapp mode hides the widget's own connect
+ * button, so nothing would ever pick this connector — the EVM side does the same.
  *
- * Dapp mode hides the widget's own connect button, so nothing would ever pick this connector —
- * the EVM side solves that the same way, with `connectWalletById(COW_WIDGET_CONNECTOR_ID)`.
- *
- * The connector only exists once Reown's `watchStandard()` has seen the registration, which is a
- * tick or two after `registerWidgetSolanaWallet()`, so a missing connector means "not yet" and we
- * wait for the next connector-list change.
+ * The connector appears a tick or two after `registerWidgetSolanaWallet()`, once Reown's
+ * `watchStandard()` has seen it, so a missing one means "not yet".
  *
  * @returns A cleanup that stops waiting for the connector to appear.
  */
@@ -49,17 +46,11 @@ export function connectWidgetSolanaWallet(): () => void {
         id: connector.id,
         type: connector.type,
         provider: connector.provider,
-        // `chain` belongs inside the options, not only in the argument beside them: AppKit picks
-        // the adapter with `params.chain || activeChain`, and that argument merely sets the active
-        // namespace afterwards. Without it a connect made while the host sits on an EVM chain —
-        // where it sits whenever the widget has been to one — is handed to the wagmi adapter,
-        // which has never heard of this connector and says so.
+        // AppKit picks the adapter with `params.chain || activeChain`; the argument beside the
+        // options only sets the active namespace afterwards. Without this the wagmi adapter gets it.
         chain: ConstantsUtil.CHAIN.SOLANA,
-        // And `caipNetwork` with it, because naming a chain AppKit is not on makes it switch the
-        // network to match. The widget may well be showing an EVM pair, and connecting the wallet
-        // it will need later must not move it off that pair. Taken from AppKit rather than from our
-        // own network constant: this has to be the object it already holds for the namespace, which
-        // is what it would have fallen back to anyway.
+        // Naming a chain AppKit is not on makes it switch the network to match, which would move
+        // the widget off the pair it is showing. From AppKit, so it is the object it already holds.
         caipNetwork: ChainController.getNetworkData(ConstantsUtil.CHAIN.SOLANA)?.caipNetwork,
       },
       ConstantsUtil.CHAIN.SOLANA,
@@ -93,14 +84,9 @@ export function connectWidgetSolanaWallet(): () => void {
 }
 
 /**
- * Resolves once the host has answered the widget's Solana connection attempt — connected, refused
- * or failed.
- *
- * Making Solana the active network is not a chain switch the way an EVM one is: there is no
- * `wallet_switchEthereumChain` counterpart, and connecting the host's wallet *is* the activation.
- * That connection already crosses the iframe transport as a request/response
- * (`SolanaProviderMethod.CONNECT`), including its own timeout — this just lets the switch wait for
- * the answer instead of moving the widget while the host is still asking the user.
+ * Resolves once the host has answered — connected, refused or failed. Solana has no
+ * `wallet_switchEthereumChain` counterpart: connecting the host's wallet *is* the activation, so
+ * the switch waits on it rather than moving the widget while the user is still being asked.
  */
 export function whenWidgetSolanaWalletSettled(): Promise<void> {
   return settled

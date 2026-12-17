@@ -25,24 +25,16 @@ export interface WidgetTradeState {
   tradeType?: TradeType
 }
 
-// Taken from the function rather than from `@reown/appkit-common`, which this app does not depend
-// on directly — the two can never drift apart this way.
+// From the function rather than `@reown/appkit-common`, which this app does not depend on directly.
 type ChainNamespace = Parameters<typeof connectSameWalletForNamespace>[0]
 
 /**
- * Keeps the host's wallet on the chain family the widget is actually showing.
+ * Keeps the host's wallet on the chain family the widget is showing. One lent provider covers one
+ * family, and dapp mode gives the widget no connect button, so the host is the only one that can
+ * answer. A wallet covering both is carried across; one that is not gets dropped.
  *
- * In dapp mode the widget owns no wallet: it signs through the provider this page lends it, and one
- * provider covers one family. So a user who picks an Ethereum sell token while this page has only a
- * Solana wallet connected leaves the widget with nothing to sign with, and dapp mode deliberately
- * gives it no connect button of its own — the host is the only one that can answer.
- *
- * A wallet covering both families (Phantom, the MetaMask extension) is carried into the other
- * namespace without disconnecting anything; otherwise this opens the host's own wallet list.
- *
- * This is the pattern a partner integration needs too, which is why it hangs off
- * `ON_CHANGE_TRADE_PARAMS` — a listener every integrator already has — rather than off anything
- * private to the configurator.
+ * Hung off `ON_CHANGE_TRADE_PARAMS` rather than anything private to the configurator, because this
+ * is the pattern a partner integration needs too.
  */
 export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | undefined): {
   onTradeParams: (payload: OnTradeParamsPayload) => void
@@ -50,12 +42,11 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
 } {
   const { isConnected: isEvmConnected } = useConnection()
   const { address: solanaAddress } = useAppKitAccount({ namespace: 'solana' })
-  // The widget re-emits its params on every quote refresh, so without this the same namespace would
-  // be asked for again every few seconds while a connect prompt is already on screen.
+  // The widget re-emits its params on every quote refresh, so without this the same namespace is
+  // asked for again every few seconds while a prompt is already on screen.
   const attemptedNamespace = useRef<ChainNamespace | null>(null)
-  // Identifies the attempt in flight, read by that attempt once its await comes back. A counter
-  // rather than the namespace: two attempts for the same family are indistinguishable by name, so
-  // a stale one would pass a name check and prompt the user a second time.
+  // A counter rather than the namespace: two attempts for one family are alike by name, and a stale
+  // one would pass a name check and prompt again.
   const attemptCounter = useRef(0)
   // The family the widget last reported, so a report can be told from a move.
   const reportedNamespace = useRef<ChainNamespace | null>(null)
@@ -67,15 +58,13 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
 
       const next = toWidgetTradeState(chainId, sellToken, buyToken, orderType)
 
-      // Kept identical across the widget's repeated reports: this object drives an effect, and a
-      // fresh one on every quote refresh would re-run it a few times a minute.
+      // One object across repeated reports: a fresh one would re-run the effect every quote refresh.
       setWidgetTradeState((previous) => (isSameTradeState(previous, next) ? previous : next))
 
       const isEvmTarget = isEvmChain(chainId)
       const namespace: ChainNamespace = isEvmTarget ? 'eip155' : 'solana'
 
-      // Recorded before any of the exits below, so the families the widget passed through while the
-      // host had nothing to lend still count as where it was.
+      // Before the exits below, so families passed with nothing lent still count as where it was.
       const previousNamespace = reportedNamespace.current
       reportedNamespace.current = namespace
 
@@ -84,15 +73,13 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
 
       if (hasAccountForChain) {
         attemptedNamespace.current = null
-        // Bumped here too: the family now has an account, so anything still waiting on a prompt for
-        // it is answering a question that has moved on.
+        // The family has an account now, so a prompt still out for it answers a stale question.
         attemptCounter.current++
         makeNamespaceActive(namespace)
         return
       }
 
-      // Nothing to carry across: the page has no wallet at all, and its own "Connect Wallet" covers
-      // that without a modal opening behind the user's back.
+      // Nothing to carry across; the page's own "Connect Wallet" covers having no wallet at all.
       if (!hasAccountInOtherFamily) return
 
       if (attemptedNamespace.current === namespace) return
@@ -100,8 +87,7 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
       attemptedNamespace.current = namespace
 
       const attemptId = ++attemptCounter.current
-      // `null` is the widget's opening report: it came up on this family rather than moving to it,
-      // and a host wallet restored alongside it is not an answer to anything the user just did.
+      // `null` is the opening report: the widget came up on this family rather than moving to it.
       const movedFamily = previousNamespace !== null && previousNamespace !== namespace
 
       void connectHostWalletForNamespace(namespace, movedFamily, () => attemptId === attemptCounter.current)
@@ -124,28 +110,20 @@ async function connectHostWalletForNamespace(
     if (isRejectRequestProviderError(normalizeError(err))) return
   }
 
-  // The await above outlives the move that started it: the user can be somewhere else entirely by
-  // the time a prompt is answered or a connect fails. What follows is destructive, so a stale
-  // attempt would drop the wallet the widget is signing with right now.
+  // The await outlives the move that started it, and what follows is destructive.
   if (!isStillTarget()) return
 
-  // Only a move the widget made can cost the host its wallet. The widget re-emits its params on
-  // every quote refresh, so a wallet connected while it sits on the other family arrives to a
-  // report that predates it — and dropping on that one disconnects the wallet the user just picked.
+  // Only a move the widget made can cost the host its wallet. Params come back on every quote
+  // refresh, so a wallet connected while the widget sits on the other family meets a report that
+  // predates it, and dropping on that one disconnects what the user just picked.
   if (!movedFamily) return
 
-  // The wallet covers one family only, and the host lends the widget one provider per family — so
-  // an address that cannot sign what the widget now shows has to go.
-  //
-  // Deliberately no wallet list afterwards. The host owns its own connect UI, and the contract an
-  // integrator has to implement stays one sentence: when the widget moves to a family your wallet
-  // cannot sign for, drop it. Opening a picker on the widget's behalf makes the host answer for a
-  // flow it did not start, and leaves two wallets per page to reason about instead of one.
+  // Deliberately no wallet list afterwards: the host owns its own connect UI, which keeps the
+  // integrator's contract to one sentence.
   //
   // The whole-instance disconnect rather than `ConnectionController.disconnect({ namespace })`:
-  // that one files the wallet under the *other* namespace in AppKit's `disconnected_connector_ids`,
-  // so its reconnect sync picks the wallet straight back up within the second. Reaching here means
-  // the target family has no account, so the one family that is connected is all there is to drop.
+  // that one files the wallet under the *other* namespace in `disconnected_connector_ids`, and
+  // AppKit's reconnect sync picks it straight back up.
   try {
     await reownAppKit.disconnect()
   } catch (err: unknown) {
@@ -159,12 +137,7 @@ function isSameTradeState(a: WidgetTradeState | undefined, b: WidgetTradeState):
   )
 }
 
-/**
- * The tab the widget is on, named the way the widget's own params name it.
- *
- * `UiOrderType.HOOKS` has no counterpart: the hooks store is not something `tradeType` can ask for,
- * so it maps to nothing and the host leaves the form's tab alone rather than guessing.
- */
+/** `UiOrderType.HOOKS` has no counterpart in `tradeType`, so the host leaves the form's tab alone. */
 const TRADE_TYPE_BY_ORDER_TYPE: Readonly<Partial<Record<UiOrderType, TradeType>>> = {
   [UiOrderType.SWAP]: TradeType.SWAP,
   [UiOrderType.LIMIT]: TradeType.LIMIT,
@@ -173,9 +146,8 @@ const TRADE_TYPE_BY_ORDER_TYPE: Readonly<Partial<Record<UiOrderType, TradeType>>
 }
 
 /**
- * AppKit's account UI reads whichever namespace was connected last, so a host holding a wallet in
- * both families goes on showing the other family's address after the widget moves back. State only:
- * this asks the wallet for nothing.
+ * AppKit's account UI reads whichever namespace connected last, so a host holding both families
+ * goes on showing the other one's address. State only — this asks the wallet for nothing.
  */
 function makeNamespaceActive(namespace: ChainNamespace): void {
   if (ChainController.state.activeChain === namespace) return
@@ -184,9 +156,8 @@ function makeNamespaceActive(namespace: ChainNamespace): void {
 }
 
 /**
- * Keeps only the tokens that belong to the chain being reported. The widget emits its params while
- * it is still moving, so one side can still hold the chain it is leaving, and handing that back
- * would pin a token the new chain cannot resolve.
+ * Keeps only the tokens belonging to the chain being reported: the widget emits params while it is
+ * still moving, and handing back a token from the chain it is leaving pins one that cannot resolve.
  */
 function toWidgetTradeState(
   chainId: SupportedChainId,

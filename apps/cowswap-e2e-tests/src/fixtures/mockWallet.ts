@@ -39,13 +39,8 @@ export interface MockWalletApi {
 }
 
 /**
- * Which chain families the mock wallet covers — the thing AppKit inspects when the app asks
- * whether the connected wallet can sign on the family it is switching to.
- *
- * - `eip155`: an EVM-only wallet (Rabby-shaped), announced over EIP-6963.
- * - `solana`: a Solana-only wallet (Squads-shaped), registered over the Wallet Standard.
- * - `both`: one wallet registering in both namespaces under a single name, which is what makes
- *   AppKit merge them into one multi-chain connector (Phantom-shaped).
+ * `eip155` announces over EIP-6963, `solana` over the Wallet Standard, and `both` registers under
+ * one name in each — the shared name is what makes AppKit merge them into a multi-chain connector.
  */
 export type MockWalletNamespaces = 'eip155' | 'solana' | 'both'
 
@@ -55,33 +50,16 @@ interface MockWalletFixtures extends SharedFixtures {
 
 interface MockWalletOptions {
   mockWalletKey: Hex | undefined
-  // When false, the fixture does not pre-seed reconnect state — the app boots
-  // disconnected and specs drive `wallet.connectViaModal()` themselves.
+  // When false the app boots disconnected and specs drive `wallet.connectViaModal()` themselves.
   mockWalletAutoConnect: boolean
   mockWalletNamespaces: MockWalletNamespaces
-  /**
-   * Which wallet the mock presents itself as. `metamask` gives it MetaMask's EIP-6963 `rdns` and
-   * name, which is what `connectSameWalletForNamespace` matches to decide whether MetaMask can
-   * carry its connection into the other chain family.
-   */
+  /** `metamask` gives it the `rdns` and name `connectSameWalletForNamespace` matches on. */
   mockWalletBrand: WalletBrand
-  /**
-   * A 64-byte ed25519 secret key (base58 or JSON array) that makes the Solana half sign for real.
-   * Without one it registers `E2E_SOLANA_WALLET_INFO`'s fixed bytes and refuses to sign, which is
-   * all the switching tests need.
-   */
+  /** Base58 or a JSON array. Without one the Solana half holds fixed bytes and refuses to sign. */
   solanaWalletSecretKey: string | undefined
-  /**
-   * Register the wallet in the top window only. The widget's dapp mode is only itself when the
-   * wallet lives in the host page: registering inside the iframe too would let the widget connect
-   * directly and pass a test the real lending path would fail.
-   */
+  /** Registering inside the iframe too would let the widget connect directly, past the host. */
   mockWalletTopWindowOnly: boolean
-  /**
-   * Which namespace boots already connected. Defaults to the EVM one when the wallet has it, since
-   * that is what most specs want. A dual-namespace wallet connected on Solana only is the shape a
-   * Phantom user arrives in, and the one the widget's dapp mode keeps getting wrong.
-   */
+  /** Defaults to EVM where the wallet has it. `both` + `solana` is the shape a Phantom user arrives in. */
   mockWalletAutoConnectNamespace: 'eip155' | 'solana' | undefined
 }
 

@@ -31,13 +31,7 @@ export interface BuildConfiguratorStateParams {
   disableToastMessages: boolean
 }
 
-/**
- * Trade types the widget cannot offer on Solana.
- *
- * TWAP ("advanced") is blocked outright — `isTwapSupportedChain` is false there, and the widget
- * renders the tab disabled. Yield has no Solana LP tokens behind it, so the tab opens on an empty
- * list rather than failing.
- */
+/** TWAP renders disabled there (`isTwapSupportedChain`), and yield has no Solana LP tokens. */
 const TRADE_TYPES_UNAVAILABLE_ON_SOLANA: readonly TradeType[] = [TradeType.ADVANCED, TradeType.YIELD]
 
 /**
@@ -96,12 +90,9 @@ export function getDefaultCustomColorsByTheme(): Record<PaletteMode, ColorPalett
 }
 
 /**
- * The token pair to show after a chain switch.
- *
- * The configurator's default buy token is COW, which is not deployed on every chain — Solana and
- * Robinhood have no address for it, so the widget is handed a token it cannot resolve and the buy
- * field comes up empty. Those chains fall back to wrapped native / USDC, by address: a symbol is
- * ambiguous on Solana. Everywhere COW exists the default pair is left alone.
+ * The default buy token is COW, which Solana and Robinhood have no address for — the widget would
+ * get a token it cannot resolve. Those fall back to wrapped native / USDC, by address, since a
+ * symbol is ambiguous on Solana.
  */
 export function getDefaultTokenPair(chainId: SupportedChainId): Pick<ConfiguratorFormValues, 'sellToken' | 'buyToken'> {
   if (COW_TOKEN_TO_CHAIN[chainId]) {
@@ -204,9 +195,8 @@ function parseCustomColorsByTheme(value: unknown): Record<PaletteMode, ColorPale
 }
 
 /**
- * A persisted `tokenListUrls` replaces the default array wholesale, so a list added to the defaults
- * later would never reach anyone who has already used the configurator. Appended rather than merged
- * by position: the persisted entries carry the user's own enabled flags and must survive untouched.
+ * A persisted `tokenListUrls` replaces the defaults wholesale, so a later addition would never reach
+ * an existing user. Appended, not merged by position: the persisted entries carry enabled flags.
  */
 function withMissingDefaultTokenLists(tokenListUrls: TokenListItem[]): TokenListItem[] {
   if (!Array.isArray(tokenListUrls)) return DEFAULT_TOKEN_LISTS
