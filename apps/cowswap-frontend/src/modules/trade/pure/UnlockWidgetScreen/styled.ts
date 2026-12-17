@@ -132,7 +132,6 @@ export const IllustratedContainer = styled(Container)`
   grid-template-rows: auto 1fr auto auto;
   gap: 20px;
   padding: clamp(12px, 4vw, 16px);
-  border-radius: var(${UI.BORDER_RADIUS_NORMAL});
   min-block-size: 400px;
 
   ${Media.upToExtraSmall()} {

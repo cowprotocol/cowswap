@@ -175,6 +175,11 @@ export const SelectMenu = styled(BaseDialog.Popup)`
   position: absolute;
   inset: 0 0 auto;
   z-index: 100;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: ${({ theme }) => (theme.isWidget ? '100%' : 'auto')};
+  max-height: 100dvh;
   overflow: hidden;
   padding: 8px 0 16px;
   background: var(${UI.COLOR_PAPER});
@@ -184,6 +189,8 @@ export const SelectMenu = styled(BaseDialog.Popup)`
 
 export const TradeWidgetContent = styled.div`
   display: grid;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   gap: 6px;
   padding: 4px 16px 0;
 `

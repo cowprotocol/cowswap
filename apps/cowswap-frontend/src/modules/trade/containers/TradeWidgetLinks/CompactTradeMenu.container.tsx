@@ -3,6 +3,7 @@ import { type ReactNode, type RefObject, useState } from 'react'
 
 import type { MessageDescriptor } from '@lingui/core'
 
+import { useElementViewportTracking } from '@cowprotocol/common-hooks'
 import { Badge, BaseDialog, Modal } from '@cowprotocol/ui'
 
 import { msg } from '@lingui/core/macro'
@@ -57,6 +58,12 @@ export function CompactTradeMenu({
 }): ReactNode {
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
+  const [popup, setPopup] = useState<HTMLDivElement | null>(null)
+  const { rect } = useElementViewportTracking(popup, open)
+  const viewport = rect ? window.visualViewport : null
+  const maxHeight = rect
+    ? Math.max(0, (viewport ? viewport.height + viewport.offsetTop : document.documentElement.clientHeight) - rect.top)
+    : undefined
   const variant = useAtomValue(twapVariantAtom)
   const compactLinks = canSelectDca ? withDcaLink(links, variant) : links
   const selected = compactLinks.find(({ isActive }) => isActive) ?? compactLinks[0]
@@ -77,7 +84,7 @@ export function CompactTradeMenu({
         {hasChoices && <SVG src={iconCaretSrc} aria-hidden="true" />}
       </BaseDialog.Trigger>
       <BaseDialog.Portal container={anchor}>
-        <Styled.SelectMenu id="trading-mode-select-menu">
+        <Styled.SelectMenu id="trading-mode-select-menu" ref={setPopup} style={{ maxHeight }}>
           <Modal.Header title={t`Trading mode`} titleAs={BaseDialog.Title} onBack={() => setOpen(false)} />
           <Styled.TradeWidgetContent>
             {rows.map(({ item, routePath, isActive, isDisabled, variant }) => {
