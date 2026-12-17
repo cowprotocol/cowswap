@@ -44,7 +44,7 @@ export function CurrencyArrowSeparator({
         {!isInjectedWidgetMode && isLoading ? (
           <CowLoadingIcon size={26} isDarkMode={isDarkMode} />
         ) : (
-          <styledEl.ArrowDownIcon disabled={disabled} />
+          <styledEl.ArrowDownIcon data-currency-switch-arrow disabled={disabled} />
         )}
       </styledEl.LoadingWrapper>
     </styledEl.Box>

@@ -80,19 +80,15 @@ export const HeaderRight = styled.div`
 `
 
 export const InlineTokenSelectors = styled.div`
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 0px;
 
   #currency-arrow-separator {
-    position: absolute;
-    inset: 50% auto auto 50%;
-    transform: translate(-50%, -50%);
-    width: 26px;
     margin: 0;
 
-    svg {
+    [data-currency-switch-arrow] {
       rotate: -90deg;
     }
   }
@@ -126,10 +122,6 @@ export const InlineTokenSelector = styled.div`
     > svg:last-child {
       margin-left: auto;
     }
-  }
-
-  &:last-child {
-    padding-inline-start: 20px;
   }
 `
 
