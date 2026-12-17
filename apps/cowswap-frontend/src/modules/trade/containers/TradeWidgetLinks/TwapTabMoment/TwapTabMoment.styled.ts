@@ -12,8 +12,8 @@ export const Moment = styled.span<{ $isDropdownVisible: boolean }>`
       display: inline-block;
       position: relative;
       isolation: isolate;
-      padding: 8px 11px;
-      margin: -8px -11px;
+      padding: 0 8px;
+      margin: 0 -8px;
       border-radius: 999px;
     `}
 
@@ -36,7 +36,7 @@ export const Moment = styled.span<{ $isDropdownVisible: boolean }>`
   }
   .pill,
   .ring {
-    inset: 0;
+    inset: ${({ $isDropdownVisible }) => ($isDropdownVisible ? '2px 0' : '0')};
     border-radius: 999px;
   }
   .pill {
