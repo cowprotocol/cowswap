@@ -43,7 +43,7 @@ export interface WidgetDappModeApi {
   selectSellToken(chainLabel: string, symbol: string): Promise<void>
   /** The wallet ids AppKit has recorded a disconnect for in `namespace`. */
   disconnectedWallets(namespace: string): Promise<string[]>
-  /** A balance row in the widget reading `amount`, on whichever side carries it. */
+  /** A balance reading exactly `amount`, e.g. `5 COW`, on whichever side carries it. */
   balanceReading(amount: string): Locator
   /** A token selected on either side of the widget's form. */
   selectedToken(symbol: string): Locator
@@ -93,7 +93,9 @@ function createWidgetDappModeApi(page: Page): WidgetDappModeApi {
     widgetConnectWallet: widget.getByRole('button', { name: /connect wallet/i }),
     widgetSellBalance: widget.locator(`#input-currency-input [data-testid="${TEST_IDS.currencyBalanceText}"]`),
     balanceReading(amount) {
-      return widget.getByTestId(TEST_IDS.currencyBalanceText).filter({ hasText: amount })
+      // `TokenAmount` puts the full-precision reading in `title`, which is what makes this exact —
+      // Playwright's `hasText` is a substring filter, so '5 COW' would also accept '15 COW'.
+      return widget.locator(`[data-testid="${TEST_IDS.currencyBalanceText}"] > [title="${amount}"]`)
     },
     selectedToken(symbol) {
       return widget.locator(selectedTokenSelector(symbol))

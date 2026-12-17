@@ -14,6 +14,8 @@ import { useConnectHostWalletForWidgetChain } from './useConnectHostWalletForWid
 
 import { reownAppKit } from '../wagmiConfig'
 
+import type { WidgetMode } from '../configurator.types'
+
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
 jest.mock('@reown/appkit/react', () => ({ useAppKitAccount: jest.fn() }))
 jest.mock('@cowprotocol/reown-utils', () => ({ connectSameWalletForNamespace: jest.fn() }))
@@ -116,6 +118,34 @@ describe('useConnectHostWalletForWidgetChain', () => {
 
     expect(disconnect).not.toHaveBeenCalled()
     expect(openModal).not.toHaveBeenCalled()
+  })
+
+  it('leaves the wallet alone when the host drops out of dapp mode mid-attempt', async () => {
+    setHostWallet({ evm: true, solana: false })
+
+    let settleAttempt: (carried: boolean) => void = () => void 0
+    connectSameWallet.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        settleAttempt = resolve
+      }),
+    )
+
+    const { result, rerender } = renderHook(
+      ({ mode }: { mode: WidgetMode }) => useConnectHostWalletForWidgetChain(mode),
+      { initialProps: { mode: 'dapp' as WidgetMode } },
+    )
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+
+    // Standalone means the widget owns its own wallet, so the host has nothing left to drop.
+    rerender({ mode: 'standalone' })
+
+    await act(async () => {
+      settleAttempt(false)
+    })
+
+    expect(disconnect).not.toHaveBeenCalled()
   })
 
   it('does not prompt twice when the widget returns to a family a pending attempt was for', async () => {

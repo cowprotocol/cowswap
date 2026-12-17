@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -51,6 +51,15 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
   // The family the widget last reported, so a report can be told from a move.
   const reportedNamespace = useRef<ChainNamespace | null>(null)
   const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
+
+  // Leaving dapp mode stops new reports, but not an attempt already waiting on the wallet — and its
+  // fallback is a disconnect, which must not land on a page that has stopped lending anything.
+  useEffect(() => {
+    if (widgetMode === 'dapp') return
+
+    attemptedNamespace.current = null
+    attemptCounter.current++
+  }, [widgetMode])
 
   const onTradeParams = useCallback(
     ({ chainId, sellToken, buyToken, orderType }: OnTradeParamsPayload) => {
