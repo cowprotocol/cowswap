@@ -128,15 +128,17 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
     const contentWindow = iframeWindow
 
-    // Latched, because this is the host's public callback and it means "the widget came up".
-    windowListeners.push(listenToReady(contentWindow, iframeOrigin, () => onReady?.()))
-
     // The widget starts listening for params while its bundle boots, which can be well after the
     // iframe's own `load` — and a reload widens that window, since the document is replaced while
     // the host goes on posting. READY is the widget saying it is listening now, so the params go
     // out again here. Posting only on `load` leaves a widget that booted slowly with none at all,
     // and a widget with no params does not know it is in dapp mode: it asks for its own wallet
     // instead of using the one the host lent it. Unlatched on purpose — every document says READY.
+    //
+    // Before the host's callback below, never after: both answer the same message, and a host that
+    // lends a new Solana provider from `onReady` starts a replacement load whose deadline this one
+    // would then clear — leaving a document that stalls without an `error` event unwatched, with no
+    // `onLoadingError` for the host and no Reload button for the user.
     windowListeners.push(
       widgetIframeTransport.listenToMessageFromWindow(
         window,
@@ -151,6 +153,9 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
         iframeOrigin,
       ),
     )
+
+    // Latched, because this is the host's public callback and it means "the widget came up".
+    windowListeners.push(listenToReady(contentWindow, iframeOrigin, () => onReady?.()))
 
     // 3. Send appCode (once the widget posts the ACTIVATE message).
     // Note: Do not dismiss the load error here: ACTIVATE arrives before the app paints, so restoring

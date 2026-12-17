@@ -6,6 +6,8 @@ import { isRejectRequestProviderError, normalizeError } from '@cowprotocol/commo
 import { isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { OnTradeParamsPayload } from '@cowprotocol/events'
 import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
+import { UiOrderType } from '@cowprotocol/types'
+import { TradeType } from '@cowprotocol/widget-lib'
 
 import { useAppKitAccount } from '@reown/appkit/react'
 import { ChainController } from '@reown/appkit-controllers'
@@ -19,6 +21,8 @@ export interface WidgetTradeState {
   /** Token addresses. The configurator's form fields take an address or a symbol alike. */
   sellToken?: string
   buyToken?: string
+  /** Absent for a tab the widget params cannot name, which is what keeps the host off it. */
+  tradeType?: TradeType
 }
 
 // Taken from the function rather than from `@reown/appkit-common`, which this app does not depend
@@ -58,10 +62,10 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
   const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
 
   const onTradeParams = useCallback(
-    ({ chainId, sellToken, buyToken }: OnTradeParamsPayload) => {
+    ({ chainId, sellToken, buyToken, orderType }: OnTradeParamsPayload) => {
       if (widgetMode !== 'dapp' || !chainId) return
 
-      const next = toWidgetTradeState(chainId, sellToken, buyToken)
+      const next = toWidgetTradeState(chainId, sellToken, buyToken, orderType)
 
       // Kept identical across the widget's repeated reports: this object drives an effect, and a
       // fresh one on every quote refresh would re-run it a few times a minute.
@@ -150,7 +154,22 @@ async function connectHostWalletForNamespace(
 }
 
 function isSameTradeState(a: WidgetTradeState | undefined, b: WidgetTradeState): boolean {
-  return a?.chainId === b.chainId && a.sellToken === b.sellToken && a.buyToken === b.buyToken
+  return (
+    a?.chainId === b.chainId && a.sellToken === b.sellToken && a.buyToken === b.buyToken && a.tradeType === b.tradeType
+  )
+}
+
+/**
+ * The tab the widget is on, named the way the widget's own params name it.
+ *
+ * `UiOrderType.HOOKS` has no counterpart: the hooks store is not something `tradeType` can ask for,
+ * so it maps to nothing and the host leaves the form's tab alone rather than guessing.
+ */
+const TRADE_TYPE_BY_ORDER_TYPE: Readonly<Partial<Record<UiOrderType, TradeType>>> = {
+  [UiOrderType.SWAP]: TradeType.SWAP,
+  [UiOrderType.LIMIT]: TradeType.LIMIT,
+  [UiOrderType.TWAP]: TradeType.ADVANCED,
+  [UiOrderType.YIELD]: TradeType.YIELD,
 }
 
 /**
@@ -173,10 +192,12 @@ function toWidgetTradeState(
   chainId: SupportedChainId,
   sellToken: OnTradeParamsPayload['sellToken'],
   buyToken: OnTradeParamsPayload['buyToken'],
+  orderType: OnTradeParamsPayload['orderType'],
 ): WidgetTradeState {
   return {
     chainId,
     sellToken: sellToken?.chainId === chainId ? sellToken.address : undefined,
     buyToken: buyToken?.chainId === chainId ? buyToken.address : undefined,
+    tradeType: TRADE_TYPE_BY_ORDER_TYPE[orderType],
   }
 }

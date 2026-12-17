@@ -3,6 +3,8 @@ import { useConnection } from 'wagmi'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { OnTradeParamsPayload } from '@cowprotocol/events'
 import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
+import { UiOrderType } from '@cowprotocol/types'
+import { TradeType } from '@cowprotocol/widget-lib'
 
 import { useAppKitAccount } from '@reown/appkit/react'
 import { ChainController } from '@reown/appkit-controllers'
@@ -36,8 +38,8 @@ function setHostWallet({ evm, solana }: { evm: boolean; solana: boolean }): void
   >)
 }
 
-function tradeParams(chainId: SupportedChainId): OnTradeParamsPayload {
-  return { chainId } as OnTradeParamsPayload
+function tradeParams(chainId: SupportedChainId, orderType = UiOrderType.SWAP): OnTradeParamsPayload {
+  return { chainId, orderType } as OnTradeParamsPayload
 }
 
 describe('useConnectHostWalletForWidgetChain', () => {
@@ -248,6 +250,37 @@ describe('useConnectHostWalletForWidgetChain', () => {
     await Promise.resolve()
 
     expect(connectSameWallet).toHaveBeenCalledWith('solana')
+  })
+
+  it('reports the tab the widget is on, so the host does not send its own back', () => {
+    setHostWallet({ evm: true, solana: true })
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET, UiOrderType.LIMIT)))
+
+    expect(result.current.widgetTradeState?.tradeType).toBe(TradeType.LIMIT)
+  })
+
+  it('maps the widget TWAP tab to the only name the widget params have for it', () => {
+    setHostWallet({ evm: true, solana: true })
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET, UiOrderType.TWAP)))
+
+    expect(result.current.widgetTradeState?.tradeType).toBe(TradeType.ADVANCED)
+  })
+
+  it('names no tab for the hooks store, which the widget params cannot ask for', () => {
+    setHostWallet({ evm: true, solana: true })
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET, UiOrderType.HOOKS)))
+
+    // Leaving it unset is what keeps the host's own tab where the user put it.
+    expect(result.current.widgetTradeState?.tradeType).toBeUndefined()
   })
 
   it('makes the widget chain family the active namespace when both are connected', () => {

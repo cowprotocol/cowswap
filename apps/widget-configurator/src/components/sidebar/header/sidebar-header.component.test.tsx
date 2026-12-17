@@ -34,6 +34,17 @@ describe('SidebarHeader', () => {
     expect(connectButtonNamespace({ isSolanaSelectable: true })).toBeNull()
   })
 
+  it('remounts the button when the namespace changes, so it re-subscribes to the account', () => {
+    const { container, rerender } = render(<SidebarHeader {...BASE_PROPS} isSolanaSelectable={false} />)
+    const before = container.querySelector('appkit-button')
+
+    rerender(<SidebarHeader {...BASE_PROPS} isSolanaSelectable={true} />)
+
+    // AppKit reads the namespace once, in `firstUpdated`, so the same element would go on watching
+    // the family it was mounted with.
+    expect(container.querySelector('appkit-button')).not.toBe(before)
+  })
+
   it('has no wallet button at all in standalone mode, where the widget owns its own', () => {
     const { container } = render(<SidebarHeader {...BASE_PROPS} widgetMode="standalone" />)
 

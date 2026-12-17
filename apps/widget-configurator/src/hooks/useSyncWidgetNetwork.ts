@@ -5,20 +5,22 @@ import { useConnection, useSwitchChain } from 'wagmi'
 import { useAvailableChains } from '@cowprotocol/common-hooks'
 import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { canSameWalletCoverNamespace } from '@cowprotocol/reown-utils'
+import type { TradeType } from '@cowprotocol/widget-lib'
 
 import { WidgetMode } from '../configurator.types'
 
 import type { WidgetTradeState } from './useConnectHostWalletForWidgetChain'
 
-/** Token addresses the host adopts from the widget, rather than re-seeding from chain defaults. */
-export interface WidgetTokens {
+/** What the host adopts from the widget, rather than re-seeding from the chain's defaults. */
+export interface WidgetTradeSelection {
   sellToken?: string
   buyToken?: string
+  tradeType?: TradeType
 }
 
 export function useSyncWidgetNetwork(
   chainId: SupportedChainId,
-  setNetworkControlState: (chainId: SupportedChainId, tokens?: WidgetTokens) => void,
+  setNetworkControlState: (chainId: SupportedChainId, selection?: WidgetTradeSelection) => void,
   widgetMode: WidgetMode,
   isSolanaEnabled: boolean,
   solanaAddress?: string | null,
@@ -276,12 +278,16 @@ function useFollowWidgetTrade(
   chainId: SupportedChainId,
   availableChains: SupportedChainId[],
   widgetMode: WidgetMode,
-  setNetworkControlState: (chainId: SupportedChainId, tokens?: WidgetTokens) => void,
+  setNetworkControlState: (chainId: SupportedChainId, selection?: WidgetTradeSelection) => void,
   currentChainIdRef: MutableRefObject<SupportedChainId>,
   widgetTradeState?: WidgetTradeState,
 ): void {
   // The last chain this hook saw the widget on — nothing, until one arrives.
   const previousWidgetChainIdRef = useRef<SupportedChainId | undefined>(undefined)
+  // The snapshot this hook last handed to the host. `useConnectHostWalletForWidgetChain` keeps one
+  // object for as long as the widget keeps reporting the same thing, so identity is what tells a
+  // fresh report from the effect merely running again.
+  const lastMirroredTradeStateRef = useRef<WidgetTradeState | undefined>(undefined)
   const widgetChainId = widgetTradeState?.chainId
 
   useEffect(() => {
@@ -306,7 +312,13 @@ function useFollowWidgetTrade(
       // and sets the ref without `chainId` catching up until the next one, so a snapshot taken from
       // the chain being left would put the host straight back on it, and the widget's next report
       // would bring it here again: the two take turns and neither settles.
-      if (previousWidgetChainId === widgetChainId && currentChainIdRef.current === chainId) {
+      // And only for a report the host has not already adopted: the effect re-runs on things the
+      // widget had no part in — the available chains arriving, the user toggling Solana — and
+      // re-applying the same snapshot then throws away whatever the host has edited since.
+      const isFreshReport = widgetTradeState !== lastMirroredTradeStateRef.current
+
+      if (previousWidgetChainId === widgetChainId && currentChainIdRef.current === chainId && isFreshReport) {
+        lastMirroredTradeStateRef.current = widgetTradeState
         setNetworkControlState(widgetChainId, widgetTradeState)
       }
 
@@ -319,6 +331,7 @@ function useFollowWidgetTrade(
     if (previousWidgetChainId === widgetChainId) return
 
     currentChainIdRef.current = widgetChainId
+    lastMirroredTradeStateRef.current = widgetTradeState
     // With the widget's own tokens, not the new chain's defaults: the user picked one of these to
     // get here, and the previous pair belongs to the chain being left, so neither survives a reset.
     setNetworkControlState(widgetChainId, widgetTradeState)

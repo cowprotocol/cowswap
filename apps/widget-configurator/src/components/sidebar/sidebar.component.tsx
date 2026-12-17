@@ -31,7 +31,7 @@ import {
 import { useColorPaletteManager } from '../../hooks/useColorPaletteManager'
 import { useExpandedSectionHash } from '../../hooks/useExpandedSectionHash'
 import { useHostSolanaWallet } from '../../hooks/useHostSolanaWallet'
-import { useSyncWidgetNetwork, type WidgetTokens } from '../../hooks/useSyncWidgetNetwork'
+import { useSyncWidgetNetwork, type WidgetTradeSelection } from '../../hooks/useSyncWidgetNetwork'
 import { UseToastsManagerReturn } from '../../hooks/useToastsManager'
 import { useColorMode } from '../../theme/context/hooks/useColorMode'
 import { CONFIGURATOR_DEFAULT_WIDGET_BASE_URL } from '../../utils/base-url/baseUrl'
@@ -194,10 +194,10 @@ export function Sidebar({
   // Sync widget network with the selected network in the configurator:
 
   const setNetworkControlState = useCallback(
-    (chainId: SupportedChainId, tokens?: WidgetTokens): void => {
-      // The widget already navigated to these tokens, so the host mirrors them instead of going
-      // through the chain-change branch below, which re-seeds the pair from the chain's defaults.
-      if (tokens) {
+    (chainId: SupportedChainId, selection?: WidgetTradeSelection): void => {
+      // The widget already navigated to this, so the host mirrors it instead of going through the
+      // chain-change branch below, which re-seeds the pair from the chain's defaults.
+      if (selection) {
         setConfiguratorFormValues((prevState) => ({
           ...prevState,
           chainId,
@@ -205,8 +205,11 @@ export function Sidebar({
           // the chain-change branch below does, and the host has no business inventing one here:
           // the previous value belongs to the chain being left, and a default can collide with the
           // token the user just picked — put COW opposite COW and the widget resets the whole pair.
-          sellToken: tokens.sellToken ?? '',
-          buyToken: tokens.buyToken ?? '',
+          sellToken: selection.sellToken ?? '',
+          buyToken: selection.buyToken ?? '',
+          // The tab the user is on inside the iframe. Without it the next params update sends the
+          // form's own tab back over, and a limit order being edited lands back on Swap.
+          currentTradeType: selection.tradeType ?? prevState.currentTradeType,
         }))
 
         return

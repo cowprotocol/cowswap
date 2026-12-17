@@ -1000,6 +1000,30 @@ describe('createCowSwapWidget loading recovery', () => {
 
     expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
   })
+
+  it('goes on watching a replacement load the host starts from onReady', () => {
+    jest.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const onLoadingError = jest.fn()
+    const solanaProvider = { connect: async () => [], disconnect: async () => void 0, signTransactions: async () => [] }
+    const nextSolanaProvider = { ...solanaProvider }
+    const handler: CowSwapWidgetHandler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi', standaloneMode: false },
+      solanaProvider,
+      onLoadingError,
+      // Lending a different wallet from here reloads the iframe, and the replacement needs a
+      // deadline of its own — the one this READY cleared belonged to the document being replaced.
+      onReady: () => handler.updateSolanaProvider(nextSolanaProvider),
+    })
+    widgetHandlers.push(handler)
+
+    emitWidgetEvent(getIframe(container), WidgetMethodsEmit.READY, {})
+
+    jest.advanceTimersByTime(60_000)
+
+    expect(onLoadingError).toHaveBeenCalledTimes(1)
+  })
 })
 
 function countParamsPosts(spy: jest.SpyInstance): number {

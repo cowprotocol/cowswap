@@ -425,6 +425,47 @@ describe('useSyncWidgetNetwork', () => {
 })
 
 describe('useSyncWidgetNetwork, while the host is moving the widget itself', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+
+    mockedUseSwitchChain.mockReturnValue({ mutate: jest.fn() } as unknown as ReturnType<typeof useSwitchChain>)
+  })
+
+  it('does not re-apply a snapshot the host has already adopted', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    // One object for as long as the widget keeps reporting the same thing, which is what the real
+    // hook hands over.
+    const widget = { chainId: SupportedChainId.MAINNET, sellToken: '0xsell', buyToken: '0xbuy' }
+
+    const { rerender } = renderHook(
+      () => useSyncWidgetNetwork(SupportedChainId.MAINNET, setNetworkControlState, 'dapp', true, null, widget),
+      {},
+    )
+
+    // Something the widget had no part in: the user turns Solana on, so the chain list changes and
+    // the effect runs again over the report it came up with.
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.SOLANA])
+    rerender()
+
+    expect(setNetworkControlState).toHaveBeenCalledTimes(1)
+
+    mockedUseAvailableChains.mockReturnValue([
+      SupportedChainId.MAINNET,
+      SupportedChainId.SOLANA,
+      SupportedChainId.ARBITRUM_ONE,
+    ])
+    rerender()
+
+    // Adopting it a second time would overwrite whatever the host has edited since.
+    expect(setNetworkControlState).toHaveBeenCalledTimes(1)
+  })
+
   it('leaves a chain the host has just chosen alone when the widget is still reporting the old one', () => {
     const setNetworkControlState = jest.fn()
 
