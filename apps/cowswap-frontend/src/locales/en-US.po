@@ -795,8 +795,8 @@ msgid "Reject"
 msgstr "Reject"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
-msgid "Choose a future start."
-msgstr "Choose a future start."
+#~ msgid "Choose a future start."
+#~ msgstr "Choose a future start."
 
 #: apps/cowswap-frontend/src/modules/swap/containers/SolanaAlphaTradeLimitMessage/index.tsx
 #~ msgid "Maximum ${maxTradeSize} per swap. Reduce the sell amount."
@@ -839,6 +839,10 @@ msgstr "Solana charges a one-time deposit to open your {tokenLabel} account, whi
 #: apps/cowswap-frontend/src/modules/accountProxy/hooks/useRecoverFundsCallback.ts
 #~ msgid "Recover funds from {ACCOUNT_PROXY_LABEL}"
 #~ msgstr "Recover funds from {ACCOUNT_PROXY_LABEL}"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+msgid "Length in months"
+msgstr "Length in months"
 
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/QuoteSwapContent/index.tsx
 msgid "Max. swap slippage"
@@ -1650,9 +1654,9 @@ msgstr "Retry"
 msgid "The estimated time for the bridge transaction to complete."
 msgstr "The estimated time for the bridge transaction to complete."
 
-#: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
-#~ msgid "months"
-#~ msgstr "months"
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+msgid "months"
+msgstr "months"
 
 #: apps/cowswap-frontend/src/pages/Account/Governance.tsx
 msgid "Delegate (v)COW"
@@ -3050,6 +3054,7 @@ msgid "Creating"
 msgstr "Creating"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/TradeNumberInput/index.tsx
+#: apps/cowswap-frontend/src/modules/trade/pure/TradeNumberInput/index.tsx
 msgid "Increase Value"
 msgstr "Increase Value"
 
@@ -3929,6 +3934,10 @@ msgstr "Reset USDT allowance to 0 before setting new spending cap"
 msgid "Sell token"
 msgstr "Sell token"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+msgid "weeks"
+msgstr "weeks"
+
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/ActiveOrdersWithAffectedPermit/ActiveOrdersWithAffectedPermit.tsx
 msgid "Partial approval may block <0>{affectedOrdersLength}</0> {affectedOrdersLength, plural, one {other order} few {other orders} many {other orders} other {other orders}}"
 msgstr "Partial approval may block <0>{affectedOrdersLength}</0> {affectedOrdersLength, plural, one {other order} few {other orders} many {other orders} other {other orders}}"
@@ -4083,9 +4092,9 @@ msgstr "The price of this pool is outside of your selected range. Your position 
 msgid "⬇ download wall"
 msgstr "⬇ download wall"
 
-#: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
-#~ msgid "days"
-#~ msgstr "days"
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+msgid "days"
+msgstr "days"
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappDetails/index.tsx
 msgid "This hook is compatible with {compatibleWith}."
@@ -4888,6 +4897,10 @@ msgstr "Swapped on"
 msgid "Boooost your current LP positions with CoW AMM’s pools."
 msgstr "Boooost your current LP positions with CoW AMM’s pools."
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+msgid "Length"
+msgstr "Length"
+
 #: apps/cowswap-frontend/src/common/pure/ConfirmationModal/ConfirmationModal.tsx
 #~ msgid "Please type the word <0>\"{confirmWord}\"</0> to {action}."
 #~ msgstr "Please type the word <0>\"{confirmWord}\"</0> to {action}."
@@ -5066,8 +5079,8 @@ msgid "2 weeks"
 msgstr "2 weeks"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
-msgid "This price is outside the slider range. The plan uses your entered price."
-msgstr "This price is outside the slider range. The plan uses your entered price."
+#~ msgid "This price is outside the slider range. The plan uses your entered price."
+#~ msgstr "This price is outside the slider range. The plan uses your entered price."
 
 #: apps/cowswap-frontend/src/pages/graffiti/usePaintFlow.ts
 msgid "This wallet has no SOL for the transaction fee. Add a little SOL and try again (your {TOKEN_SYMBOL} are fine)."
@@ -8303,6 +8316,10 @@ msgstr "All tokens"
 #~ msgid "The order is not cancelled when your {token} balance runs out. Whenever enough {token} reappears in your wallet before the order expires — even weeks or months from now — it becomes executable again and may fill at a price you no longer want. Cancel the order if you no longer want it to fill."
 #~ msgstr "The order is not cancelled when your {token} balance runs out. Whenever enough {token} reappears in your wallet before the order expires — even weeks or months from now — it becomes executable again and may fill at a price you no longer want. Cancel the order if you no longer want it to fill."
 
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+#~ msgid "This start time has passed."
+#~ msgstr "This start time has passed."
+
 #: apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx
 msgid "When selling {aNativeCurrency}, the minimum slippage tolerance is set to {minimumETHFlowSlippage}% or higher{amountRange} to ensure a high likelihood of order matching, even in volatile market conditions."
 msgstr "When selling {aNativeCurrency}, the minimum slippage tolerance is set to {minimumETHFlowSlippage}% or higher{amountRange} to ensure a high likelihood of order matching, even in volatile market conditions."
@@ -8581,6 +8598,7 @@ msgstr "Insufficient token allowance"
 #~ msgid "Rate"
 #~ msgstr "Rate"
 
+#: apps/cowswap-frontend/src/modules/trade/pure/TradeNumberInput/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/TradeNumberInput/index.tsx
 msgid "Decrease Value"
 msgstr "Decrease Value"
@@ -8891,8 +8909,8 @@ msgstr "No expired orders found"
 #~ msgstr "Use a referral code to earn a flat fee for<0/>the eligible volume done through the app.<1/>New wallets only."
 
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
-msgid "Choose a duration of at least two trades."
-msgstr "Choose a duration of at least two trades."
+#~ msgid "Choose a duration of at least two trades."
+#~ msgstr "Choose a duration of at least two trades."
 
 #: apps/cowswap-frontend/src/modules/solanaAlpha/containers/SolanaAlphaBanner/index.tsx
 #~ msgid "View risks"
@@ -8953,6 +8971,10 @@ msgstr "Please sign order"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderEstimatedExecutionPrice/OrderEstimatedExecutionPrice.pure.tsx
 msgid "Order unlikely to execute"
 msgstr "Order unlikely to execute"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
+#~ msgid "periods"
+#~ msgstr "periods"
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/Settings/LimitOrdersSettings.pure.tsx
 msgid "Choose where to display the limit price input."
@@ -11079,8 +11101,8 @@ msgid "CoW Swap was the first DEX to offer intent-based trading, gasless swaps, 
 msgstr "CoW Swap was the first DEX to offer intent-based trading, gasless swaps, coincidences of wants, and many other DeFi innovations!"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
-msgid "Length in 30-day periods"
-msgstr "Length in 30-day periods"
+#~ msgid "Length in 30-day periods"
+#~ msgstr "Length in 30-day periods"
 
 #: apps/cowswap-frontend/src/common/hooks/useConfirmPriceImpactWithoutFee.ts
 #~ msgid "continue with this swap"

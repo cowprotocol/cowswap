@@ -60,7 +60,7 @@ export interface DcaScheduleInput {
   sellPerTrade: CurrencyAmount<Token>
   tradeCount: number
   intervalMs: number
-  /** For Now, use the reference block timestamp for the preview. The signed start remains zero. */
+  /** For Now, use the local clock for the preview. The signed start remains zero. */
   start: { kind: 'now' | 'scheduled'; timestampSeconds: number }
 }
 

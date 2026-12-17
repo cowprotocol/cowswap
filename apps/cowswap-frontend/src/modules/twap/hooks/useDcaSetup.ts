@@ -2,8 +2,8 @@ import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 
 import { isAddress, zeroAddress } from 'viem'
-import { useBlock } from 'wagmi'
 
+import { useMachineTimeMs } from '@cowprotocol/common-hooks'
 import { FractionUtils, getIsNativeToken } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Fraction, Price, safeFromRawAmount, Token, type Currency } from '@cowprotocol/currency'
@@ -83,8 +83,8 @@ export function useDcaDerivedState(state: AdvancedOrdersDerivedState, isDca: boo
 
 export function useDcaSetup(): DcaSetup {
   const draft = useAtomValue(dcaDraftAtom)
-  const { account, chainId } = useWalletInfo()
-  const { data: block } = useBlock({ chainId, watch: true })
+  const { account } = useWalletInfo()
+  const nowSeconds = Math.floor(useMachineTimeMs(1000) / 1000)
   const { showRecipient } = useAtomValue(advancedOrdersSettingsAtom)
   const {
     inputCurrency,
@@ -99,7 +99,7 @@ export function useDcaSetup(): DcaSetup {
   const { sellToken, buyToken, pair, nativeSell } = getDcaPair(inputCurrency, outputCurrency)
   const sellPerTrade = getTokenAmount(sellToken, dca?.sellAmountPerTrade)
   const deadline = useInjectedWidgetDeadline(TradeType.ADVANCED)
-  const timing = getDcaTiming(draft, sellPerTrade, block?.timestamp, deadline)
+  const timing = getDcaTiming(draft, sellPerTrade, nowSeconds, deadline)
   const validation = useDcaValidation()
   const destination = getDcaDestination(showRecipient && recipient ? recipient : account, recipientAddress)
   const priceDetails = getDcaPriceDetails(
@@ -178,23 +178,29 @@ function getDcaPriceDetails(
 function getDcaTiming(
   draft: DcaDraft,
   sellPerTrade: CurrencyAmount<Token> | undefined,
-  block: bigint | undefined,
+  nowSeconds: number,
   widgetDeadline: number | undefined,
 ): DcaTiming {
   const { interval, tradePresets } = DCA_CADENCES[draft.cadence]
   const tradeCount = getDcaTradeCount(draft, widgetDeadline)
-  const start = getPreviewStart(widgetDeadline === undefined ? draft.startsAt : '', block)
-  const startInPast = start?.kind === 'scheduled' && block !== undefined && start.timestampSeconds <= Number(block)
-  const schedule =
-    sellPerTrade && start
-      ? buildDcaSchedule({
-          sellPerTrade,
-          tradeCount,
-          intervalMs: interval,
-          start,
-        })
-      : undefined
-  return { interval, tradePresets, tradeCount, widgetDeadline, schedule, startInPast: Boolean(startInPast) }
+  const start = getPreviewStart(widgetDeadline === undefined ? draft.startsAt : '', nowSeconds)
+  const startInPast = start.kind === 'scheduled' && start.timestampSeconds <= nowSeconds
+  const schedule = sellPerTrade
+    ? buildDcaSchedule({
+        sellPerTrade,
+        tradeCount,
+        intervalMs: interval,
+        start,
+      })
+    : undefined
+  return {
+    interval,
+    tradePresets,
+    tradeCount,
+    widgetDeadline,
+    schedule,
+    startInPast,
+  }
 }
 
 function getFundedTrades(
@@ -230,10 +236,9 @@ function getMarketPrice(
   return FractionUtils.fromPrice(price)
 }
 
-function getPreviewStart(startsAt: string, block: bigint | undefined): DcaScheduleInput['start'] | undefined {
-  if (block === undefined) return undefined
+function getPreviewStart(startsAt: string, nowSeconds: number): DcaScheduleInput['start'] {
   if (startsAt) return { kind: 'scheduled', timestampSeconds: Date.parse(startsAt) / 1000 }
-  return { kind: 'now', timestampSeconds: Number(block) }
+  return { kind: 'now', timestampSeconds: nowSeconds }
 }
 
 function getReview(

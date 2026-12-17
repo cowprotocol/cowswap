@@ -5,9 +5,10 @@ import { Command } from '@cowprotocol/types'
 
 import { t } from '@lingui/core/macro'
 import BigNumberJs from 'bignumber.js'
+import { Minus, Plus } from 'react-feather'
 import SVG from 'react-inlinesvg'
 
-import { ArrowsWrapper, InputWrapper, NumericalInput, Suffix } from './styled'
+import { ArrowsWrapper, InputWrapper, NumericalInput, StepButtons, Suffix } from './styled'
 
 import { TradeWidgetField, TradeWidgetFieldProps } from '../TradeWidgetField'
 
@@ -30,6 +31,7 @@ export interface TradeNumberInputProps extends TradeWidgetFieldProps {
   step?: number
   placeholder?: string
   inputLabel?: string
+  showStepButtons?: boolean
   showUpDownArrows?: boolean
   upDownArrowsLeftAlign?: boolean
   prefixComponent?: React.ReactElement
@@ -77,6 +79,7 @@ export function TradeNumberInput(props: TradeNumberInputProps) {
     max: inputMax,
     step = 1,
     prefixComponent,
+    showStepButtons = false,
     showUpDownArrows = false,
     upDownArrowsLeftAlign = false,
   } = props
@@ -165,6 +168,7 @@ export function TradeNumberInput(props: TradeNumberInputProps) {
           />
           {showUpDownArrows && <InputArrows onClickUp={onClickUp} onClickDown={onClickDown} />}
           {suffix && <Suffix>{suffix}</Suffix>}
+          {showStepButtons && <InputStepButtons onClickUp={onClickUp} onClickDown={onClickDown} />}
         </InputWrapper>
       </>
     </TradeWidgetField>
@@ -207,6 +211,19 @@ function increaseValue(value: string, step: number, min: number | undefined): st
   }
 
   return min?.toString() || step.toString()
+}
+
+function InputStepButtons({ onClickUp, onClickDown }: InputArrowsProps): React.ReactElement {
+  return (
+    <StepButtons>
+      <button type="button" aria-label={t`Decrease Value`} onClick={onClickDown}>
+        <Minus size={14} aria-hidden />
+      </button>
+      <button type="button" aria-label={t`Increase Value`} onClick={onClickUp}>
+        <Plus size={14} aria-hidden />
+      </button>
+    </StepButtons>
+  )
 }
 
 /** Cut extra decimal digits. `10.129` with 2 places stays `10.12`, including a trailing dot. */

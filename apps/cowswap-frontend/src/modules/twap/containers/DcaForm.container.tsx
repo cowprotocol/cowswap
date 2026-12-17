@@ -1,10 +1,10 @@
 import { useAtom, useSetAtom, useAtomValue } from 'jotai'
-import { type CSSProperties, type ReactNode, useId, useState } from 'react'
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import type { MessageDescriptor } from '@lingui/core'
 
 import { WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
+import { useFeatureFlags, useMachineTimeMs } from '@cowprotocol/common-hooks'
 import { formatInputAmount, FractionUtils, getIsNativeToken } from '@cowprotocol/common-utils'
 import { CurrencyAmount, type Fraction, Rounding } from '@cowprotocol/currency'
 import {
@@ -35,7 +35,6 @@ import { AffiliateTraderRewardsRow, useIsRewardsRowEnabled } from 'modules/affil
 import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
 import {
   TradeRows,
-  TradeNumberInput,
   useConfirmTradeWithRwaCheck,
   useWrapNativeFlow,
   TradeTotalCostsDetails,
@@ -175,6 +174,37 @@ const SCHEDULE_ERRORS: Record<Exclude<DcaScheduleError, 'tradeCount'>, MessageDe
   totalSellAmount: msg`The total is too large. Reduce the amount or shorten the plan.`,
 }
 
+function DcaCustomDuration({ valid }: { valid: boolean }): ReactNode {
+  const [draft, setDraft] = useAtom(dcaDraftAtom)
+  const { t } = useLingui()
+  const everyTwoWeeks = draft.cadence === 'every2weeks'
+  const unit = draft.cadence === 'every1day' ? t`days` : draft.cadence === 'every30days' ? t`months` : t`weeks`
+  const lengthLabel =
+    draft.cadence === 'every1day'
+      ? t`Length in days`
+      : draft.cadence === 'every30days'
+        ? t`Length in months`
+        : t`Length in weeks`
+
+  return (
+    <Styled.CustomFields>
+      <DcaStartField value={draft.startsAt} onChange={(startsAt) => setDraft((draft) => ({ ...draft, startsAt }))} />
+      <Styled.CustomLengthField
+        label={t`Length`}
+        inputLabel={lengthLabel}
+        value={draft.customUnits ? Number(draft.customUnits) : null}
+        suffix={unit}
+        step={everyTwoWeeks ? 2 : 1}
+        min={everyTwoWeeks ? 4 : 2}
+        max={null}
+        showStepButtons
+        error={everyTwoWeeks && !valid ? { type: 'error', text: t`Enter an even number of weeks, at least 4.` } : null}
+        onUserInput={(units) => setDraft((draft) => ({ ...draft, customUnits: units?.toString() ?? '' }))}
+      />
+    </Styled.CustomFields>
+  )
+}
+
 function DcaCustomPrice({
   setup,
   isCap,
@@ -278,12 +308,6 @@ function DcaDurationFields({ setup }: { setup: DcaSetup }): ReactNode {
     )
   }
   const everyTwoWeeks = draft.cadence === 'every2weeks'
-  const lengthLabel =
-    draft.cadence === 'every1day'
-      ? t`Length in days`
-      : draft.cadence === 'every30days'
-        ? t`Length in 30-day periods`
-        : t`Length in weeks`
 
   return (
     <>
@@ -309,43 +333,7 @@ function DcaDurationFields({ setup }: { setup: DcaSetup }): ReactNode {
           }
         />
       </Styled.ScheduleRow>
-      {draft.term === 'custom' && (
-        <Styled.CustomFields>
-          <label>
-            <span>
-              <Trans>Starts (your time)</Trans>
-            </span>
-            <input
-              type="datetime-local"
-              value={draft.startsAt}
-              onChange={(e) => setDraft({ ...draft, startsAt: e.target.value })}
-            />
-            {draft.startsAt && (
-              <button type="button" onClick={() => setDraft({ ...draft, startsAt: '' })}>
-                <Trans>Now</Trans>
-              </button>
-            )}
-          </label>
-          <TradeNumberInput
-            label={lengthLabel}
-            inputLabel={lengthLabel}
-            value={draft.customUnits ? Number(draft.customUnits) : null}
-            step={everyTwoWeeks ? 2 : 1}
-            max={null}
-            error={
-              valid
-                ? null
-                : {
-                    type: 'error',
-                    text: everyTwoWeeks
-                      ? t`Enter an even number of weeks, at least 4.`
-                      : t`Choose a duration of at least two trades.`,
-                  }
-            }
-            onUserInput={(units) => setDraft({ ...draft, customUnits: units?.toString() ?? '' })}
-          />
-        </Styled.CustomFields>
-      )}
+      {draft.term === 'custom' && <DcaCustomDuration valid={valid} />}
     </>
   )
 }
@@ -479,9 +467,11 @@ function DcaPriceSlider({
         .subtract(1)
         .multiply(100 * direction)
     : undefined
-  const percent = Math.min(max, Math.max(0, Math.round(Number(delta?.toFixed(4) ?? 0))))
-  const valueLabel = `${isCap ? '+' : '−'}${percent}%`
-  const position = market ? percent / max : 0.5
+  const percent = Number(delta?.toFixed(4) ?? 0)
+  const sliderPercent = Math.min(max, Math.max(0, Math.round(percent)))
+  const pricePercent = percent * direction
+  const valueLabel = `${pricePercent < 0 ? '−' : '+'}${Math.round(Math.abs(pricePercent))}%`
+  const position = market ? sliderPercent / max : 0.5
 
   return (
     <>
@@ -502,7 +492,7 @@ function DcaPriceSlider({
           type="range"
           min={0}
           max={max}
-          value={percent}
+          value={sliderPercent}
           disabled={!market}
           aria-label={isCap ? t`Maximum price above market (%)` : t`Minimum price below market (%)`}
           aria-valuetext={market ? valueLabel : undefined}
@@ -517,12 +507,7 @@ function DcaPriceSlider({
         />
       </Styled.PriceSlider>
       {market && (
-        <DcaPriceSliderWarning
-          delta={delta}
-          max={max}
-          isCap={isCap}
-          hasValidPrice={setup.price?.greaterThan(0) === true}
-        />
+        <DcaPriceSliderWarning delta={delta} isCap={isCap} hasValidPrice={setup.price?.greaterThan(0) === true} />
       )}
     </>
   )
@@ -530,12 +515,10 @@ function DcaPriceSlider({
 
 function DcaPriceSliderWarning({
   delta,
-  max,
   isCap,
   hasValidPrice,
 }: {
   delta: Fraction | undefined
-  max: number
   isCap: boolean
   hasValidPrice: boolean
 }): ReactNode {
@@ -559,11 +542,7 @@ function DcaPriceSliderWarning({
     )
   }
 
-  return delta?.greaterThan(max) ? (
-    <InlineBanner bannerType={StatusColorVariant.Warning} orientation={BannerOrientation.Horizontal}>
-      <Trans>This price is outside the slider range. The plan uses your entered price.</Trans>
-    </InlineBanner>
-  ) : null
+  return null
 }
 
 function DcaRateSummary({ setup }: { setup: DcaSetup }): ReactNode {
@@ -593,6 +572,14 @@ function DcaRateSummary({ setup }: { setup: DcaSetup }): ReactNode {
 function DcaScheduleFields({ setup }: { setup: DcaSetup }): ReactNode {
   const [draft, setDraft] = useAtom(dcaDraftAtom)
   const { t, i18n } = useLingui()
+  const { startsAt } = draft
+
+  useEffect(() => {
+    if (!setup.startInPast) return
+
+    setDraft((current) => (current.startsAt === startsAt ? { ...current, startsAt: '' } : current))
+  }, [setDraft, setup.startInPast, startsAt])
+
   return (
     <Styled.Schedule aria-label={t`Schedule`}>
       <Styled.ScheduleRow>
@@ -610,11 +597,6 @@ function DcaScheduleFields({ setup }: { setup: DcaSetup }): ReactNode {
         />
       </Styled.ScheduleRow>
       <DcaDurationFields setup={setup} />
-      {setup.startInPast && (
-        <Styled.PriceNote role="status">
-          <Trans>Choose a future start.</Trans>
-        </Styled.PriceNote>
-      )}
       {draft.cadence === 'every30days' && (
         <Styled.PriceNote>
           <Trans>Trades occur every 30 days. The calendar date can change each month.</Trans>
@@ -622,6 +604,75 @@ function DcaScheduleFields({ setup }: { setup: DcaSetup }): ReactNode {
       )}
       <DcaPriceFields setup={setup} />
     </Styled.Schedule>
+  )
+}
+
+function DcaStartField({ value, onChange }: { value: string; onChange(value: string): void }): ReactNode {
+  const { i18n } = useLingui()
+  const inputId = useId()
+  const dateInput = useRef<HTMLInputElement>(null)
+  const localTimeMs = useMachineTimeMs(1000)
+  const start = new Date(value ? Date.parse(value) : localTimeMs)
+  const formatted = Number.isNaN(start.getTime())
+    ? '—'
+    : new Intl.DateTimeFormat(i18n.locale, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(start)
+
+  const openPicker = useCallback(() => {
+    const input = dateInput.current
+    if (!input) return
+    input.min = getMinimumLocalStart(Date.now() / 1000)
+
+    try {
+      if (input.showPicker) {
+        input.showPicker()
+        return
+      }
+    } catch {
+      // Restricted iframes can block showPicker().
+    }
+
+    input.focus()
+  }, [])
+
+  return (
+    <Styled.CustomStartField>
+      <label id={inputId + '-label'} htmlFor={inputId}>
+        <Trans>Starts (your time)</Trans>
+      </label>
+      <Styled.StartControls>
+        <Styled.StartDate>
+          <input
+            ref={dateInput}
+            id={inputId}
+            type="datetime-local"
+            tabIndex={-1}
+            value={value}
+            min={getMinimumLocalStart(localTimeMs / 1000)}
+            onChange={({ currentTarget }) => {
+              const next = currentTarget.value
+              if (!next || (currentTarget.validity.valid && Date.parse(next) > Date.now())) onChange(next)
+            }}
+          />
+          <button
+            id={inputId + '-value'}
+            type="button"
+            aria-labelledby={inputId + '-label ' + inputId + '-value'}
+            onClick={openPicker}
+          >
+            {formatted}
+          </button>
+        </Styled.StartDate>
+        <Styled.ResetStart type="button" aria-pressed={!value} onClick={() => onChange('')}>
+          <Trans>Now</Trans>
+        </Styled.ResetStart>
+      </Styled.StartControls>
+    </Styled.CustomStartField>
   )
 }
 
@@ -664,6 +715,11 @@ function DcaSummaryText({ setup, schedule }: { setup: DcaSetup; schedule: DcaRev
       )}
     </Styled.SummaryText>
   )
+}
+
+function getMinimumLocalStart(timestampSeconds: number): string {
+  const nextMinute = new Date((Math.floor(timestampSeconds / 60) + 1) * 60_000)
+  return new Date(nextMinute.getTime() - nextMinute.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
 function getPriceUnits(setup: DcaSetup, isCap: boolean): { base?: string; quote?: string } {
