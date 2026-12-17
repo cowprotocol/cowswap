@@ -1,6 +1,6 @@
 import { EnrichedOrder } from '@cowprotocol/cow-sdk'
 
-import { bridgingSdk } from 'tradingSdk/bridgingSdk'
+import { bridgeOrdersSdk } from 'tradingSdk/bridgingSdk'
 
 import type { Order } from 'legacy/state/orders/actions'
 
@@ -13,7 +13,7 @@ export function getIsBridgeOrder(order: Order | ParsedOrder | EnrichedOrder | un
 
   if (appData) {
     try {
-      const orderBridgeProvider = bridgingSdk.getProviderFromAppData(appData)
+      const orderBridgeProvider = bridgeOrdersSdk.getProviderFromAppData(appData)
 
       if (orderBridgeProvider) return true
     } catch {}

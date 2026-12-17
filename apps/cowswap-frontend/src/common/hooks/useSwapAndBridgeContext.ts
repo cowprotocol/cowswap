@@ -11,7 +11,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 import { t } from '@lingui/core/macro'
 import { useBridgeOrderData, useCrossChainOrder } from 'entities/bridgeOrders'
 import { useBridgeSupportedNetwork } from 'entities/bridgeProvider'
-import { bridgingSdk } from 'tradingSdk/bridgingSdk'
+import { bridgeOrdersSdk } from 'tradingSdk/bridgingSdk'
 
 import type { Order } from 'legacy/state/orders/actions'
 
@@ -83,7 +83,7 @@ export function useSwapAndBridgeContext(
   const fullAppData = order?.apiAdditionalInfo?.fullAppData
 
   const bridgeProvider = useMemo(() => {
-    return fullAppData ? bridgingSdk.getProviderFromAppData(fullAppData)?.info : undefined
+    return fullAppData ? bridgeOrdersSdk.getProviderFromAppData(fullAppData)?.info : undefined
   }, [fullAppData])
 
   const swapResultContext = useSwapResultsContext(order, winningSolver, intermediateToken)
