@@ -87,6 +87,12 @@ describe('volumeFeeAtom', () => {
     expect(readVolumeFee(SupportedChainId.SOLANA)).toBeUndefined()
   })
 
+  it('charges no partner fee on Solana when the recipient is base58 but not a 32-byte public key', () => {
+    const partnerFee = { bps: 50, recipient: { [SupportedChainId.SOLANA]: 'z'.repeat(44) } }
+
+    expect(readVolumeFee(SupportedChainId.SOLANA, partnerFee)).toBeUndefined()
+  })
+
   it('charges no partner fee on an EVM chain when the recipient is a Solana address', () => {
     const partnerFee = { bps: 50, recipient: SOLANA_RECIPIENT }
 

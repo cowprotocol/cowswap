@@ -1,12 +1,16 @@
 import { getAddress } from 'viem'
 
 import { isTruthy, normalizeError } from '@cowprotocol/common-utils'
-import { isSolanaAddress } from '@cowprotocol/cow-sdk'
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { PartnerFee, resolveFlexibleConfigValues } from '@cowprotocol/widget-lib'
 
 import { t } from '@lingui/core/macro'
 
+import { getAddressValidationStrategy } from 'common/utils/addressValidation/addressValidationStrategy'
+
 import { PARTNER_FEE_MAX_BPS } from '../consts'
+
+const solanaAddressStrategy = getAddressValidationStrategy(SupportedChainId.SOLANA)
 
 export function validatePartnerFee(input: PartnerFee | undefined): string[] | undefined {
   if (!input) return undefined
@@ -31,7 +35,7 @@ export function validatePartnerFee(input: PartnerFee | undefined): string[] | un
  * not known here. `volumeFeeAtom` is where a recipient the settling chain cannot pay is dropped.
  */
 function validateRecipientAddress(recipient: string): string | undefined {
-  if (isSolanaAddress(recipient)) return undefined
+  if (solanaAddressStrategy.isValidAddress(recipient)) return undefined
 
   try {
     getAddress(recipient)

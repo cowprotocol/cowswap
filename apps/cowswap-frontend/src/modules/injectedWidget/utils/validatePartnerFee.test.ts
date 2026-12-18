@@ -151,6 +151,16 @@ describe('validatePartnerFee()', () => {
       expect(result).toBe(undefined)
     })
 
+    // The order book parses the recipient as a 32-byte public key and refuses the whole document otherwise.
+    it('When the recipient is base58 but not a 32-byte public key, then should return error', () => {
+      const result = validatePartnerFee({
+        bps: 100,
+        recipient: 'z'.repeat(44),
+      })
+
+      expect(result).toContainEqual(expect.stringContaining('is invalid'))
+    })
+
     it('When Solana is listed beside EVM chains, then should return undefined', () => {
       const result = validatePartnerFee({
         bps: 100,
