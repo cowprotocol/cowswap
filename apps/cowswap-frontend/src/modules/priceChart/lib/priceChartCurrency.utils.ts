@@ -44,6 +44,10 @@ export function getChartQuote(
   return { showRatios }
 }
 
+export function getChartQuoteSymbol(quoteCurrency?: Currency): string | undefined {
+  return quoteCurrency ? quoteCurrency.symbol || FALLBACK_TOKEN_SYMBOL : undefined
+}
+
 export function getPairInversion(base: Currency, quote: Currency, input: Currency, output: Currency): boolean | null {
   if (currenciesMatch(base, input) && currenciesMatch(quote, output)) return false
   if (currenciesMatch(base, output) && currenciesMatch(quote, input)) return true

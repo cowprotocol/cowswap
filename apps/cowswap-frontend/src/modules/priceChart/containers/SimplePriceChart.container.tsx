@@ -6,9 +6,9 @@ import type { Currency } from '@cowprotocol/currency'
 
 import { useLingui } from '@lingui/react/macro'
 
-import { FALLBACK_TOKEN_SYMBOL } from '../config/priceChart.constants'
 import { usePriceChartHistory } from '../hooks/usePriceChartHistory'
 import { getPriceChartSummary } from '../lib/priceChart.utils'
+import { getChartQuoteSymbol } from '../lib/priceChartCurrency.utils'
 import { PriceChartControls } from '../pure/PriceChartControls'
 import { PriceChartHeader } from '../pure/PriceChartHeader'
 import { PriceChartStatus } from '../pure/PriceChartStatus'
@@ -106,7 +106,7 @@ export function SimplePriceChart({
           referenceLines={referenceLines}
           chartType={chartType}
           metric={metric}
-          quoteSymbol={quoteCurrency ? quoteCurrency.symbol || FALLBACK_TOKEN_SYMBOL : undefined}
+          quoteSymbol={getChartQuoteSymbol(quoteCurrency)}
           showTooltip={!showStatus}
           locale={i18n.locale}
         />

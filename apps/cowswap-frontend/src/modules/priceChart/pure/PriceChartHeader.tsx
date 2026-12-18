@@ -10,9 +10,8 @@ import { useLingui } from '@lingui/react/macro'
 import * as styledEl from './PriceChartHeader.styled'
 import { PriceChartSettingsDropdown } from './PriceChartSettingsDropdown'
 
-import { FALLBACK_TOKEN_SYMBOL } from '../config/priceChart.constants'
 import { formatPercentageChange, formatPriceChartValue } from '../lib/priceChart.utils'
-import { getChartAssets } from '../lib/priceChartCurrency.utils'
+import { getChartAssets, getChartQuoteSymbol } from '../lib/priceChartCurrency.utils'
 
 import type { ChartMetric, ExpansionControl } from '../lib/priceChart.types'
 
@@ -46,7 +45,7 @@ export function PriceChartHeader({
   controls,
 }: PriceChartHeaderProps): ReactNode {
   const { i18n, t } = useLingui()
-  const quoteSymbol = quoteCurrency ? quoteCurrency.symbol || FALLBACK_TOKEN_SYMBOL : undefined
+  const quoteSymbol = getChartQuoteSymbol(quoteCurrency)
   const formattedValue = price === undefined ? undefined : formatPriceChartValue(price, i18n.locale, quoteSymbol)
 
   return (
