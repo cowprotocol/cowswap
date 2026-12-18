@@ -99,3 +99,30 @@ it.each([false, true])('picks the same order rate and projects matching overlays
   expect(onSelectLimitPrice).toHaveBeenCalledTimes(1)
   expect(onSelectLimitPrice.mock.calls[0][0].equalTo(new Fraction(16_000))).toBe(true)
 })
+
+it.each([0.0000005, 0.0000015])('plots the full %s rate for USD and ratio charts', (rate) => {
+  const inputCurrency = new Token(1, '0x0000000000000000000000000000000000000001', 18)
+  const outputCurrency = new Token(1, '0x0000000000000000000000000000000000000002', 6)
+  const price = getLimitPriceFromRate(
+    inputCurrency,
+    outputCurrency,
+    new Fraction(Math.round(rate * 2_000_000), 2_000_000),
+  )
+  const { result, rerender } = renderHook(
+    ({ quoteCurrency }: { quoteCurrency?: Token }) =>
+      usePriceChartLimitPrice({
+        activeCurrency: inputCurrency,
+        inputCurrency,
+        outputCurrency,
+        quoteCurrency,
+        metric: 'price',
+        supplyVariant: 'circulating',
+        referenceLines: [{ id: 'limit', label: 'Limit', variant: 'trade', price }],
+      }),
+    { initialProps: { quoteCurrency: outputCurrency } as { quoteCurrency?: Token } },
+  )
+
+  expect(result.current.referenceLines).toMatchObject([{ price: rate }])
+  rerender({ quoteCurrency: undefined })
+  expect(result.current.referenceLines).toMatchObject([{ price: rate }])
+})

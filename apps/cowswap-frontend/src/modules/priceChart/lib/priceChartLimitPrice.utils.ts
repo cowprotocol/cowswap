@@ -1,4 +1,4 @@
-import { FractionUtils, tryParseCurrencyAmount } from '@cowprotocol/common-utils'
+import { FractionUtils } from '@cowprotocol/common-utils'
 import { Price } from '@cowprotocol/currency'
 import type { Currency, Fraction } from '@cowprotocol/currency'
 
@@ -25,8 +25,7 @@ export function getActivePriceLimitLinePrice(
   if (isInverted === null) return null
   const price = isInverted ? limitPrice.invert() : limitPrice
 
-  const baseAmount = tryParseCurrencyAmount('1', price.baseCurrency)
-  const rate = Number(baseAmount ? price.quote(baseAmount).toExact() : price.toSignificant(18))
+  const rate = Number(price.toSignificant(18))
   if (!isPositiveFiniteNumber(rate)) return null
   const value = conversion.side === 'buy' ? conversion.counterPrice / rate : rate * conversion.counterPrice
   return isPositiveFiniteNumber(value) ? value : null
