@@ -31,12 +31,13 @@ export function getChartAssets(currencies: Currency[], showRatios: boolean): Cha
 }
 
 export function getChartQuote(
-  [sell, buy]: Currency[],
+  sell: Currency | null,
+  buy: Currency | null,
   pair: ChartPair,
   metric: ChartMetric,
   enabled: boolean,
 ): { showRatios: boolean; quoteCurrency?: Currency } {
-  const showRatios = enabled && !!buy && sell.chainId === buy.chainId && !currenciesMatch(sell, buy)
+  const showRatios = enabled && !!sell && !!buy && sell.chainId === buy.chainId && !currenciesMatch(sell, buy)
   if (showRatios && metric === 'price') {
     if (pair === 'sell-buy') return { showRatios, quoteCurrency: buy }
     if (pair === 'buy-sell') return { showRatios, quoteCurrency: sell }

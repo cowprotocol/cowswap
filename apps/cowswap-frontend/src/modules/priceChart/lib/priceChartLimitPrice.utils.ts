@@ -4,16 +4,16 @@ import type { Currency, Fraction } from '@cowprotocol/currency'
 
 import { getPairInversion, currenciesMatch } from './priceChartCurrency.utils'
 
-interface PriceChartUsdConversion {
+interface PriceChartConversion {
   inputCurrency: Currency
   outputCurrency: Currency
   side: 'sell' | 'buy'
-  counterUsdPrice: number
+  counterPrice: number
 }
 
 export function getActivePriceLimitLinePrice(
   limitPrice: Price<Currency, Currency> | null | undefined,
-  conversion: PriceChartUsdConversion | null,
+  conversion: PriceChartConversion | null,
 ): number | null {
   if (!limitPrice || !conversion) return null
   const isInverted = getPairInversion(
@@ -28,7 +28,7 @@ export function getActivePriceLimitLinePrice(
   const baseAmount = tryParseCurrencyAmount('1', price.baseCurrency)
   const rate = Number(baseAmount ? price.quote(baseAmount).toExact() : price.toSignificant(18))
   if (!isPositiveFiniteNumber(rate)) return null
-  const value = conversion.side === 'buy' ? conversion.counterUsdPrice / rate : rate * conversion.counterUsdPrice
+  const value = conversion.side === 'buy' ? conversion.counterPrice / rate : rate * conversion.counterPrice
   return isPositiveFiniteNumber(value) ? value : null
 }
 
@@ -45,31 +45,46 @@ export function getLimitPriceFromRate(
   return new Price(inputCurrency, outputCurrency, rawRate.denominator, rawRate.numerator)
 }
 
+export function getPriceChartRatioConversion(
+  base: Currency | undefined,
+  quote: Currency,
+  inputCurrency: Currency | null,
+  outputCurrency: Currency | null,
+): PriceChartConversion | null {
+  if (!base || !inputCurrency || !outputCurrency || base.chainId !== quote.chainId) return null
+
+  const isInverted = getPairInversion(base, quote, inputCurrency, outputCurrency)
+
+  return isInverted === null
+    ? null
+    : { inputCurrency, outputCurrency, side: isInverted ? 'buy' : 'sell', counterPrice: 1 }
+}
+
 export function getPriceChartUsdConversion(
   currency: Currency | undefined,
   inputCurrency: Currency | null,
   outputCurrency: Currency | null,
   inputUsdPrice: number | null,
   outputUsdPrice: number | null,
-): PriceChartUsdConversion | null {
+): PriceChartConversion | null {
   if (!currency || !inputCurrency || !outputCurrency) return null
   if (currenciesMatch(currency, inputCurrency) && isPositiveFiniteNumber(outputUsdPrice)) {
-    return { inputCurrency, outputCurrency, side: 'sell', counterUsdPrice: outputUsdPrice }
+    return { inputCurrency, outputCurrency, side: 'sell', counterPrice: outputUsdPrice }
   }
   if (currenciesMatch(currency, outputCurrency) && isPositiveFiniteNumber(inputUsdPrice)) {
-    return { inputCurrency, outputCurrency, side: 'buy', counterUsdPrice: inputUsdPrice }
+    return { inputCurrency, outputCurrency, side: 'buy', counterPrice: inputUsdPrice }
   }
   return null
 }
 
 export function getSelectedPriceLimitRate(
   selectedPrice: number,
-  conversion: PriceChartUsdConversion | null,
+  conversion: PriceChartConversion | null,
 ): Fraction | null {
   if (!conversion || !isPositiveFiniteNumber(selectedPrice)) return null
 
   const rate =
-    conversion.side === 'buy' ? conversion.counterUsdPrice / selectedPrice : selectedPrice / conversion.counterUsdPrice
+    conversion.side === 'buy' ? conversion.counterPrice / selectedPrice : selectedPrice / conversion.counterPrice
   return isPositiveFiniteNumber(rate) ? FractionUtils.fromNumber(rate) : null
 }
 

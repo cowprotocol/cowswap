@@ -18,15 +18,15 @@ import { SimplePriceChart } from './SimplePriceChart.container'
 import { useExecutedOrderChartMarkers } from '../hooks/useExecutedOrderChartMarkers'
 import { useOpenLimitOrderChartLines } from '../hooks/useOpenLimitOrderChartLines'
 import { usePriceChartLimitPrice } from '../hooks/usePriceChartLimitPrice'
+import { usePriceChartQuote } from '../hooks/usePriceChartQuote'
 import { usePriceChartVisibility } from '../hooks/usePriceChartVisibility'
-import { getChartQuote } from '../lib/priceChartCurrency.utils'
 import { PriceChartStatus } from '../pure/PriceChartStatus'
 import { OverlayState } from '../pure/SimplePriceChart.styled'
 import { priceChartExpandedAtom } from '../state/priceChartExpandedAtom'
 import { priceChartMetricAtom } from '../state/priceChartMetricAtom'
 import { priceChartModalOpenAtom } from '../state/priceChartModalOpenAtom'
 import { priceChartModeAtom } from '../state/priceChartModeAtom'
-import { priceChartPairAtom, priceChartShowRatiosAtom } from '../state/priceChartPairAtom'
+import { priceChartPairAtom } from '../state/priceChartPairAtom'
 import { priceChartSupplyVariantAtom } from '../state/priceChartSupplyVariantAtom'
 
 import type { PriceChartReferenceLine } from '../lib/priceChart.types'
@@ -63,11 +63,9 @@ export const PriceChart = memo(function PriceChart({
     [inputCurrency, outputCurrency],
   )
   const [selectedPair, setSelectedPair] = useAtom(priceChartPairAtom)
-  const ratiosEnabled = useAtomValue(priceChartShowRatiosAtom)
-  const { showRatios, quoteCurrency } = getChartQuote(currencies, selectedPair, metric, ratiosEnabled)
+  const { showRatios, quoteCurrency } = usePriceChartQuote(inputCurrency, outputCurrency)
   const pairCurrency = selectedPair === 'buy-usd' || selectedPair === 'buy-sell' ? outputCurrency : inputCurrency
   const activeCurrency = (quoteCurrency ? pairCurrency : selectedCurrency) ?? pairCurrency ?? currencies[0]
-  const executionMarkers = useExecutedOrderChartMarkers({ activeCurrency, inputCurrency, outputCurrency })
   const { account, chainId } = useWalletInfo()
   const pendingOrders = useOnlyPendingOrders(chainId, account)
   const openOrderLines = useOpenLimitOrderChartLines({ inputCurrency, orders: pendingOrders, outputCurrency })
@@ -88,19 +86,18 @@ export const PriceChart = memo(function PriceChart({
     },
     [inputCurrency, setMetric, setSelectedPair, onSelectCurrency],
   )
-  const limitPriceProps = usePriceChartLimitPrice({
-    activeCurrency,
-    inputCurrency,
-    outputCurrency,
-    metric,
-    supplyVariant,
-    referenceLines: chartReferenceLines,
-    onSelectLimitPrice,
-  })
-  if (!isVisible) return null
-
   const chartProps = {
-    ...(quoteCurrency ? { executionMarkers: [], referenceLines: [] } : { ...limitPriceProps, executionMarkers }),
+    ...usePriceChartLimitPrice({
+      activeCurrency,
+      quoteCurrency,
+      inputCurrency,
+      outputCurrency,
+      metric,
+      supplyVariant,
+      referenceLines: chartReferenceLines,
+      onSelectLimitPrice,
+    }),
+    executionMarkers: useExecutedOrderChartMarkers({ activeCurrency, inputCurrency, outputCurrency }),
     showRatios,
     quoteCurrency,
     activeCurrency,
@@ -113,6 +110,8 @@ export const PriceChart = memo(function PriceChart({
     currencies,
     supplyVariant,
   }
+
+  if (!isVisible) return null
 
   const chart = (
     <ChartWrapper
