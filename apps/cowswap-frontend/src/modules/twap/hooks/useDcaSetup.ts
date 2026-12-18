@@ -19,6 +19,7 @@ import { useInjectedWidgetDeadline } from 'modules/injectedWidget'
 import { useGetReceiveAmountInfo } from 'modules/trade'
 import { TradeFormValidation, useGetTradeFormValidations } from 'modules/tradeFormValidation'
 import { useTradeQuote } from 'modules/tradeQuote'
+import { useUsdPrice } from 'modules/usdAmount'
 
 import { dcaDraftAtom, type DcaDraft, type DcaReview } from '../state/dcaDraft.atoms'
 import { getDcaDefaultLimit, getDcaMinimumPerTrade, getDcaPriceSide, parseDcaPrice } from '../utils/dcaPriceLimit.utils'
@@ -98,6 +99,8 @@ export function useDcaSetup(): DcaSetup {
   const currentAmounts = useCurrentDcaQuote()
   const { sellToken, buyToken, pair, nativeSell } = getDcaPair(inputCurrency, outputCurrency)
   const sellPerTrade = getTokenAmount(sellToken, dca?.sellAmountPerTrade)
+  const quotedRate = getQuotedMarketRate(currentAmounts?.beforeAllFees, sellPerTrade, buyToken)
+  const marketRate = useDcaMarketRate(sellToken, buyToken) ?? quotedRate
   const deadline = useInjectedWidgetDeadline(TradeType.ADVANCED)
   const timing = getDcaTiming(draft, sellPerTrade, nowSeconds, deadline)
   const validation = useDcaValidation()
@@ -106,12 +109,12 @@ export function useDcaSetup(): DcaSetup {
     draft,
     { pair, sellToken, buyToken, tradeCount: timing.tradeCount },
     sellPerTrade,
-    currentAmounts?.beforeAllFees,
+    marketRate,
   )
 
   const funded = getFundedTrades(inputCurrencyBalance, sellPerTrade)
   const review =
-    outputCurrencyAmount && currentAmounts?.isSell
+    outputCurrencyAmount && currentAmounts?.isSell && quotedRate
       ? getReview(timing, priceDetails, destination, {
           quote: currentAmounts,
           cadence: draft.cadence,
@@ -158,10 +161,9 @@ function getDcaPriceDetails(
   draft: DcaDraft,
   { pair, sellToken, buyToken, tradeCount }: Pick<DcaSetup, 'pair' | 'sellToken' | 'buyToken' | 'tradeCount'>,
   sellPerTrade: CurrencyAmount<Token> | undefined,
-  amounts: NonNullable<ReturnType<typeof useGetReceiveAmountInfo>>['beforeAllFees'] | undefined,
+  rate: Fraction | undefined,
 ): DcaPriceDetails {
   const limit = draft.limit?.pair === pair ? draft.limit : null
-  const rate = getMarketPrice(amounts, sellPerTrade, buyToken)
   const side = limit?.side ?? getDcaPriceSide(sellToken, buyToken, rate)
   const marketPrice = side === 'cap' ? rate?.invert() : rate
   const { pricePreset, price } = getLimitPrice(
@@ -223,7 +225,12 @@ function getLimitPrice(
   return { pricePreset, price: marketPrice?.multiply(factor).divide(100) }
 }
 
-function getMarketPrice(
+function getPreviewStart(startsAt: string, nowSeconds: number): DcaScheduleInput['start'] {
+  if (startsAt) return { kind: 'scheduled', timestampSeconds: Date.parse(startsAt) / 1000 }
+  return { kind: 'now', timestampSeconds: nowSeconds }
+}
+
+function getQuotedMarketRate(
   amounts: { sellAmount: CurrencyAmount<Currency>; buyAmount: CurrencyAmount<Currency> } | undefined,
   sellPerTrade: CurrencyAmount<Token> | undefined,
   buyToken: Token | undefined,
@@ -234,11 +241,6 @@ function getMarketPrice(
   if (!sellAmount.equalTo(sellPerTrade) || !sellAmount.greaterThan(0n) || !buyAmount.greaterThan(0n)) return undefined
   const price = new Price({ baseAmount: sellAmount, quoteAmount: buyAmount })
   return FractionUtils.fromPrice(price)
-}
-
-function getPreviewStart(startsAt: string, nowSeconds: number): DcaScheduleInput['start'] {
-  if (startsAt) return { kind: 'scheduled', timestampSeconds: Date.parse(startsAt) / 1000 }
-  return { kind: 'now', timestampSeconds: nowSeconds }
 }
 
 function getReview(
@@ -283,6 +285,14 @@ function useCurrentDcaQuote(): ReturnType<typeof useGetReceiveAmountInfo> {
   const { hasParamsChanged, isQuoteOutdated, error } = useTradeQuote()
   const amounts = useGetReceiveAmountInfo()
   return hasParamsChanged || isQuoteOutdated || error ? null : amounts
+}
+
+function useDcaMarketRate(sellToken: Token | undefined, buyToken: Token | undefined): Fraction | undefined {
+  const sellUsdPrice = useUsdPrice(sellToken)?.price
+  const buyUsdPrice = useUsdPrice(buyToken)?.price
+  if (!sellUsdPrice?.greaterThan(0) || !buyUsdPrice?.greaterThan(0)) return undefined
+
+  return FractionUtils.fromPrice(sellUsdPrice).divide(FractionUtils.fromPrice(buyUsdPrice))
 }
 
 function useDcaValidation(): TradeFormValidation | null {
