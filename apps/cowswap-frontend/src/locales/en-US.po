@@ -3072,8 +3072,8 @@ msgstr "Token officially issued by {tokenIssuedByIssuer}"
 #~ msgstr "Start time first part (1/{numOfParts})"
 
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartControls.tsx
-msgid "Token ratios use closing prices, so candlesticks are unavailable."
-msgstr "Token ratios use closing prices, so candlesticks are unavailable."
+#~ msgid "Token ratios use closing prices, so candlesticks are unavailable."
+#~ msgstr "Token ratios use closing prices, so candlesticks are unavailable."
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerOnboard.tsx
 msgid "Invite your friends. Earn together."
@@ -4769,6 +4769,10 @@ msgstr "Rewards activity"
 #: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
 #~ msgid "Protocol fee ({protocolFeeAsPercent}%)"
 #~ msgstr "Protocol fee ({protocolFeeAsPercent}%)"
+
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartControls.tsx
+msgid "Candlesticks are only available for the USD pairs."
+msgstr "Candlesticks are only available for the USD pairs."
 
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/BridgingProgressContent/RefundedBridgingContent/index.tsx
 msgid "Refunded to"
