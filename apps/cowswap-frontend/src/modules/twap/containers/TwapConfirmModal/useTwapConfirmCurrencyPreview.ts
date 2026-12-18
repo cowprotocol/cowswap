@@ -17,7 +17,13 @@ import { useEoaTwapSigningStep } from '../../hooks/useEoaTwapSigningStep'
 import { useScaledReceiveAmountInfo } from '../../hooks/useScaledReceiveAmountInfo'
 import { useTwapFormState } from '../../hooks/useTwapFormState'
 
-import type { DcaReview } from '../../state/dcaDraft.atoms'
+import type { TWAPOrder } from '../../types'
+
+export interface TwapOrderReview {
+  order: Omit<TWAPOrder, 'appData'>
+  quote: NonNullable<ReturnType<typeof useScaledReceiveAmountInfo>>
+  recipient: string
+}
 
 interface UseTwapConfirmCurrencyPreviewReturn {
   inputCurrencyInfo: CurrencyPreviewInfo
@@ -31,7 +37,7 @@ interface UseTwapConfirmCurrencyPreviewReturn {
 }
 
 // eslint-disable-next-line complexity
-export function useTwapConfirmCurrencyPreview(dca?: DcaReview): UseTwapConfirmCurrencyPreviewReturn {
+export function useTwapConfirmCurrencyPreview(dca?: TwapOrderReview): UseTwapConfirmCurrencyPreviewReturn {
   const {
     inputCurrencyAmount,
     inputCurrencyFiatAmount,
@@ -116,7 +122,7 @@ export function useTwapConfirmCurrencyPreview(dca?: DcaReview): UseTwapConfirmCu
   }
 }
 
-function useDcaCurrencyAmounts(dca?: DcaReview): {
+function useDcaCurrencyAmounts(dca?: TwapOrderReview): {
   sell: CurrencyPreviewInfo['amount']
   buy: CurrencyPreviewInfo['amount']
   sellFiat: CurrencyPreviewInfo['fiatAmount']

@@ -21,15 +21,11 @@ import { TradeFormValidation, useGetTradeFormValidations } from 'modules/tradeFo
 import { useTradeQuote } from 'modules/tradeQuote'
 import { useUsdPrice } from 'modules/usdAmount'
 
+import { getTwapTotalAmount } from 'common/utils/twapOrderAmounts'
+
 import { dcaDraftAtom, type DcaDraft, type DcaReview } from '../state/dcaDraft.atoms'
 import { getDcaDefaultLimit, getDcaMinimumPerTrade, getDcaPriceSide, parseDcaPrice } from '../utils/dcaPriceLimit.utils'
-import {
-  buildDcaSchedule,
-  DCA_CADENCES,
-  getDcaTradeCount,
-  getDcaSellTotal,
-  type DcaScheduleInput,
-} from '../utils/dcaSchedule.utils'
+import { buildDcaSchedule, DCA_CADENCES, getDcaTradeCount, type DcaScheduleInput } from '../utils/dcaSchedule.utils'
 
 interface DcaPriceDetails {
   side: 'cap' | 'floor'
@@ -72,7 +68,7 @@ export function useDcaDerivedState(state: AdvancedOrdersDerivedState, isDca: boo
       return { ...state, dca: { tradeCount, sellAmountPerTrade, sellFiatAmountPerTrade } }
     }
 
-    const total = sellAmountPerTrade ? getDcaSellTotal(sellAmountPerTrade, tradeCount) : undefined
+    const total = sellAmountPerTrade ? getTwapTotalAmount(sellAmountPerTrade, tradeCount) : undefined
     return {
       ...state,
       inputCurrencyAmount: total ?? null,

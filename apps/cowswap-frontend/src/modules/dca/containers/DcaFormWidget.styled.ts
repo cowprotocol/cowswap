@@ -3,8 +3,7 @@ import { font, UI } from '@cowprotocol/ui'
 import styled, { css } from 'styled-components/macro'
 
 import { TradeNumberInput } from 'modules/trade'
-
-import { TWAP_FIELD_ROW_STACK_MAX_WIDTH } from './twapFieldRowStack.constants'
+import { TWAP_FIELD_ROW_STACK_MAX_WIDTH } from 'modules/twap'
 
 export const Setup = styled.section`
   display: grid;

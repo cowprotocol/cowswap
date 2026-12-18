@@ -3,8 +3,8 @@ import { atom } from 'jotai'
 import type { CurrencyAmount, Fraction, Token } from '@cowprotocol/currency'
 
 import type { ReceiveAmountInfo } from 'modules/trade'
+import type { TWAPOrder } from 'modules/twap'
 
-import type { TWAPOrder } from '../types'
 import type { DcaCadenceKey, DcaSchedule } from '../utils/dcaSchedule.utils'
 
 export interface DcaDraft {

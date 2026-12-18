@@ -1,13 +1,9 @@
-import { useAtomValue } from 'jotai'
-import { ReactElement, ReactNode, useState } from 'react'
+import { ReactElement, ReactNode } from 'react'
 
-import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import { UiOrderType } from '@cowprotocol/types'
-import { InlineBanner } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
 
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
 import { useViewPlacedOrder } from 'modules/ordersTable'
@@ -18,70 +14,24 @@ import {
   useFreezeWhileConfirming,
   useTradePriceImpact,
 } from 'modules/trade'
-import { HighFeeWarning, useHighFeeWarning } from 'modules/tradeWidgetAddons'
 
-import { DcaConfirmDetails } from './DcaConfirmDetails'
 import { TwapBadge, TwapTradeConfirmationDetails } from './TwapConfirmModal.styled'
 import { useEoaTwapPlan } from './useEoaTwapPlan'
 import { useTwapConfirmCurrencyPreview } from './useTwapConfirmCurrencyPreview'
 
 import { useCreateTwapOrder } from '../../hooks/useCreateTwapOrder'
-import { useDcaSetup } from '../../hooks/useDcaSetup'
 import { useEoaTwapDismissOnFinalStatus } from '../../hooks/useEoaTwapDismissOnFinalStatus'
 import { useEoaTwapLeaveConfirmation } from '../../hooks/useEoaTwapLeaveConfirmation'
 import { useIsFallbackHandlerRequired } from '../../hooks/useFallbackHandlerVerification'
 import { useTwapOrder } from '../../hooks/useTwapOrder'
 import { useTwapSlippage } from '../../hooks/useTwapSlippage'
 import { EoaTwapLeaveSetupModal } from '../../pure/EoaTwapLeaveSetupModal/EoaTwapLeaveSetupModal.pure'
-import { dcaReviewAtom } from '../../state/dcaDraft.atoms'
 import { EoaTwapSigningPendingContent } from '../EoaTwapSigningPendingContent/EoaTwapSigningPendingContent'
 import { EoaTwapSuccessHeading } from '../EoaTwapSigningPendingContent/EoaTwapSuccessContent.pure'
 import { TwapFormWarnings } from '../TwapFormWarnings/TwapFormWarnings.container'
-import { FallbackHandlerWarning } from '../TwapFormWarnings/warnings'
 
-import type { DcaReview } from '../../state/dcaDraft.atoms'
-
-export function DcaConfirmModal(): ReactNode {
-  const snapshot = useAtomValue(dcaReviewAtom)
-  const { account, chainId } = useWalletInfo()
-  const { review: latest, validation } = useDcaSetup()
-  const { feeWarningAccepted } = useHighFeeWarning()
-  const handlerRequired = useIsFallbackHandlerRequired()
-  const [handlerConsent, setHandlerConsent] = useState<typeof snapshot>(null)
-  if (!snapshot) return null
-
-  const { plan, owner } = snapshot
-  const isCurrent =
-    !!latest &&
-    !!account &&
-    areAddressesEqual(account, owner) &&
-    chainId === plan.order.sellAmount.currency.chainId &&
-    isSameOrder(plan.order, latest.order)
-  const handlerAccepted = handlerConsent === snapshot
-
-  return (
-    <TwapConfirmModal
-      dca={plan}
-      blockConfirm={!isCurrent || validation !== null || !feeWarningAccepted || (handlerRequired && !handlerAccepted)}
-      warnings={
-        <>
-          {!isCurrent && (
-            <InlineBanner>
-              <Trans>This review is out of date. Return to the form.</Trans>
-            </InlineBanner>
-          )}
-          <HighFeeWarning />
-          {handlerRequired && (
-            <FallbackHandlerWarning
-              isFallbackHandlerSetupAccepted={handlerAccepted}
-              toggleFallbackHandlerSetupFlag={(accepted) => setHandlerConsent(accepted ? snapshot : null)}
-            />
-          )}
-        </>
-      }
-    />
-  )
-}
+import type { TwapApprovalPreview } from './useEoaTwapPlan'
+import type { TwapOrderReview } from './useTwapConfirmCurrencyPreview'
 
 // eslint-disable-next-line max-lines-per-function
 export function TwapConfirmModal({
@@ -89,7 +39,14 @@ export function TwapConfirmModal({
   blockConfirm = false,
   warnings,
 }: {
-  dca?: DcaReview
+  dca?: TwapOrderReview & {
+    renderDetails: (details: {
+      account: string | undefined
+      approval: TwapApprovalPreview
+      rateInfoParams: ReturnType<typeof useTwapConfirmCurrencyPreview>['rateInfoParams']
+      receiveAmountInfo: ReturnType<typeof useTwapConfirmCurrencyPreview>['receiveAmountInfo']
+    }) => ReactNode
+  }
   blockConfirm?: boolean
   warnings?: ReactNode
 }): ReactNode {
@@ -97,7 +54,7 @@ export function TwapConfirmModal({
   const commonTradeConfirmContext = useCommonTradeConfirmContext()
   const { twapOrder, recipient, recipientAddress } = useReviewedOrder(dca)
   const slippage = useTwapSlippage()
-  const createTwapOrder = useCreateTwapOrder()
+  const createTwapOrder = useCreateTwapOrder(dca?.order)
   const priceImpact = useTradePriceImpact()
   const fallbackHandlerIsNotSet = useIsFallbackHandlerRequired()
 
@@ -145,15 +102,13 @@ export function TwapConfirmModal({
   const titleElement = getConfirmTitle(copy, { badgeProps, hasSigningPlan, isEoaTwapSuccess })
 
   const tradeDetailsElement = dca ? (
-    !hasSigningPlan && (
-      <DcaConfirmDetails
-        review={dca}
-        account={account}
-        approval={approval}
-        rateInfoParams={frozenRateInfoParams}
-        receiveAmountInfo={frozenReceiveAmountInfo}
-      />
-    )
+    !hasSigningPlan &&
+    dca.renderDetails({
+      account,
+      approval,
+      rateInfoParams: frozenRateInfoParams,
+      receiveAmountInfo: frozenReceiveAmountInfo,
+    })
   ) : frozenReceiveAmountInfo && numOfParts ? (
     <TwapTradeConfirmationDetails
       rateInfoParams={frozenRateInfoParams}
@@ -244,27 +199,13 @@ function getConfirmTitle(
   )
 }
 
-function isSameOrder(order: DcaReview['order'], latest: DcaReview['order']): boolean {
-  return (
-    areAddressesEqual(order.receiver, latest.receiver) &&
-    order.startTime === latest.startTime &&
-    order.timeInterval === latest.timeInterval &&
-    order.numOfParts === latest.numOfParts &&
-    order.span === latest.span &&
-    order.sellAmount.currency.equals(latest.sellAmount.currency) &&
-    order.sellAmount.equalTo(latest.sellAmount) &&
-    order.buyAmount.currency.equals(latest.buyAmount.currency) &&
-    order.buyAmount.equalTo(latest.buyAmount)
-  )
-}
-
-function useReviewedOrder(dca?: DcaReview): {
+function useReviewedOrder(dca?: TwapOrderReview): {
   twapOrder: ReturnType<typeof useTwapOrder>
   recipient: string | null | undefined
   recipientAddress: string | null | undefined
 } {
   const { recipient, recipientAddress } = useAdvancedOrdersDerivedState()
-  const twapOrder = useTwapOrder()
+  const twapOrder = useTwapOrder(dca?.order)
   if (!dca) return { twapOrder, recipient, recipientAddress }
 
   return {

@@ -1,6 +1,4 @@
-import type { TWAPOrderStruct } from '../types'
-
-type TwapPartTiming = Pick<TWAPOrderStruct, 't' | 'span'>
+type TwapPartTiming = { t: number; span: number }
 
 /**
  * Returns the scheduled part start as a Unix timestamp in seconds.

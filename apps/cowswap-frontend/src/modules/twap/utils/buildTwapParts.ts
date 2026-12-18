@@ -9,9 +9,8 @@ import {
   areAddressesEqual,
 } from '@cowprotocol/cow-sdk'
 
+import { getTwapPartWindow } from 'common/utils/getTwapPartStartTime.utils'
 import { computeOrderUid } from 'utils/orderUtils/computeOrderUid'
-
-import { getTwapPartWindow } from './getTwapPartStartTime.utils'
 
 import { TwapPartOrderItem } from '../state/twapPartOrdersAtom'
 import { TwapOrderItem } from '../types'

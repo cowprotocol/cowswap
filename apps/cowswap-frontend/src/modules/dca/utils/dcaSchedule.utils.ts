@@ -2,19 +2,20 @@ import type { MessageDescriptor } from '@lingui/core'
 import { maxUint32 } from 'viem'
 
 import { isValidIntegerFactory } from '@cowprotocol/common-utils'
-import { safeFromRawAmount, type Currency, type CurrencyAmount, type Token } from '@cowprotocol/currency'
+import { type CurrencyAmount, type Token } from '@cowprotocol/currency'
 import { MAX_FREQUENCY } from '@cowprotocol/sdk-composable'
 
 import { msg } from '@lingui/core/macro'
 import ms from 'ms.macro'
 
-import { getTwapPartWindow } from './getTwapPartStartTime.utils'
+import type { TWAPOrder } from 'modules/twap'
+
+import { getTwapPartWindow } from 'common/utils/getTwapPartStartTime.utils'
+import { getTwapTotalAmount, isValidTwapPartCount } from 'common/utils/twapOrderAmounts'
 
 import type { DcaDraft } from '../state/dcaDraft.atoms'
-import type { TWAPOrder } from '../types'
 
 const MAX_UINT32 = Number(maxUint32)
-export const isValidDcaTradeCount = isValidIntegerFactory(2, MAX_UINT32)
 const isValidIntervalSeconds = isValidIntegerFactory(1, Number(MAX_FREQUENCY))
 
 export type DcaCadenceKey = 'every1day' | 'every1week' | 'every2weeks' | 'every30days'
@@ -71,7 +72,7 @@ export function buildDcaSchedule({
   start,
 }: DcaScheduleInput): DcaSchedule | { error: DcaScheduleError } {
   const intervalSeconds = intervalMs / 1000
-  if (!isValidDcaTradeCount(tradeCount)) return { error: 'tradeCount' }
+  if (!isValidTwapPartCount(tradeCount)) return { error: 'tradeCount' }
   if (!isValidIntervalSeconds(intervalSeconds)) return { error: 'intervalMs' }
 
   const firstWindowStart = start.timestampSeconds
@@ -85,7 +86,7 @@ export function buildDcaSchedule({
 
   const unitsPerTrade = sellPerTrade.quotient
   if (unitsPerTrade <= 0n || !sellPerTrade.equalTo(unitsPerTrade)) return { error: 'sellPerTrade' }
-  const sellAmount = getDcaSellTotal(sellPerTrade, tradeCount)
+  const sellAmount = getTwapTotalAmount(sellPerTrade, tradeCount)
   if (!sellAmount) return { error: 'totalSellAmount' }
 
   return {
@@ -99,14 +100,6 @@ export function buildDcaSchedule({
     firstWindowStart,
     validTo,
   }
-}
-
-export function getDcaSellTotal<T extends Currency>(
-  sellPerTrade: CurrencyAmount<T>,
-  tradeCount: number,
-): CurrencyAmount<T> | undefined {
-  if (!isValidDcaTradeCount(tradeCount)) return undefined
-  return safeFromRawAmount(sellPerTrade.currency, sellPerTrade.quotient * BigInt(tradeCount))
 }
 
 export function getDcaTradeCount(draft: DcaDraft, deadlineMinutes?: number): number {

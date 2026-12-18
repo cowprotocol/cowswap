@@ -98,10 +98,10 @@ const log = createCowLogger('CreateTwapOrder')
 // TODO: Break down this large function into smaller functions
 // TODO: Add proper return type annotation
 // eslint-disable-next-line max-lines-per-function, @typescript-eslint/explicit-function-return-type
-export function useCreateTwapOrder() {
+export function useCreateTwapOrder(reviewedOrder?: Parameters<typeof useTwapOrder>[0]) {
   const { chainId, account } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
-  const twapOrder = useTwapOrder()
+  const twapOrder = useTwapOrder(reviewedOrder)
   const addTwapOrderToList = useSetAtom(addTwapOrderToListAtom)
   const setPlacedOrderHighlight = useSetAtom(placedOrderHighlightAtom)
   const revealOrderInOrdersTable = useRevealOrderInOrdersTable()

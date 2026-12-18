@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 
-import { getTwapPartWindow } from '../utils/getTwapPartStartTime.utils'
+import { getTwapPartWindow } from 'common/utils/getTwapPartStartTime.utils'
 
 import type { DcaSchedule } from '../utils/dcaSchedule.utils'
 

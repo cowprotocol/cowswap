@@ -21,6 +21,7 @@ import {
   useAdvancedOrdersDerivedStateToFill,
 } from 'modules/advancedOrders'
 import { PageTitle } from 'modules/application'
+import { DcaConfirmModal, DcaForm, useDcaDerivedState } from 'modules/dca'
 import { limitOrdersSettingsAtom } from 'modules/limitOrders'
 import { OrdersTableWidget, ordersTableStateAtom, useOrdersTable } from 'modules/ordersTable'
 import { PriceChart } from 'modules/priceChart'
@@ -32,14 +33,11 @@ import {
   useSetOrdersTableDrawerOpen,
 } from 'modules/trade'
 import {
-  DcaConfirmModal,
-  DcaForm,
   SetupFallbackHandlerWarning,
   TwapConfirmModal,
   TwapFormWidget,
   TwapSellAmountDescription,
   TwapUpdaters,
-  useDcaDerivedState,
   useIsFallbackHandlerRequired,
   useMapTwapCurrencyInfo,
   useScaledReceiveAmountInfo,

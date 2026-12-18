@@ -8,9 +8,10 @@ import { Field } from 'legacy/state/types'
 import { useGetReceiveAmountInfo, useUpdateCurrencyAmount } from 'modules/trade'
 import { useTradeQuote } from 'modules/tradeQuote'
 
+import { getTwapTotalAmount } from 'common/utils/twapOrderAmounts'
+
 import { useAdvancedOrdersDerivedState } from '../../advancedOrders'
 import { twapOrdersSettingsAtom } from '../state/twapOrdersSettingsAtom'
-import { getDcaSellTotal } from '../utils/dcaSchedule.utils'
 
 export function QuoteObserverUpdater(): null {
   const { outputCurrency, inputCurrencyAmount, dca } = useAdvancedOrdersDerivedState()
@@ -48,7 +49,7 @@ export function QuoteObserverUpdater(): null {
     }
 
     const adjustedForParts = dca
-      ? getDcaSellTotal(buyAmount, numberOfPartsValue)
+      ? getTwapTotalAmount(buyAmount, numberOfPartsValue)
       : buyAmount.multiply(numberOfPartsValue)
     return adjustedForParts?.quotient.toString() ?? null
   }, [isLoading, numberOfPartsValue, buyAmount, prevNumberOfParts, dca, dcaQuoteMatches])

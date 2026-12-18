@@ -44,24 +44,19 @@ import {
   getTotalCosts,
 } from 'modules/trade'
 import { TradeFormButtons, useTradeFormButtonContext } from 'modules/tradeFormValidation'
+import { PrimaryActionButton, useTwapFormState } from 'modules/twap'
 import { useUsdPrice } from 'modules/usdAmount'
 
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
+import { isValidTwapPartCount } from 'common/utils/twapOrderAmounts'
 
 import * as Styled from './DcaFormWidget.styled'
 import { DcaTopUp } from './DcaTopUp'
 
 import { useDcaSetup } from '../hooks/useDcaSetup'
-import { useTwapFormState } from '../hooks/useTwapFormState'
-import { PrimaryActionButton } from '../pure/PrimaryActionButton/PrimaryActionButton.pure'
 import { dcaDraftAtom, dcaReviewAtom } from '../state/dcaDraft.atoms'
 import { parseDcaPrice } from '../utils/dcaPriceLimit.utils'
-import {
-  CADENCE_SUMMARY,
-  isValidDcaTradeCount,
-  type DcaCadenceKey,
-  type DcaScheduleError,
-} from '../utils/dcaSchedule.utils'
+import { CADENCE_SUMMARY, type DcaCadenceKey, type DcaScheduleError } from '../utils/dcaSchedule.utils'
 
 import type { DcaReview } from '../state/dcaDraft.atoms'
 
@@ -288,7 +283,7 @@ function DcaCustomPrice({
 function DcaDurationFields({ setup }: { setup: DcaSetup }): ReactNode {
   const [draft, setDraft] = useAtom(dcaDraftAtom)
   const { t, i18n } = useLingui()
-  const valid = isValidDcaTradeCount(setup.tradeCount)
+  const valid = isValidTwapPartCount(setup.tradeCount)
   if (setup.widgetDeadline !== undefined) {
     return valid ? (
       <Styled.ScheduleRow>

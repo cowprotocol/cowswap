@@ -12,12 +12,11 @@ import { TradeType } from 'common/modules/tradeNavigation'
 
 import { useScaledReceiveAmountInfo } from './useScaledReceiveAmountInfo'
 
-import { dcaReviewAtom } from '../state/dcaDraft.atoms'
 import { twapTimeIntervalAtom } from '../state/twapOrderAtom'
 import { twapOrdersSettingsAtom } from '../state/twapOrdersSettingsAtom'
 import { TWAPOrder } from '../types'
 
-export function useTwapOrder(): TWAPOrder | null {
+export function useTwapOrder(reviewedDcaOrder?: Omit<TWAPOrder, 'appData'>): TWAPOrder | null {
   const appDataHash = useAtomValue(appDataInfoAtom)?.appDataKeccak256
   const { account } = useAtomValue(walletInfoAtom)
   const { numberOfPartsValue } = useAtomValue(twapOrdersSettingsAtom)
@@ -25,7 +24,6 @@ export function useTwapOrder(): TWAPOrder | null {
   const { inputCurrencyAmount, recipient, recipientAddress, tradeType } = useAtomValue(advancedOrdersDerivedStateAtom)
   const receiveAmountInfo = useScaledReceiveAmountInfo()
 
-  const reviewedDcaOrder = useAtomValue(dcaReviewAtom)?.plan.order
   const receiver = recipientAddress || recipient || account || ''
 
   const twapOrder = useMemo(() => {

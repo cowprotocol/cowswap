@@ -17,19 +17,21 @@ import {
   type ReceiveAmountInfo,
   useFreezeWhileConfirming,
 } from 'modules/trade'
+import {
+  getEoaTwapApprovalAmountLabel,
+  TwapConfirmDetailsStyles as styledEl,
+  type TwapApprovalPreview,
+} from 'modules/twap'
 import { useUsdAmount } from 'modules/usdAmount'
 
 import { useTokenAllowance } from 'common/hooks/useTokenAllowance'
 import { RateInfo, type RateInfoParams } from 'common/pure/RateInfo'
 
-import * as styledEl from './TwapConfirmDetails.styled'
+import { DcaTopUp } from './DcaTopUp'
 
-import { getEoaTwapApprovalAmountLabel } from '../../utils/buildEoaTwapConfirmationPendingSteps'
-import { CADENCE_SUMMARY } from '../../utils/dcaSchedule.utils'
-import { DcaTopUp } from '../DcaTopUp'
+import { CADENCE_SUMMARY } from '../utils/dcaSchedule.utils'
 
-import type { TwapApprovalPreview } from './useEoaTwapPlan'
-import type { DcaReview } from '../../state/dcaDraft.atoms'
+import type { DcaReview } from '../state/dcaDraft.atoms'
 
 interface DcaConfirmDetailsProps {
   review: DcaReview
