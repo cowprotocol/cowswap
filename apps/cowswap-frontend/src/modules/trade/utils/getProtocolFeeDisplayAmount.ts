@@ -35,19 +35,17 @@ export function getProtocolFeeDisplayAmount(
 
   if (!baseAmount.currency.equals(amount.currency)) return amount
 
-  return getProtocolFeeIncludedInAmounts(receiveAmountInfo, bps)
+  return protocolFeeFromBase(receiveAmountInfo, bps)
 }
 
-/**
- * The fee contained in amounts that already carry it, recovered rather than charged again: the base
- * is the post-fee volume, so the rate applies to `bps / (10_000 -+ bps)` instead of `bps / 10_000`.
- * Same base and formula as the SDK's `getProtocolFeeAmount`, kept as a fraction so a fee worth less
- * than one atom survives instead of flooring to zero.
- */
-export function getProtocolFeeIncludedInAmounts(
-  receiveAmountInfo: ReceiveAmountInfo,
-  bps: number,
-): CurrencyAmount<Currency> | undefined {
+function feeVolume(receiveAmountInfo: ReceiveAmountInfo): CurrencyAmount<Currency> {
+  const { isSell, afterNetworkCosts } = receiveAmountInfo
+
+  return isSell ? afterNetworkCosts.buyAmount : afterNetworkCosts.sellAmount
+}
+
+function protocolFeeFromBase(receiveAmountInfo: ReceiveAmountInfo, bps: number): CurrencyAmount<Currency> | undefined {
+  // Same base and formula as the SDK's `getProtocolFeeAmount`, kept as a fraction
   const baseAmount = feeVolume(receiveAmountInfo)
   const bpsScaled = Math.round(bps * PROTOCOL_FEE_SCALE)
   const denominator = receiveAmountInfo.isSell
@@ -57,12 +55,6 @@ export function getProtocolFeeIncludedInAmounts(
   if (denominator <= 0) return undefined
 
   return baseAmount.multiply(new Fraction(bpsScaled, denominator))
-}
-
-function feeVolume(receiveAmountInfo: ReceiveAmountInfo): CurrencyAmount<Currency> {
-  const { isSell, afterNetworkCosts } = receiveAmountInfo
-
-  return isSell ? afterNetworkCosts.buyAmount : afterNetworkCosts.sellAmount
 }
 
 // A waived quote's amount is the pre-fee volume. The orderbook charges volume * bps/10000 on it.

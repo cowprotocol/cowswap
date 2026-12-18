@@ -4,7 +4,6 @@ import { Currency, CurrencyAmount, Price } from '@cowprotocol/currency'
 import { QuoteAmountsAndCosts } from '@cowprotocol/sdk-order-book'
 import { getSolanaQuoteAmountsAndCosts } from '@cowprotocol/sdk-trading-solana'
 
-import { addSolanaProtocolFee } from './addSolanaProtocolFee'
 import { applyConsumedHookGasReceive, hookGasConsumesQuotedPart } from './applyConsumedHookGasReceive'
 import { positiveIntegerAtom } from './positiveIntegerAtom'
 import { reportsFeeInSellToken } from './reportsFeeInSellToken'
@@ -62,7 +61,7 @@ export function getReceiveAmountInfo(
     return applyConsumedHookGasReceive(info, networkFeeInSellAtoms ?? beforeNetworkCosts.sellAmount.quotient)
   }
 
-  return splitSolanaAccountRent(addSolanaProtocolFee(info, params), solanaQuoteResponse?.quote.costs)
+  return splitSolanaAccountRent(info, solanaQuoteResponse?.quote.costs)
 }
 
 function calculateNetworkFee(
