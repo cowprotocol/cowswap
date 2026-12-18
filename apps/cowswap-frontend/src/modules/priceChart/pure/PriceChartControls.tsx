@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { ContextMenu, ContextMenuItem, ContextMenuList } from '@cowprotocol/ui'
+import { ContextMenu, ContextMenuItem, ContextMenuList, NewTooltip } from '@cowprotocol/ui'
 
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown } from 'react-feather'
@@ -22,7 +22,7 @@ export interface PriceChartControlsProps {
 
 interface ChartTypeControlProps {
   chartType: ChartType
-  onChange: (chartType: ChartType) => void
+  onChange?: (chartType: ChartType) => void
 }
 
 export function PriceChartControls({
@@ -37,7 +37,7 @@ export function PriceChartControls({
 
   return (
     <styledEl.FooterControls>
-      {onChartTypeChange && <ChartTypeControl chartType={chartType} onChange={onChartTypeChange} />}
+      <ChartTypeControl chartType={chartType} onChange={onChartTypeChange} />
       {compact ? (
         <styledEl.PeriodMenu>
           <ContextMenu>
@@ -76,26 +76,37 @@ export function PriceChartControls({
 function ChartTypeControl({ chartType, onChange }: ChartTypeControlProps): ReactNode {
   const { t } = useLingui()
 
+  const candlestickDisabledReason = onChange ? undefined : t`Candlesticks are only available for the USD pairs.`
+  const candlestickButton = (
+    <styledEl.ChartTypeButton
+      $isActive={chartType === 'candles'}
+      aria-description={candlestickDisabledReason}
+      aria-disabled={!onChange}
+      aria-label={t`Candlestick chart`}
+      aria-pressed={chartType === 'candles'}
+      onClick={onChange ? () => onChange('candles') : undefined}
+      type="button"
+    >
+      <LuCandlestickChart aria-hidden="true" />
+    </styledEl.ChartTypeButton>
+  )
+
   return (
     <styledEl.ChartTypeControls aria-label={t`Price chart type`} role="group">
       <styledEl.ChartTypeButton
         $isActive={chartType === 'line'}
         aria-label={t`Area chart`}
         aria-pressed={chartType === 'line'}
-        onClick={() => onChange('line')}
+        onClick={onChange ? () => onChange('line') : undefined}
         type="button"
       >
         <LuTrendingUp aria-hidden="true" />
       </styledEl.ChartTypeButton>
-      <styledEl.ChartTypeButton
-        $isActive={chartType === 'candles'}
-        aria-label={t`Candlestick chart`}
-        aria-pressed={chartType === 'candles'}
-        onClick={() => onChange('candles')}
-        type="button"
-      >
-        <LuCandlestickChart aria-hidden="true" />
-      </styledEl.ChartTypeButton>
+      {candlestickDisabledReason ? (
+        <NewTooltip content={candlestickDisabledReason}>{candlestickButton}</NewTooltip>
+      ) : (
+        candlestickButton
+      )}
     </styledEl.ChartTypeControls>
   )
 }

@@ -40,6 +40,11 @@ export const ChartTypeButton = styled(SegmentedControlButton)`
   height: 26px;
   padding: 4px;
 
+  &[aria-disabled='true'] {
+    color: var(${UI.COLOR_TEXT_OPACITY_50});
+    cursor: not-allowed;
+  }
+
   > svg {
     width: 18px;
     height: 18px;
