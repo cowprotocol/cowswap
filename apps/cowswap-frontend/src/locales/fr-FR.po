@@ -8,7 +8,7 @@ msgstr ""
 "Language: fr\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-18 14:42\n"
+"PO-Revision-Date: 2026-12-18 16:36\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -1516,6 +1516,10 @@ msgstr "Envoi de {nativeTokenSymbol}"
 #: apps/cowswap-frontend/src/pages/Account/Menu.tsx
 msgid "Tokens"
 msgstr "Tokens"
+
+#: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveTooltipContent.pure.tsx
+msgid "<0>What do I save?</0> At least {saveAmount}, because CoW Swap doesn’t take a protocol fee on Wait & save trades. Batching may get you an even better price."
+msgstr ""
 
 #: apps/cowswap-frontend/src/legacy/components/Copy/CopyHelper.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaOrderNotPlaced/index.tsx
@@ -10249,8 +10253,8 @@ msgid "Limit · Sell {formattedSellAmount} {sellSymbol}"
 msgstr "Ordre limite · Vente de {formattedSellAmount} {sellSymbol}"
 
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveTooltipContent.pure.tsx
-msgid "<0>What do I save?</0> {saveAmount}, because CoW Swap doesn’t take a protocol fee on Wait & save trades. Batching may get you an even better price."
-msgstr "<0>Qu’est-ce que j’économise ?</0> {saveAmount}, car CoW Swap ne prélève pas de frais de protocole sur les trades « Attendre et économiser ». Le regroupement peut aussi vous faire obtenir un prix encore meilleur."
+#~ msgid "<0>What do I save?</0> {saveAmount}, because CoW Swap doesn’t take a protocol fee on Wait & save trades. Batching may get you an even better price."
+#~ msgstr "<0>What do I save?</0> {saveAmount}, because CoW Swap doesn’t take a protocol fee on Wait & save trades. Batching may get you an even better price."
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/ReferralIneligibleCopy.tsx
 #~ msgid "This wallet has already traded on CoW Swap. Referral rewards are for new wallets only."
