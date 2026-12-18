@@ -8,7 +8,7 @@ msgstr ""
 "Language: pt\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-18 13:04\n"
+"PO-Revision-Date: 2026-12-18 14:42\n"
 "Last-Translator: \n"
 "Language-Team: Portuguese, Brazilian\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -1594,6 +1594,10 @@ msgstr "Tentar novamente"
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/QuoteBridgeContent/index.tsx
 msgid "The estimated time for the bridge transaction to complete."
 msgstr "O tempo estimado para a conclusão da transação da ponte."
+
+#: apps/cowswap-frontend/src/modules/bridge/pure/contents/BridgingProgressContent/PreparingBridgingContent/index.tsx
+msgid "Bridge status unavailable"
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 #~ msgid "months"
@@ -6171,7 +6175,7 @@ msgstr "Conectar carteira"
 
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveTooltipContent.pure.tsx
 msgid "How Wait & save works"
-msgstr "Como funciona o Aguarde e economize"
+msgstr "Como funciona o Wait & save"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/ProtocolFeeRow/index.tsx
 msgid "This {protocolFeeBps} BPS fee incentivizes solvers to find better prices for users. It is only applied if the trade is executed."
@@ -7874,7 +7878,7 @@ msgstr "Agora você pode receber notificações do Telegram quando suas negocia�
 
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
 msgid "Wait & <0>save {tooltip}</0>"
-msgstr "Aguarde e <0>economize {tooltip}</0>"
+msgstr "Wait & <0>save {tooltip}</0>"
 
 #: apps/cowswap-frontend/src/modules/notifications/containers/ConnectTelegram/ConnectTelegramModal.tsx
 msgid "Scan this code, or open the link on this device, then tap “Start” in the chat."
@@ -7890,7 +7894,7 @@ msgstr "Seu excedente total"
 
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveTooltipContent.pure.tsx
 msgid "<0>What do I save?</0> CoW Swap doesn’t take a protocol fee on Wait & save trades. Batching may get you an even better price."
-msgstr "<0>O que eu economizo?</0> O CoW Swap não cobra taxa de protocolo nas negociações Aguarde e economize. O agrupamento em lote pode render um preço ainda melhor."
+msgstr "<0>O que eu economizo?</0> O CoW Swap não cobra taxa de protocolo nas negociações Wait & Save. O agrupamento em lote pode render um preço ainda melhor."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolanaOrderStepper/index.tsx
 msgid "Creating order on Solana"
@@ -7964,7 +7968,7 @@ msgstr "No CoW Swap, as ordens colocadas ao mesmo tempo são <0>agrupadas em lot
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/DeadlineTransactionSettings/DeadlineTransactionSettings.container.tsx
 msgid "With Wait & save, your swap is automatically set to expire in <0/>."
-msgstr "Com Aguarde e economize, sua troca é configurada automaticamente para expirar em <0/>."
+msgstr "Com Wait & Save, sua troca é configurada automaticamente para expirar em <0/>."
 
 #: apps/cowswap-frontend/src/modules/trade/containers/NoImpactWarning/index.tsx
 msgid "Price impact <0>unknown</0> - trade carefully"
