@@ -449,6 +449,10 @@ function resolveWidgetParams(params: CowSwapWidgetParams): CowSwapWidgetParams {
     throw new Error('`disableWindowOpen: true` requires `standaloneMode: false`')
   }
 
+  if (currentParams.lockChainId && currentParams.standaloneMode !== false) {
+    throw new Error('`lockChainId: true` requires `standaloneMode: false`')
+  }
+
   assertValidRpcUrls(currentParams)
 
   return currentParams

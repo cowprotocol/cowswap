@@ -1,8 +1,11 @@
 import { useCallback } from 'react'
 
 import { getChainInfo } from '@cowprotocol/common-const'
+import { useLatestRef } from '@cowprotocol/common-hooks'
 import { getRawCurrentChainIdFromUrl } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
+
+import { useInjectedWidgetParams, useIsWidgetParamsPending } from 'entities/injectedWidget'
 
 import { useNavigate } from 'common/hooks/useNavigate'
 
@@ -24,10 +27,13 @@ export function useLegacySetChainIdToUrl(): (chainId: SupportedChainId) => void 
   const tradeTypeInfoFromUrl = useTradeTypeInfoFromUrl()
   const tradeNavigate = useTradeNavigate()
   const isOnTradePage = !!tradeTypeInfoFromUrl
+  const { lockChainId } = useInjectedWidgetParams()
+  const isWidgetParamsPending = useIsWidgetParamsPending()
+  const isUrlChainHostOwnedRef = useLatestRef(Boolean(lockChainId) || isWidgetParamsPending)
 
   return useCallback(
     (chainId: SupportedChainId) => {
-      if (chainId === getRawCurrentChainIdFromUrl()) return
+      if (isUrlChainHostOwnedRef.current || chainId === getRawCurrentChainIdFromUrl()) return
 
       if (isOnTradePage) {
         tradeNavigate(chainId, getDefaultTradeCurrenciesIds(chainId))
@@ -60,7 +66,7 @@ export function useLegacySetChainIdToUrl(): (chainId: SupportedChainId) => void 
         { replace: true },
       )
     },
-    [navigate, isOnTradePage, tradeNavigate],
+    [navigate, isOnTradePage, tradeNavigate, isUrlChainHostOwnedRef],
   )
 }
 
