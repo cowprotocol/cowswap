@@ -11,7 +11,7 @@ import { getOrderTypeReceiveAmounts, useFreezeWhileConfirming, useTradeConfirmSt
 import { useUsdAmount } from 'modules/usdAmount'
 
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
-import { CurrencyPreviewInfo } from 'common/pure/CurrencyAmountPreview'
+import type { CurrencyPreviewInfo, CurrencyPreviewSecondaryAmount } from 'common/pure/CurrencyAmountPreview'
 
 import { useEoaTwapSigningStep } from '../../hooks/useEoaTwapSigningStep'
 import { useScaledReceiveAmountInfo } from '../../hooks/useScaledReceiveAmountInfo'
@@ -23,6 +23,7 @@ export interface TwapOrderReview {
   order: Omit<TWAPOrder, 'appData'>
   quote: NonNullable<ReturnType<typeof useScaledReceiveAmountInfo>>
   recipient: string
+  minimumPerTrade: CurrencyPreviewSecondaryAmount['amount']
 }
 
 interface UseTwapConfirmCurrencyPreviewReturn {
@@ -81,6 +82,7 @@ export function useTwapConfirmCurrencyPreview(dca?: TwapOrderReview): UseTwapCon
           balance: outputCurrencyBalance,
           label: t`Estimated per trade`,
           prefix: '≈',
+          secondaryAmount: eoaTwapSigningStep ? getDcaMinimumPreview(dca.minimumPerTrade) : undefined,
         }
       : showExpectedToReceive
         ? {
@@ -119,6 +121,14 @@ export function useTwapConfirmCurrencyPreview(dca?: TwapOrderReview): UseTwapCon
     outputCurrencyInfo,
     rateInfoParams,
     receiveAmountInfo,
+  }
+}
+
+function getDcaMinimumPreview(amount: TwapOrderReview['minimumPerTrade']): CurrencyPreviewSecondaryAmount {
+  return {
+    amount,
+    prefix: `${t`Min.`} `,
+    tooltip: t`The least you will receive after costs for each completed trade.`,
   }
 }
 

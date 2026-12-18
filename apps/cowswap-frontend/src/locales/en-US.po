@@ -335,6 +335,7 @@ msgstr "Total earned"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaRateSummary.container.tsx
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
 msgid "The least you will receive after costs for each completed trade."
 msgstr "The least you will receive after costs for each completed trade."
 
@@ -4164,6 +4165,10 @@ msgstr "Trade"
 msgid "Context is not full to cancel TWAP order"
 msgstr "Context is not full to cancel TWAP order"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmModal.container.tsx
+msgid "Plan details"
+msgstr "Plan details"
+
 #: apps/cowswap-frontend/src/common/pure/ReceiveAmount/index.tsx
 #~ msgid "Receive (incl. costs)"
 #~ msgstr "Receive (incl. costs)"
@@ -6535,6 +6540,7 @@ msgstr "↩ keep drawing"
 msgid "How TWAP works"
 msgstr "How TWAP works"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
 msgid "Min."
 msgstr "Min."

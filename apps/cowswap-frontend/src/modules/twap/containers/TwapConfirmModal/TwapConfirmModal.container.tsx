@@ -16,6 +16,7 @@ import {
 } from 'modules/trade'
 
 import { TwapBadge, TwapTradeConfirmationDetails } from './TwapConfirmModal.styled'
+import { TwapDetailsDisclosure } from './TwapDetailsDisclosure'
 import { useEoaTwapPlan } from './useEoaTwapPlan'
 import { useTwapConfirmCurrencyPreview } from './useTwapConfirmCurrencyPreview'
 
@@ -99,16 +100,17 @@ export function TwapConfirmModal({
   })
 
   const copy = getConfirmCopy(isDca)
-  const titleElement = getConfirmTitle(copy, { badgeProps, hasSigningPlan, isEoaTwapSuccess })
+  const titleElement = getConfirmTitle(copy, { badgeProps, hasSigningPlan, isEoaTwapSuccess }, isDca)
 
   const tradeDetailsElement = dca ? (
-    !hasSigningPlan &&
-    dca.renderDetails({
-      account,
-      approval,
-      rateInfoParams: frozenRateInfoParams,
-      receiveAmountInfo: frozenReceiveAmountInfo,
-    })
+    <TwapDetailsDisclosure isCollapsible={hasSigningPlan} label={t`Plan details`}>
+      {dca.renderDetails({
+        account,
+        approval,
+        rateInfoParams: frozenRateInfoParams,
+        receiveAmountInfo: frozenReceiveAmountInfo,
+      })}
+    </TwapDetailsDisclosure>
   ) : frozenReceiveAmountInfo && numOfParts ? (
     <TwapTradeConfirmationDetails
       rateInfoParams={frozenRateInfoParams}
@@ -189,8 +191,9 @@ function getConfirmTitle(
     hasSigningPlan,
     isEoaTwapSuccess,
   }: Pick<ReturnType<typeof useEoaTwapPlan>, 'badgeProps' | 'hasSigningPlan' | 'isEoaTwapSuccess'>,
+  isDca: boolean,
 ): ReactElement | string | undefined {
-  if (isEoaTwapSuccess) return undefined
+  if (isEoaTwapSuccess && !isDca) return undefined
   if (!hasSigningPlan) return copy.review
   return (
     <>

@@ -96,7 +96,10 @@ export function useEoaTwapPlan({
 
   const { badgeProps, buttonProps } = useMemo(() => {
     const currentStep = eoaTwapSigningStep?.step
-    const currentOrderStepStatus = steps?.find((step) => step.id === currentStep)?.status
+    const currentOrderStepStatus =
+      isDca && currentStep === EoaTwapSigningSteps.Success
+        ? 'success'
+        : steps?.find((step) => step.id === currentStep)?.status
 
     if (!currentStep || !currentOrderStepStatus) {
       return {
