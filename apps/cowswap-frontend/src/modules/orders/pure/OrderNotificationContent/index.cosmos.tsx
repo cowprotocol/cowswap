@@ -1,4 +1,5 @@
-import { ReactElement } from 'react'
+import { useSetAtom } from 'jotai'
+import { ReactElement, useEffect } from 'react'
 
 import { USDC_ARBITRUM_ONE, USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
 import { getChainInfo, OrderKind, SupportedChainId } from '@cowprotocol/cow-sdk'
@@ -7,12 +8,14 @@ import { ToastMessageType } from '@cowprotocol/events'
 import { SnackbarPopup } from '@cowprotocol/snackbars'
 import { UiOrderType } from '@cowprotocol/types'
 import { ExternalLink, font, LinkStyledButton } from '@cowprotocol/ui'
+import { walletInfoAtom } from '@cowprotocol/wallet'
 
 import { AlertTriangle, CheckCircle } from 'react-feather'
 import styled from 'styled-components/macro'
 
 import { SurplusWrapper } from '../../containers/FulfilledOrderInfo/styled'
 import { OrderNotificationInfo } from '../../types'
+import { OrderLinkWrapper } from '../commonStyled'
 
 import { OrderNotificationContent, OrderNotificationContentProps } from './index'
 
@@ -39,16 +42,22 @@ const BASE_ORDER_INFO: OrderNotificationInfo = {
   outputAmount: BUY_AMOUNT,
 }
 
-const EXPLORER_LINK = (
-  <p>
+const CUSTOM_EXPLORER_LINK = (
+  <OrderLinkWrapper>
     <ExternalLink href="https://explorer.cow.fi">View on Explorer ↗</ExternalLink>
-  </p>
+  </OrderLinkWrapper>
+)
+
+const BRIDGE_EXPLORER_LINK = (
+  <OrderLinkWrapper>
+    <ExternalLink href="https://explorer.cow.fi">View on Bridge Explorer ↗</ExternalLink>
+  </OrderLinkWrapper>
 )
 
 const RECREATE_ORDER = (
-  <p>
+  <OrderLinkWrapper>
     <LinkStyledButton>Recreate order</LinkStyledButton>
-  </p>
+  </OrderLinkWrapper>
 )
 
 const FILLED_SURPLUS = (
@@ -65,6 +74,7 @@ interface NotificationFixture {
   label: string
   icon: 'success' | 'alert'
   props: OrderNotificationContentProps
+  withExplorerLink?: boolean
 }
 
 const FIXTURES: NotificationFixture[] = [
@@ -109,21 +119,31 @@ const FIXTURES: NotificationFixture[] = [
   {
     label: 'Order submitted with explorer link',
     icon: 'success',
+    withExplorerLink: true,
     props: {
       title: 'Order submitted',
       messageType: ToastMessageType.ORDER_CREATED,
       orderInfo: BASE_ORDER_INFO,
-      bottomContent: EXPLORER_LINK,
     },
   },
   {
     label: 'Order submitted with receiver and explorer link',
     icon: 'success',
+    withExplorerLink: true,
     props: {
       title: 'Order submitted',
       messageType: ToastMessageType.ORDER_CREATED,
       orderInfo: { ...BASE_ORDER_INFO, receiver: RECEIVER },
-      bottomContent: EXPLORER_LINK,
+    },
+  },
+  {
+    label: 'Order submitted with custom explorer URL (widget)',
+    icon: 'success',
+    props: {
+      title: 'Order submitted',
+      messageType: ToastMessageType.ORDER_CREATED,
+      orderInfo: BASE_ORDER_INFO,
+      bottomContent: CUSTOM_EXPLORER_LINK,
     },
   },
   {
@@ -148,6 +168,16 @@ const FIXTURES: NotificationFixture[] = [
     },
   },
   {
+    label: 'Order filled with explorer link',
+    icon: 'success',
+    withExplorerLink: true,
+    props: {
+      title: 'Order filled',
+      messageType: ToastMessageType.ORDER_FULFILLED,
+      orderInfo: BASE_ORDER_INFO,
+    },
+  },
+  {
     label: 'Order filled with surplus',
     icon: 'success',
     props: {
@@ -155,6 +185,41 @@ const FIXTURES: NotificationFixture[] = [
       messageType: ToastMessageType.ORDER_FULFILLED,
       orderInfo: BASE_ORDER_INFO,
       children: FILLED_SURPLUS,
+    },
+  },
+  {
+    label: 'Order filled with surplus and explorer link',
+    icon: 'success',
+    withExplorerLink: true,
+    props: {
+      title: 'Order filled',
+      messageType: ToastMessageType.ORDER_FULFILLED,
+      orderInfo: BASE_ORDER_INFO,
+      children: FILLED_SURPLUS,
+    },
+  },
+  {
+    label: 'Bridging succeeded with bridge explorer link',
+    icon: 'success',
+    props: {
+      title: 'Bridging succeeded',
+      actionTitle: 'Bridge',
+      messageType: ToastMessageType.ORDER_FULFILLED,
+      orderInfo: { ...BASE_ORDER_INFO, outputAmount: BRIDGE_BUY_AMOUNT },
+      srcChainData: MAINNET,
+      dstChainData: ARBITRUM,
+      bottomContent: BRIDGE_EXPLORER_LINK,
+    },
+  },
+  {
+    label: 'Order expired with explorer link',
+    icon: 'alert',
+    withExplorerLink: true,
+    props: {
+      title: 'Order expired',
+      messageType: ToastMessageType.ORDER_EXPIRED,
+      orderInfo: { ...BASE_ORDER_INFO, orderType: UiOrderType.LIMIT },
+      bottomContent: RECREATE_ORDER,
     },
   },
   {
@@ -226,16 +291,27 @@ function AllVariants(): ReactElement {
   )
 }
 
-function renderFixture({ label, icon, props }: NotificationFixture): ReactElement {
+function MockConnectedWallet(): null {
+  const updateWalletInfo = useSetAtom(walletInfoAtom)
+
+  useEffect(() => {
+    updateWalletInfo({ chainId: SupportedChainId.MAINNET, account: OWNER })
+  }, [updateWalletInfo])
+
+  return null
+}
+
+function renderFixture({ label, icon, props, withExplorerLink }: NotificationFixture): ReactElement {
   return (
     <ToastFrame>
+      <MockConnectedWallet />
       <SnackbarPopup
         id={label}
         duration={0}
         icon={icon === 'alert' ? <AlertIcon size={24} /> : <SuccessIcon size={24} />}
         onExpire={() => undefined}
       >
-        <OrderNotificationContent {...props} skipExplorerLink />
+        <OrderNotificationContent {...props} skipExplorerLink={!withExplorerLink} />
       </SnackbarPopup>
     </ToastFrame>
   )
