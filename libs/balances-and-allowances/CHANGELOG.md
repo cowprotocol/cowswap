@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.2](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v4.1.1...balances-and-allowances-v4.1.2) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/wallet@4.2.1
+  - @cowprotocol/tokens@4.1.2
+
 ## [4.1.1](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v4.1.0...balances-and-allowances-v4.1.1) (2026-12-15)
 
 ### Patch Changes

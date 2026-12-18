@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.2](https://github.com/cowprotocol/cowswap/compare/multicall-v4.1.1...multicall-v4.1.2) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/wallet@4.2.1
+
 ## [4.1.1](https://github.com/cowprotocol/cowswap/compare/multicall-v4.1.0...multicall-v4.1.1) (2026-12-15)
 
 ### Patch Changes

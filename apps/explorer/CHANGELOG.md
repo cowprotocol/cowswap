@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.2.1](https://github.com/cowprotocol/cowswap/compare/explorer-v5.2.0...explorer-v5.2.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.2.1
+
 ## [5.2.0](https://github.com/cowprotocol/cowswap/compare/explorer-v5.1.0...explorer-v5.2.0) (2026-12-15)
 
 ### Minor Changes
