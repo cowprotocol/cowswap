@@ -7,7 +7,6 @@ jest.mock('@cowprotocol/cow-sdk', () => {
   return {
     ...actual,
     isBtcAddress: jest.fn((v: string) => v === 'bc1validbtcaddress'),
-    isSolanaAddress: jest.fn((v: string) => v === 'SolanaValidAddress1111111111111111111111111'),
     isEvmChain: jest.fn(
       (chainId: number) => chainId in actual.SupportedChainId && chainId !== actual.SupportedChainId.SOLANA,
     ),
@@ -20,7 +19,9 @@ jest.mock('@cowprotocol/common-utils', () => ({
 
 const VALID_EVM = '0x1234567890123456789012345678901234567890'
 const VALID_BTC = 'bc1validbtcaddress'
-const VALID_SOL = 'SolanaValidAddress1111111111111111111111111'
+const VALID_SOL = '943UYo6pSao4ogyeWtj8evhPUu1skvDP3ukp5iS5L4Yo'
+// 44 base58 characters that decode to 33 bytes, one more than a public key holds
+const SOL_33_BYTES = 'z'.repeat(44)
 
 describe('getAddressValidationStrategy', () => {
   describe('undefined targetChainId → EVM strategy', () => {
@@ -79,10 +80,11 @@ describe('getAddressValidationStrategy', () => {
     it('returns supportsChainPrefix false', () => expect(strategy.supportsChainPrefix).toBe(false))
     it('validates valid Solana address', () => expect(strategy.isValidAddress(VALID_SOL)).toBe(true))
     it('rejects invalid Solana address', () => expect(strategy.isValidAddress('0xinvalid')).toBe(false))
+    it('rejects base58 that does not decode to a 32-byte public key', () =>
+      expect(strategy.isValidAddress(SOL_33_BYTES)).toBe(false))
 
     describe('pattern', () => {
       const re = (): RegExp => new RegExp(strategy.pattern)
-      // VALID_SOL contains 'l' (excluded from Base58) so use real addresses for pattern tests
       it('matches Wrapped SOL mint address', () =>
         expect(re().test('So11111111111111111111111111111111111111112')).toBe(true))
       it('matches another valid Solana address', () =>

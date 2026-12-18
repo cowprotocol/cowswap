@@ -141,6 +141,39 @@ describe('validatePartnerFee()', () => {
     })
   })
 
+  describe('When recipient is a Solana address', () => {
+    it('When the recipient is base58, then should return undefined', () => {
+      const result = validatePartnerFee({
+        bps: 100,
+        recipient: '943UYo6pSao4ogyeWtj8evhPUu1skvDP3ukp5iS5L4Yo',
+      })
+
+      expect(result).toBe(undefined)
+    })
+
+    // The order book parses the recipient as a 32-byte public key and refuses the whole document otherwise.
+    it('When the recipient is base58 but not a 32-byte public key, then should return error', () => {
+      const result = validatePartnerFee({
+        bps: 100,
+        recipient: 'z'.repeat(44),
+      })
+
+      expect(result).toContainEqual(expect.stringContaining('is invalid'))
+    })
+
+    it('When Solana is listed beside EVM chains, then should return undefined', () => {
+      const result = validatePartnerFee({
+        bps: 100,
+        recipient: {
+          [SupportedChainId.MAINNET]: '0x0000000000000000000000000000000000000000',
+          [SupportedChainId.SOLANA]: '943UYo6pSao4ogyeWtj8evhPUu1skvDP3ukp5iS5L4Yo',
+        },
+      })
+
+      expect(result).toBe(undefined)
+    })
+  })
+
   describe('When recipient is a map', () => {
     it('When one of addresses is not a valid address, then should return error', () => {
       const result = validatePartnerFee({

@@ -223,7 +223,7 @@ describe('Solana availability', () => {
     expect(getSolanaBlockedReason(values)).toBeUndefined()
   })
 
-  it('stays selectable with a partner fee set, and warns that Solana earns none', () => {
+  it('stays selectable with a partner fee set, and says which recipient Solana pays', () => {
     const values = { ...OPTED_IN, partnerFeeBps: 50 }
 
     expect(isSolanaSelectable(values)).toBe(true)
