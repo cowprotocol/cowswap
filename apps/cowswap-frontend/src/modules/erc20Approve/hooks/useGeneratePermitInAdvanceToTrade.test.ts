@@ -33,7 +33,8 @@ jest.mock('modules/trade', () => ({
   TradeType: {
     SWAP: 'SWAP',
     LIMIT_ORDER: 'LIMIT_ORDER',
-    ADVANCED_ORDERS: 'ADVANCED_ORDERS',
+    TWAP: 'TWAP',
+    DCA: 'DCA',
     YIELD: 'YIELD',
   },
   useDerivedTradeState: jest.fn(),
@@ -97,11 +98,9 @@ describe('useGeneratePermitInAdvanceToTrade', () => {
       const { rerender } = renderHook(() => useGeneratePermitInAdvanceToTrade(mockAmountToApprove))
       expect(mockUsePermitInfo).toHaveBeenCalledWith(mockWrappedToken, TradeType.SWAP)
 
-      mockUseDerivedTradeState.mockReturnValue({ tradeType: TradeType.ADVANCED_ORDERS } as ReturnType<
-        typeof useDerivedTradeState
-      >)
+      mockUseDerivedTradeState.mockReturnValue({ tradeType: TradeType.TWAP } as ReturnType<typeof useDerivedTradeState>)
       rerender()
-      expect(mockUsePermitInfo).toHaveBeenCalledWith(mockWrappedToken, TradeType.ADVANCED_ORDERS)
+      expect(mockUsePermitInfo).toHaveBeenCalledWith(mockWrappedToken, TradeType.TWAP)
     })
   })
 

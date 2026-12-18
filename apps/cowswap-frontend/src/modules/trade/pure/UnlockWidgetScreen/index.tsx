@@ -1,12 +1,13 @@
-import { isValidElement } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 
 import { MessageDescriptor } from '@lingui/core'
 
 import svgCheckSrc from '@cowprotocol/assets/cow-swap/check.svg'
 import { Command } from '@cowprotocol/types'
-import { ButtonPrimary, ExternalLink } from '@cowprotocol/ui'
+import { ButtonPrimary, ButtonSize, ExternalLink } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
+import { ArrowUpRight } from 'react-feather'
 import SVG from 'react-inlinesvg'
 
 import * as styledEl from './styled'
@@ -23,7 +24,9 @@ type UnlockWidgetProps = {
   title: string
   subtitle: string
   buttonLink?: string
-  orderType: string
+  orderType?: string
+  buttonLinkLabel?: string
+  illustration?: ReactNode
   buttonText: string
 }
 
@@ -35,18 +38,23 @@ export function UnlockWidgetScreen({
   buttonText,
   orderType,
   buttonLink,
+  buttonLinkLabel,
+  illustration,
   items,
   title,
   subtitle,
 }: UnlockWidgetProps) {
   const { i18n } = useLingui()
+  const Container = illustration ? styledEl.IllustratedContainer : styledEl.Container
 
   return (
-    <styledEl.Container>
+    <Container as="section" aria-labelledby={`${id}-unlock-title`}>
       <styledEl.TitleSection>
-        <h3>{title}</h3>
+        <h3 id={`${id}-unlock-title`}>{title}</h3>
         <strong>{subtitle}</strong>
       </styledEl.TitleSection>
+
+      {illustration}
 
       {items && (
         <styledEl.List>
@@ -62,17 +70,27 @@ export function UnlockWidgetScreen({
       )}
 
       <styledEl.ControlSection>
-        {buttonLink && (
-          <span>
-            <Trans>
-              Learn more about <ExternalLink href={buttonLink}>{orderType} orders ↗</ExternalLink>
-            </Trans>
-          </span>
-        )}
-        <ButtonPrimary id={`unlock-${id}-btn`} onClick={handleUnlock}>
+        {buttonLink &&
+          (buttonLinkLabel ? (
+            <styledEl.LearnMore href={buttonLink}>
+              {buttonLinkLabel}
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </styledEl.LearnMore>
+          ) : (
+            <span>
+              <Trans>
+                Learn more about <ExternalLink href={buttonLink}>{orderType} orders ↗</ExternalLink>
+              </Trans>
+            </span>
+          ))}
+        <ButtonPrimary
+          id={`unlock-${id}-btn`}
+          buttonSize={illustration ? ButtonSize.BIG : undefined}
+          onClick={handleUnlock}
+        >
           {buttonText}
         </ButtonPrimary>
       </styledEl.ControlSection>
-    </styledEl.Container>
+    </Container>
   )
 }

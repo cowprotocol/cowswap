@@ -10,7 +10,7 @@ import { limitOrdersDerivedStateAtom } from 'modules/limitOrders/state/limitOrde
 import { swapDerivedStateAtom } from 'modules/swap/state/swapRawStateAtom'
 import { yieldDerivedStateAtom } from 'modules/yield/state/yieldRawStateAtom'
 
-import { TradeType } from 'common/modules/tradeNavigation'
+import { isAdvancedTrade, TradeType } from 'common/modules/tradeNavigation'
 
 import { tradeTypeAtom } from './tradeTypeAtom'
 
@@ -25,7 +25,7 @@ export const derivedTradeStateAtom = atom<TradeDerivedState | null>((get) => {
     return get(swapDerivedStateAtom)
   }
 
-  if (tradeTypeInfo.tradeType === TradeType.ADVANCED_ORDERS) {
+  if (isAdvancedTrade(tradeTypeInfo.tradeType)) {
     return get(advancedOrdersDerivedStateAtom)
   }
 

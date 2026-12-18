@@ -9,9 +9,9 @@ import { formatRefTime } from '../lib/formatRefTime'
 import { MARKET_DATA_HINT, TOTAL_VOLUME_HINT } from '../lib/marketDataHint'
 
 import { isUsMarketOpen, type RwaMarketOverview, type RwaTradingTime } from '@/entities/asset'
-import { formatCompactUsd } from '@/shared/lib/format'
 import { useIsHydrated } from '@/shared/lib/hydrated'
 import { InfoIcon } from '@/shared/ui/icons'
+import { RoundedCompactUsd } from '@/shared/ui/rounded-value'
 import { Tooltip } from '@/shared/ui/tooltip'
 
 interface MarketTotalsCardProps {
@@ -39,7 +39,10 @@ export function MarketTotalsCard({ overview }: MarketTotalsCardProps): ReactNode
         <span className={styles.cardHint}>7D</span>
       </header>
       <div className={styles.totals}>
-        <Total label="Tokenized market cap" value={overview && formatCompactUsd(overview.totals.marketCap)} />
+        <Total
+          label="Tokenized market cap"
+          value={overview && <RoundedCompactUsd value={overview.totals.marketCap} />}
+        />
         <Total
           label={
             <>
@@ -51,7 +54,7 @@ export function MarketTotalsCard({ overview }: MarketTotalsCardProps): ReactNode
               </Tooltip>
             </>
           }
-          value={overview && formatCompactUsd(overview.totals.volume24h)}
+          value={overview && <RoundedCompactUsd value={overview.totals.volume24h} />}
         />
       </div>
       <div className={styles.capChart}>
@@ -79,7 +82,7 @@ function MarketStatus({ tradingTime }: { tradingTime: RwaTradingTime }): ReactNo
   return <span className={open ? styles.statusOpen : styles.statusClosed}>US market {open ? 'open' : 'closed'}</span>
 }
 
-function Total({ label, value }: { label: ReactNode; value: string | undefined }): ReactNode {
+function Total({ label, value }: { label: ReactNode; value: ReactNode | undefined }): ReactNode {
   return (
     <div className={styles.total}>
       {value === undefined ? (

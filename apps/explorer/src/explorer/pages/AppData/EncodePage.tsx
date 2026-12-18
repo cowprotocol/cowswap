@@ -15,6 +15,7 @@ import {
   transformErrors,
   uiSchema,
 } from './config'
+import { HiddenContent, InfoHeader } from './styled'
 
 import { AppDataWrapper } from '../../../components/common/AppDataWrapper'
 import { RowWithCopyButton } from '../../../components/common/RowWithCopyButton'
@@ -170,7 +171,7 @@ const EncodePage: React.FC<EncodeProps> = ({ tabData, setTabData /* handleTabCha
 
   return (
     <>
-      <div className="info-header box">
+      <InfoHeader>
         <p>
           The{' '}
           <a
@@ -195,7 +196,7 @@ const EncodePage: React.FC<EncodeProps> = ({ tabData, setTabData /* handleTabCha
             repo.
           </a>
         </p>
-      </div>
+      </InfoHeader>
       <div className="form-container">
         <Form
           className="data-form"
@@ -218,7 +219,7 @@ const EncodePage: React.FC<EncodeProps> = ({ tabData, setTabData /* handleTabCha
           uiSchema={uiSchema}
         />
         <AppDataWrapper>
-          <div className="hidden-content">
+          <HiddenContent>
             <h2>
               <span role="img" aria-label="Nail polish emoji">
                 💅
@@ -319,7 +320,7 @@ const EncodePage: React.FC<EncodeProps> = ({ tabData, setTabData /* handleTabCha
                 />
               </>
             )}
-          </div>
+          </HiddenContent>
         </AppDataWrapper>
       </div>
     </>

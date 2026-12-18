@@ -1,4 +1,5 @@
 import { getDividendModel, getDividendNote, type RwaToken } from '@/entities/asset'
+import { formatWithMinimum } from '@/shared/lib/format'
 
 const BASE_NOTE = 'Token price per share compared with the stock price.'
 const ACCRUED_DIVIDENDS_NOTE = 'The premium over the stock price is accrued dividends, not mispricing.'
@@ -18,7 +19,7 @@ export function getPremiumNote(
   premium: number,
 ): string {
   if (sharesPerToken !== null && sharesPerToken !== 1) {
-    return `One ${token.symbol} stands for ${sharesFormatter.format(sharesPerToken)} shares.${PARAGRAPH_BREAK}${BASE_NOTE}`
+    return `One ${token.symbol} stands for ${formatWithMinimum(sharesPerToken, sharesFormatter)} shares.${PARAGRAPH_BREAK}${BASE_NOTE}`
   }
 
   const model = getDividendModel(token)

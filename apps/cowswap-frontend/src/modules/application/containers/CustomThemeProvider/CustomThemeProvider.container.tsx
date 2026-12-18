@@ -2,7 +2,6 @@ import { ReactNode, useMemo } from 'react'
 
 import { DefaultTheme, ThemeProvider as StyledComponentsThemeProvider, useTheme } from 'styled-components/macro'
 import { CustomThemeColorVars, getCowswapTheme } from 'theme'
-import { VICE_THEME, VICE_THEME_PALETTE } from 'theme/viceTheme.constants'
 
 import { isGraffitiTheme } from 'modules/graffitiWall'
 
@@ -39,10 +38,6 @@ export function CustomThemeProvider({ children }: CustomThemeProviderProps): Rea
  * dark wall otherwise.
  */
 function resolveTheme(baseTheme: DefaultTheme, appTheme: ReturnType<typeof useAppTheme>): DefaultTheme {
-  if (appTheme === VICE_THEME) {
-    return { ...baseTheme, ...VICE_THEME_PALETTE, customTheme: VICE_THEME }
-  }
-
   if (isGraffitiTheme(appTheme) && !baseTheme.darkMode) {
     return { ...baseTheme, ...getCowswapTheme(true), customTheme: appTheme }
   }

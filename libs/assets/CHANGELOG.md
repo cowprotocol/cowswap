@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.16.0](https://github.com/cowprotocol/cowswap/compare/assets-v2.15.0...assets-v2.16.0) (2026-12-18)
+
+### Minor Changes
+
+- feat(theme): it's 2024 again! (#8829)
+
+## [2.15.0](https://github.com/cowprotocol/cowswap/compare/assets-v2.14.0...assets-v2.15.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(rwa): align Stocks branding with CoW Swap
+
+### Patch Changes
+
+- fix(ui): match Stocks wordmark stroke weight
+
 ## [2.14.0](https://github.com/cowprotocol/cowswap/compare/assets-v2.13.0...assets-v2.14.0) (2026-11-25)
 
 ### Minor Changes

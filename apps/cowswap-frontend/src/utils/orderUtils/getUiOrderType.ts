@@ -1,6 +1,6 @@
 import { SOLANA_LIMIT_ORDER_PROD_APP_DATA, SOLANA_LIMIT_ORDER_STAGING_APP_DATA } from '@cowprotocol/common-const'
-import { OrderClass, SupportedChainId } from '@cowprotocol/cow-sdk'
-import { UiOrderType } from '@cowprotocol/types'
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderClass, UiOrderType } from '@cowprotocol/types'
 
 import { Order } from 'legacy/state/orders/actions'
 

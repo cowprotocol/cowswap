@@ -18,6 +18,9 @@ const CONTENT_PADDING_PX = 16
 /** Stable preview host for layout/checkered styles (npm widget-react omits `#cowswap-widget`). */
 export const COW_CONFIGURATOR_PREVIEW_HOST_ATTR = 'data-cow-configurator-preview-host'
 
+/** Marks the preview loader so it can be hidden while the widget error panel is mounted. */
+export const COW_CONFIGURATOR_LOADER_ATTR = 'data-cow-configurator-loader'
+
 export const configuratorCheckeredCanvasSx =
   (isWidgetReady: boolean, showIframeOutline: boolean, blockScroll = false): SxProps<Theme> =>
   (theme) => {
@@ -34,6 +37,11 @@ export const configuratorCheckeredCanvasSx =
       overflowY: blockScroll ? 'hidden' : 'scroll',
       padding: `${CONTENT_PADDING_PX}px`,
       backgroundColor: base,
+
+      // The loader is position:absolute, so it paints above the in-flow error panel
+      [`&:has(.cow-widget-loading-error) > [${COW_CONFIGURATOR_LOADER_ATTR}]`]: {
+        display: 'none',
+      },
 
       [`& > [${COW_CONFIGURATOR_PREVIEW_HOST_ATTR}]`]: {
         minWidth: '100%',

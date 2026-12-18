@@ -10,6 +10,11 @@ import type { RwaTokenSummary } from '@/entities/asset'
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('@/features/connect-wallet', () => ({ ConnectButton: () => null }))
 
+function cellStartingWith(text: string) {
+  return (_content: string, element: Element | null): boolean =>
+    element?.tagName === 'TD' && (element.textContent ?? '').startsWith(text)
+}
+
 function token(symbol: string, chainId: number, address: string, issuer: string): RwaTokenSummary {
   return { chainId, address, symbol, decimals: 18, issuer }
 }
@@ -23,7 +28,7 @@ const HOLDINGS: Holding[] = [
     asset: { ticker: 'NVDA', title: 'NVIDIA', type: 'stock', tokens: [NVDAX, NVDAON] },
     price: 225,
     tokens: [
-      { token: NVDAX, balance: '3000000000000000000', shares: 3, value: 675 },
+      { token: NVDAX, balance: '3000012345000000000', shares: 3, value: 675 },
       { token: NVDAON, balance: '2000000000000000000', shares: 2.11, value: 474.65 },
     ],
     shares: 5.11,
@@ -44,9 +49,25 @@ describe('HoldingsTable', () => {
 
     expect(screen.getByRole('button', { name: 'Hide NVIDIA stock tokens', expanded: true })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Show Apple stock tokens', expanded: false })).toBeTruthy()
-    expect(screen.getByText('3.0000 NVDAx')).toBeTruthy()
-    expect(screen.getByText('≈ $1,149.65')).toBeTruthy()
-    expect(screen.queryByText('4.0000 AAPLx')).toBeNull()
+    expect(screen.getByText(cellStartingWith('3.0000 NVDAx'))).toBeTruthy()
+    expect(screen.getByText(cellStartingWith('≈\u00A0$1,149.65'))).toBeTruthy()
+    expect(screen.queryByText(cellStartingWith('4.0000 AAPLx'))).toBeNull()
+  })
+
+  it('shows the exact amount of a token on hover', () => {
+    render(<HoldingsTable holdings={HOLDINGS} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+
+    fireEvent.focus(screen.getByText('3.0000'))
+
+    expect(screen.getByRole('tooltip').textContent).toBe('3.000012345')
+  })
+
+  it('has no tooltip on an amount that is not rounded', () => {
+    render(<HoldingsTable holdings={HOLDINGS} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+
+    const cell = screen.getByText(cellStartingWith('2.0000 NVDAon'))
+
+    expect(cell.querySelector('[tabindex]')).toBe(null)
   })
 
   it('shows a dash without the approximation sign for an unpriced asset, and toggles its tokens', () => {
@@ -54,7 +75,7 @@ describe('HoldingsTable', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show Apple stock tokens' }))
 
-    expect(screen.getByText('4.0000 AAPLx')).toBeTruthy()
+    expect(screen.getByText(cellStartingWith('4.0000 AAPLx'))).toBeTruthy()
     expect(screen.getAllByText('—')).toHaveLength(2)
   })
 

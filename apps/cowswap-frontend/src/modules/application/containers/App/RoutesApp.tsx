@@ -26,7 +26,7 @@ import { useIsGraffitiWallEnabled } from 'modules/graffitiWall'
 import { Routes as RoutesEnum, RoutesValues } from 'common/constants/routes'
 import Account, { AccountOverview } from 'pages/Account'
 import { AccountProxy } from 'pages/Account/AccountProxy'
-import { AdvancedOrdersPage } from 'pages/AdvancedOrders/AdvancedOrders.page'
+import { AdvancedOrdersRoute } from 'pages/AdvancedOrders/AdvancedOrdersRoute.container'
 import AnySwapAffectedUsers from 'pages/error/AnySwapAffectedUsers'
 import { HooksPage } from 'pages/Hooks'
 import { LimitOrdersPage } from 'pages/LimitOrders/LimitOrders.page'
@@ -35,8 +35,8 @@ import YieldPage from 'pages/Yield'
 
 // Async routes
 const NotFound = lazy(() => import(/* webpackChunkName: "not_found" */ 'pages/error/NotFound'))
-const CowRunner = lazy(() => import(/* webpackChunkName: "cow_runner" */ 'pages/games/CowRunner'))
-const MevSlicer = lazy(() => import(/* webpackChunkName: "mev_slicer" */ 'pages/games/MevSlicer'))
+const CowRunner = lazy(() => import(/* webpackChunkName: "cow_runner" */ 'pages/games/CowRunner/CowRunner.page'))
+const MevSlicer = lazy(() => import(/* webpackChunkName: "mev_slicer" */ 'pages/games/MevSlicer/MevSlicer.page'))
 const Graffiti = lazy(() => import(/* webpackChunkName: "graffiti" */ 'pages/graffiti'))
 
 // External routes
@@ -67,7 +67,6 @@ function LazyRoute({ route, element, key }: LazyRouteProps): ReactNode {
 const lazyRoutes: LazyRouteProps[] = [
   { route: RoutesEnum.YIELD, element: <YieldPage /> },
   { route: RoutesEnum.LONG_LIMIT_ORDER, element: <RedirectToPath path={'/limit'} /> },
-  { route: RoutesEnum.LONG_ADVANCED_ORDERS, element: <RedirectToPath path={'/advanced'} /> },
   { route: RoutesEnum.ABOUT, element: <ExternalRedirect url={COWDAO_COWSWAP_ABOUT_LINK} /> },
   { route: RoutesEnum.FAQ, element: <ExternalRedirect url={COWDAO_KNOWLEDGE_BASE_LINK} /> },
   { route: RoutesEnum.FAQ_PROTOCOL, element: <ExternalRedirect url={COWDAO_KNOWLEDGE_BASE_LINK} /> },
@@ -115,7 +114,10 @@ export function RoutesApp(): ReactNode {
       {/*Swap*/}
       <Route path={RoutesEnum.SWAP} element={<SwapPage />} />
       <Route path={RoutesEnum.LIMIT_ORDERS} element={<LimitOrdersPage />} />
-      <Route path={RoutesEnum.ADVANCED_ORDERS} element={<AdvancedOrdersPage />} />
+      <Route path={RoutesEnum.TWAP} element={<AdvancedOrdersRoute />} />
+      <Route path={RoutesEnum.DCA} element={<AdvancedOrdersRoute />} />
+      <Route path={RoutesEnum.LEGACY_ADVANCED_ORDERS} element={<AdvancedOrdersRoute />} />
+      <Route path={RoutesEnum.LONG_ADVANCED_ORDERS} element={<AdvancedOrdersRoute />} />
       <Route path={RoutesEnum.HOOKS} element={<HooksPage />} />
       <Route path={RoutesEnum.SEND} element={<RedirectPathToSwapOnly />} />
 

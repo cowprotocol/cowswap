@@ -60,6 +60,8 @@ export function BridgeSummaryHeader({
               <TokenLogo token={targetAmount.currency} size={20} />
               <AmountOnChain amount={targetAmount} chainName={capitalizeFirstLetter(targetChainName)} />
             </>
+          ) : swapAndBridgeContext?.isBridgeDataUnavailable ? (
+            '-'
           ) : (
             <ShimmerWrapper />
           )}

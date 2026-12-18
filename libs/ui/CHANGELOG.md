@@ -1,5 +1,34 @@
 # Changelog
 
+## [4.2.1](https://github.com/cowprotocol/cowswap/compare/ui-v4.2.0...ui-v4.2.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.16.0
+
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/ui-v4.1.0...ui-v4.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(rwa): align Stocks branding with CoW Swap
+
+- feat: show wait and save amounts in post-trade confirmation (#8756)
+
+- feat: update Wait and save tooltip (#8784)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.15.0
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/analytics@4.1.1
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/core@4.1.1
+  - @cowprotocol/types@5.1.1
+
 ## [4.1.0](https://github.com/cowprotocol/cowswap/compare/ui-v4.0.0...ui-v4.1.0) (2026-12-10)
 
 ### Minor Changes

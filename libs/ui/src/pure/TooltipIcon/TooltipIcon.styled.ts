@@ -12,7 +12,7 @@ const iconStyles = css`
   width: ${ICON_SIZE_PX}px;
   height: ${ICON_SIZE_PX}px;
   color: inherit;
-  opacity: 0.7;
+  opacity: 0.5;
   line-height: 0;
   vertical-align: middle;
   flex-shrink: 0;

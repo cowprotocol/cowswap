@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v4.1.0...common-hooks-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/types@5.1.1
+
 ## [4.1.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v4.0.0...common-hooks-v4.1.0) (2026-12-10)
 
 ### Minor Changes

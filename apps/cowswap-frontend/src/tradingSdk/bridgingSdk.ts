@@ -1,7 +1,5 @@
 import type { Address } from 'viem'
 
-import { bungeeAffiliateCode } from '@cowprotocol/common-const'
-import { isDev, isProd, isStaging } from '@cowprotocol/common-utils'
 import {
   AcrossBridgeProvider,
   BridgingSdk,
@@ -13,20 +11,7 @@ import { orderBookApi } from 'cowSdk'
 
 import { tradingSdk } from './tradingSdk'
 
-const bungeeApiBase = getBungeeApiBase()
-
-const bungeeIncludeBridgesOverride = localStorage.getItem('bungeeIncludeBridges')
-
-export const bungeeBridgeProvider = new BungeeBridgeProvider({
-  apiOptions: {
-    includeBridges: bungeeIncludeBridgesOverride
-      ? JSON.parse(bungeeIncludeBridgesOverride)
-      : ['across', 'cctp-v2-fast', 'cctp-v2', 'gnosis-native-bridge'],
-    apiBaseUrl: bungeeApiBase ? `${bungeeApiBase}/api/v1/bungee` : undefined,
-    manualApiBaseUrl: bungeeApiBase ? `${bungeeApiBase}/api/v1/bungee-manual` : undefined,
-    affiliate: bungeeApiBase ? bungeeAffiliateCode : undefined,
-  },
-})
+const bungeeBridgeProvider = new BungeeBridgeProvider()
 
 export const acrossBridgeProvider = new AcrossBridgeProvider()
 
@@ -57,19 +42,18 @@ if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined' && wi
 }
 
 export const bridgingSdk = new BridgingSdk({
-  providers: [bungeeBridgeProvider, acrossBridgeProvider, nearIntentsBridgeProvider],
+  providers: [acrossBridgeProvider, nearIntentsBridgeProvider],
   enableLogging: !!localStorage.getItem('enableBridgingSdkLogs'),
   tradingSdk,
   orderBookApi,
 })
 
-// Enable only Bungee by default
-bridgingSdk.setAvailableProviders([bungeeBridgeProvider.info.dappId])
+bridgingSdk.setAvailableProviders([nearIntentsBridgeProvider.info.dappId])
 
-function getBungeeApiBase(): string | undefined {
-  if (isProd || isDev || isStaging) {
-    return 'https://backend.bungee.exchange'
-  }
-
-  return 'https://bff.barn.cow.fi/proxies/socket'
-}
+// `BridgingSdk` looks orders up only in the providers available for quoting, or in all of them when none are set.
+// This instance sets none, so orders placed through a disabled provider still resolve, Bungee's included.
+export const bridgeOrdersSdk = new BridgingSdk({
+  providers: [bungeeBridgeProvider, acrossBridgeProvider, nearIntentsBridgeProvider],
+  tradingSdk,
+  orderBookApi,
+})

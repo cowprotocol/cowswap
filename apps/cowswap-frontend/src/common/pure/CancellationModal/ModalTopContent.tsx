@@ -16,7 +16,8 @@ import { CancellationType } from '../../hooks/useCancelOrder/state'
 const Wrapper = styled.div`
   display: flex;
   flex-flow: column wrap;
-  margin: 0 auto;
+  gap: 16px;
+  margin: 0 auto 16px;
   width: 100%;
 `
 
@@ -58,7 +59,7 @@ const CancellationSummary = styled.span`
 `
 
 const OrderTypeDetails = styled.div`
-  margin: 0 0 15px 5px;
+  margin: 0 0 0 5px;
   padding-left: 10px;
   border-left: 3px solid var(${UI.COLOR_TEXT_OPACITY_25});
 

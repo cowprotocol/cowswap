@@ -17,7 +17,7 @@ export const RAW_ORDER = {
   partiallyFillable: false,
   invalidated: false,
   signingScheme: SigningScheme.EIP712,
-  class: OrderClass.MARKET,
+  class: OrderClass.LIMIT,
   buyAmount: '0',
   executedBuyAmount: '0',
   sellAmount: '0',

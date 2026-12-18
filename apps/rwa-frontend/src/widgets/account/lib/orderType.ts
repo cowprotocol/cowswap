@@ -1,4 +1,4 @@
-import { type EnrichedOrder, OrderClass } from '@cowprotocol/cow-sdk'
+import type { EnrichedOrder } from '@cowprotocol/cow-sdk'
 
 export type OrderType = 'swap' | 'limit' | 'twap'
 
@@ -17,15 +17,11 @@ const APP_DATA_ORDER_TYPES: Record<string, OrderType> = {
 }
 
 /**
- * The app data `orderClass` is what the trade widget placed. The order book `class` is only a fallback:
- * it marks every order without a fee as a limit order, swaps included.
+ * The app data `orderClass` is what the trade widget placed. The order book `class` can't help: it reads
+ * `limit` for every order, swaps included.
  */
-export function getOrderType(order: Pick<EnrichedOrder, 'class' | 'fullAppData'>): OrderType {
-  const appDataType = APP_DATA_ORDER_TYPES[readAppDataOrderClass(order.fullAppData) ?? '']
-
-  if (appDataType) return appDataType
-
-  return order.class === OrderClass.MARKET ? 'swap' : 'limit'
+export function getOrderType(order: Pick<EnrichedOrder, 'fullAppData'>): OrderType {
+  return APP_DATA_ORDER_TYPES[readAppDataOrderClass(order.fullAppData) ?? ''] ?? 'limit'
 }
 
 function getField(value: unknown, key: string): unknown {
