@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { getChainInfo, TokenWithLogo } from '@cowprotocol/common-const'
 import { getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount } from '@cowprotocol/currency'
-import { BridgeStatus } from '@cowprotocol/sdk-bridging'
+import { BridgeOrderParsingError, BridgeStatus } from '@cowprotocol/sdk-bridging'
 import { useTokensByAddressMap } from '@cowprotocol/tokens'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
@@ -62,7 +62,8 @@ export function useSwapAndBridgeContext(
     isLoading: isCrossChainOrderLoading,
     error: crossChainOrderError,
   } = useCrossChainOrder(chainId, order?.id)
-  const isBridgeDataUnavailable = !!crossChainOrderError && !crossChainOrder
+  // Other errors are transient (provider API or RPC down), so they keep the loading state
+  const isBridgeDataUnavailable = crossChainOrderError instanceof BridgeOrderParsingError && !crossChainOrder
 
   // Try to get the intermediate token from the tokensByAddress map first
   // If not available (common in fresh sessions), create a fallback token from order data

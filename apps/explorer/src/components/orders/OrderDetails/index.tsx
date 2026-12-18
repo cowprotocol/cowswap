@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
-import type { BridgeProviderType, CrossChainOrder } from '@cowprotocol/sdk-bridging'
+import { BridgeOrderParsingError, type BridgeProviderType, type CrossChainOrder } from '@cowprotocol/sdk-bridging'
 import { Command } from '@cowprotocol/types'
 import { TruncatedText } from '@cowprotocol/ui'
 
@@ -138,7 +138,7 @@ const tabItems = (
   // Swap & Bridge
   if (isBridging && !isOrderInFinalStatus) {
     const bridgeTab =
-      crossChainOrderError && !crossChainOrder
+      crossChainOrderError instanceof BridgeOrderParsingError && !crossChainOrder
         ? getUnavailableBridgeTab()
         : getBridgeTab(order, crossChainOrder, crossChainOrderLoading)
 
