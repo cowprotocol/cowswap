@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.2](https://github.com/cowprotocol/cowswap/compare/tokens-v4.1.1...tokens-v4.1.2) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.2.1
+
 ## [4.1.1](https://github.com/cowprotocol/cowswap/compare/tokens-v4.1.0...tokens-v4.1.1) (2026-12-15)
 
 ### Patch Changes
