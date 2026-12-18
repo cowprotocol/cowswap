@@ -10,7 +10,7 @@ import { Trans } from '@lingui/react/macro'
 import { HighFeeWarning, useHighFeeWarning } from 'modules/tradeWidgetAddons'
 import { FallbackHandlerWarning, TwapConfirmModal, useIsFallbackHandlerRequired } from 'modules/twap'
 
-import { DcaConfirmDetails } from './DcaConfirmDetails'
+import { DcaConfirmDetails } from './DcaConfirmDetails.container'
 
 import { useDcaSetup } from '../hooks/useDcaSetup'
 import { dcaReviewAtom, type DcaReview } from '../state/dcaDraft.atoms'

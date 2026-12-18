@@ -4,7 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import { getTwapPartWindow } from 'common/utils/getTwapPartStartTime.utils'
 
-import type { DcaSchedule } from '../utils/dcaSchedule.utils'
+import type { DcaSchedule } from '../../utils/dcaSchedule.utils'
 
 export function DcaTopUp({ schedule, funded }: { schedule: DcaSchedule; funded: bigint }): ReactNode {
   const { i18n } = useLingui()
