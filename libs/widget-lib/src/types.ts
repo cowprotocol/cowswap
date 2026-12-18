@@ -310,7 +310,9 @@ export interface CowSwapWidgetParams {
 
   /**
    * Treats a wallet on another network than `chainId` as on an unsupported network, so trading stays blocked until
-   * the wallet switches to `chainId`. Defaults to `false`.
+   * the wallet switches to `chainId`.
+   * Requires `standaloneMode: false`.
+   * Defaults to `false`.
    */
   lockChainId?: boolean
 
