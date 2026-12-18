@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 
 import { isSupportedChainId } from '@cowprotocol/common-utils'
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useAreThereTokensWithSameSymbol } from '@cowprotocol/tokens'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { t } from '@lingui/core/macro'
+import { useInjectedWidgetParams } from 'entities/injectedWidget'
 import { Nullish } from 'types'
 
 import { useTradeNavigate } from 'common/modules/tradeNavigation'
@@ -31,6 +33,7 @@ let timeoutId: NodeJS.Timeout | null = null
  */
 export function useResetStateWithSymbolDuplication(state: TradeRawState | null): void {
   const { chainId: walletChainId } = useWalletInfo()
+  const { lockChainId } = useInjectedWidgetParams()
   const checkTokensWithSameSymbol = useAreThereTokensWithSameSymbol()
   const navigate = useTradeNavigate()
   const { inputCurrencyId, outputCurrencyId } = state || {}
@@ -38,44 +41,56 @@ export function useResetStateWithSymbolDuplication(state: TradeRawState | null):
   const chainId = isSupportedChainId(stateChainId) ? stateChainId : walletChainId
 
   useEffect(() => {
-    const defaultState = getDefaultTradeRawState(chainId)
+    if (lockChainId) return
 
-    const inputCurrencyIsDuplicated = checkTokensWithSameSymbol(inputCurrencyId, chainId)
-    const outputCurrencyIsDuplicated = checkTokensWithSameSymbol(outputCurrencyId, chainId)
+    resetDuplicatedSymbolState(chainId, inputCurrencyId, outputCurrencyId, checkTokensWithSameSymbol, navigate)
+  }, [navigate, checkTokensWithSameSymbol, chainId, inputCurrencyId, outputCurrencyId, lockChainId])
+}
 
-    const defaultInputIsDuplicated = checkTokensWithSameSymbol(defaultState.inputCurrencyId, chainId)
-    const defaultOutputIsDuplicated = checkTokensWithSameSymbol(defaultState.outputCurrencyId, chainId)
+function resetDuplicatedSymbolState(
+  chainId: SupportedChainId,
+  inputCurrencyId: Nullish<string>,
+  outputCurrencyId: Nullish<string>,
+  checkTokensWithSameSymbol: ReturnType<typeof useAreThereTokensWithSameSymbol>,
+  navigate: ReturnType<typeof useTradeNavigate>,
+): void {
+  const defaultState = getDefaultTradeRawState(chainId)
 
-    const defaultInput = defaultInputIsDuplicated ? '' : defaultState.inputCurrencyId
-    const defaultOutput = defaultOutputIsDuplicated ? '' : defaultState.outputCurrencyId
+  const inputCurrencyIsDuplicated = checkTokensWithSameSymbol(inputCurrencyId, chainId)
+  const outputCurrencyIsDuplicated = checkTokensWithSameSymbol(outputCurrencyId, chainId)
 
-    if (chainId && (inputCurrencyIsDuplicated || outputCurrencyIsDuplicated)) {
-      const doubledSymbol = inputCurrencyIsDuplicated ? inputCurrencyId : outputCurrencyId
+  const defaultInputIsDuplicated = checkTokensWithSameSymbol(defaultState.inputCurrencyId, chainId)
+  const defaultOutputIsDuplicated = checkTokensWithSameSymbol(defaultState.outputCurrencyId, chainId)
 
-      const shouldSkipInputCurrency = shouldSkipCurrency(inputCurrencyIsDuplicated, inputCurrencyId, defaultInput)
-      const shouldSkipOutputCurrency = shouldSkipCurrency(outputCurrencyIsDuplicated, outputCurrencyId, defaultOutput)
+  const defaultInput = defaultInputIsDuplicated ? '' : defaultState.inputCurrencyId
+  const defaultOutput = defaultOutputIsDuplicated ? '' : defaultState.outputCurrencyId
 
-      /**
-       * There are duplicates, but the value to reset already matches the value
-       */
-      if (shouldSkipInputCurrency || shouldSkipOutputCurrency) return
+  if (chainId && (inputCurrencyIsDuplicated || outputCurrencyIsDuplicated)) {
+    const doubledSymbol = inputCurrencyIsDuplicated ? inputCurrencyId : outputCurrencyId
 
-      if (timeoutId) {
-        clearTimeout(timeoutId)
-      }
+    const shouldSkipInputCurrency = shouldSkipCurrency(inputCurrencyIsDuplicated, inputCurrencyId, defaultInput)
+    const shouldSkipOutputCurrency = shouldSkipCurrency(outputCurrencyIsDuplicated, outputCurrencyId, defaultOutput)
 
-      // TODO: add UI modal instead of alert
-      // Show alert in 500ms to avoid glitch with transparent Import token modal
-      timeoutId = setTimeout(() => {
-        alert(alertMessage(doubledSymbol || ''))
-      }, 500)
+    /**
+     * There are duplicates, but the value to reset already matches the value
+     */
+    if (shouldSkipInputCurrency || shouldSkipOutputCurrency) return
 
-      navigate(chainId, {
-        inputCurrencyId: defaultInput,
-        outputCurrencyId: defaultOutput,
-      })
+    if (timeoutId) {
+      clearTimeout(timeoutId)
     }
-  }, [navigate, checkTokensWithSameSymbol, chainId, inputCurrencyId, outputCurrencyId])
+
+    // TODO: add UI modal instead of alert
+    // Show alert in 500ms to avoid glitch with transparent Import token modal
+    timeoutId = setTimeout(() => {
+      alert(alertMessage(doubledSymbol || ''))
+    }, 500)
+
+    navigate(chainId, {
+      inputCurrencyId: defaultInput,
+      outputCurrencyId: defaultOutput,
+    })
+  }
 }
 
 function shouldSkipCurrency(
