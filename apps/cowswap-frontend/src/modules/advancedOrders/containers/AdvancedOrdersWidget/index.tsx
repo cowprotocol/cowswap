@@ -32,6 +32,8 @@ export type AdvancedOrdersWidgetParams = {
 }
 
 export type AdvancedOrdersWidgetProps = {
+  tradeType: TradeType.TWAP | TradeType.DCA
+  isUnlocked: boolean
   updaters?: ReactNode
   params: AdvancedOrdersWidgetParams
   mapCurrencyInfo?: (info: CurrencyInfo) => CurrencyInfo
@@ -44,6 +46,8 @@ export type AdvancedOrdersWidgetProps = {
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function AdvancedOrdersWidget({
+  tradeType,
+  isUnlocked,
   children,
   updaters,
   params,
@@ -64,8 +68,6 @@ export function AdvancedOrdersWidget({
     outputCurrencyFiatAmount,
     recipient,
     orderKind,
-    isUnlocked,
-    tradeType,
   } = useAdvancedOrdersDerivedState()
   const actions = useAdvancedOrdersActions()
   const { isLoading: isTradePriceUpdating } = useTradeQuote()
