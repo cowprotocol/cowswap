@@ -39,12 +39,12 @@ export function PriceChartControls({
     <styledEl.FooterControls>
       <ChartTypeControl chartType={chartType} onChange={onChartTypeChange} />
       {compact ? (
-        <styledEl.PeriodMenu>
+        <styledEl.ChartMenu>
           <ContextMenu>
-            <styledEl.PeriodMenuButton aria-label={t`Price chart period: ${periodLabel}`}>
+            <styledEl.ChartMenuButton aria-label={t`Price chart period: ${periodLabel}`}>
               {periodLabel}
               <ChevronDown size={16} aria-hidden="true" />
-            </styledEl.PeriodMenuButton>
+            </styledEl.ChartMenuButton>
             <ContextMenuList>
               {TIME_RANGES.map((item) => (
                 <ContextMenuItem key={item} onSelect={() => onPeriodChange(item)}>
@@ -53,7 +53,7 @@ export function PriceChartControls({
               ))}
             </ContextMenuList>
           </ContextMenu>
-        </styledEl.PeriodMenu>
+        </styledEl.ChartMenu>
       ) : (
         <styledEl.Controls aria-label={t`Price chart period`} role="group">
           {TIME_RANGES.map((item) => (

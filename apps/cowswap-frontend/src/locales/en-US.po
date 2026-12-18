@@ -3414,6 +3414,10 @@ msgstr "TWAP order split in <0>{partsCount, plural, one {# equal part} few {# eq
 msgid "Swap at most {inputAmountValue} {inputSymbol} for {outputAmountValue} {outputSymbol} to {toAddress}"
 msgstr "Swap at most {inputAmountValue} {inputSymbol} for {outputAmountValue} {outputSymbol} to {toAddress}"
 
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartHeader.tsx
+#~ msgid "Price chart asset: {activeLabel}"
+#~ msgstr "Price chart asset: {activeLabel}"
+
 #: apps/cowswap-frontend/src/pages/graffiti/StartOverlay.pure.tsx
 msgid "{TOKEN_SYMBOL} balance: {balance}"
 msgstr "{TOKEN_SYMBOL} balance: {balance}"
@@ -9668,6 +9672,7 @@ msgstr "Low"
 #~ msgid "Your limit price is {percent}% lower than current market price. You could be selling your <0/> at a loss (although CoW Swap will always try to give you the best price regardless)."
 #~ msgstr "Your limit price is {percent}% lower than current market price. You could be selling your <0/> at a loss (although CoW Swap will always try to give you the best price regardless)."
 
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartHeader.tsx
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartHeader.tsx
 msgid "Price chart asset"
 msgstr "Price chart asset"

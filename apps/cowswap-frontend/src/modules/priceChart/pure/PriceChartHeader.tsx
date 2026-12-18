@@ -1,12 +1,15 @@
 import { ReactNode } from 'react'
 
+import { useMediaQuery } from '@cowprotocol/common-hooks'
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 import type { Currency } from '@cowprotocol/currency'
-import { CloseIconButton } from '@cowprotocol/ui'
+import { CloseIconButton, ContextMenu, ContextMenuItem, ContextMenuList } from '@cowprotocol/ui'
 
 import { useLingui } from '@lingui/react/macro'
+import { ChevronDown } from 'react-feather'
 
+import { ChartMenu, ChartMenuButton } from './PriceChartControls.styled'
 import * as styledEl from './PriceChartHeader.styled'
 import { PriceChartSettingsDropdown } from './PriceChartSettingsDropdown'
 
@@ -45,6 +48,11 @@ export function PriceChartHeader({
   controls,
 }: PriceChartHeaderProps): ReactNode {
   const { i18n, t } = useLingui()
+  const compact = useMediaQuery('(max-width: 600px)')
+  const assets = getChartAssets(currencies, showRatios)
+  const activeAsset = assets.find(
+    ({ currency, quoteCurrency: quote }) => activeCurrency?.equals(currency) && quote === quoteCurrency,
+  )
   const quoteSymbol = getChartQuoteSymbol(quoteCurrency)
   const formattedValue = price === undefined ? undefined : formatPriceChartValue(price, i18n.locale, quoteSymbol)
 
@@ -83,13 +91,15 @@ export function PriceChartHeader({
         </styledEl.PriceSummary>
       </styledEl.Heading>
       <styledEl.Toolbar>
-        {currencies.length > 1 ? (
+        {compact && showRatios ? (
+          <AssetMenu assets={assets} activeAsset={activeAsset} onSelect={onSelectCurrency} />
+        ) : currencies.length > 1 ? (
           <styledEl.SegmentedControl aria-label={t`Price chart asset`} role="group">
-            {getChartAssets(currencies, showRatios).map(({ currency, quoteCurrency: quote, label }) => (
+            {assets.map(({ currency, quoteCurrency: quote, label }) => (
               <styledEl.SegmentedControlButton
                 $isActive={Boolean(activeCurrency?.equals(currency) && quote === quoteCurrency)}
                 aria-pressed={Boolean(activeCurrency?.equals(currency) && quote === quoteCurrency)}
-                key={`${currency.chainId}:${getAddressKey(getCurrencyAddress(currency))}:${quote ? 'ratio' : 'usd'}`}
+                key={getAssetKey(currency, !!quote)}
                 onClick={() => onSelectCurrency(currency, !!quote)}
                 title={label}
                 type="button"
@@ -107,4 +117,43 @@ export function PriceChartHeader({
       </styledEl.HeaderControls>
     </styledEl.Header>
   )
+}
+
+function AssetMenu({
+  assets,
+  activeAsset,
+  onSelect,
+}: {
+  assets: ReturnType<typeof getChartAssets>
+  activeAsset?: ReturnType<typeof getChartAssets>[number]
+  onSelect: PriceChartHeaderProps['onSelectCurrency']
+}): ReactNode {
+  const { t } = useLingui()
+  const label = t`Price chart asset`
+
+  return (
+    <ChartMenu data-asset-menu>
+      <ContextMenu>
+        <ChartMenuButton aria-label={label} aria-description={activeAsset?.label}>
+          {activeAsset?.label ?? label}
+          <ChevronDown size={16} aria-hidden="true" />
+        </ChartMenuButton>
+        <ContextMenuList>
+          {assets.map((asset) => (
+            <ContextMenuItem
+              key={getAssetKey(asset.currency, !!asset.quoteCurrency)}
+              aria-current={asset === activeAsset || undefined}
+              onSelect={() => onSelect(asset.currency, !!asset.quoteCurrency)}
+            >
+              {asset.label}
+            </ContextMenuItem>
+          ))}
+        </ContextMenuList>
+      </ContextMenu>
+    </ChartMenu>
+  )
+}
+
+function getAssetKey(currency: Currency, isRatio: boolean): string {
+  return `${currency.chainId}:${getAddressKey(getCurrencyAddress(currency))}:${isRatio ? 'ratio' : 'usd'}`
 }
