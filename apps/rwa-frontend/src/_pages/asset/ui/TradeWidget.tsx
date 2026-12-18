@@ -101,6 +101,7 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
       ...getTradeTokensFilters(asset, assetToken, side, isConnected),
       // The filters follow the Buy/Sell toggle above the widget, so the widget can't swap the tokens
       disableSwitchingTokens: true,
+      disableFeatureTips: true,
       disableToastMessages: true,
       standaloneMode: false,
       theme: isDark ? 'dark' : 'light',
