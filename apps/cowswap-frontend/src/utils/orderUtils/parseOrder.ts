@@ -1,7 +1,8 @@
 import type { MessageDescriptor } from '@lingui/core'
 
-import { OrderClass, OrderKind, SigningScheme } from '@cowprotocol/cow-sdk'
+import { OrderKind, SigningScheme } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount, Price, Token } from '@cowprotocol/currency'
+import { OrderClass } from '@cowprotocol/types'
 
 import { msg } from '@lingui/core/macro'
 import BigNumber from 'bignumber.js'

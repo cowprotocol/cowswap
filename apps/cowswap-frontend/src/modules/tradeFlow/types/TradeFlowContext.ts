@@ -1,11 +1,11 @@
 import type { Config } from 'wagmi'
 
 import type { TokenWithLogo } from '@cowprotocol/common-const'
-import { OrderClass, OrderKind, QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderKind, QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
 import type { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import type { SolanaQuote } from '@cowprotocol/sdk-trading-solana'
 import type { Command } from '@cowprotocol/types'
-import { BridgeOrderData, BridgeQuoteAmounts } from '@cowprotocol/types'
+import { BridgeOrderData, BridgeQuoteAmounts, OrderClass } from '@cowprotocol/types'
 import type { SendBatchTxCallback } from '@cowprotocol/wallet'
 
 import { SigningSteps } from 'entities/trade'

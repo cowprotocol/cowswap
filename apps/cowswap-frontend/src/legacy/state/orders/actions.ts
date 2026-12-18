@@ -1,5 +1,6 @@
-import { EnrichedOrder, OrderClass, OrderCreation, SupportedChainId as ChainId, UID } from '@cowprotocol/cow-sdk'
+import { EnrichedOrder, OrderCreation, SupportedChainId as ChainId, UID } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount, type SerializedFraction, Token } from '@cowprotocol/currency'
+import { OrderClass } from '@cowprotocol/types'
 import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
 import { createAction } from '@reduxjs/toolkit'

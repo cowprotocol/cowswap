@@ -1596,6 +1596,10 @@ msgstr "Retry"
 msgid "The estimated time for the bridge transaction to complete."
 msgstr "The estimated time for the bridge transaction to complete."
 
+#: apps/cowswap-frontend/src/modules/bridge/pure/contents/BridgingProgressContent/PreparingBridgingContent/index.tsx
+msgid "Bridge status unavailable"
+msgstr "Bridge status unavailable"
+
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 #~ msgid "months"
 #~ msgstr "months"
