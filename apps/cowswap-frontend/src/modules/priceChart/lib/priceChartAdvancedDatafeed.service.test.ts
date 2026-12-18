@@ -121,7 +121,8 @@ describe('TradingView datafeed', () => {
     expect(createChartSymbols(currencies).some((symbol) => symbol.quoteCurrency)).toBe(false)
     const symbols = createChartSymbols(currencies, true)
     const [ratio] = symbols.filter((symbol) => symbol.quoteCurrency)
-    expect(ratio.librarySymbolInfo.description).toBe('USDC/QUOTE')
+    expect(ratio.librarySymbolInfo).toMatchObject({ description: 'USDC/QUOTE', visible_plots_set: 'c' })
+    expect(PRICE.librarySymbolInfo.visible_plots_set).toBe('ohlcv')
     mockedFetchPriceHistory.mockImplementation(async ({ address }) =>
       areAddressesEqual(address, quote.address) ? [{ ...BAR, close: 1 }] : [{ ...BAR, volume: 100 }],
     )
@@ -130,7 +131,7 @@ describe('TradingView datafeed', () => {
     const onResult = jest.fn()
     const onRealtime = jest.fn()
     const onError = jest.fn()
-    const expected = { time: BAR.timestamp * 1000, open: 1, high: 3, low: 1 / 3, close: 2 }
+    const expected = { time: BAR.timestamp * 1000, open: 2, high: 2, low: 2, close: 2 }
 
     controller.datafeed.getBars(ratio.librarySymbolInfo, '60', PERIOD, onResult, onError)
     await jest.advanceTimersByTimeAsync(0)

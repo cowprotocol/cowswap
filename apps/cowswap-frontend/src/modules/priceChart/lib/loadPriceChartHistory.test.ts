@@ -47,14 +47,12 @@ describe('toPriceRatioBars', () => {
 
   it('joins matching timestamps and calculates both directions without USD volume', () => {
     expect(toPriceRatioBars([{ ...base, timestamp: 1 }, base], [quote, { ...quote, timestamp: 3 }])).toEqual([
-      { timestamp: 2, open: 4, high: 6, low: 1.5, close: 2.5 },
+      { timestamp: 2, open: 2.5, high: 2.5, low: 2.5, close: 2.5 },
     ])
-    expect(toPriceRatioBars([quote], [base])).toEqual([
-      { timestamp: 2, open: 0.25, high: 2 / 3, low: 1 / 6, close: 0.4 },
-    ])
+    expect(toPriceRatioBars([quote], [base])).toEqual([{ timestamp: 2, open: 0.4, high: 0.4, low: 0.4, close: 0.4 }])
   })
 
   it('skips candles with a zero denominator', () => {
-    expect(toPriceRatioBars([base], [{ ...quote, low: 0 }])).toEqual([])
+    expect(toPriceRatioBars([base], [{ ...quote, close: 0 }])).toEqual([])
   })
 })

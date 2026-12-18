@@ -15,7 +15,7 @@ import type { ChartType, TimeRange } from '../lib/priceChart.types'
 export interface PriceChartControlsProps {
   compact?: boolean
   chartType: ChartType
-  onChartTypeChange: (chartType: ChartType) => void
+  onChartTypeChange?: (chartType: ChartType) => void
   onPeriodChange: (period: TimeRange) => void
   period: TimeRange
 }
@@ -37,7 +37,7 @@ export function PriceChartControls({
 
   return (
     <styledEl.FooterControls>
-      <ChartTypeControl chartType={chartType} onChange={onChartTypeChange} />
+      {onChartTypeChange && <ChartTypeControl chartType={chartType} onChange={onChartTypeChange} />}
       {compact ? (
         <styledEl.PeriodMenu>
           <ContextMenu>

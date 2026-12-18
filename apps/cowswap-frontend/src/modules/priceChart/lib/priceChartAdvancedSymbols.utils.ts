@@ -60,7 +60,7 @@ export function createChartSymbols(currencies: Currency[], showRatios = false): 
           ticker,
           timezone: 'Etc/UTC',
           type: ADVANCED_CHART_SYMBOL_TYPE,
-          visible_plots_set: quoteCurrency ? 'ohlc' : 'ohlcv',
+          visible_plots_set: quoteCurrency ? 'c' : 'ohlcv',
           volume_precision: 2,
         },
       }

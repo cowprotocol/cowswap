@@ -61,14 +61,10 @@ export function toPriceRatioBars(baseBars: Candle[], quoteBars: Candle[]): Candl
     const quote = quoteByTimestamp.get(base.timestamp)
     if (!quote) return []
 
-    const open = base.open / quote.open
     const close = base.close / quote.close
-    // Separate USD candles cannot reveal the ratio's intrabar extremes. These are outer bounds.
-    const high = base.high / quote.low
-    const low = base.low / quote.high
 
-    return [open, high, low, close].every((price) => Number.isFinite(price) && price > 0)
-      ? [{ timestamp: base.timestamp, open, high, low, close }]
+    return Number.isFinite(close) && close > 0
+      ? [{ timestamp: base.timestamp, open: close, high: close, low: close, close }]
       : []
   })
 }

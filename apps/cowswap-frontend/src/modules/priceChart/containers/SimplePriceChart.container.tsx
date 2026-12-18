@@ -62,7 +62,8 @@ export function SimplePriceChart({
   const { i18n } = useLingui()
   const isMobile = useMediaQuery('(max-width: 600px)')
   const [period, setPeriod] = useAtom(priceChartPeriodAtom)
-  const [chartType, setChartType] = useAtom(priceChartTypeAtom)
+  const [preferredChartType, setChartType] = useAtom(priceChartTypeAtom)
+  const chartType = quoteCurrency ? 'line' : preferredChartType
   const {
     data = EMPTY_CANDLES,
     isPending,
@@ -75,7 +76,7 @@ export function SimplePriceChart({
     <PriceChartControls
       compact={isMobile}
       chartType={chartType}
-      onChartTypeChange={setChartType}
+      onChartTypeChange={quoteCurrency ? undefined : setChartType}
       onPeriodChange={setPeriod}
       period={period}
     />
