@@ -1,5 +1,73 @@
 # Changelog
 
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.1.0...widget-configurator-v4.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.15.0
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/ui@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/widget-lib@5.2.0
+  - @cowprotocol/analytics@4.1.1
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/types@5.1.1
+  - @cowprotocol/widget-react@3.3.12
+  - @cowprotocol/events@5.1.1
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.0.0...widget-configurator-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- fix(widget-configurator): bump widget sdk versions (#8783)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.0
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-hooks@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+  - @cowprotocol/events@5.1.0
+  - @cowprotocol/types@5.1.0
+  - @cowprotocol/ui@4.1.0
+  - @cowprotocol/widget-lib@5.1.0
+  - @cowprotocol/widget-react@3.3.11
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v3.24.1...widget-configurator-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(widget): add Solana support for standalone (#8680)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.0.0
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-hooks@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+  - @cowprotocol/widget-lib@5.0.0
+  - @cowprotocol/analytics@4.0.0
+  - @cowprotocol/events@5.0.0
+  - @cowprotocol/types@5.0.0
+  - @cowprotocol/widget-react@3.3.10
+
 ## [3.24.1](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v3.24.0...widget-configurator-v3.24.1) (2026-12-01)
 
 ### Patch Changes

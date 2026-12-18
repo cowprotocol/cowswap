@@ -11,28 +11,54 @@ jest.mock('@cowprotocol/ui', () => ({
   ExternalLink: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }))
 
+function expectExactText(text: string): void {
+  expect(
+    screen.getByText((_, element) => {
+      if (!element || normalizeText(element.textContent) !== text) {
+        return false
+      }
+
+      return Array.from(element.children).every((child) => normalizeText(child.textContent) !== text)
+    }),
+  ).toBeTruthy()
+}
+
+function normalizeText(value: string | null | undefined): string {
+  return (value ?? '').replace(/\s+/g, ' ').trim()
+}
+
 describe('WaitAndSaveTooltipContent', () => {
-  it('includes the save amount sentence when provided', () => {
+  it('includes the save amount and batch interval when provided', () => {
     render(
       <I18nProvider i18n={i18n}>
-        <WaitAndSaveTooltipContent saveAmount="$1.00" />
+        <WaitAndSaveTooltipContent saveAmount="$1.00" batchIntervalLabel="5 min" />
       </I18nProvider>,
     )
 
-    expect(screen.getByText(/That’s \$1\.00 less on this swap/)).toBeTruthy()
+    expectExactText('What happens? Your order is grouped with others in the next batch (every 5 min).')
+    expectExactText(
+      'What do I save? $1.00, because CoW Swap doesn’t take a protocol fee on Wait & save trades. Batching may get you an even better price.',
+    )
+    expectExactText(
+      'Any risk? The price can move while you wait, but your order won’t go through beyond your slippage limit.',
+    )
     expect(screen.getByRole('link', { name: /How Wait & save works/ }).getAttribute('href')).toBe(
       WAIT_AND_SAVE_DOCS_HREF,
     )
   })
 
-  it('omits the save amount sentence when not provided', () => {
+  it('omits the save amount and batch interval when not provided', () => {
     render(
       <I18nProvider i18n={i18n}>
         <WaitAndSaveTooltipContent />
       </I18nProvider>,
     )
 
-    expect(screen.getByText('Join the next batch and pay no volume fee.')).toBeTruthy()
-    expect(screen.queryByText(/less on this swap/)).toBeNull()
+    expectExactText('What happens? Your order is grouped with others in the next batch.')
+    expect(screen.queryByText(/every/)).toBeNull()
+    expectExactText(
+      'What do I save? CoW Swap doesn’t take a protocol fee on Wait & save trades. Batching may get you an even better price.',
+    )
+    expect(screen.queryByText(/\$/)).toBeNull()
   })
 })

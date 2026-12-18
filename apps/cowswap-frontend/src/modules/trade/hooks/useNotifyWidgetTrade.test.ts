@@ -148,8 +148,8 @@ describe('useNotifyWidgetTrade', () => {
     expect(payload.orderType).toBe(UiOrderType.LIMIT)
   })
 
-  it('maps TradeType.ADVANCED_ORDERS to UiOrderType.TWAP', () => {
-    mockedUseDerivedTradeState.mockReturnValue({ ...BASE_STATE, tradeType: TradeType.ADVANCED_ORDERS } as never)
+  it.each([TradeType.TWAP, TradeType.DCA])('maps %s to UiOrderType.TWAP', (tradeType) => {
+    mockedUseDerivedTradeState.mockReturnValue({ ...BASE_STATE, tradeType } as never)
 
     renderHook(() => useNotifyWidgetTrade())
 

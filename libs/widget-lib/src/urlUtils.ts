@@ -31,10 +31,13 @@ export function buildWidgetUrl(params: Partial<CowSwapWidgetParams>): string {
 export function buildWidgetUrlQuery(params: Partial<CowSwapWidgetParams>): URLSearchParams {
   const query = new URLSearchParams()
 
-  return addSolanaEnabledToQuery(
-    addHooksEnabledToQuery(
-      addLocaleToQuery(
-        addTargetChainIdToQuery(addThemePaletteToQuery(addTradeAmountsToQuery(query, params), params), params),
+  return addRpcUrlsToQuery(
+    addSolanaEnabledToQuery(
+      addHooksEnabledToQuery(
+        addLocaleToQuery(
+          addTargetChainIdToQuery(addThemePaletteToQuery(addTradeAmountsToQuery(query, params), params), params),
+          params,
+        ),
         params,
       ),
       params,
@@ -102,6 +105,14 @@ function addHooksEnabledToQuery(query: URLSearchParams, params: Partial<CowSwapW
 function addLocaleToQuery(query: URLSearchParams, params: Partial<CowSwapWidgetParams>): URLSearchParams {
   if (params.locale) {
     query.append('lng', params.locale)
+  }
+
+  return query
+}
+
+function addRpcUrlsToQuery(query: URLSearchParams, params: Partial<CowSwapWidgetParams>): URLSearchParams {
+  if (params.rpcUrls && Object.keys(params.rpcUrls).length > 0) {
+    query.append('rpcUrls', JSON.stringify(params.rpcUrls))
   }
 
   return query

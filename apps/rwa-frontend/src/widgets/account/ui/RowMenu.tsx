@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 
 import styles from './RowMenu.module.css'
 
+import { getVisibleViewportBottom } from '@/shared/config'
 import { useDismissOnOutsideInteraction } from '@/shared/lib/dismiss'
 import { MoreIcon } from '@/shared/ui/icons'
 
@@ -66,7 +67,7 @@ export function RowMenu({ label, items }: RowMenuProps): ReactNode {
 
     const menuRect = menu.getBoundingClientRect()
 
-    if (menuRect.bottom > window.innerHeight) {
+    if (menuRect.bottom > getVisibleViewportBottom()) {
       const triggerRect = trigger.getBoundingClientRect()
       const top = Math.max(MENU_OFFSET_PX, triggerRect.top - menuRect.height - MENU_OFFSET_PX)
 

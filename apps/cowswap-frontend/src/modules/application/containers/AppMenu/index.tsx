@@ -35,7 +35,6 @@ import { HideMobile, isMobileQuery } from './styled'
 
 import { useAppTheme } from '../../hooks/useAppTheme'
 import { NAV_ITEMS, PRODUCT_VARIANT } from '../App/menuConsts'
-import { isViceTheme, VICE_MENU_BAR_COLORS } from '../App/viceTheme.styled'
 
 const LinkComponent = ({ href, children }: PropsWithChildren<{ href: string }>): ReactNode => {
   const external = href.startsWith('http')
@@ -65,7 +64,8 @@ interface SettingsNavItem {
 export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMenuProps): ReactNode {
   const { chainId } = useWalletInfo()
   const isInjectedWidgetMode = isInjectedWidget()
-  const menuItems = useMenuItems()
+  const { chainId: tradeChainId } = useTradeRouteContext()
+  const menuItems = useMenuItems(tradeChainId)
   const { isSolversEnabled, isRwaEnabled } = useFeatureFlags()
   const [darkMode, toggleDarkMode] = useDarkModeManager()
   const { setLocale } = useUserLocaleManager()
@@ -88,11 +88,9 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
   }
 
   const tradeMenuItems = useMemo(
-    () => menuItems.filter((item) => item.route !== Routes.ADVANCED_ORDERS || isTwapSupportedChain(chainId)),
-    [menuItems, chainId],
+    () => menuItems.filter((item) => item.route !== Routes.TWAP || isTwapSupportedChain(Number(tradeChainId))),
+    [menuItems, tradeChainId],
   )
-
-  const { chainId: tradeChainId } = useTradeRouteContext()
   const logoHref = useMemo(() => addChainIdToRoute(Routes.SWAP, tradeChainId), [tradeChainId])
 
   const navItems = useMemo(() => {
@@ -137,7 +135,6 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
       customTheme={customTheme}
       defaultFillDark="rgba(222, 227, 230, 0.4)"
       hoverBackgroundDark={'#18193B'}
-      {...(isViceTheme(customTheme) ? VICE_MENU_BAR_COLORS : undefined)}
       id={APP_HEADER_ELEMENT_ID}
       languageNavItems={languageNavItems}
       logoHref={logoHref}

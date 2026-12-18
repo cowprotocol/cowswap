@@ -1,6 +1,7 @@
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import styled from 'styled-components/macro'
 
+import { OVERLAY_Z_INDEX } from '../../consts'
 import { UI } from '../../enum'
 
 export const Trigger = styled.div`
@@ -9,7 +10,7 @@ export const Trigger = styled.div`
 `
 
 export const Positioner = styled(BaseTooltip.Positioner)`
-  z-index: 10;
+  z-index: ${OVERLAY_Z_INDEX.tooltip};
 `
 
 export const Popup = styled(BaseTooltip.Popup)`

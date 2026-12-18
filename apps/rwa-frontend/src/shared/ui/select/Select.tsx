@@ -18,6 +18,7 @@ import { getActiveIndexForKey } from './listboxKeyboard'
 import { getListboxPosition, type ListboxPosition } from './listboxPosition'
 import styles from './Select.module.css'
 
+import { getVisibleViewportBottom } from '@/shared/config'
 import { useDismissOnOutsideInteraction } from '@/shared/lib/dismiss'
 import { CheckIcon, ChevronDownIcon } from '@/shared/ui/icons'
 
@@ -40,7 +41,8 @@ interface ComboboxKeyState {
 }
 
 interface SelectListboxProps<T> {
-  ref: RefObject<HTMLUListElement | null>
+  popupRef: RefObject<HTMLDivElement | null>
+  listboxRef: RefObject<HTMLUListElement | null>
   id: string
   label: string
   options: SelectOption<T>[]
@@ -72,6 +74,7 @@ export function Select<T>({
 }: SelectProps<T>): ReactNode {
   const listboxId = useId()
   const triggerRef = useRef<HTMLDivElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
   const listboxRef = useRef<HTMLUListElement>(null)
   // `null` while the listbox is closed
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
@@ -95,14 +98,14 @@ export function Select<T>({
   // The listbox is fixed to the viewport, so `overflow` of the trigger's containers doesn't clip it
   useLayoutEffect(() => {
     const trigger = triggerRef.current
-    const listbox = listboxRef.current
+    const popup = popupRef.current
 
-    if (!isOpen || !trigger || !listbox) return
+    if (!isOpen || !trigger || !popup) return
 
     setPosition(
-      getListboxPosition(trigger.getBoundingClientRect(), listbox.getBoundingClientRect(), {
+      getListboxPosition(trigger.getBoundingClientRect(), popup.getBoundingClientRect(), {
         width: document.documentElement.clientWidth,
-        height: window.innerHeight,
+        height: getVisibleViewportBottom(),
       }),
     )
   }, [isOpen])
@@ -112,7 +115,7 @@ export function Select<T>({
       listboxRef.current?.children[activeIndex]?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex, position])
 
-  useDismissOnOutsideInteraction(isOpen, [triggerRef, listboxRef], close)
+  useDismissOnOutsideInteraction(isOpen, [triggerRef, popupRef], close)
 
   return (
     <>
@@ -147,7 +150,8 @@ export function Select<T>({
       {isOpen &&
         createPortal(
           <SelectListbox
-            ref={listboxRef}
+            popupRef={popupRef}
+            listboxRef={listboxRef}
             id={listboxId}
             label={label}
             options={options}
@@ -200,7 +204,8 @@ function onComboboxKeyDown(event: KeyboardEvent<HTMLDivElement>, state: Combobox
 }
 
 function SelectListbox<T>({
-  ref,
+  popupRef,
+  listboxRef,
   id,
   label,
   options,
@@ -211,12 +216,9 @@ function SelectListbox<T>({
   onSelect,
 }: SelectListboxProps<T>): ReactNode {
   return (
-    <ul
-      ref={ref}
-      id={id}
-      className={styles.listbox}
-      role="listbox"
-      aria-label={label}
+    <div
+      ref={popupRef}
+      className={styles.popup}
       style={
         position
           ? { top: position.top, left: position.left, minWidth: position.minWidth, maxHeight: position.maxHeight }
@@ -225,21 +227,23 @@ function SelectListbox<T>({
       // Keeps the focus on the combobox, which would close the listbox on blur before the click selects
       onMouseDown={(event) => event.preventDefault()}
     >
-      {options.map((option, index) => (
-        <li
-          key={option.label}
-          id={`${id}-${index}`}
-          className={index === activeIndex ? `${styles.option} ${styles.active}` : styles.option}
-          role="option"
-          aria-selected={index === selectedIndex}
-          onPointerMove={() => onActivate(index)}
-          onClick={() => onSelect(index)}
-        >
-          {option.icon}
-          <span className={styles.label}>{option.label}</span>
-          {index === selectedIndex && <CheckIcon className={styles.check} />}
-        </li>
-      ))}
-    </ul>
+      <ul ref={listboxRef} id={id} className={styles.listbox} role="listbox" aria-label={label}>
+        {options.map((option, index) => (
+          <li
+            key={option.label}
+            id={`${id}-${index}`}
+            className={index === activeIndex ? `${styles.option} ${styles.active}` : styles.option}
+            role="option"
+            aria-selected={index === selectedIndex}
+            onPointerMove={() => onActivate(index)}
+            onClick={() => onSelect(index)}
+          >
+            {option.icon}
+            <span className={styles.label}>{option.label}</span>
+            {index === selectedIndex && <CheckIcon className={styles.check} />}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

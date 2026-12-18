@@ -5,3 +5,6 @@ import { atom } from 'jotai'
  * `metadata.enableWaitForCow` in signed appData.
  */
 export const waitAndSaveEnabledAtom = atom(false)
+
+/** Latest Wait & Save eligibility from `useIsWaitAndSaveAvailable`. */
+export const isWaitAndSaveAvailableAtom = atom(false)

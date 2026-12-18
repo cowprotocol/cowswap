@@ -5,6 +5,7 @@ import { useFlags } from 'launchdarkly-react-client-sdk'
 export interface FeatureFlags {
   isPriceChartEnabled?: boolean
   isTwapEoaEnabled?: boolean
+  isDcaEnabled?: boolean
   isSolanaSponsoredOrdersEnabled?: boolean
   isWaitForCowsEnabled?: boolean
   /** Master switch for the graffiti wall: the page, the menu entry, the banner and the theme. */

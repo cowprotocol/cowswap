@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import React, { type CSSProperties, ReactNode, useCallback, useMemo } from 'react'
+import React, { type CSSProperties, ReactNode, useCallback, useMemo, useRef } from 'react'
 
 import svgOrdersSrc from '@cowprotocol/assets/svg/orders.svg'
 import { useMediaQuery, useTheme, useThrottledCallback } from '@cowprotocol/common-hooks'
@@ -50,6 +50,7 @@ import { useSetNonEvmReceiverConfirmed } from '../../state/nonEvmReceiverConfirm
 import { QuotePolingProgress } from '../QuotePolingProgress'
 import { TradeWarnings } from '../TradeWarnings'
 import { TradeWidgetLinks } from '../TradeWidgetLinks'
+import { TwapWalletAnnouncement } from '../TwapWalletAnnouncement/TwapWalletAnnouncement.container'
 import { WrapFlowActionButton } from '../WrapFlowActionButton'
 
 const noop: () => void = () => void 0
@@ -60,7 +61,6 @@ const noop: () => void = () => void 0
 export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
   const isInjectedWidgetMode = isInjectedWidget()
   const { standaloneMode, hideOrdersTable, cardStyle, disableSwitchingTokens } = useInjectedWidgetParams()
-  const isMobile = useMediaQuery(Media.upToSmall(false))
 
   const tradeTypeInfo = useTradeTypeInfoFromUrl()
   const isAlternativeOrderModalVisible = useIsAlternativeOrderModalVisible()
@@ -179,7 +179,8 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
     ((isConnectedMarketOrderWidget && standaloneMode !== true && !lockScreen) ||
       (!isMarketOrderWidget && isUpToMedium && !lockScreen))
 
-  const showDropdown = shouldShowMyOrdersButton || isInjectedWidgetMode || isMobile
+  const headerRef = useRef<HTMLDivElement>(null)
+  const showDropdown = isUpToMedium || isInjectedWidgetMode
 
   const currencyInputCommonProps = {
     isProviderNetworkUnsupported,
@@ -235,8 +236,12 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
   return (
     <>
       <styledEl.ContainerBox id="card" style={isInjectedWidgetMode ? (cardStyle as CSSProperties) : undefined}>
-        <styledEl.Header>
-          {shouldLockForAlternativeOrder ? <div></div> : <TradeWidgetLinks isDropdown={showDropdown} />}
+        <styledEl.Header ref={headerRef}>
+          {shouldLockForAlternativeOrder ? (
+            <div></div>
+          ) : (
+            <TradeWidgetLinks isDropdown={showDropdown} selectorAnchor={headerRef} />
+          )}
           {isInjectedWidgetMode && standaloneMode !== false && (
             <WalletStatusButton variant="widget" onWalletClick={toggleAccountModal} />
           )}
@@ -263,6 +268,7 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
           lockScreen
         ) : (
           <>
+            {!shouldLockForAlternativeOrder && <TwapWalletAnnouncement />}
             {topContent}
             <div>
               <CurrencyInputPanel

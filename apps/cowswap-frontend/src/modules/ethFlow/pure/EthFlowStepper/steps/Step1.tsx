@@ -42,11 +42,10 @@ function getStepConfig({ order, creation, nativeTokenSymbol }: EthFlowStepperPro
 
   // Error states
   if (hasTransactionError) {
-    const errorType = failed ? t`failed` : cancelled ? t`cancelled` : t`replaced`
     return {
       icon: svgXSrc,
       state: 'error',
-      label: t`Transaction ${errorType}`,
+      label: failed ? t`Transaction failed` : cancelled ? t`Transaction cancelled` : t`Transaction replaced`,
     }
   }
 

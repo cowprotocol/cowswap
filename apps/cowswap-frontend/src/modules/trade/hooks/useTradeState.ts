@@ -11,7 +11,7 @@ import { useUpdateYieldRawState } from 'modules/yield/hooks/useUpdateYieldRawSta
 import { useYieldRawState } from 'modules/yield/hooks/useYieldRawState'
 
 import { Routes, RoutesValues } from 'common/constants/routes'
-import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
+import { isAdvancedTrade, TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 
 import { ExtendedTradeRawState } from '../types/TradeRawState'
 
@@ -28,7 +28,7 @@ export function useGetTradeStateByRoute() {
   return useCallback(
     (route: RoutesValues) => {
       if (route === Routes.SWAP || route === Routes.HOOKS) return swapTradeState
-      if (route === Routes.ABOUT) return advancedOrdersState
+      if (route === Routes.TWAP || route === Routes.DCA) return advancedOrdersState
       if (route === Routes.YIELD) return yieldRawState
       return limitOrdersState
     },
@@ -64,7 +64,7 @@ export function useTradeState(): {
       }
     }
 
-    if (tradeTypeInfo.tradeType === TradeType.ADVANCED_ORDERS) {
+    if (isAdvancedTrade(tradeTypeInfo.tradeType)) {
       return {
         state: advancedOrdersState,
         updateState: updateAdvancedOrdersState,

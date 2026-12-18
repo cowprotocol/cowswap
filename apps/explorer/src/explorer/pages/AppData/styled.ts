@@ -1,4 +1,4 @@
-import { Color, Media, UI } from '@cowprotocol/ui'
+import { Color, Media, SimpleStyledText, UI } from '@cowprotocol/ui'
 
 import { transparentize } from 'polished'
 import styled from 'styled-components/macro'
@@ -9,6 +9,61 @@ import { ContentCard as Content, Wrapper as WrapperTemplate } from '../styled'
 
 export const StyledExplorerTabs = styled(ExplorerTabs)`
   margin: 1.6rem auto 0;
+`
+
+export const HiddenContent = styled(SimpleStyledText).attrs({ $spacing: 'wide' as const })`
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  font-size: 1.3rem;
+  line-height: 1.6;
+  width: 100%;
+
+  &:not(.error) {
+    background: ${Color.explorer_greyOpacity};
+  }
+
+  p.disclaimer {
+    margin-bottom: 1rem;
+  }
+
+  h2 {
+    margin: 2rem 0;
+    font-size: 2rem;
+  }
+
+  ${Media.SmallAndUp()} {
+    position: sticky;
+    top: 3rem;
+  }
+
+  ${Media.LargeAndUp()} {
+    position: sticky;
+    top: 4rem;
+  }
+
+  ${Media.upToSmall()} {
+    margin-top: 1.5rem;
+    background: none;
+    padding: 1rem;
+    font-size: 1.2rem;
+  }
+`
+
+export const InfoHeader = styled(SimpleStyledText).attrs({ $spacing: 'wide' as const })`
+  margin-bottom: 2rem;
+  font-size: 1.5rem;
+  padding: 3rem 4rem;
+  background: ${Color.explorer_bg2};
+  border-radius: 0.4rem;
+
+  a {
+    margin: 0 0.5rem;
+    color: ${Color.explorer_orange1};
+  }
+
+  p {
+    line-height: 1.5;
+  }
 `
 
 export const Wrapper = styled(WrapperTemplate)`
@@ -24,36 +79,6 @@ export const Wrapper = styled(WrapperTemplate)`
       li {
         margin: 0.5rem 0 0.5rem 0;
       }
-    }
-  }
-
-  .info-header {
-    margin-bottom: 2rem;
-    font-size: 1.5rem;
-
-    &.box {
-      padding: 3rem 4rem;
-      background: ${Color.explorer_bg2};
-      border-radius: 0.4rem;
-    }
-
-    a {
-      margin: 0 0.5rem 0 0.5rem;
-      color: ${Color.explorer_orange1};
-    }
-
-    &.inner-form {
-      margin-bottom: 3rem;
-      font-size: 1.2rem;
-
-      h2 {
-        margin-bottom: 2rem;
-      }
-    }
-
-    p {
-      line-height: 1.5;
-      margin: 0;
     }
   }
 
@@ -91,17 +116,6 @@ export const Wrapper = styled(WrapperTemplate)`
 
       &.error {
         background: ${transparentize(0.8, Color.explorer_textError)};
-      }
-    }
-
-    .hidden-content {
-      padding: 0 1rem;
-      border-radius: 0.5rem;
-      font-size: 1.3rem;
-      line-height: 1.6;
-
-      &:not(.error) {
-        background: ${Color.explorer_greyOpacity};
       }
     }
 
@@ -144,6 +158,10 @@ export const Wrapper = styled(WrapperTemplate)`
       line-height: 1.6rem;
     }
 
+    .data-form p + p {
+      margin-top: 16px;
+    }
+
     i.glyphicon {
       display: none;
     }
@@ -166,37 +184,6 @@ export const Wrapper = styled(WrapperTemplate)`
 
     .array-item-remove::after {
       content: 'Remove';
-    }
-
-    .hidden-content {
-      width: 100%;
-
-      h2 {
-        margin: 2rem 0 2rem 0;
-        font-size: 2rem;
-      }
-
-      ${Media.LargeAndUp()} {
-        position: sticky;
-        top: 2.8rem;
-      }
-
-      ${Media.SmallAndUp()} {
-        position: sticky;
-        top: 3rem;
-      }
-
-      ${Media.upToSmall()} {
-        margin-top: 1.5rem;
-        background: none;
-        padding: 1rem;
-        font-size: 1.2rem;
-      }
-
-      ${Media.LargeAndUp()} {
-        position: sticky;
-        top: 4rem;
-      }
     }
   }
 
@@ -307,6 +294,7 @@ export const Wrapper = styled(WrapperTemplate)`
     }
     .field-description {
       font-size: 1.3rem;
+      margin: 16px 0;
     }
     .error-detail {
       padding: 0;

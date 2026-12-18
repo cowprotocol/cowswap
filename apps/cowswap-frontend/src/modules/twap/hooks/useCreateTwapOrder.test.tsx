@@ -32,7 +32,9 @@ import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
 import { getCowSoundSend } from 'modules/sounds'
 import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
 
+import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
+import { TradeType } from 'common/modules/tradeNavigation'
 
 import { useCreateTwapOrder } from './useCreateTwapOrder'
 import { useEoaTwapFlowUpdater } from './useEoaTwapSigningStep'
@@ -288,7 +290,14 @@ describe('useCreateTwapOrder', () => {
     )
   })
 
-  it('tracks isEoaTwap true on EOA TWAP placement events', async () => {
+  it.each([
+    [TradeType.TWAP, CowSwapAnalyticsCategory.TWAP],
+    [TradeType.DCA, CowSwapAnalyticsCategory.DCA],
+  ] as const)('tracks %s category and EOA status on placement events', async (tradeType, category) => {
+    mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+      ...mockedUseAdvancedOrdersDerivedState(),
+      tradeType,
+    })
     const { result } = renderHook(useCreateTwapOrder)
 
     await act(async () => {
@@ -298,8 +307,10 @@ describe('useCreateTwapOrder', () => {
     expect(sendEvent).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'Place Advanced Order', allowsOffchainSigning: false, isEoaTwap: true }),
     )
-    expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Conversion', isEoaTwap: true }))
-    expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Place Order', isEoaTwap: true }))
+    expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Conversion', category, isEoaTwap: true }))
+    expect(sendEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'Place Order', category, isEoaTwap: true }),
+    )
     expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Sign', isEoaTwap: true }))
     expect(mockedEmitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isEoaTwap: true }))
   })

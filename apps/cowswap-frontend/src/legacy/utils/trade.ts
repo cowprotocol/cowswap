@@ -25,7 +25,7 @@ import { Currency, CurrencyAmount, Token } from '@cowprotocol/currency'
 import { t } from '@lingui/core/macro'
 import { orderBookApi } from 'cowSdk'
 
-import { ChangeOrderStatusParams, Order, OrderStatus } from 'legacy/state/orders/actions'
+import { ChangeOrderStatusParams, Order, OrderStatus, WaitAndSaveVolumeFee } from 'legacy/state/orders/actions'
 
 import { AppDataInfo } from 'modules/appData'
 
@@ -59,6 +59,7 @@ export interface PostOrderParams {
   quoteId?: number
   isSafeWallet: boolean
   waitAndSaveNextBatch?: number
+  waitAndSaveVolumeFee?: WaitAndSaveVolumeFee
 }
 
 export interface SignOrderParams {

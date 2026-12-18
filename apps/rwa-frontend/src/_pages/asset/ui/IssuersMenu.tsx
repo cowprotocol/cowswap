@@ -72,7 +72,7 @@ export function IssuersMenu({ tokens }: { tokens: RwaToken[] }): ReactNode {
               <span className={styles.networks}>{networks.join(', ')}</span>
               {legalDocsUrl && (
                 <a className={styles.legalDocs} href={legalDocsUrl} target="_blank" rel="noopener noreferrer">
-                  Legal docs <span aria-hidden="true">↗</span>
+                  Legal docs&nbsp;<span aria-hidden="true">↗</span>
                 </a>
               )}
             </li>

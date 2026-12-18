@@ -1,14 +1,17 @@
 import { ReactNode } from 'react'
 
-import { Command } from '@cowprotocol/types'
+import type { CrossChainOrder } from '@cowprotocol/sdk-bridging'
+import { Command, Nullish } from '@cowprotocol/types'
 
 import { AppDataItem } from './items/AppDataItem'
+import { BridgeDetailsItem } from './items/BridgeDetailsItem'
 import { ExecutionPriceItem } from './items/ExecutionPriceItem'
 import { FilledItem } from './items/FilledItem'
 import { HooksItem } from './items/HooksItem'
 import { LimitPriceItem } from './items/LimitPriceItem'
 import { OrderSurplusItem } from './items/OrderSurplusItem'
-import { SolvedByItem } from './items/SolvedByItem'
+import { SolvedByContent, SolvedByItem } from './items/SolvedByItem'
+import { TechnicalDetailsItem } from './items/TechnicalDetailsItem'
 
 import { Order } from '../../../api/operator'
 import { DetailRow } from '../../../components/common/DetailRow'
@@ -27,6 +30,8 @@ interface VerboseDetailsProps {
   invertPrice: Command
   showFillsButton: boolean | undefined
   viewFills: Command
+  crossChainOrder?: Nullish<CrossChainOrder>
+  bridgeProvider?: CrossChainOrder['provider']
 }
 
 export function VerboseDetails({
@@ -38,6 +43,8 @@ export function VerboseDetails({
   isPriceInverted,
   showFillsButton,
   viewFills,
+  crossChainOrder,
+  bridgeProvider,
 }: VerboseDetailsProps): ReactNode {
   const {
     uid,
@@ -79,27 +86,50 @@ export function VerboseDetails({
 
       <OrderSurplusItem order={order} />
 
-      {showSolverDetails && (
-        <SolvedByItem
-          uid={uid}
-          isSolvedByLoading={isSolvedByLoading}
-          solvedBy={solvedBy}
-          showFillsButton={showFillsButton}
-          viewFills={viewFills}
-        />
-      )}
-      <OrderWrapperDetails fullAppData={fullAppData ?? undefined} order={order}>
-        {(content) => (
-          <DetailRow label="Wrappers" tooltipText={DetailsTableTooltips.wrappers}>
-            {content}
-          </DetailRow>
-        )}
-      </OrderWrapperDetails>
-      <OrderHooksDetails appData={appData} fullAppData={fullAppData ?? undefined}>
-        {(content) => <HooksItem>{content}</HooksItem>}
-      </OrderHooksDetails>
+      <BridgeDetailsItem order={order} crossChainOrder={crossChainOrder} bridgeProvider={bridgeProvider} />
 
-      <AppDataItem appData={appData} />
+      <TechnicalDetailsItem
+        order={order}
+        solver={
+          showSolverDetails
+            ? {
+                content: (
+                  <SolvedByContent
+                    uid={uid}
+                    isSolvedByLoading={isSolvedByLoading}
+                    solvedBy={solvedBy}
+                    showFillsButton={showFillsButton}
+                    viewFills={viewFills}
+                  />
+                ),
+                isMissing: !isSolvedByLoading && !solvedBy,
+                hasMultipleFills: !!showFillsButton,
+              }
+            : undefined
+        }
+      >
+        {showSolverDetails && (
+          <SolvedByItem
+            uid={uid}
+            isSolvedByLoading={isSolvedByLoading}
+            solvedBy={solvedBy}
+            showFillsButton={showFillsButton}
+            viewFills={viewFills}
+            isNested
+          />
+        )}
+        <OrderWrapperDetails fullAppData={fullAppData ?? undefined} order={order}>
+          {(content) => (
+            <DetailRow label="Wrappers" tooltipText={DetailsTableTooltips.wrappers} isNested>
+              {content}
+            </DetailRow>
+          )}
+        </OrderWrapperDetails>
+        <OrderHooksDetails appData={appData} fullAppData={fullAppData ?? undefined}>
+          {(content) => <HooksItem isNested>{content}</HooksItem>}
+        </OrderHooksDetails>
+        <AppDataItem appData={appData} isNested />
+      </TechnicalDetailsItem>
     </>
   )
 }

@@ -17,17 +17,17 @@ import { COW_SHED_VERSIONS } from '../../accountProxy.constants'
 const Answer1: FC = () => {
   const { i18n } = useLingui()
   const accountProxyLabelString = i18n._(ACCOUNT_PROXY_LABEL)
+  const versionsCount = COW_SHED_VERSIONS.length
 
   return (
     <>
-      <ExternalLink href="https://github.com/cowdao-grants/cow-shed">
-        {accountProxyLabelString} <Trans>(also known as CoW Shed)</Trans>
-      </ExternalLink>{' '}
-      <Trans>is a helper contract that improves the user experience within CoW Swap for features like</Trans>{' '}
-      <ExternalLink href="https://docs.cow.fi/cow-protocol/reference/core/intents/hooks">
-        <Trans>CoW Hooks</Trans>
-      </ExternalLink>
-      .
+      <Trans>
+        <ExternalLink href="https://github.com/cowdao-grants/cow-shed">
+          {accountProxyLabelString} (also known as CoW Shed)
+        </ExternalLink>{' '}
+        is a helper contract that improves the user experience within CoW Swap for features like{' '}
+        <ExternalLink href="https://docs.cow.fi/cow-protocol/reference/core/intents/hooks">CoW Hooks</ExternalLink>.
+      </Trans>
       <br />
       <br />
       <Trans>
@@ -37,9 +37,9 @@ const Answer1: FC = () => {
       <br />
       <br />
       <Trans>
-        Since {accountProxyLabelString} is not an upgradeable smart-contract, it can be versioned and there are
-      </Trans>{' '}
-      {COW_SHED_VERSIONS.length} <Trans>versions of</Trans> {accountProxyLabelString}:
+        Since {accountProxyLabelString} is not an upgradeable smart-contract, it can be versioned and there are{' '}
+        {versionsCount} versions of {accountProxyLabelString}:
+      </Trans>
       <ul>
         {COW_SHED_VERSIONS.map((v) => (
           <li key={v}>

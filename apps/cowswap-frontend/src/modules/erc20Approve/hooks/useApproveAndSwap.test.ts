@@ -44,7 +44,8 @@ jest.mock('modules/trade', () => ({
   TradeType: {
     SWAP: 'SWAP',
     LIMIT_ORDER: 'LIMIT_ORDER',
-    ADVANCED_ORDERS: 'ADVANCED_ORDERS',
+    TWAP: 'TWAP',
+    DCA: 'DCA',
     YIELD: 'YIELD',
   },
   useDerivedTradeState: jest.fn(),
@@ -139,9 +140,7 @@ describe('useApproveAndSwap', () => {
     })
 
     it('should query permit support with the real trade type instead of a hardcoded one', () => {
-      mockUseDerivedTradeState.mockReturnValue({ tradeType: TradeType.ADVANCED_ORDERS } as ReturnType<
-        typeof useDerivedTradeState
-      >)
+      mockUseDerivedTradeState.mockReturnValue({ tradeType: TradeType.TWAP } as ReturnType<typeof useDerivedTradeState>)
 
       renderHook(
         () =>
@@ -154,7 +153,7 @@ describe('useApproveAndSwap', () => {
         { wrapper: LinguiWrapper },
       )
 
-      expect(mockUseTokenSupportsPermit).toHaveBeenCalledWith(mockAmountToApprove.currency, TradeType.ADVANCED_ORDERS)
+      expect(mockUseTokenSupportsPermit).toHaveBeenCalledWith(mockAmountToApprove.currency, TradeType.TWAP)
     })
 
     it('should not fall back to on-chain approve when permit signing fails', async () => {
