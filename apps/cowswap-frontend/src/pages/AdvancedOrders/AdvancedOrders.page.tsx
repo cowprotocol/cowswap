@@ -123,6 +123,8 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
         <styledEl.PrimaryWrapper>
           {isFallbackHandlerRequired && pendingOrders.length > 0 && <SetupFallbackHandlerWarning />}
           <AdvancedOrdersWidget
+            tradeType={tradeType}
+            isUnlocked={isUnlocked}
             updaters={<TwapUpdaters />}
             confirmContent={<TwapConfirmModal />}
             params={advancedWidgetParams}
