@@ -1,7 +1,7 @@
 import { getEtherscanLink, getExplorerTwapOrderLink } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
 
 import { getIsComposableCowParentOrder } from 'utils/orderUtils/getIsComposableCowParentOrder'
 import { ParsedOrder } from 'utils/orderUtils/parseOrder'
