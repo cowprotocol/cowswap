@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.3.1](https://github.com/cowprotocol/cowswap/compare/cowswap-v4.3.0...cowswap-v4.3.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.16.0
+  - @cowprotocol/ui@4.2.1
+  - @cowprotocol/wallet@4.2.1
+  - @cowprotocol/snackbars@2.3.29
+  - @cowprotocol/tokens@4.1.2
+  - @cowprotocol/balances-and-allowances@4.1.2
+  - @cowprotocol/multicall@4.1.2
+
 ## [4.3.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v4.2.0...cowswap-v4.3.0) (2026-12-17)
 
 ### Minor Changes

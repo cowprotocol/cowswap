@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.1](https://github.com/cowprotocol/cowswap/compare/ui-v4.2.0...ui-v4.2.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.16.0
+
 ## [4.2.0](https://github.com/cowprotocol/cowswap/compare/ui-v4.1.0...ui-v4.2.0) (2026-12-15)
 
 ### Minor Changes
