@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { EnrichedOrder, EthflowData, OrderClass, SupportedChainId as ChainId } from '@cowprotocol/cow-sdk'
 import { TokensByAddress, useAllActiveTokens } from '@cowprotocol/tokens'
-import { UiOrderType } from '@cowprotocol/types'
+import { OrderClass as StoreOrderClass, UiOrderType } from '@cowprotocol/types'
 import { isSafeWalletAtom, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useAddOrderToSurplusQueue } from 'entities/surplusModal'
@@ -51,6 +51,11 @@ export function _getOrdersToQueueForSurplusModal(orders: Order[], allOrdersMap: 
 
     return getUiOrderType(order) === UiOrderType.SWAP && !getIsBridgeOrder(order)
   })
+}
+
+// The order book returns `class: limit` for every order, so a swap is only recognised by its appData
+export function _getStoreOrderClass(order: EnrichedOrder): StoreOrderClass {
+  return getUiOrderType(order) === UiOrderType.SWAP ? StoreOrderClass.MARKET : StoreOrderClass.LIMIT
 }
 
 /**
@@ -217,6 +222,7 @@ function _transformOrderBookOrderToStoreOrder(
 
   const storeOrder: Order = {
     ...order,
+    class: _getStoreOrderClass(order),
     // TODO: for some reason executedSellAmountBeforeFees is zero for limit-orders
     sellAmountBeforeFee:
       order.class === OrderClass.LIMIT
