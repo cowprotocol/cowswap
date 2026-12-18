@@ -126,6 +126,7 @@ export function PendingOrdersUpdater(): null {
       [UiOrderType.SWAP]: isUpdatingMarket,
       [UiOrderType.LIMIT]: isUpdatingLimit,
       [UiOrderType.TWAP]: isUpdatingTwap,
+      [UiOrderType.DCA]: isUpdatingTwap, // TODO
       [UiOrderType.HOOKS]: isUpdatingHooks,
       [UiOrderType.YIELD]: isUpdatingYield,
     }),
@@ -196,7 +197,7 @@ export function PendingOrdersUpdater(): null {
   )
 
   const updateOrders = useCallback(
-    async (chainId: ChainId, account: string, isSafeWallet: boolean, uiOrderType: UiOrderType) => {
+    async (chainId: ChainId, account: string, isSafeWallet: boolean, uiOrderType: keyof typeof updatersRefMap) => {
       if (!account) {
         return []
       }

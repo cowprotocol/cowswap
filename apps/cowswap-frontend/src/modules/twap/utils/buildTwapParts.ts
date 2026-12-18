@@ -11,6 +11,8 @@ import {
 
 import { computeOrderUid } from 'utils/orderUtils/computeOrderUid'
 
+import { getTwapPartWindow } from './getTwapPartStartTime.utils'
+
 import { TwapPartOrderItem } from '../state/twapPartOrdersAtom'
 import { TwapOrderItem } from '../types'
 
@@ -21,7 +23,7 @@ export function createPartOrderFromParent(twapOrder: TwapOrderItem, index: numbe
     return null
   }
 
-  const blockTimestamp = new Date(executionDate)
+  const startTime = twapOrder.order.t0 || Math.ceil(new Date(executionDate).getTime() / 1000)
 
   return {
     sellToken: twapOrder.order.sellToken,
@@ -29,12 +31,7 @@ export function createPartOrderFromParent(twapOrder: TwapOrderItem, index: numbe
     receiver: twapOrder.order.receiver,
     sellAmount: twapOrder.order.partSellAmount,
     buyAmount: twapOrder.order.minPartLimit,
-    validTo: calculateValidTo({
-      part: index,
-      startTime: Math.ceil(blockTimestamp.getTime() / 1000),
-      span: twapOrder.order.span,
-      frequency: twapOrder.order.t,
-    }),
+    validTo: getTwapPartWindow(startTime, index, twapOrder.order).validTo,
     appData: twapOrder.order.appData,
     feeAmount: '0',
     kind: 'sell',
@@ -96,22 +93,4 @@ export async function generateTwapOrderParts(
       }
     }),
   }
-}
-
-function calculateValidTo({
-  part,
-  startTime,
-  frequency,
-  span,
-}: {
-  part: number
-  startTime: number
-  frequency: number
-  span: number
-}): number {
-  if (span === 0) {
-    return startTime + (part + 1) * frequency - 1
-  }
-
-  return startTime + part * frequency + span - 1
 }

@@ -26,7 +26,6 @@ import { t } from '@lingui/core/macro'
 import { estimateGas } from 'viem/actions'
 
 import { ADVANCED_ORDERS_ACCOUNT_PROXY_CONFIG } from 'modules/accountProxy'
-import { waitForTwapEventId } from 'modules/twap/utils/waitForTwapEventId'
 import { shouldZeroApprove } from 'modules/zeroApproval'
 
 import { TransactionNotBroadcastError } from 'common/hooks/useGetReceipt'
@@ -44,6 +43,7 @@ import { EoaTwapSigningPhase, EoaTwapSigningSteps } from '../../../state/eoaTwap
 import { ConditionalOrderParams, TWAPOrder } from '../../../types'
 import { replaceSubmitTwapWithSlowInPlan } from '../../../utils/buildEoaTwapSigningStepPlan'
 import { assertTwapOrderSalt } from '../../../utils/buildTwapOrderParamsStruct'
+import { waitForTwapEventId } from '../../../utils/waitForTwapEventId'
 import { getCreateTwapOrderCalldata } from '../../getTwapCreateCalldata'
 
 import type { ComposableCowPollerSchedule } from '../../../composable-cow-poller/composable-cow-poller.types'
@@ -391,6 +391,10 @@ export async function placeEoaTwapOrder({
   const { receipt, eventId } = await slowPromiseHandler(
     waitForEoaTwapTxReceipt(config, setupTxHash, chainId)
       .then(async (receipt) => {
+        if (receipt.status !== 'success') {
+          throw new Error('TWAP setup transaction reverted')
+        }
+
         const eventId = await waitForTwapEventId(twapOrderHash, account, chainId)
 
         return { receipt, eventId }
@@ -419,10 +423,6 @@ export async function placeEoaTwapOrder({
       fakeDelay: EOA_TWAP_FAKE_RECEIPT_DELAY_MS,
     },
   )
-
-  if (receipt.status !== 'success') {
-    throw new Error('TWAP setup transaction reverted')
-  }
 
   onSigningStep({
     step: submitTwapStep,

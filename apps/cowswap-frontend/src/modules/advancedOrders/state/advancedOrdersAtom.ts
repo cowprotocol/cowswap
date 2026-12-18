@@ -12,6 +12,11 @@ import type { TradeType } from 'common/modules/tradeNavigation'
 export interface AdvancedOrdersDerivedState extends TradeDerivedState {
   readonly tradeType: TradeType.TWAP | TradeType.DCA | null
   readonly isUnlocked: boolean
+  readonly dca?: {
+    tradeCount: number
+    sellAmountPerTrade: TradeDerivedState['inputCurrencyAmount']
+    sellFiatAmountPerTrade: TradeDerivedState['inputCurrencyFiatAmount']
+  }
 }
 
 export interface AdvancedOrdersRawState extends ExtendedTradeRawState {
@@ -37,6 +42,12 @@ export const advancedOrdersAtom = atomWithStorage<AdvancedOrdersRawState>(
   getDefaultAdvancedOrdersState(null),
   getJotaiIsolatedStorage(),
 )
+
+export const dcaOrdersAtom = atom(getDefaultAdvancedOrdersState(null))
+
+export const updateDcaOrdersAtom = atom(null, (_get, set, update: Partial<AdvancedOrdersRawState>) => {
+  set(dcaOrdersAtom, (previous) => ({ ...previous, ...update }))
+})
 
 export const updateAdvancedOrdersAtom = atom(null, (get, set, nextState: Partial<AdvancedOrdersRawState>) => {
   set(advancedOrdersAtom, () => {

@@ -1,11 +1,9 @@
 import React from 'react'
 
 import { t } from '@lingui/core/macro'
-import { Plural, Trans } from '@lingui/react/macro'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 
-import { useGetReceiveAmountInfo } from 'modules/trade'
-import { ConfirmDetailsItem } from 'modules/trade/pure/ConfirmDetailsItem'
-import { ReviewOrderModalAmountRow } from 'modules/trade/pure/ReviewOrderModalAmountRow'
+import { ConfirmDetailsItem, ReviewOrderModalAmountRow, useGetReceiveAmountInfo } from 'modules/trade'
 import { useUsdAmount } from 'modules/usdAmount'
 
 import * as styledEl from './TwapConfirmDetails.styled'
@@ -20,7 +18,8 @@ export type TwapConfirmDetailsProps = {
 }
 
 export const TwapConfirmDetails = React.memo(function TwapConfirmDetails(props: TwapConfirmDetailsProps) {
-  const { partDuration, totalDuration, numOfParts } = props
+  const { partDuration, totalDuration, numOfParts, startTime } = props
+  const { i18n } = useLingui()
 
   const partsCount = numOfParts ?? 0
   const sellLabel = t`Sell amount per part (1/${partsCount})`
@@ -75,11 +74,19 @@ export const TwapConfirmDetails = React.memo(function TwapConfirmDetails(props: 
 
       {/* Start time */}
       <ConfirmDetailsItem
-        tooltip={t`The first part of your TWAP order will become active as soon as you confirm the order below.`}
+        tooltip={
+          startTime
+            ? undefined
+            : t`The first part of your TWAP order will become active as soon as you confirm the order below.`
+        }
         label={startTimeLabel}
         withArrow={false}
       >
-        <Trans>Now</Trans>
+        {startTime ? (
+          new Date(startTime * 1000).toLocaleString(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' })
+        ) : (
+          <Trans>Now</Trans>
+        )}
       </ConfirmDetailsItem>
 
       {/* Part duration */}

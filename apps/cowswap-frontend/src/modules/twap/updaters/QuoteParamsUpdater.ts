@@ -14,12 +14,12 @@ import { twapOrdersSettingsAtom } from '../state/twapOrdersSettingsAtom'
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function QuoteParamsUpdater() {
-  const { inputCurrencyAmount } = useAdvancedOrdersDerivedState()
+  const { inputCurrencyAmount, dca } = useAdvancedOrdersDerivedState()
   const { numberOfPartsValue } = useAtomValue(twapOrdersSettingsAtom)
 
-  const inputPartAmount = inputCurrencyAmount?.divide(numberOfPartsValue)
+  const inputPartAmount = dca ? dca.sellAmountPerTrade : inputCurrencyAmount?.divide(numberOfPartsValue)
 
-  useSetTradeQuoteParams({ amount: inputPartAmount })
+  useSetTradeQuoteParams({ amount: inputPartAmount ?? undefined })
 
   return null
 }

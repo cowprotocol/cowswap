@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react'
 
+import { tryParseFractionalAmount } from '@cowprotocol/common-utils'
 import { useWalletInfo } from '@cowprotocol/wallet'
+
+import { TradeType } from 'common/modules/tradeNavigation'
 
 import { useDerivedTradeState } from './useDerivedTradeState'
 import { useTradeState } from './useTradeState'
 
 import { TradeUrlParams } from '../../../common/modules/tradeNavigation'
-import { getDefaultTradeRawState } from '../types'
+import { getDefaultTradeRawState, type ExtendedTradeRawState, type TradeDerivedState } from '../types'
 
 export function useTradeRouteContext(): TradeUrlParams {
   const { chainId: walletChainId } = useWalletInfo()
@@ -14,7 +17,7 @@ export function useTradeRouteContext(): TradeUrlParams {
   const derivedState = useDerivedTradeState()
   const prevContextRef = useRef<TradeUrlParams>(undefined)
 
-  const { orderKind, inputCurrencyAmount, outputCurrencyAmount } = derivedState || {}
+  const { orderKind } = derivedState || {}
   const hasState = !!state
   const sourceChainId = state?.chainId || walletChainId
   const { inputCurrencyId, outputCurrencyId, targetChainId } = state || getDefaultTradeRawState(sourceChainId)
@@ -22,8 +25,7 @@ export function useTradeRouteContext(): TradeUrlParams {
   // eslint-disable-next-line react-hooks/refs
   const prevContext = prevContextRef.current
 
-  const inputCurrencyAmountStr = inputCurrencyAmount?.toExact()
-  const outputCurrencyAmountStr = outputCurrencyAmount?.toExact()
+  const [inputCurrencyAmountStr, outputCurrencyAmountStr] = getRouteAmounts(state, derivedState)
 
   const context: TradeUrlParams = useMemo(
     () => ({
@@ -55,4 +57,18 @@ export function useTradeRouteContext(): TradeUrlParams {
    * In this case, we should take the previous context to keep the trade widget state.
    */
   return !state && prevContext ? prevContext : context
+}
+
+function getRouteAmounts(
+  state: ExtendedTradeRawState | undefined,
+  derivedState: TradeDerivedState | null,
+): [string | undefined, string | undefined] {
+  if (!derivedState) return [undefined, undefined]
+
+  if (derivedState.tradeType === TradeType.DCA) {
+    const sellAmountPerTrade = tryParseFractionalAmount(derivedState.inputCurrency, state?.inputCurrencyAmount ?? null)
+    return [sellAmountPerTrade?.toExact(), undefined]
+  }
+
+  return [derivedState.inputCurrencyAmount?.toExact(), derivedState.outputCurrencyAmount?.toExact()]
 }

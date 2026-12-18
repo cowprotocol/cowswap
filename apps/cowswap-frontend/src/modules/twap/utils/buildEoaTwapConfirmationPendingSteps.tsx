@@ -32,6 +32,7 @@ const TOKEN_WALLET_ACTION_STEPS = new Set<EoaTwapSigningSteps>([
 ])
 
 export interface BuildEoaTwapConfirmationPendingStepsParams {
+  isDca?: boolean
   chainId?: SupportedChainId
   signingStep: EoaTwapSigningStepState
   token?: Currency
@@ -49,12 +50,14 @@ export interface EoaTwapCurrentStepButtonProps {
 }
 
 export interface EoaTwapStepDescriptionOptions {
+  isDca?: boolean
   chainId?: SupportedChainId
   completedStepTxHashes?: Partial<Record<EoaTwapSigningSteps, Hex>>
   amountToApprove?: CurrencyAmount<Currency> | null
 }
 
 interface BuildEoaTwapWalletActionsCompleteDescriptionParams {
+  isDca?: boolean
   walletActionSteps: EoaTwapSigningSteps[]
   completedStepTxHashes: Partial<Record<EoaTwapSigningSteps, Hex>> | undefined
   token: Currency | undefined
@@ -63,6 +66,7 @@ interface BuildEoaTwapWalletActionsCompleteDescriptionParams {
 }
 
 interface BuildEoaTwapWalletActionSummaryLineParams {
+  isDca?: boolean
   step: EoaTwapSigningSteps
   symbol: string | undefined
   chainId: SupportedChainId | undefined
@@ -82,6 +86,7 @@ interface GetEoaTwapApprovalAmountLabelParams {
 }
 
 export function buildEoaTwapConfirmationPendingSteps({
+  isDca,
   chainId,
   signingStep,
   token,
@@ -104,6 +109,7 @@ export function buildEoaTwapConfirmationPendingSteps({
         label: t`Wallet actions complete`,
         description: buildEoaTwapWalletActionsCompleteDescription({
           walletActionSteps,
+          isDca,
           completedStepTxHashes: signingStep.completedStepTxHashes,
           token,
           chainId,
@@ -113,8 +119,8 @@ export function buildEoaTwapConfirmationPendingSteps({
       },
       {
         id: signingStep.step,
-        label: getEoaTwapStepLabel(signingStep.step),
-        description: getEoaTwapStepDescription(signingStep.step, activationStatus),
+        label: getEoaTwapStepLabel(signingStep.step, undefined, undefined, isDca),
+        description: getEoaTwapStepDescription(signingStep.step, activationStatus, token, { isDca }),
         status: activationStatus,
       },
     ]
@@ -122,7 +128,7 @@ export function buildEoaTwapConfirmationPendingSteps({
 
   return signingStep.plan.map((step, index) => {
     const symbol = token?.symbol
-    const label = getEoaTwapStepLabel(step, symbol, amountToApprove)
+    const label = getEoaTwapStepLabel(step, symbol, amountToApprove, isDca)
 
     let status: OrderStepStatus
 
@@ -135,6 +141,7 @@ export function buildEoaTwapConfirmationPendingSteps({
     }
 
     const description = getEoaTwapStepDescription(step, status, token, {
+      isDca,
       chainId,
       completedStepTxHashes: signingStep.completedStepTxHashes,
       amountToApprove,
@@ -248,6 +255,7 @@ export function getEoaTwapCurrentStepButton(
   status: OrderStepStatus,
   symbol: string,
   amountToApprove?: CurrencyAmount<Currency> | null,
+  isDca = false,
 ): EoaTwapCurrentStepButtonProps | null {
   const isLoading = status === 'loading'
   const hasError = status === 'error'
@@ -312,7 +320,7 @@ export function getEoaTwapCurrentStepButton(
         ? {
             children: (
               <LongLoadText>
-                {t`Activating TWAP`}
+                {isDca ? t`Activating DCA` : t`Activating TWAP`}
                 <ThreeDots />
               </LongLoadText>
             ),
@@ -384,10 +392,14 @@ export function getEoaTwapStepDescription(
       )
 
     case EoaTwapSigningSteps.SubmitTwap:
-      return t`Sit tight! We're getting your order ready`
+      return options?.isDca
+        ? t`CoW Swap will show your DCA plan here after confirmation.`
+        : t`Sit tight! We're getting your order ready`
 
     case EoaTwapSigningSteps.SubmitTwapSlow:
-      return t`This is taking longer than usual. We're still getting your order ready.`
+      return options?.isDca
+        ? t`DCA activation needs more time. Do not submit the plan again.`
+        : t`This is taking longer than usual. We're still getting your order ready.`
 
     case EoaTwapSigningSteps.Success:
       return undefined
@@ -398,6 +410,7 @@ export function getEoaTwapStepLabel(
   step: EoaTwapSigningSteps,
   symbol?: string,
   amountToApprove?: CurrencyAmount<Currency> | null,
+  isDca = false,
 ): ReactNode {
   switch (step) {
     case EoaTwapSigningSteps.ZeroApprovePoller:
@@ -407,11 +420,11 @@ export function getEoaTwapStepLabel(
     case EoaTwapSigningSteps.PermitPoller:
       return getEoaTwapApprovalAmountLabel({ action: 'permit', symbol, amountToApprove })
     case EoaTwapSigningSteps.TwapSign:
-      return t`Sign TWAP`
+      return isDca ? t`Confirm DCA` : t`Sign TWAP`
     case EoaTwapSigningSteps.SubmitTwap:
-      return t`Activating TWAP`
+      return isDca ? t`Activating DCA` : t`Activating TWAP`
     case EoaTwapSigningSteps.SubmitTwapSlow:
-      return t`Still activating TWAP`
+      return isDca ? t`Still activating DCA` : t`Still activating TWAP`
     case EoaTwapSigningSteps.Success:
       return ''
   }
@@ -421,19 +434,10 @@ export function getEoaTwapWalletActionSummaryLabel(
   step: EoaTwapSigningSteps,
   symbol: string | undefined,
   amountToApprove?: CurrencyAmount<Currency> | null,
+  isDca = false,
 ): null | ReactNode {
-  switch (step) {
-    case EoaTwapSigningSteps.ZeroApprovePoller:
-      return t`Revoke approval`
-    case EoaTwapSigningSteps.ApprovePoller:
-      return getEoaTwapApprovalAmountLabel({ action: 'approve', symbol, amountToApprove })
-    case EoaTwapSigningSteps.PermitPoller:
-      return getEoaTwapApprovalAmountLabel({ action: 'permit', symbol, amountToApprove })
-    case EoaTwapSigningSteps.TwapSign:
-      return t`Sign TWAP`
-    default:
-      return null
-  }
+  if (ACTIVATION_STEPS.has(step) || step === EoaTwapSigningSteps.Success) return null
+  return getEoaTwapStepLabel(step, symbol, amountToApprove, isDca)
 }
 
 function buildEoaTwapStepSuccessDescription(
@@ -447,6 +451,7 @@ function buildEoaTwapStepSuccessDescription(
     chainId: options?.chainId,
     completedStepTxHashes: options?.completedStepTxHashes,
     amountToApprove: options?.amountToApprove,
+    isDca: options?.isDca,
   })
 
   if (!summaryLine) {
@@ -464,6 +469,7 @@ function buildEoaTwapStepSuccessDescription(
 }
 
 function buildEoaTwapWalletActionsCompleteDescription({
+  isDca,
   walletActionSteps,
   completedStepTxHashes,
   token,
@@ -477,6 +483,7 @@ function buildEoaTwapWalletActionsCompleteDescription({
       {walletActionSteps.map((step) => {
         const summaryLine = buildEoaTwapWalletActionSummaryLine({
           step,
+          isDca,
           symbol,
           chainId,
           completedStepTxHashes,
@@ -494,13 +501,14 @@ function buildEoaTwapWalletActionsCompleteDescription({
 }
 
 function buildEoaTwapWalletActionSummaryLine({
+  isDca,
   step,
   symbol,
   chainId,
   completedStepTxHashes,
   amountToApprove,
 }: BuildEoaTwapWalletActionSummaryLineParams): ReactNode {
-  const label = getEoaTwapWalletActionSummaryLabel(step, symbol, amountToApprove)
+  const label = getEoaTwapWalletActionSummaryLabel(step, symbol, amountToApprove, isDca)
   const outcome = getEoaTwapWalletActionOutcome(step)
 
   if (!label || !outcome) {

@@ -10,6 +10,29 @@ export const Suffix = styled.span`
   font-weight: 600;
 `
 
+export const StepButtons = styled.span`
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+  padding-inline-start: 4px;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 8px;
+    background: var(${UI.COLOR_PAPER_DARKER});
+    color: var(${UI.COLOR_TEXT_OPACITY_70});
+    cursor: pointer;
+
+    &:hover {
+      color: var(${UI.COLOR_TEXT_PAPER});
+    }
+  }
+`
+
 export const ArrowsWrapper = styled.div`
   display: flex;
   align-items: center;

@@ -4,8 +4,11 @@ import { maxUint256 } from 'viem'
 import { useWalletClient } from 'wagmi'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
+import { USDC_MAINNET, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { CurrencyAmount } from '@cowprotocol/currency'
+import { UiOrderType } from '@cowprotocol/types'
 import {
   isEoaAtom,
   isSafeAppAtom,
@@ -25,7 +28,7 @@ import { hasBytecode } from 'modules/accountProxy'
 import { useAdvancedOrdersDerivedState, useUpdateAdvancedOrdersRawState } from 'modules/advancedOrders'
 import { uploadAppDataDocOrderbookApi, useAppData } from 'modules/appData'
 import { useGetAmountToSignApprove } from 'modules/erc20Approve'
-import { callWidgetHook } from 'modules/injectedWidget'
+import { buildTradeWidgetHookPayload, callWidgetHook } from 'modules/injectedWidget'
 import { emitPostedOrderEvent } from 'modules/orders'
 import { useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
@@ -50,9 +53,11 @@ import {
 import { placeEoaTwapOrder } from '../services/twap/eoa/placeEoaTwapOrder'
 import { placeSafeTwapOrder } from '../services/twap/safe/placeSafeTwapOrder'
 import { EoaTwapSigningPhase, EoaTwapSigningSteps } from '../state/eoaTwapSigningStepAtom'
+import { createDcaSalt } from '../utils/buildTwapOrderParamsStruct'
 import { getConditionalOrderId } from '../utils/getConditionalOrderId'
 import { waitForTwapEventId } from '../utils/waitForTwapEventId'
 
+jest.mock('wagmi/actions', () => ({ getTransactionReceipt: jest.fn() }))
 jest.mock('../utils/waitForTwapEventId', () => ({ waitForTwapEventId: jest.fn() }))
 
 jest.mock('jotai', () => ({ ...jest.requireActual('jotai'), useSetAtom: jest.fn() }))
@@ -99,9 +104,12 @@ jest.mock('modules/ordersTable', () => ({
   placedOrderHighlightAtom: jest.requireActual('modules/ordersTable/state/placedOrderHighlightAtom')
     .placedOrderHighlightAtom,
 }))
+jest.mock('modules/restrictedAddresses', () => ({ RestrictedAddressError: class extends Error {} }))
+jest.mock('modules/zeroApproval', () => ({ shouldZeroApprove: jest.fn() }))
 jest.mock('modules/permit', () => ({ useGeneratePermitHook: jest.fn(), usePermitInfo: jest.fn() }))
 jest.mock('modules/sounds', () => ({ getCowSoundSend: jest.fn() }))
 jest.mock('modules/trade', () => ({
+  ...jest.requireActual('modules/trade/utils/tradeFlowAnalytics'),
   useTradeConfirmActions: jest.fn(),
   useTradePriceImpact: jest.fn(),
 }))
@@ -158,6 +166,7 @@ jest.mock('modules/accountProxy', () => ({
 jest.mock('../state/twapOrdersListAtom', () => ({ addTwapOrderToListAtom: {} }))
 jest.mock('../utils/buildTwapOrderParamsStruct', () => ({
   buildTwapOrderParamsStruct: jest.fn(() => ({})),
+  createDcaSalt: jest.fn(() => '0xdca0beefcafe0001' + '1'.repeat(48)),
   createTwapOrderSalt: jest.fn(() => '0xsalt'),
   assertTwapOrderSalt: jest.fn((salt: string) => salt),
 }))
@@ -242,6 +251,7 @@ describe('useCreateTwapOrder', () => {
     getDefaultStore().set(writableIsSafeWalletAtom, false)
     mockedUseSendBatchTransactions.mockReturnValue(jest.fn())
     mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+      tradeType: TradeType.TWAP,
       inputCurrencyAmount: { currency: { symbol: 'SELL' } },
       outputCurrencyAmount: { currency: { symbol: 'BUY' } },
     } as ReturnType<typeof useAdvancedOrdersDerivedState>)
@@ -288,6 +298,63 @@ describe('useCreateTwapOrder', () => {
     ;(uploadAppDataDocOrderbookApi as jest.MockedFunction<typeof uploadAppDataDocOrderbookApi>).mockResolvedValue(
       undefined,
     )
+  })
+
+  const dcaOrder = {
+    receiver: '0x0000000000000000000000000000000000000002',
+    sellAmount: CurrencyAmount.fromRawAmount(USDC_MAINNET, 700_000_000n),
+    buyAmount: CurrencyAmount.fromRawAmount(WRAPPED_NATIVE_CURRENCIES[1], 70_000_000_000_000_000n),
+    numOfParts: 7,
+    timeInterval: 86_400,
+    startTime: 0,
+    span: 0,
+    appData: '0xappdata' as const,
+  }
+
+  it('honors finite approval for a DCA plan', async () => {
+    mockedUseGetAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(USDC_MAINNET, 800_000_000n))
+    mockedGetEoaTwapApprovalNeeds.mockResolvedValueOnce({ needsApproval: true, needsZeroApproval: false })
+    mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+      ...mockedUseAdvancedOrdersDerivedState(),
+      tradeType: TradeType.DCA,
+    })
+    mockedUseTwapOrder.mockReturnValue(dcaOrder)
+    const { result } = renderHook(useCreateTwapOrder)
+    await act(async () => {
+      await result.current(false)
+    })
+    expect(buildTradeWidgetHookPayload).toHaveBeenCalledWith(expect.objectContaining({ orderType: UiOrderType.DCA }))
+    expect(mockedEmitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ uiOrderType: UiOrderType.DCA }))
+    expect(createDcaSalt).toHaveBeenCalledTimes(1)
+    expect(mockedEnsureEoaTwapSpenderAllowance).toHaveBeenCalledWith(
+      expect.objectContaining({ amountToPermitOrApprove: 800_000_000n, sellTokenAmount: 700_000_000n }),
+    )
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledTimes(1)
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ twapOrder: expect.objectContaining(dcaOrder) }),
+    )
+  })
+
+  it('checks the whole DCA plan for Safe approval and uses the selected amount', async () => {
+    getDefaultStore().set(writableIsSafeWalletAtom, true)
+    getDefaultStore().set(writableIsEoaAtom, false)
+    getDefaultStore().set(writableIsSafeViaWcAtom, true)
+    mockedUseExtensibleFallbackContext.mockReturnValue({} as ReturnType<typeof useExtensibleFallbackContext>)
+    mockedUseGetAmountToSignApprove.mockReturnValue(dcaOrder.sellAmount)
+    mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+      ...mockedUseAdvancedOrdersDerivedState(),
+      tradeType: TradeType.DCA,
+    })
+    mockedUseTwapOrder.mockReturnValue(dcaOrder)
+    const { result } = renderHook(useCreateTwapOrder)
+    await act(async () => {
+      await result.current(true)
+    })
+    expect(mockedUseTwapOrderCreationContext).toHaveBeenCalledWith(dcaOrder.sellAmount, 700_000_000n)
+    expect(mockedPlaceSafeTwapOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ amountToApprove: 700_000_000n, fallbackHandlerIsNotSet: true }),
+    )
+    expect(mockedPlaceEoaTwapOrder).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -341,9 +408,7 @@ describe('useCreateTwapOrder', () => {
     getDefaultStore().set(writableIsEoaAtom, false)
     getDefaultStore().set(writableIsSafeAppAtom, true)
     mockedUseExtensibleFallbackContext.mockReturnValue({} as ReturnType<typeof useExtensibleFallbackContext>)
-    mockedUseGetAmountToSignApprove.mockReturnValue({
-      quotient: { toString: () => '999' },
-    } as ReturnType<typeof useGetAmountToSignApprove>)
+    mockedUseGetAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(USDC_MAINNET, 999n))
 
     const { result } = renderHook(useCreateTwapOrder)
 
@@ -373,9 +438,7 @@ describe('useCreateTwapOrder', () => {
 
   it('requests unlimited poller allowance for EOA when the form selected a full approval', async () => {
     mockedGetEoaTwapApprovalNeeds.mockResolvedValue({ needsApproval: true, needsZeroApproval: false })
-    mockedUseGetAmountToSignApprove.mockReturnValue({
-      quotient: { toString: () => maxUint256.toString() },
-    } as ReturnType<typeof useGetAmountToSignApprove>)
+    mockedUseGetAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(USDC_MAINNET, maxUint256))
 
     const { result } = renderHook(useCreateTwapOrder)
 
@@ -399,9 +462,7 @@ describe('useCreateTwapOrder', () => {
 
   it('uses the amount from useGetAmountToSignApprove for the EOA poller approval, not an unlimited amount', async () => {
     mockedGetEoaTwapApprovalNeeds.mockResolvedValue({ needsApproval: true, needsZeroApproval: false })
-    mockedUseGetAmountToSignApprove.mockReturnValue({
-      quotient: { toString: () => '2000000' },
-    } as ReturnType<typeof useGetAmountToSignApprove>)
+    mockedUseGetAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(USDC_MAINNET, 2_000_000n))
 
     const { result } = renderHook(useCreateTwapOrder)
 
@@ -444,13 +505,22 @@ describe('useCreateTwapOrder', () => {
     expect(setOptimisticAllowance).not.toHaveBeenCalled()
   })
 
-  it('forces unlimited poller allowance for Dai-like tokens even when the form selected a finite amount', async () => {
+  it.each([
+    { orderType: 'TWAP', order: undefined },
+    { orderType: 'DCA', order: dcaOrder },
+  ])('uses unlimited poller allowance for Dai-like $orderType permits', async ({ order }) => {
+    const sellTokenAmount = order?.sellAmount.quotient ?? 1_000_000n
     mockedGetEoaTwapApprovalNeeds.mockResolvedValue({ needsApproval: true, needsZeroApproval: false })
     mockedUsePermitInfo.mockReturnValue({ type: 'dai-like', name: 'DAI' } as ReturnType<typeof usePermitInfo>)
-    mockedUseGetAmountToSignApprove.mockReturnValue({
-      quotient: { toString: () => '2000000' },
-    } as ReturnType<typeof useGetAmountToSignApprove>)
+    mockedUseGetAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(USDC_MAINNET, sellTokenAmount * 2n))
 
+    if (order) {
+      mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+        ...mockedUseAdvancedOrdersDerivedState(),
+        tradeType: TradeType.DCA,
+      })
+      mockedUseTwapOrder.mockReturnValue(order)
+    }
     const { result } = renderHook(useCreateTwapOrder)
 
     await act(async () => {
@@ -458,12 +528,12 @@ describe('useCreateTwapOrder', () => {
     })
 
     expect(mockedGetEoaTwapApprovalNeeds).toHaveBeenCalledWith(
-      expect.objectContaining({ amountToApprove: maxUint256, amountToCover: 1_000_000n }),
+      expect.objectContaining({ amountToApprove: maxUint256, amountToCover: sellTokenAmount }),
     )
     expect(mockedEnsureEoaTwapSpenderAllowance).toHaveBeenCalledWith(
       expect.objectContaining({
         amountToPermitOrApprove: maxUint256,
-        sellTokenAmount: 1_000_000n,
+        sellTokenAmount,
         approvalNeeds: expect.objectContaining({ canUsePermit: true }),
       }),
     )
@@ -471,9 +541,7 @@ describe('useCreateTwapOrder', () => {
 
   it('approves the TWAP sell amount when useGetAmountToSignApprove reports no vault-relayer approval', async () => {
     mockedGetEoaTwapApprovalNeeds.mockResolvedValue({ needsApproval: true, needsZeroApproval: false })
-    mockedUseGetAmountToSignApprove.mockReturnValue({
-      quotient: { toString: () => '0' },
-    } as ReturnType<typeof useGetAmountToSignApprove>)
+    mockedUseGetAmountToSignApprove.mockReturnValue(CurrencyAmount.fromRawAmount(USDC_MAINNET, 0n))
 
     const { result } = renderHook(useCreateTwapOrder)
 

@@ -11,11 +11,13 @@ import { TabOrderTypes } from 'entities/routes/routes.atom'
 import { useParams } from 'react-router'
 
 import { Loading } from 'legacy/components/FlashingLoading'
+import { Field } from 'legacy/state/types'
 
 import {
   advancedOrdersDerivedStateAtom,
   AdvancedOrdersWidget,
   SetupAdvancedOrderAmountsFromUrlUpdater,
+  useAdvancedOrdersDerivedState,
   useAdvancedOrdersDerivedStateToFill,
 } from 'modules/advancedOrders'
 import { PageTitle } from 'modules/application'
@@ -30,11 +32,14 @@ import {
   useSetOrdersTableDrawerOpen,
 } from 'modules/trade'
 import {
+  DcaConfirmModal,
+  DcaForm,
   SetupFallbackHandlerWarning,
   TwapConfirmModal,
   TwapFormWidget,
   TwapSellAmountDescription,
   TwapUpdaters,
+  useDcaDerivedState,
   useIsFallbackHandlerRequired,
   useMapTwapCurrencyInfo,
   useScaledReceiveAmountInfo,
@@ -66,7 +71,6 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
 
   const twapFormValidation = useTwapFormState()
   const twapSlippage = useTwapSlippage()
-  const mapTwapCurrencyInfo = useMapTwapCurrencyInfo()
   const { hideOrdersTable } = useInjectedWidgetParams()
   const { isOpen: isOrdersTableDrawerOpen } = useOrdersTableDrawerState()
   const setOrdersTableDrawerOpen = useSetOrdersTableDrawerOpen()
@@ -82,8 +86,10 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
   const disablePriceImpact =
     twapFormValidation === TwapFormState.SELL_AMOUNT_TOO_SMALL ||
     twapFormValidation === TwapFormState.RECEIVE_ZERO_FROM_NETWORK_COSTS
-  const advancedWidgetParams = { disablePriceImpact }
-  const advancedOrdersDerivedStateToFill = useAdvancedOrdersDerivedStateToFill(twapSlippage, tradeType)
+  const advancedOrdersDerivedStateToFill = useDcaDerivedState(
+    useAdvancedOrdersDerivedStateToFill(twapSlippage, tradeType),
+    isDca,
+  )
   const { inputCurrency, outputCurrency, isUnlocked } = advancedOrdersDerivedStateToFill
   const receiveAmountInfo = useScaledReceiveAmountInfo()
   const worstAcceptablePrice = useMemo(
@@ -113,7 +119,7 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
   return (
     <HydrateAtom atom={advancedOrdersDerivedStateAtom} state={advancedOrdersDerivedStateToFill}>
       <PageTitle title={isDca ? t`DCA` : i18n._(PAGE_TITLES.ADVANCED)} />
-      <SetupAdvancedOrderAmountsFromUrlUpdater />
+      <SetupAdvancedOrderAmountsFromUrlUpdater key={tradeType} isDca={isDca} />
       <styledEl.PageWrapper
         isUnlocked={isUnlocked}
         maxWidth={ADVANCED_ORDERS_MAX_WIDTH}
@@ -121,21 +127,8 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
         hideOrdersTable={hideOrdersTable || isUpToMedium || !isUnlocked}
       >
         <styledEl.PrimaryWrapper>
-          {isFallbackHandlerRequired && pendingOrders.length > 0 && <SetupFallbackHandlerWarning />}
-          <AdvancedOrdersWidget
-            updaters={<TwapUpdaters />}
-            confirmContent={<TwapConfirmModal />}
-            params={advancedWidgetParams}
-            mapCurrencyInfo={mapTwapCurrencyInfo}
-            topContent={isDca ? null : <TwapSellAmountDescription />}
-          >
-            {(tradeWarnings, captcha) => (
-              <>
-                {/*TODO: conditionally display a widget for current advanced order type*/}
-                <TwapFormWidget tradeWarnings={tradeWarnings} captcha={captcha} />
-              </>
-            )}
-          </AdvancedOrdersWidget>
+          {!isDca && isFallbackHandlerRequired && pendingOrders.length > 0 && <SetupFallbackHandlerWarning />}
+          <AdvancedOrderForm isDca={isDca} disablePriceImpact={disablePriceImpact} />
         </styledEl.PrimaryWrapper>
 
         {isUnlocked && (
@@ -145,7 +138,7 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
               outputCurrency={outputCurrency}
               selectedCurrency={isInverted ? outputCurrency : inputCurrency}
               onSelectCurrency={(currency) => setIsInverted(Boolean(outputCurrency?.equals(currency)))}
-              referenceLines={referenceLines}
+              referenceLines={isDca ? undefined : referenceLines}
             />
             {!hideOrdersTable && (
               <DialogOrInline
@@ -174,5 +167,36 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
         )}
       </styledEl.PageWrapper>
     </HydrateAtom>
+  )
+}
+
+function AdvancedOrderForm({ isDca, disablePriceImpact }: { isDca: boolean; disablePriceImpact: boolean }): ReactNode {
+  const { t } = useLingui()
+  const mapTwapCurrencyInfo = useMapTwapCurrencyInfo()
+  const { dca } = useAdvancedOrdersDerivedState()
+  return (
+    <AdvancedOrdersWidget
+      updaters={<TwapUpdaters />}
+      confirmContent={isDca ? <DcaConfirmModal /> : <TwapConfirmModal />}
+      params={{ disablePriceImpact, tokenSelectorLayout: isDca ? 'inline' : undefined }}
+      mapCurrencyInfo={
+        isDca
+          ? (info) =>
+              info.field === Field.INPUT
+                ? {
+                    ...info,
+                    amount: dca?.sellAmountPerTrade ?? null,
+                    fiatAmount: dca?.sellFiatAmountPerTrade ?? null,
+                    label: t`Sell each time`,
+                  }
+                : info
+          : mapTwapCurrencyInfo
+      }
+      topContent={isDca ? undefined : <TwapSellAmountDescription />}
+    >
+      {(tradeWarnings, captcha) =>
+        isDca ? <DcaForm captcha={captcha} /> : <TwapFormWidget tradeWarnings={tradeWarnings} captcha={captcha} />
+      }
+    </AdvancedOrdersWidget>
   )
 }

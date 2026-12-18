@@ -103,7 +103,14 @@ export function TradeWidgetLinks({ isDropdown = false, selectorAnchor }: TradeWi
         const { route, label } = link.item
         if (canChoose && route === hiddenAdvancedRoute) return null
         if (canChoose && route === activeAdvancedRoute) {
-          return <AdvancedOrderSelector key="advanced" anchor={selectorAnchor} isDca={route === Routes.DCA} />
+          return (
+            <AdvancedOrderSelector
+              key="advanced"
+              anchor={selectorAnchor}
+              isDca={route === Routes.DCA}
+              sellAmount={tradeContext.inputCurrencyAmount}
+            />
+          )
         }
 
         return <MenuItem key={label} {...link} showTwapMoment={showTwapMoment && route === Routes.TWAP} />

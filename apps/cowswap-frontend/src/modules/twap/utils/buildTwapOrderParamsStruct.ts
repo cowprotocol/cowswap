@@ -37,10 +37,20 @@ export function buildTwapOrderParamsStruct(
 
 // TODO: support other conditional orders (stop loss, GAT, etc.)
 /** 32-byte salt shared by TWAP params and ComposableCowPoller schedule id. */
+const DCA_SALT_PREFIX = '0xdca0beefcafe0001'
+
+export function createDcaSalt(): Hex {
+  return `${DCA_SALT_PREFIX}${createTwapOrderSalt().slice(DCA_SALT_PREFIX.length)}`
+}
+
 export function createTwapOrderSalt(): Hex {
   const bytes = new Uint8Array(32)
   crypto.getRandomValues(bytes)
   return toHex(bytes)
+}
+
+export function isDcaSalt(salt: string): boolean {
+  return salt.toLowerCase().startsWith(DCA_SALT_PREFIX)
 }
 
 const TWAP_ORDER_SALT_HEX_LENGTH = 66

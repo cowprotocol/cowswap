@@ -5,23 +5,36 @@ import { usePrevious } from '@cowprotocol/common-hooks'
 
 import { Field } from 'legacy/state/types'
 
-import { useGetReceiveAmountInfo, useDerivedTradeState } from 'modules/trade'
-import { useUpdateCurrencyAmount } from 'modules/trade/hooks/useUpdateCurrencyAmount'
+import { useGetReceiveAmountInfo, useUpdateCurrencyAmount } from 'modules/trade'
 import { useTradeQuote } from 'modules/tradeQuote'
 
+import { useAdvancedOrdersDerivedState } from '../../advancedOrders'
 import { twapOrdersSettingsAtom } from '../state/twapOrdersSettingsAtom'
+import { getDcaSellTotal } from '../utils/dcaSchedule.utils'
 
 export function QuoteObserverUpdater(): null {
-  const state = useDerivedTradeState()
-  const { quote, isLoading } = useTradeQuote()
-  const { numberOfPartsValue } = useAtomValue(twapOrdersSettingsAtom)
+  const { outputCurrency, inputCurrencyAmount, dca } = useAdvancedOrdersDerivedState()
+  const { quote, isLoading, hasParamsChanged, isQuoteOutdated } = useTradeQuote()
+  const { numberOfPartsValue: twapParts } = useAtomValue(twapOrdersSettingsAtom)
+  const numberOfPartsValue = dca?.tradeCount ?? twapParts
   const prevNumberOfParts = usePrevious(numberOfPartsValue)
 
   const updateCurrencyAmount = useUpdateCurrencyAmount()
   const receiveAmountInfo = useGetReceiveAmountInfo()
 
-  const outputCurrency = state?.outputCurrency
-  const buyAmount = receiveAmountInfo?.beforeAllFees.buyAmount
+  const amounts = receiveAmountInfo?.beforeAllFees
+  const buyAmount = amounts?.buyAmount
+  const dcaQuoteMatches = !!(
+    dca?.sellAmountPerTrade &&
+    inputCurrencyAmount &&
+    amounts?.sellAmount.currency.equals(dca.sellAmountPerTrade.currency) &&
+    amounts.sellAmount.equalTo(dca.sellAmountPerTrade) &&
+    outputCurrency &&
+    buyAmount?.currency.equals(outputCurrency) &&
+    buyAmount.greaterThan(0n) &&
+    !hasParamsChanged &&
+    !isQuoteOutdated
+  )
 
   const quoteBuyAmount = useMemo(() => {
     const numOfPartsChanged = numberOfPartsValue !== prevNumberOfParts
@@ -30,14 +43,15 @@ export function QuoteObserverUpdater(): null {
       return null
     }
 
-    if (numOfPartsChanged) {
+    if (dca ? !dcaQuoteMatches : numOfPartsChanged) {
       return null
     }
 
-    const adjustedForParts = buyAmount.multiply(numberOfPartsValue)
-
-    return adjustedForParts.quotient.toString()
-  }, [isLoading, numberOfPartsValue, buyAmount, prevNumberOfParts])
+    const adjustedForParts = dca
+      ? getDcaSellTotal(buyAmount, numberOfPartsValue)
+      : buyAmount.multiply(numberOfPartsValue)
+    return adjustedForParts?.quotient.toString() ?? null
+  }, [isLoading, numberOfPartsValue, buyAmount, prevNumberOfParts, dca, dcaQuoteMatches])
 
   useEffect(() => {
     if (!outputCurrency || !quote || !quoteBuyAmount) {

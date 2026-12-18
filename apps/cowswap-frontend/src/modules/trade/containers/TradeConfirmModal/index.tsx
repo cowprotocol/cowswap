@@ -49,6 +49,7 @@ const Container = styled.div`
 export interface TradeConfirmModalProps extends React.PropsWithChildren {
   orderType: UiOrderType
   submittedContent?: ReactNode
+  submittedTitle?: string
   showGetNotifiedMessage?: boolean
   onViewOrders?: () => void | Promise<void>
 }
@@ -68,6 +69,7 @@ interface InnerComponentProps extends React.PropsWithChildren {
   permitAmount: CurrencyAmount<Currency> | null
   isSafeWallet: boolean
   submittedContent?: ReactNode
+  submittedTitle?: string
   showGetNotifiedMessage: boolean
   onGetNotifiedClick: () => void
   onDismissGetNotifiedMessage: () => void
@@ -77,6 +79,7 @@ interface InnerComponentProps extends React.PropsWithChildren {
 export function TradeConfirmModal({
   children,
   submittedContent,
+  submittedTitle,
   orderType,
   showGetNotifiedMessage,
   onViewOrders,
@@ -131,6 +134,7 @@ export function TradeConfirmModal({
         permitAmount={permitAmount}
         isSafeWallet={isSafeWallet}
         submittedContent={submittedContent}
+        submittedTitle={submittedTitle}
         showGetNotifiedMessage={Boolean(
           showGetNotifiedMessage &&
             areTelegramNotificationsAvailable &&
@@ -165,6 +169,7 @@ function InnerComponent({
   permitAmount,
   transactionHash,
   submittedContent,
+  submittedTitle,
   showGetNotifiedMessage,
   onGetNotifiedClick,
   onDismissGetNotifiedMessage,
@@ -211,6 +216,7 @@ function InnerComponent({
           isSafeWallet={isSafeWallet}
           onDismiss={onDismiss}
           hash={transactionHash}
+          title={submittedTitle}
           showGetNotifiedMessage={showGetNotifiedMessage}
           onGetNotifiedClick={onGetNotifiedClick}
           onDismissGetNotifiedMessage={onDismissGetNotifiedMessage}

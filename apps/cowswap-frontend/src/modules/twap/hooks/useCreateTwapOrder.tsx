@@ -67,6 +67,7 @@ import { buildEoaTwapSigningStepPlan } from '../utils/buildEoaTwapSigningStepPla
 import {
   assertTwapOrderSalt,
   buildTwapOrderParamsStruct,
+  createDcaSalt,
   createTwapOrderSalt,
 } from '../utils/buildTwapOrderParamsStruct'
 import { EoaTwapPlacementCancelledError, startEoaTwapPlacement } from '../utils/eoaTwapPlacementCancel'
@@ -113,17 +114,18 @@ export function useCreateTwapOrder() {
   const { isTwapEoaEnabled } = useFeatureFlags()
   const config = useConfig()
 
-  const { inputCurrencyAmount, outputCurrencyAmount, tradeType } = useAdvancedOrdersDerivedState()
-  const analyticsCategory = tradeType ?? TradeType.TWAP
+  const derived = useAdvancedOrdersDerivedState()
+  const isDca = derived.tradeType === TradeType.DCA
+  const inputCurrencyAmount = isDca ? twapOrder?.sellAmount : derived.inputCurrencyAmount
+  const outputCurrencyAmount = isDca ? twapOrder?.buyAmount : derived.outputCurrencyAmount
+  const analyticsCategory = derived.tradeType ?? TradeType.TWAP
 
   const appDataInfo = useAppData()
   const sendSafeTransactions = useSendBatchTransactions()
 
   const amountToSignApprove = useGetAmountToSignApprove()
-  // The line above can be misleading because `useGetAmountToSignApprove` checks against the vault relayer allowance,
-  // but we want to approve the poller instead, and it can return null when the form is not ready yet or `0` when the
-  // vault relayer already covers the trade.
-  // Note permit does not use this value. It always permits the exact TWAP sell (`amountToCover`).
+  // The shared hook returns null when the form is incomplete and zero when its spender is already covered.
+  // EOA placement checks the poller allowance separately before requesting a permit or approval.
   const amountToApprove = amountToSignApprove ? BigInt(amountToSignApprove.quotient.toString()) : maxUint256
   const twapOrderCreationContext = useTwapOrderCreationContext(
     inputCurrencyAmount as Nullish<CurrencyAmount<Token>>,
@@ -212,7 +214,7 @@ export function useCreateTwapOrder() {
         outputAmount: outputCurrencyAmount,
       }
 
-      const orderType = UiOrderType.TWAP
+      const orderType = isDca ? UiOrderType.DCA : UiOrderType.TWAP
 
       const twapFlowAnalyticsContext: TradeFlowAnalyticsContext = {
         account,
@@ -244,13 +246,13 @@ export function useCreateTwapOrder() {
 
         const eoaPoller = isEoaTwap ? requireEoaTwapPollerAddress(chainId, pollerAddress) : undefined
 
-        let salt: Hex | undefined
+        let salt: Hex | undefined = isDca ? createDcaSalt() : undefined
         let updatedAppData = appDataInfo
         let updatedTwapOrder = twapOrder
         let isProxyDeployed = false
 
         if (eoaPoller) {
-          salt = assertTwapOrderSalt(createTwapOrderSalt())
+          salt ??= assertTwapOrderSalt(createTwapOrderSalt())
 
           const cowShedSdk = new CowShedSdk(
             undefined,
@@ -357,7 +359,7 @@ export function useCreateTwapOrder() {
           let pollerPermitData: PermitHookData | null = null
 
           if (pollerApprovalNeeds.needsApproval) {
-            // EIP-2612 permits the exact TWAP sell. Dai-like finite amounts use on-chain approve.
+            // EIP-2612 permits the requested allowance. DAI-style permits grant unlimited allowance.
             pollerPermitData = await ensureEoaTwapSpenderAllowance({
               config,
               chainId,
@@ -509,6 +511,7 @@ export function useCreateTwapOrder() {
       }
     },
     [
+      isDca,
       isTwapEoaEnabled,
       isSafeWallet,
       isEoa,

@@ -3,6 +3,8 @@ import { ReactNode } from 'react'
 import { isInjectedWidget } from '@cowprotocol/common-utils'
 import { CowLoadingIcon } from '@cowprotocol/ui'
 
+import { useLingui } from '@lingui/react/macro'
+
 import * as styledEl from './styled'
 
 export interface CurrencyArrowSeparatorProps {
@@ -22,6 +24,7 @@ export function CurrencyArrowSeparator({
   disabled = false,
   isDarkMode = false,
 }: CurrencyArrowSeparatorProps): ReactNode {
+  const { t } = useLingui()
   const isInjectedWidgetMode = isInjectedWidget()
 
   return (
@@ -31,11 +34,17 @@ export function CurrencyArrowSeparator({
       isCollapsed={isCollapsed}
       hasSeparatorLine={hasSeparatorLine}
     >
-      <styledEl.LoadingWrapper type="button" $isLoading={isLoading} disabled={disabled} onClick={onSwitchTokens}>
+      <styledEl.LoadingWrapper
+        type="button"
+        aria-label={t`Switch tokens`}
+        $isLoading={isLoading}
+        disabled={disabled}
+        onClick={onSwitchTokens}
+      >
         {!isInjectedWidgetMode && isLoading ? (
           <CowLoadingIcon size={26} isDarkMode={isDarkMode} />
         ) : (
-          <styledEl.ArrowDownIcon disabled={disabled} />
+          <styledEl.ArrowDownIcon data-currency-switch-arrow disabled={disabled} />
         )}
       </styledEl.LoadingWrapper>
     </styledEl.Box>

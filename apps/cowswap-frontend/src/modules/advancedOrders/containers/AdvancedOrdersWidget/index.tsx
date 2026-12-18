@@ -27,7 +27,7 @@ import { TwapUnlockScreen } from '../../pure/TwapUnlockScreen/TwapUnlockScreen.p
 import { dcaUnlockedAtom } from '../../state/advancedOrdersAtom'
 import { AdvancedOrdersSettings } from '../AdvancedOrdersSettings'
 
-export type AdvancedOrdersWidgetParams = {
+export type AdvancedOrdersWidgetParams = Pick<TradeWidgetParams, 'tokenSelectorLayout'> & {
   disablePriceImpact: boolean
 }
 
@@ -51,8 +51,6 @@ export function AdvancedOrdersWidget({
   mapCurrencyInfo,
   topContent,
 }: AdvancedOrdersWidgetProps) {
-  const { disablePriceImpact } = params
-
   const {
     inputCurrency,
     outputCurrency,
@@ -114,12 +112,12 @@ export function AdvancedOrdersWidget({
   }
 
   const tradeWidgetParams: TradeWidgetParams = {
+    ...params,
     recipient,
     compactView: true,
     showRecipient,
     isTradePriceUpdating,
     priceImpact,
-    disablePriceImpact,
     disableSuggestedSlippageApi: true,
   }
 
