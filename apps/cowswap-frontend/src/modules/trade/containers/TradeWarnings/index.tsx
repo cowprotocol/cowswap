@@ -3,7 +3,7 @@ import React, { ReactNode, useMemo } from 'react'
 import { TradeFormValidation, useGetTradeFormValidations } from 'modules/tradeFormValidation'
 import { HighSuggestedSlippageWarning } from 'modules/tradeSlippage'
 
-import { TradeType } from 'common/modules/tradeNavigation'
+import { isAdvancedTrade } from 'common/modules/tradeNavigation'
 
 import { useDerivedTradeState } from '../../hooks/useDerivedTradeState'
 import { useGetReceiveAmountInfo } from '../../hooks/useGetReceiveAmountInfo'
@@ -22,7 +22,7 @@ export function TradeWarnings({ isTradePriceUpdating, enableSmartSlippage }: Tra
   const amountsToSignSellAmount = receiveAmountInfo?.amountsToSign.sellAmount
   // TWAP quotes are per-part; the zero-approve warning must use the full form sell amount.
   const amountForZeroApproveWarning = useMemo(() => {
-    if (tradeType === TradeType.ADVANCED_ORDERS) {
+    if (isAdvancedTrade(tradeType)) {
       return inputCurrencyAmount ?? undefined
     }
 

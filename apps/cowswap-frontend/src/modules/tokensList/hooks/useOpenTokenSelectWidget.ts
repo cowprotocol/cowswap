@@ -11,7 +11,7 @@ import { Field } from 'legacy/state/types'
 import { useTradeTypeInfo } from 'modules/trade'
 
 import { CrossChainFamilySwitchState, useCrossChainFamilySwitch } from 'common/hooks/useCrossChainFamilySwitch'
-import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
+import { isSingleChainTrade, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 
 import { useCloseTokenSelectWidget } from './useCloseTokenSelectWidget'
 import { useUpdateSelectTokenWidgetState } from './useUpdateSelectTokenWidgetState'
@@ -33,7 +33,7 @@ export function useOpenTokenSelectWidget(): (
   const tradeTypeInfo = tradeTypeInfoFromState ?? tradeTypeInfoFromUrl
   const tradeType = tradeTypeInfo?.tradeType
   // Advanced trades lock the target chain so price guarantees stay valid while the widget is open.
-  const shouldLockTargetChain = tradeType === TradeType.LIMIT_ORDER || tradeType === TradeType.ADVANCED_ORDERS
+  const shouldLockTargetChain = isSingleChainTrade(tradeType)
 
   return useCallback(
     (selectedToken, field, oppositeToken, onSelectToken) => {

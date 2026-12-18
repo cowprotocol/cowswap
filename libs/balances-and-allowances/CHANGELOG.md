@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.1.2](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v4.1.1...balances-and-allowances-v4.1.2) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/wallet@4.2.1
+  - @cowprotocol/tokens@4.1.2
+
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v4.1.0...balances-and-allowances-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/wallet@4.2.0
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/core@4.1.1
+  - @cowprotocol/tokens@4.1.1
+  - @cowprotocol/types@5.1.1
+
 ## [4.1.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v4.0.0...balances-and-allowances-v4.1.0) (2026-12-10)
 
 ### Minor Changes

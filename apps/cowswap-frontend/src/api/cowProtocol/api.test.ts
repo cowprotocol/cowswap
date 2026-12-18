@@ -1,18 +1,20 @@
-import { SolverCompetitionResponse, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { EnrichedOrder, SolverCompetitionResponse, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { orderBookApi } from 'cowSdk'
 
-import { getSolverCompetition } from './api'
+import { getOrdersByUids, getSolverCompetition } from './api'
 
 jest.mock('cowSdk', () => ({
   orderBookApi: {
     getSolverCompetition: jest.fn(),
+    getOrdersByUids: jest.fn(),
   },
 }))
 
 const getSolverCompetitionMock = orderBookApi.getSolverCompetition as jest.MockedFunction<
   typeof orderBookApi.getSolverCompetition
 >
+const getOrdersByUidsMock = orderBookApi.getOrdersByUids as jest.MockedFunction<typeof orderBookApi.getOrdersByUids>
 
 const CHAIN_ID = SupportedChainId.MAINNET
 const TX_HASH = '0xsettle'
@@ -34,5 +36,36 @@ describe('getSolverCompetition', () => {
     getSolverCompetitionMock.mockRejectedValue(new Error('not indexed'))
 
     await expect(getSolverCompetition(CHAIN_ID, TX_HASH)).resolves.toBeUndefined()
+  })
+})
+
+describe('getOrdersByUids', () => {
+  beforeEach(() => {
+    getOrdersByUidsMock.mockReset()
+  })
+
+  it('returns the found orders and drops the UIDs the order book reports as errors', async () => {
+    const order = { uid: '0xa' } as EnrichedOrder
+    getOrdersByUidsMock.mockResolvedValue([{ order }, { error: { uid: '0xb', description: 'x' } }])
+
+    await expect(getOrdersByUids(CHAIN_ID, ['0xa', '0xb'])).resolves.toEqual([order])
+  })
+
+  it('leaves `env` out of the context unless given, so the SDK keeps its own env', async () => {
+    getOrdersByUidsMock.mockResolvedValue([])
+
+    await getOrdersByUids(CHAIN_ID, ['0xa'])
+    await getOrdersByUids(CHAIN_ID, ['0xb'], 'prod')
+
+    expect(getOrdersByUidsMock.mock.calls.map(([, context]) => context)).toStrictEqual([
+      { chainId: CHAIN_ID },
+      { chainId: CHAIN_ID, env: 'prod' },
+    ])
+  })
+
+  it('returns no orders when the request fails', async () => {
+    getOrdersByUidsMock.mockRejectedValue(new Error('429'))
+
+    await expect(getOrdersByUids(CHAIN_ID, ['0xa'])).resolves.toEqual([])
   })
 })

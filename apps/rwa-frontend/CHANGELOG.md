@@ -1,5 +1,35 @@
 # @cowprotocol/rwa-frontend
 
+## [1.2.1](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v1.2.0...rwa-frontend-v1.2.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.16.0
+
+## [1.2.0](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v1.1.0...rwa-frontend-v1.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(rwa): align Stocks branding with CoW Swap
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+### Patch Changes
+
+- fix: use the right env when cancelling an order (#8774)
+
+- fix(rwa): more low-prio UI bug-fixes (#8761)
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.15.0
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/widget-lib@5.2.0
+  - @cowprotocol/analytics@4.1.1
+  - @cowprotocol/widget-react@3.3.12
+  - @cowprotocol/events@5.1.1
+
 ## [1.1.0](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v1.0.0...rwa-frontend-v1.1.0) (2026-12-10)
 
 ### Minor Changes

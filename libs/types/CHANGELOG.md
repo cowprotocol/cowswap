@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.1](https://github.com/cowprotocol/cowswap/compare/types-v5.1.0...types-v5.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.2.0
+
 ## [5.1.0](https://github.com/cowprotocol/cowswap/compare/types-v5.0.0...types-v5.1.0) (2026-12-10)
 
 ### Minor Changes

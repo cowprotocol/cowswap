@@ -8,7 +8,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 import { Field } from 'legacy/state/types'
 
 import { useOnSelectNetwork } from 'common/hooks/useOnSelectNetwork'
-import { TradeType } from 'common/modules/tradeNavigation'
+import { isSingleChainTrade, type TradeType } from 'common/modules/tradeNavigation'
 
 import { useSelectTokenWidgetState } from '../../../hooks/useSelectTokenWidgetState'
 import { TokenSelectionHandler } from '../../../types'
@@ -63,7 +63,7 @@ function getNetworkToSwitch(params: ShouldSwitchNetworkParams): SupportedChainId
 
   const shouldSwitch =
     field === Field.INPUT &&
-    (tradeType === TradeType.LIMIT_ORDER || tradeType === TradeType.ADVANCED_ORDERS) &&
+    isSingleChainTrade(tradeType) &&
     isSupportedChainId(targetChainId) &&
     targetChainId !== walletChainId
 

@@ -40,7 +40,8 @@ function createPriceChartVisibleAtom(key: string, defaultVisible: boolean): Writ
 const priceChartVisibleAtoms: Record<TradeType, WritableAtom<boolean, [boolean], void>> = {
   [TradeType.SWAP]: createPriceChartVisibleAtom('swapPriceChartVisible:v0', false),
   [TradeType.LIMIT_ORDER]: createPriceChartVisibleAtom('limitPriceChartVisible:v0', true),
-  [TradeType.ADVANCED_ORDERS]: createPriceChartVisibleAtom('twapPriceChartVisible:v0', true),
+  [TradeType.TWAP]: createPriceChartVisibleAtom('twapPriceChartVisible:v0', true),
+  [TradeType.DCA]: createPriceChartVisibleAtom('dcaPriceChartVisible:v0', false),
   [TradeType.YIELD]: createPriceChartVisibleAtom('yieldPriceChartVisible:v0', true),
 }
 

@@ -4,7 +4,7 @@ import { toMinutesLeft, type TwapProgress } from './twapProgress'
 
 import type { OpenOrder } from '../api/openOrders'
 
-import { formatDuration } from '@/shared/lib/format'
+import { formatDuration, formatWithMinimum } from '@/shared/lib/format'
 
 const percentFormatter = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 })
 
@@ -13,7 +13,7 @@ export function formatOrderProgress(
   { filledFraction, validTo }: Pick<OpenOrder, 'filledFraction' | 'validTo'>,
   now: number,
 ): string {
-  const filled = filledFraction > 0 ? `${percentFormatter.format(filledFraction)} filled` : null
+  const filled = filledFraction > 0 ? `${formatWithMinimum(filledFraction, percentFormatter)} filled` : null
 
   if (validTo <= now) {
     return filled ? `${filled} · Expired` : 'Expired'

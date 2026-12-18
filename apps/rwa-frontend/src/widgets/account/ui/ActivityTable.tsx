@@ -8,7 +8,12 @@ import { RowMenu } from './RowMenu'
 import { StatusBadge } from './StatusBadge'
 
 import { formatActivityDate } from '../lib/formatActivityDate'
-import { formatPaidAmount, formatReceivedAmount } from '../lib/formatTradeLeg'
+import {
+  formatExactPaidAmount,
+  formatExactReceivedAmount,
+  formatPaidAmount,
+  formatReceivedAmount,
+} from '../lib/formatTradeLeg'
 import { ORDER_TYPE_LABELS } from '../lib/orderType'
 
 import type { Activity } from '../api/activity'
@@ -16,6 +21,7 @@ import type { RwaTokenSummary } from '@/entities/asset'
 
 import { getCowExplorerOrderUrl, getExplorerTxUrl } from '@/shared/lib/chain'
 import { ArrowUpRightIcon, LinkIcon } from '@/shared/ui/icons'
+import { RoundedValue } from '@/shared/ui/rounded-value'
 import { StatusMessage } from '@/shared/ui/status-message'
 import { TokenLogo } from '@/shared/ui/token-logo'
 
@@ -85,8 +91,12 @@ function ActivityRow({ item, logoUrl }: { item: Activity; logoUrl: string | null
         </div>
       </td>
       <td className={styles.numeric}>
-        <span className={styles.strong}>{formatPaidAmount(item)} →</span>
-        <span className={styles.secondary}>{formatReceivedAmount(item)}</span>
+        <span className={styles.strong}>
+          <RoundedValue exact={formatExactPaidAmount(item)}>{formatPaidAmount(item)}</RoundedValue> →
+        </span>
+        <span className={styles.secondary}>
+          <RoundedValue exact={formatExactReceivedAmount(item)}>{formatReceivedAmount(item)}</RoundedValue>
+        </span>
       </td>
       <td className={styles.numeric}>
         <span className={styles.strong}>{formatActivityDate(item.timestamp)}</span>

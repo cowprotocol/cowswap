@@ -1,5 +1,35 @@
 # Changelog
 
+## [4.2.1](https://github.com/cowprotocol/cowswap/compare/wallet-v4.2.0...wallet-v4.2.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.16.0
+  - @cowprotocol/ui@4.2.1
+
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/wallet-v4.1.0...wallet-v4.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat: enable wait & save for smart wallets (#8796)
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.15.0
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/ui@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/common-hooks@4.1.1
+  - @cowprotocol/core@4.1.1
+  - @cowprotocol/ens@4.1.1
+  - @cowprotocol/types@5.1.1
+  - @cowprotocol/iframe-transport@2.3.20
+
 ## [4.1.0](https://github.com/cowprotocol/cowswap/compare/wallet-v4.0.0...wallet-v4.1.0) (2026-12-10)
 
 ### Minor Changes

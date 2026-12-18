@@ -1,7 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
-import { CompetitionOrderStatus, OrderClass, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { CompetitionOrderStatus, SupportedChainId } from '@cowprotocol/cow-sdk'
 import {
   CowWidgetEventListener,
   CowWidgetEvents,
@@ -10,6 +10,7 @@ import {
   OnExpiredOrderPayload,
   OnFulfilledOrderPayload,
 } from '@cowprotocol/events'
+import { OrderClass } from '@cowprotocol/types'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { WIDGET_EVENT_EMITTER } from 'widgetEventEmitter'

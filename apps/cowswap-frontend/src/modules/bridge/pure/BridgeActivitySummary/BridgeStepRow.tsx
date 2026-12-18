@@ -23,9 +23,13 @@ export function BridgeStepRow({ context }: BridgeStepRowProps): ReactNode {
     quoteBridgeContext,
     statusResult,
     explorerUrl,
+    isBridgeDataUnavailable,
   } = context
   const { i18n } = useLingui()
-  const bridgeStatus = bridgingStatus === SwapAndBridgeStatus.DEFAULT ? SwapAndBridgeStatus.PENDING : bridgingStatus
+  const bridgeStatus =
+    bridgingStatus === SwapAndBridgeStatus.DEFAULT && !isBridgeDataUnavailable
+      ? SwapAndBridgeStatus.PENDING
+      : bridgingStatus
 
   return (
     <BridgeSummaryRow>
@@ -57,7 +61,7 @@ export function BridgeStepRow({ context }: BridgeStepRowProps): ReactNode {
               explorerUrl={explorerUrl}
             />
           ) : (
-            <PreparingBridgingContent overview={context.overview} />
+            <PreparingBridgingContent overview={context.overview} isUnavailable={isBridgeDataUnavailable} />
           )}
         </BridgeDetailsContainer>
       </StepContent>
