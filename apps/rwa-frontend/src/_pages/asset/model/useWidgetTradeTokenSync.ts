@@ -44,7 +44,7 @@ export function useWidgetTradeTokenSync(asset: RwaAsset, selection: TradeSelecti
 
           const sellChainId = payload.sellToken?.chainId
           const isWidgetOnAssetNetwork =
-            sellChainId === undefined || asset.tokens.some((token) => token.chainId === sellChainId)
+            sellChainId !== undefined && asset.tokens.some((token) => token.chainId === sellChainId)
           const quoteTokenKey = isWidgetOnAssetNetwork ? getWidgetQuoteTokenKey(payload, side, asset.tokens) : null
 
           if (!quoteTokenKey) return
