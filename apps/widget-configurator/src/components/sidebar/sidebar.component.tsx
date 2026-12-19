@@ -130,12 +130,14 @@ export function Sidebar({
         if (name === 'chainId' && nextValue !== prevState.chainId) {
           const chainId = nextValue as SupportedChainId
 
-          return { ...prevState, chainId, ...getDefaultTokenPair(chainId) }
+          return { ...prevState, chainId, ...getDefaultTokenPair(chainId), targetChainId: undefined }
         }
 
         return {
           ...prevState,
           [name]: nextValue,
+          // The buy field has no chain of its own, so whatever is typed there is a token on `chainId`.
+          ...(name === 'buyToken' ? { targetChainId: undefined } : {}),
         }
       })
     },
@@ -207,6 +209,8 @@ export function Sidebar({
           // token the user just picked — put COW opposite COW and the widget resets the whole pair.
           sellToken: selection.sellToken ?? '',
           buyToken: selection.buyToken ?? '',
+          // Without it the buy token is read on the sell chain, and a bridge destination is lost.
+          targetChainId: selection.buyTokenChainId !== chainId ? selection.buyTokenChainId : undefined,
           // The tab the user is on inside the iframe. Without it the next params update sends the
           // form's own tab back over, and a limit order being edited lands back on Swap.
           currentTradeType: selection.tradeType ?? prevState.currentTradeType,

@@ -5,7 +5,6 @@ import { useConnection } from 'wagmi'
 import { useCowAnalytics } from '@cowprotocol/analytics'
 import { useLocalStorageState } from '@cowprotocol/common-hooks'
 import { CowWidgetEventListeners, CowWidgetEvents } from '@cowprotocol/events'
-import { CowSwapWidgetParams } from '@cowprotocol/widget-lib'
 
 import { Box, IconButton, Snackbar } from '@mui/material'
 import { X } from 'react-feather'
@@ -35,12 +34,6 @@ import { DRAWER_WIDTH_CSS_VAR } from '../sidebar/sidebar.styles'
 import { Snippet } from '../snippet/snippet.component'
 import { LogoLoader } from '../ui/LogoLoader/LogoLoader.component'
 import { VersionedCowSwapWidget } from '../VersionedCowSwapWidget/VersionedCowSwapWidget'
-
-declare global {
-  interface Window {
-    cowSwapWidgetParams?: Partial<CowSwapWidgetParams>
-  }
-}
 
 const onLoadingError: () => void = () => {
   console.log('WIDGET LOADING ERROR')

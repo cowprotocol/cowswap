@@ -144,6 +144,11 @@ describe.skip('buildWidgetUrl', () => {
 })
 
 describe('buildWidgetUrlQuery', () => {
+  it('carries the bridge destination chain, which the buy asset is read on', () => {
+    expect(buildWidgetUrlQuery({ chainId: 42161, targetChainId: 1 }).get('targetChainId')).toBe('1')
+    expect(buildWidgetUrlQuery({ chainId: 42161 }).has('targetChainId')).toBe(false)
+  })
+
   it('serializes locale forcing as lng', () => {
     const query = buildWidgetUrlQuery({ locale: 'es-ES' })
 

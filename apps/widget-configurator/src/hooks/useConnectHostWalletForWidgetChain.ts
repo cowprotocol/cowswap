@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useConnection } from 'wagmi'
 
 import { isRejectRequestProviderError, normalizeError } from '@cowprotocol/common-utils'
-import { isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { isEvmChain, isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { OnTradeParamsPayload } from '@cowprotocol/events'
 import { connectSameWalletForNamespace } from '@cowprotocol/reown-utils'
 import { UiOrderType } from '@cowprotocol/types'
@@ -23,10 +23,7 @@ export interface WidgetTradeState {
   buyToken?: string
   /** Absent for a tab the widget params cannot name, which is what keeps the host off it. */
   tradeType?: TradeType
-  /**
-   * Where the buy token lives. The widget reports the *sell* chain as `chainId`, so this differing
-   * is how a bridge destination looks — and the configurator's form has no field for one.
-   */
+  /** Where `buyToken` lives. The widget reports the sell chain, so a different one is a bridge. */
   buyTokenChainId?: SupportedChainId
 }
 
@@ -183,8 +180,9 @@ function makeNamespaceActive(namespace: ChainNamespace): void {
 }
 
 /**
- * Keeps only the tokens belonging to the chain being reported: the widget emits params while it is
- * still moving, and handing back a token from the chain it is leaving pins one that cannot resolve.
+ * The widget reports the sell chain, so a buy token on another one is a bridge destination — except
+ * when selling on Solana, which bridges to nothing: there it can only be a token from the family
+ * being left, reported mid-move, and handing it back would pin one that cannot resolve.
  */
 function toWidgetTradeState(
   chainId: SupportedChainId,
@@ -192,11 +190,13 @@ function toWidgetTradeState(
   buyToken: OnTradeParamsPayload['buyToken'],
   orderType: OnTradeParamsPayload['orderType'],
 ): WidgetTradeState {
+  const keptBuyToken = buyToken?.chainId === chainId || !isSolanaChain(chainId) ? buyToken : undefined
+
   return {
     chainId,
     sellToken: sellToken?.chainId === chainId ? sellToken.address : undefined,
-    buyToken: buyToken?.chainId === chainId ? buyToken.address : undefined,
-    buyTokenChainId: buyToken?.chainId,
+    buyToken: keptBuyToken?.address,
+    buyTokenChainId: keptBuyToken?.chainId,
     tradeType: TRADE_TYPE_BY_ORDER_TYPE[orderType],
   }
 }

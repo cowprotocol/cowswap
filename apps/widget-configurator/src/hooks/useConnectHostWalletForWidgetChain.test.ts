@@ -344,6 +344,45 @@ describe('useConnectHostWalletForWidgetChain', () => {
     expect(result.current.widgetTradeState?.tradeType).toBe(TradeType.LIMIT)
   })
 
+  it('keeps a buy token on another chain, which is a bridge destination', () => {
+    setHostWallet({ evm: true, solana: true })
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    act(() =>
+      result.current.onTradeParams({
+        chainId: SupportedChainId.ARBITRUM_ONE,
+        orderType: UiOrderType.SWAP,
+        sellToken: { chainId: SupportedChainId.ARBITRUM_ONE, address: '0xweth-arb' },
+        buyToken: { chainId: SupportedChainId.MAINNET, address: '0xusdc' },
+      } as OnTradeParamsPayload),
+    )
+
+    expect(result.current.widgetTradeState).toMatchObject({
+      buyToken: '0xusdc',
+      buyTokenChainId: SupportedChainId.MAINNET,
+    })
+  })
+
+  it('drops a buy token from another chain when selling on Solana, which bridges to nothing', () => {
+    setHostWallet({ evm: true, solana: true })
+
+    const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp'))
+
+    // Only a report taken mid-move between families can look like this.
+    act(() =>
+      result.current.onTradeParams({
+        chainId: SupportedChainId.SOLANA,
+        orderType: UiOrderType.SWAP,
+        sellToken: { chainId: SupportedChainId.SOLANA, address: 'So11111111111111111111111111111111111111112' },
+        buyToken: { chainId: SupportedChainId.MAINNET, address: '0xusdc' },
+      } as OnTradeParamsPayload),
+    )
+
+    expect(result.current.widgetTradeState?.buyToken).toBeUndefined()
+    expect(result.current.widgetTradeState?.buyTokenChainId).toBeUndefined()
+  })
+
   it('maps the widget TWAP tab to the only name the widget params have for it', () => {
     setHostWallet({ evm: true, solana: true })
 

@@ -15,6 +15,8 @@ import type { WidgetTradeState } from './useConnectHostWalletForWidgetChain'
 export interface WidgetTradeSelection {
   sellToken?: string
   buyToken?: string
+  /** Set when `buyToken` is on another chain than the sell side: a bridge destination. */
+  buyTokenChainId?: SupportedChainId
   tradeType?: TradeType
 }
 
@@ -108,19 +110,13 @@ export function useSyncWidgetNetwork(
 
 /**
  * A snapshot already adopted means the effect re-ran over something the widget had no part in, and
- * re-applying it would throw away what the host edited since. A buy token on another chain than the
- * reported one is a bridge destination, which the form has no field for — writing that pair back
- * blanks the destination out.
+ * re-applying it would throw away what the host edited since.
  */
 function canAdoptWidgetPair(
   widgetTradeState: WidgetTradeState | undefined,
   lastMirrored: WidgetTradeState | undefined,
-): boolean {
-  if (!widgetTradeState || widgetTradeState === lastMirrored) return false
-
-  const { buyTokenChainId, chainId } = widgetTradeState
-
-  return buyTokenChainId === undefined || buyTokenChainId === chainId
+): widgetTradeState is WidgetTradeState {
+  return widgetTradeState !== undefined && widgetTradeState !== lastMirrored
 }
 
 /**

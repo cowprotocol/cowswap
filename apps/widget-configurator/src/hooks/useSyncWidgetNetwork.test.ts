@@ -8,6 +8,8 @@ import { renderHook } from '@testing-library/react'
 
 import { useSyncWidgetNetwork } from './useSyncWidgetNetwork'
 
+import type { WidgetTradeState } from './useConnectHostWalletForWidgetChain'
+
 jest.mock('wagmi', () => ({
   useConnection: jest.fn(),
   useSwitchChain: jest.fn(),
@@ -549,7 +551,7 @@ describe('useSyncWidgetNetwork, while the host is moving the widget itself', () 
     expect(setNetworkControlState).not.toHaveBeenCalledWith(SupportedChainId.SOLANA)
   })
 
-  it('leaves the pair alone while the widget is bridging to another chain', () => {
+  it('adopts a bridge destination picked on the buy side, chain and all', () => {
     const setNetworkControlState = jest.fn()
 
     mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.ARBITRUM_ONE])
@@ -558,24 +560,52 @@ describe('useSyncWidgetNetwork, while the host is moving the widget itself', () 
     >)
 
     // The widget reports the sell chain, so a buy token on another one is a bridge destination.
-    const opening = { chainId: SupportedChainId.MAINNET, sellToken: '0xweth', buyToken: '0xusdc' }
-    const bridging = {
+    const opening: WidgetTradeState = { chainId: SupportedChainId.MAINNET, sellToken: '0xweth', buyToken: '0xusdc' }
+    const bridging: WidgetTradeState = {
       chainId: SupportedChainId.MAINNET,
       sellToken: '0xweth',
+      buyToken: '0xusdc-arb',
       buyTokenChainId: SupportedChainId.ARBITRUM_ONE,
     }
 
     const { rerender } = renderHook(
-      ({ widget }: { widget: typeof opening | typeof bridging }) =>
+      ({ widget }: { widget: WidgetTradeState }) =>
         useSyncWidgetNetwork(SupportedChainId.MAINNET, setNetworkControlState, 'dapp', true, null, widget),
-      { initialProps: { widget: opening as typeof opening | typeof bridging } },
+      { initialProps: { widget: opening } },
     )
 
     rerender({ widget: bridging })
 
-    // The form has no field for a destination chain, so mirroring this pair would blank the
-    // destination out and the next params update would carry that loss into the iframe.
-    expect(setNetworkControlState).not.toHaveBeenCalled()
+    expect(setNetworkControlState).toHaveBeenLastCalledWith(SupportedChainId.MAINNET, bridging)
+  })
+
+  it('keeps the bridge destination when the user moves only the sell side to another chain', () => {
+    const setNetworkControlState = jest.fn()
+
+    mockedUseAvailableChains.mockReturnValue([SupportedChainId.MAINNET, SupportedChainId.ARBITRUM_ONE])
+    mockedUseConnection.mockReturnValue({ chainId: undefined, isConnected: false } as unknown as ReturnType<
+      typeof useConnection
+    >)
+
+    const opening: WidgetTradeState = { chainId: SupportedChainId.MAINNET, sellToken: '0xweth', buyToken: '0xusdc' }
+    // The widget keeps Ethereum USDC on the buy side, which turns the pair into a bridge from Arbitrum.
+    const sellMoved: WidgetTradeState = {
+      chainId: SupportedChainId.ARBITRUM_ONE,
+      sellToken: '0xweth-arb',
+      buyToken: '0xusdc',
+      buyTokenChainId: SupportedChainId.MAINNET,
+    }
+
+    const { rerender } = renderHook(
+      ({ widget }: { widget: WidgetTradeState }) =>
+        useSyncWidgetNetwork(SupportedChainId.MAINNET, setNetworkControlState, 'dapp', true, null, widget),
+      { initialProps: { widget: opening } },
+    )
+
+    rerender({ widget: sellMoved })
+
+    // Handed over whole: a pair without its destination chain is read entirely on Arbitrum.
+    expect(setNetworkControlState).toHaveBeenLastCalledWith(SupportedChainId.ARBITRUM_ONE, sellMoved)
   })
 
   it('leaves a chain the host has just chosen alone when the widget is still reporting the old one', () => {
