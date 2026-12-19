@@ -1137,7 +1137,7 @@ function dispatchSolanaRequest(source: Window | null, method: SolanaProviderMeth
     data: {
       key: iframeSolanaProviderTransport.key,
       method: IframeSolanaProviderEvents.SOLANA_PROVIDER_REQUEST,
-      solanaRequest: { id: 1, method, params: ['AA=='], account: 'So1anaAccount' },
+      solanaRequest: { id: 1, method, transactions: [Uint8Array.from([0])], account: 'So1anaAccount' },
     },
   })
 

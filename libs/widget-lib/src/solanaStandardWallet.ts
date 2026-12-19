@@ -84,7 +84,7 @@ export function solanaProviderFromStandardWallet(wallet: StandardWallet): Solana
       await getFeature<StandardDisconnectFeature>(wallet, STANDARD_DISCONNECT)?.disconnect()
     },
 
-    async signTransactions(transactionsBase64: string[], address: string): Promise<string[]> {
+    async signTransactions(transactions: Uint8Array[], address: string): Promise<Uint8Array[]> {
       const eligible = selectSolanaAccounts(wallet.accounts)
       // By address, never "the first one": the wallet can change accounts while the request is in
       // flight, and signing with the new one answers a question the widget never asked.
@@ -98,14 +98,9 @@ export function solanaProviderFromStandardWallet(wallet: StandardWallet): Solana
         )
       }
 
-      const signed = await signFeature.signTransaction(
-        ...transactionsBase64.map((transactionBase64) => ({
-          account,
-          transaction: decodeBase64(transactionBase64),
-        })),
-      )
+      const signed = await signFeature.signTransaction(...transactions.map((transaction) => ({ account, transaction })))
 
-      return signed.map(({ signedTransaction }) => encodeBase64(signedTransaction))
+      return signed.map(({ signedTransaction }) => signedTransaction)
     },
 
     on(event: SolanaProviderEvent, handler: SolanaProviderEventHandler): void {
@@ -141,29 +136,6 @@ export function solanaProviderFromStandardWallet(wallet: StandardWallet): Solana
       forEvent?.delete(handler)
     },
   }
-}
-
-function decodeBase64(value: string): Uint8Array {
-  const binary = atob(value)
-  const bytes = new Uint8Array(binary.length)
-
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i)
-  }
-
-  return bytes
-}
-
-function encodeBase64(bytes: Uint8Array): string {
-  // Chunked because `String.fromCharCode(...bytes)` blows the argument limit on a big transaction.
-  const CHUNK_SIZE = 0x8000
-  let binary = ''
-
-  for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK_SIZE))
-  }
-
-  return btoa(binary)
 }
 
 function getFeature<T>(wallet: StandardWallet, name: string): T | undefined {

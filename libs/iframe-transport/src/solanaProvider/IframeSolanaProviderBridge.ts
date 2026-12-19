@@ -124,25 +124,29 @@ export class IframeSolanaProviderBridge {
     if (!provider) return
 
     this.callProvider(provider, request)
-      .then((result) => this.forwardResponseToIframe({ id: request.id, result }))
+      .then((answer) => this.forwardResponseToIframe({ id: request.id, ...answer }))
       .catch((err: unknown) => this.forwardResponseToIframe({ id: request.id, error: stringifyError(err) }))
   }
 
-  private async callProvider(provider: SolanaProvider, request: SolanaProviderRequest): Promise<string[]> {
-    const { method, params, account } = request
+  private async callProvider(
+    provider: SolanaProvider,
+    request: SolanaProviderRequest,
+  ): Promise<Omit<SolanaProviderResponse, 'id' | 'error'>> {
+    const { method, transactions, account } = request
 
     switch (method) {
       case SolanaProviderMethod.CONNECT:
-        return provider.connect()
+        return { accounts: await provider.connect() }
 
       case SolanaProviderMethod.DISCONNECT:
         await provider.disconnect()
-        return []
+        return {}
 
       case SolanaProviderMethod.SIGN_TRANSACTIONS: {
         if (!account) throw new Error('The signing request names no account')
+        if (!isTransactionList(transactions)) throw new Error('The signing request carries no transactions')
 
-        return provider.signTransactions(params, account)
+        return { signedTransactions: await provider.signTransactions(transactions, account) }
       }
 
       default:
@@ -167,6 +171,11 @@ export class IframeSolanaProviderBridge {
       this.iframeOrigin,
     )
   }
+}
+
+// Structured clone rebuilds a typed array in the receiving realm, so `instanceof` holds across the frame.
+function isTransactionList(value: unknown): value is Uint8Array[] {
+  return Array.isArray(value) && value.length > 0 && value.every((item) => item instanceof Uint8Array)
 }
 
 function stringifyError(err: unknown): string {

@@ -22,16 +22,22 @@ export function toSolanaProvider(provider: AppKitSolanaProvider, address: string
   return {
     connect: () => Promise.resolve([address]),
     disconnect: () => provider.disconnect(),
-    signTransactions: async (transactionsBase64, requestedAddress) => {
+    signTransactions: async (transactions, requestedAddress) => {
       // The connected account can change while a request crosses the transport, and this provider
       // signs with whichever one it holds — so refuse rather than return bytes for another signer.
       if (requestedAddress !== address) {
         throw new Error(`The host wallet can no longer sign for ${requestedAddress}.`)
       }
 
-      const signed = await provider.signAllTransactions(transactionsBase64.map(decodeTransaction))
+      // The versioned reader, not `Transaction.from`: the legacy parser throws on a v0 version
+      // prefix, while this one dispatches on it and still round-trips a legacy transaction.
+      const signed = await provider.signAllTransactions(
+        transactions.map((transaction) => VersionedTransaction.deserialize(transaction)),
+      )
 
-      return signed.map(encodeTransaction)
+      // No signature check, which is what this path needs: the sponsor's slot stays empty until the
+      // back end fills it, and verifying would reject a transaction the user has correctly signed.
+      return signed.map((transaction) => transaction.serialize())
     },
   }
 }
@@ -50,18 +56,4 @@ export function useHostSolanaWallet(): HostSolanaWallet {
 
     return { address, solanaProvider: toSolanaProvider(walletProvider, address) }
   }, [walletProvider, address])
-}
-
-/**
- * The versioned reader for both wire formats, not `Transaction.from`: the legacy parser throws on a
- * v0 version prefix, while this one dispatches on it and still round-trips a legacy transaction.
- */
-function decodeTransaction(transactionBase64: string): VersionedTransaction {
-  return VersionedTransaction.deserialize(Buffer.from(transactionBase64, 'base64'))
-}
-
-function encodeTransaction(transaction: VersionedTransaction): string {
-  // No signature check here, which is what this path needs: the sponsor's slot stays empty until
-  // the back end fills it, and verifying would reject a transaction the user has correctly signed.
-  return Buffer.from(transaction.serialize()).toString('base64')
 }

@@ -9,13 +9,13 @@ export interface SolanaProvider {
 
   disconnect(): Promise<void>
 
-  /** @param transactionsBase64 Serialized unsigned transactions. Resolves to the signed ones, same order. */
   /**
+   * @param transactions Serialized unsigned transactions. Resolves to the signed ones, same order.
    * @param account base58 address the widget built these for — sign with that one or throw. The
    * host's connected account can change while a request is in flight, and signing with whichever
    * one is current then returns bytes the widget never asked for.
    */
-  signTransactions(transactionsBase64: string[], account: string): Promise<string[]>
+  signTransactions(transactions: Uint8Array[], account: string): Promise<Uint8Array[]>
 
   on?(event: SolanaProviderEvent, handler: SolanaProviderEventHandler): void
 
@@ -32,10 +32,7 @@ export enum SolanaProviderEvent {
   DISCONNECT = 'disconnect',
 }
 
-/**
- * A closed set rather than an open `request(method, params)`: Solana has no EIP-1193. Every payload
- * is a string, so it survives `postMessage` and the host library needs no Solana dependency.
- */
+/** A closed set rather than an open `request(method, params)`: Solana has no EIP-1193. */
 export enum SolanaProviderMethod {
   CONNECT = 'connect',
   DISCONNECT = 'disconnect',

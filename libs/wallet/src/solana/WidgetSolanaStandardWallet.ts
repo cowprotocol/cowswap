@@ -132,13 +132,11 @@ export class WidgetSolanaStandardWallet implements Wallet {
     }
 
     const signed = await this.provider.signTransactions(
-      inputs.map(({ transaction }) => Buffer.from(transaction).toString('base64')),
+      inputs.map(({ transaction }) => transaction),
       account.address,
     )
 
-    return signed.map((transactionBase64) => ({
-      signedTransaction: new Uint8Array(Buffer.from(transactionBase64, 'base64')),
-    }))
+    return signed.map((signedTransaction) => ({ signedTransaction }))
   }
 
   private setAccounts(addresses: string[]): void {

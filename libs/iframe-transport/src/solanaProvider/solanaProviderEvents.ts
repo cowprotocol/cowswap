@@ -16,7 +16,8 @@ export interface SolanaProviderOnEventPayload {
 export interface SolanaProviderRequest {
   id: number
   method: SolanaProviderMethod
-  params: string[]
+  /** Serialized unsigned transactions. Signing requests only. */
+  transactions?: Uint8Array[]
   /** Base58 address these transactions were built for. Signing requests only. */
   account?: string
 }
@@ -28,7 +29,10 @@ export interface SolanaProviderRequestPayload {
 export interface SolanaProviderResponse {
   id: number
   error?: string
-  result?: string[]
+  /** Base58 addresses, answering `connect`. */
+  accounts?: string[]
+  /** Serialized signed transactions, answering `signTransactions`. */
+  signedTransactions?: Uint8Array[]
 }
 
 export interface SolanaProviderResponsePayload {

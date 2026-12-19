@@ -1,9 +1,16 @@
 import { IframeSolanaProviderBridge } from './IframeSolanaProviderBridge'
-import { SolanaProvider, SolanaProviderEvent, SolanaProviderEventHandler } from './solanaProviderTypes'
+import { IframeSolanaProviderEvents, iframeSolanaProviderTransport } from './solanaProviderEvents'
+import {
+  SolanaProvider,
+  SolanaProviderEvent,
+  SolanaProviderEventHandler,
+  SolanaProviderMethod,
+} from './solanaProviderTypes'
 import { WidgetSolanaProvider } from './WidgetSolanaProvider'
 
 const TRUSTED_ORIGIN = 'https://swap.cow.fi'
 const ACCOUNT = 'CoWSoLaNaAcCoUnT11111111111111111111111111'
+const TX = Uint8Array.from([1, 2, 3])
 
 /**
  * Both ends live in the same jsdom window, so `postMessage` is re-dispatched with the origin the
@@ -27,7 +34,9 @@ function createHostWallet(overrides: Partial<SolanaProvider> = {}): SolanaProvid
   return {
     connect: jest.fn(async () => [ACCOUNT]),
     disconnect: jest.fn(async () => void 0),
-    signTransactions: jest.fn(async (transactions: string[]) => transactions.map((tx) => `signed:${tx}`)),
+    signTransactions: jest.fn(async (transactions: Uint8Array[]) =>
+      transactions.map((tx) => Uint8Array.from([...tx, 0xff])),
+    ),
     on(event, handler) {
       handlers.set(event, [...(handlers.get(event) || []), handler])
     },
@@ -60,6 +69,41 @@ describe('Solana iframe provider', () => {
     restorePostMessage()
   })
 
+  it.each([
+    ['base64 strings, the old wire format', ['AQID']],
+    ['no transactions at all', undefined],
+    ['an empty batch', []],
+  ])('refuses a signing request carrying %s, without asking the wallet', async (_, transactions) => {
+    const wallet = createHostWallet()
+    const onResponse = jest.fn()
+
+    bridge.onConnect(wallet)
+    iframeSolanaProviderTransport.listenToMessageFromWindow(
+      window,
+      window,
+      IframeSolanaProviderEvents.SOLANA_PROVIDER_RESPONSE,
+      onResponse,
+      TRUSTED_ORIGIN,
+    )
+    iframeSolanaProviderTransport.postMessageToWindow(
+      window,
+      IframeSolanaProviderEvents.SOLANA_PROVIDER_REQUEST,
+      {
+        solanaRequest: { id: 7, method: SolanaProviderMethod.SIGN_TRANSACTIONS, transactions, account: ACCOUNT },
+      } as never,
+      TRUSTED_ORIGIN,
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(onResponse).toHaveBeenCalledWith(
+      expect.objectContaining({
+        solanaResponse: { id: 7, error: 'The signing request carries no transactions' },
+      }),
+    )
+    expect(wallet.signTransactions).not.toHaveBeenCalled()
+  })
+
   it('connects through the host wallet', async () => {
     bridge.onConnect(createHostWallet())
 
@@ -71,10 +115,10 @@ describe('Solana iframe provider', () => {
     const wallet = createHostWallet()
     bridge.onConnect(wallet)
 
-    await expect(provider.signTransactions(['dHg='], ACCOUNT)).resolves.toEqual(['signed:dHg='])
+    await expect(provider.signTransactions([TX], ACCOUNT)).resolves.toEqual([Uint8Array.from([1, 2, 3, 0xff])])
     // The account travels with the request: the host must not sign with whichever one it holds by
     // the time it gets there.
-    expect(wallet.signTransactions).toHaveBeenCalledWith(['dHg='], ACCOUNT)
+    expect(wallet.signTransactions).toHaveBeenCalledWith([TX], ACCOUNT)
   })
 
   it('rejects with the host wallet error instead of hanging', async () => {
@@ -86,7 +130,7 @@ describe('Solana iframe provider', () => {
       }),
     )
 
-    await expect(provider.signTransactions(['dHg='], ACCOUNT)).rejects.toThrow('User rejected the request')
+    await expect(provider.signTransactions([TX], ACCOUNT)).rejects.toThrow('User rejected the request')
   })
 
   it('replays requests that arrived before the host connected its wallet', async () => {
@@ -185,7 +229,7 @@ describe('Solana iframe provider', () => {
   })
 
   it('fails a signature asked for before a wallet exists, rather than replaying it later', async () => {
-    const signing = provider.signTransactions(['dHg='], ACCOUNT)
+    const signing = provider.signTransactions([TX], ACCOUNT)
 
     await expect(signing).rejects.toThrow(/not connected/)
 
@@ -233,6 +277,6 @@ describe('Solana iframe provider', () => {
       timeoutMilliseconds: 10,
     })
 
-    await expect(provider2.signTransactions(['dHg='], ACCOUNT)).rejects.toThrow(/did not answer/)
+    await expect(provider2.signTransactions([TX], ACCOUNT)).rejects.toThrow(/did not answer/)
   })
 })

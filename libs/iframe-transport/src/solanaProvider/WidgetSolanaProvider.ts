@@ -4,6 +4,7 @@ import {
   IframeSolanaProviderEvents,
   iframeSolanaProviderTransport,
   SolanaProviderOnEventPayload,
+  SolanaProviderResponse,
   SolanaProviderResponsePayload,
 } from './solanaProviderEvents'
 import { SolanaProviderEvent, SolanaProviderMethod } from './solanaProviderTypes'
@@ -18,7 +19,7 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 600000
 
 interface PromiseCompleter {
   reject(error: Error): void
-  resolve(result: string[]): void
+  resolve(response: SolanaProviderResponse): void
 }
 
 interface WidgetSolanaProviderOptions {
@@ -32,7 +33,7 @@ interface WidgetSolanaProviderOptions {
  * The widget's end of {@link IframeSolanaProviderBridge}: a Solana wallet backed by the host dapp.
  *
  * It holds no keys and knows nothing about Solana's types — transactions cross the iframe boundary
- * as base64 and accounts as base58. `libs/wallet` wraps this into a Wallet Standard wallet, which
+ * as serialized bytes and accounts as base58. `libs/wallet` wraps this into a Wallet Standard wallet, which
  * is what Reown AppKit discovers and what the rest of the app actually talks to.
  */
 export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
@@ -80,7 +81,7 @@ export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
 
   async connect(): Promise<string[]> {
     const versionAtRequest = this.accountsVersion
-    const accounts = await this.request(SolanaProviderMethod.CONNECT, [])
+    const { accounts = [] } = await this.request(SolanaProviderMethod.CONNECT)
 
     // The host answers a connect only after its wallet's promise settles, while it forwards events
     // the moment they arrive — so a disconnect raised mid-connect reaches the widget first and this
@@ -94,7 +95,7 @@ export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
   }
 
   async disconnect(): Promise<void> {
-    await this.request(SolanaProviderMethod.DISCONNECT, [])
+    await this.request(SolanaProviderMethod.DISCONNECT)
 
     // Bumped as well as cleared: a `connect` still in flight was sent before this disconnect, so
     // its answer is already history. Without this it passes the version check and puts the account
@@ -103,21 +104,29 @@ export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
     this.accounts = []
   }
 
-  signTransactions(transactionsBase64: string[], account: string): Promise<string[]> {
-    return this.request(SolanaProviderMethod.SIGN_TRANSACTIONS, transactionsBase64, account)
+  async signTransactions(transactions: Uint8Array[], account: string): Promise<Uint8Array[]> {
+    const { signedTransactions = [] } = await this.request(SolanaProviderMethod.SIGN_TRANSACTIONS, {
+      transactions,
+      account,
+    })
+
+    return signedTransactions
   }
 
-  private request(method: SolanaProviderMethod, params: string[], account?: string): Promise<string[]> {
+  private request(
+    method: SolanaProviderMethod,
+    signing?: { transactions: Uint8Array[]; account: string },
+  ): Promise<SolanaProviderResponse> {
     const id = getUniqueId()
 
-    const promise = new Promise<string[]>((resolve, reject) => {
+    const promise = new Promise<SolanaProviderResponse>((resolve, reject) => {
       this.completers[id] = { resolve, reject }
     })
 
     iframeSolanaProviderTransport.postMessageToWindow(
       this.eventTarget,
       IframeSolanaProviderEvents.SOLANA_PROVIDER_REQUEST,
-      { solanaRequest: { id, method, params, account } },
+      { solanaRequest: { id, method, ...signing } },
       this.targetOrigin,
     )
 
@@ -143,7 +152,7 @@ export class WidgetSolanaProvider extends EventEmitter<SolanaProviderEvent> {
     if (solanaResponse.error !== undefined) {
       completer.reject(new Error(solanaResponse.error))
     } else {
-      completer.resolve(solanaResponse.result || [])
+      completer.resolve(solanaResponse)
     }
   }
 

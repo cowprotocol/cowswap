@@ -83,13 +83,13 @@ describe('solanaProviderFromStandardWallet', () => {
     await expect(solanaProviderFromStandardWallet(wallet).connect()).resolves.toEqual([ACCOUNT.address])
   })
 
-  it('signs transactions through the wallet, converting base64 to bytes and back', async () => {
+  it('signs transactions through the wallet', async () => {
     const { wallet, signTransaction } = createStandardWallet()
 
-    // `AQID` is base64 for the bytes 1, 2, 3; the fake wallet appends 0xff.
-    await expect(solanaProviderFromStandardWallet(wallet).signTransactions(['AQID'], ACCOUNT.address)).resolves.toEqual(
-      ['AQID/w=='],
-    )
+    // The fake wallet appends 0xff.
+    await expect(
+      solanaProviderFromStandardWallet(wallet).signTransactions([Uint8Array.from([1, 2, 3])], ACCOUNT.address),
+    ).resolves.toEqual([Uint8Array.from([1, 2, 3, 0xff])])
     expect(signTransaction).toHaveBeenCalledWith({ account: ACCOUNT, transaction: Uint8Array.from([1, 2, 3]) })
   })
 
@@ -97,8 +97,11 @@ describe('solanaProviderFromStandardWallet', () => {
     const { wallet } = createStandardWallet()
 
     await expect(
-      solanaProviderFromStandardWallet(wallet).signTransactions(['AQID', 'BAUG'], ACCOUNT.address),
-    ).resolves.toEqual(['AQID/w==', 'BAUG/w=='])
+      solanaProviderFromStandardWallet(wallet).signTransactions(
+        [Uint8Array.from([1, 2, 3]), Uint8Array.from([4, 5, 6])],
+        ACCOUNT.address,
+      ),
+    ).resolves.toEqual([Uint8Array.from([1, 2, 3, 0xff]), Uint8Array.from([4, 5, 6, 0xff])])
   })
 
   it('reports an account switch', () => {
@@ -132,7 +135,7 @@ describe('solanaProviderFromStandardWallet', () => {
 
     await expect(provider.connect()).resolves.toEqual([SOLANA_ACCOUNT.address])
 
-    await provider.signTransactions(['AQID'], SOLANA_ACCOUNT.address)
+    await provider.signTransactions([Uint8Array.from([1, 2, 3])], SOLANA_ACCOUNT.address)
 
     expect(signTransaction).toHaveBeenCalledWith({ account: SOLANA_ACCOUNT, transaction: Uint8Array.from([1, 2, 3]) })
   })
@@ -142,7 +145,7 @@ describe('solanaProviderFromStandardWallet', () => {
     const { wallet } = createStandardWallet({}, [watchOnly])
 
     await expect(
-      solanaProviderFromStandardWallet(wallet).signTransactions(['AQID'], watchOnly.address),
+      solanaProviderFromStandardWallet(wallet).signTransactions([Uint8Array.from([1, 2, 3])], watchOnly.address),
     ).rejects.toThrow('no connected Solana account')
   })
 
@@ -151,9 +154,9 @@ describe('solanaProviderFromStandardWallet', () => {
 
     // The request named the account the widget built for; signing with whatever is current now
     // would hand back bytes from a signer nobody asked for.
-    await expect(solanaProviderFromStandardWallet(wallet).signTransactions(['AQID'], ACCOUNT.address)).rejects.toThrow(
-      `can no longer sign for ${ACCOUNT.address}`,
-    )
+    await expect(
+      solanaProviderFromStandardWallet(wallet).signTransactions([Uint8Array.from([1, 2, 3])], ACCOUNT.address),
+    ).rejects.toThrow(`can no longer sign for ${ACCOUNT.address}`)
     expect(signTransaction).not.toHaveBeenCalled()
   })
 

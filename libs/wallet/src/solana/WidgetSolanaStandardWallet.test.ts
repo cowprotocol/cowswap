@@ -18,7 +18,7 @@ function createProvider(): WidgetSolanaProvider {
   return {
     connect: jest.fn(async () => [ACCOUNT]),
     disconnect: jest.fn(async () => void 0),
-    signTransactions: jest.fn(async (transactions: string[]) => transactions),
+    signTransactions: jest.fn(async (transactions: Uint8Array[]) => transactions),
     on: jest.fn(),
   } as unknown as WidgetSolanaProvider
 }
