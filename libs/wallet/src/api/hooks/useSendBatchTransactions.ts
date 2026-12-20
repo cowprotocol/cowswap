@@ -12,16 +12,16 @@ import { runWalletTransactionGuard } from '../../wagmi/walletTransactionGuard'
 import { useWalletInfo } from '../hooks'
 import { isAtomicBatchSupportedAtom } from '../state/walletCapabilitiesAtom'
 
-export type SendBatchTxCallback = (txs: MetaTransactionData[]) => Promise<string>
+export type SendBatchTxCallback = (txs: MetaTransactionData[], forceAtomic?: boolean) => Promise<string>
 
 export function useSendBatchTransactions(): SendBatchTxCallback {
   const config = useConfig()
   const safeAppsSdk = useAtomValue(safeAppsSdkAtom)
-  const { chainId, account } = useWalletInfo()
+  const { chainId, account, connector } = useWalletInfo()
   const isAtomicBatchSupported = useAtomValue(isAtomicBatchSupportedAtom)
 
   return useCallback(
-    async (txs: MetaTransactionData[]) => {
+    async (txs: MetaTransactionData[], forceAtomic = false) => {
       if (isAtomicBatchSupported === null) {
         throw new Error('Batch transactions status not know yet')
       }
@@ -37,10 +37,12 @@ export function useSendBatchTransactions(): SendBatchTxCallback {
           account,
           calls: calls as Parameters<typeof sendCalls>[1]['calls'],
           chainId,
+          connector,
+          forceAtomic,
         }).then((res) => res.id)
       }
 
-      if (safeAppsSdk) {
+      if (safeAppsSdk && !forceAtomic) {
         runWalletTransactionGuard(
           txs.map(({ to, data }) => ({ from: account, to, data })),
           chainId,
@@ -53,6 +55,6 @@ export function useSendBatchTransactions(): SendBatchTxCallback {
         throw new Error('Batch transactions sending is not supported')
       }
     },
-    [isAtomicBatchSupported, config, account, chainId, safeAppsSdk],
+    [isAtomicBatchSupported, config, account, chainId, connector, safeAppsSdk],
   )
 }

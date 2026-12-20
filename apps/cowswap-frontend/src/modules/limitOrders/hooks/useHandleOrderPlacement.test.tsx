@@ -285,6 +285,24 @@ describe('useHandleOrderPlacement', () => {
     expect(navigateToOrdersTableTab).toHaveBeenCalledWith(OrderTabId.OPEN)
   })
 
+  it('reveals a non-Safe approval bundle in the signing tab', async () => {
+    mockUseIsSafeApprovalBundle.mockReturnValue(true)
+    const context = {
+      ...tradeContextMock,
+      postOrderParams: { ...tradeContextMock.postOrderParams, isSafeWallet: false },
+    }
+    mockUseTradeFlowContext.mockReturnValue(context)
+    mockUseSafeBundleFlowContext.mockReturnValue(context as never)
+    const { result } = renderHook(
+      () => useHandleOrderPlacement(priceImpactMock, defaultLimitOrdersSettings, tradeConfirmActions),
+      { wrapper },
+    )
+    await act(result.current.callback)
+    expect(result.current.isSafeApprovalBundle).toBe(true)
+    expect(mockSafeBundleFlow).toHaveBeenCalled()
+    expect(revealOrderInOrdersTable).toHaveBeenCalledWith('0xOrderHash', OrderTabId.SIGNING)
+  })
+
   it('uses the regular permit flow instead of an approval bundle', async () => {
     mockUseIsSafeApprovalBundle.mockReturnValue(true)
     const permitTradeContext = {

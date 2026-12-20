@@ -78,4 +78,18 @@ describe('useSendBatchTransactions', () => {
     await expect(result.current([{ to: TO, value: '0', data: '0x01' }])).resolves.toBe('batch-id')
     expect(runWalletTransactionGuard).not.toHaveBeenCalled()
   })
+  it('requires atomic calls when explicitly requested', async () => {
+    mockAtoms(true)
+    jest.mocked(sendCalls).mockResolvedValue({ id: 'batch-id' } as Awaited<ReturnType<typeof sendCalls>>)
+    const { result } = renderHook(() => useSendBatchTransactions())
+    await expect(result.current([{ to: TO, value: '0', data: '0x01' }], true)).resolves.toBe('batch-id')
+    expect(sendCalls).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ forceAtomic: true }))
+  })
+
+  it('does not fall back to Safe when an EIP-5792 atomic batch is requested', async () => {
+    mockAtoms(false)
+    const { result } = renderHook(() => useSendBatchTransactions())
+    await expect(result.current([{ to: TO, value: '0', data: '0x01' }], true)).rejects.toThrow('not supported')
+    expect(send).not.toHaveBeenCalled()
+  })
 })

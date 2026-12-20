@@ -287,6 +287,20 @@ describe('useLimitOrdersTradeCallback', () => {
       expect(mockTradeFlow).not.toHaveBeenCalled()
     })
 
+    it('uses the bundle flow for an atomic-capable non-Safe EVM wallet', async () => {
+      mockUseIsSafeApprovalBundle.mockReturnValue(true)
+      mockUseTradeFlowContext.mockReturnValue({
+        ...tradeContextMock,
+        postOrderParams: { ...tradeContextMock.postOrderParams, isSafeWallet: false },
+      } as never)
+      const context = { postOrderParams: { isSafeWallet: false } } as never
+      mockUseSafeBundleFlowContext.mockReturnValue(context)
+      const { result } = renderTradeCallback()
+      await result.current()
+      expect(mockSafeBundleFlow).toHaveBeenCalledWith(context, tradeFlowParamsMock)
+      expect(mockTradeFlow).not.toHaveBeenCalled()
+    })
+
     it('uses the regular tradeFlow instead of a safe bundle when the wallet supports permit', async () => {
       mockUseIsSafeApprovalBundle.mockReturnValue(true)
       mockUseTradeFlowContext.mockReturnValue({

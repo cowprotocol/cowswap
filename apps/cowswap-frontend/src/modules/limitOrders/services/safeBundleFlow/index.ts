@@ -7,6 +7,7 @@ import type { MetaTransactionData } from '@safe-global/types-kit'
 
 import { tradingSdk } from 'tradingSdk/tradingSdk'
 
+import { BaseOrder, OrderStatus } from 'legacy/state/orders/actions'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/trade'
 
@@ -43,6 +44,8 @@ export async function safeBundleFlow(
 
   const { account, recipientAddressOrName, sellToken, buyToken, inputAmount, outputAmount, isSafeWallet } =
     params.postOrderParams
+
+  const tracking = getBundleTracking(isSafeWallet, params.bundleConnectorId)
 
   params.postOrderParams.appData = await removePermitHookFromAppData(params.postOrderParams.appData, params.typedHooks)
 
@@ -126,6 +129,7 @@ export async function safeBundleFlow(
         chainId: chainId,
         order: {
           ...order,
+          status: OrderStatus.PRESIGNATURE_PENDING,
           isHidden: true,
         },
         isSafeWallet,
@@ -136,39 +140,28 @@ export async function safeBundleFlow(
     logTradeFlow(LOG_PREFIX, 'STEP 5: build presign tx')
     const presignTx = await tradingSdk.getPreSignTransaction({ orderUid: orderId })
 
-    logTradeFlow(LOG_PREFIX, 'STEP 6: send safe tx')
-    const safeTransactionData: MetaTransactionData[] = [
-      { to: approveTx.to!, data: approveTx.data!, value: '0', operation: 0 },
-      { to: presignTx.to, data: presignTx.data, value: '0', operation: 0 },
-    ]
+    logTradeFlow(LOG_PREFIX, 'STEP 6: send approval and presign bundle')
+    const safeTransactionData = await buildBundleTransactions(params, config, approveTx, presignTx)
 
-    const shouldZeroApprove = await shouldZeroApproveFn({
-      tokenAddress: sellToken.address,
-      spender,
-      amountToApprove: amountToApprove ?? maxUint256,
-      forceApprove: true,
-      config,
-    })
+    const bundleId = await sendBatchTransactions(safeTransactionData, !isSafeWallet)
 
-    if (shouldZeroApprove) {
-      const zeroApproveTx = await buildZeroApproveTx({
-        tokenAddress: sellToken.address,
-        spender,
-      })
-      safeTransactionData.unshift({
-        to: zeroApproveTx.to!,
-        data: zeroApproveTx.data!,
-        value: '0',
-        operation: 0,
-      })
-    }
-
-    const safeTxHash = await sendBatchTransactions(safeTransactionData)
-
+    logTradeFlow(LOG_PREFIX, 'STEP 7: track bundle and unhide order')
+    partialOrderUpdate(
+      {
+        chainId: chainId,
+        order: {
+          id: order.id,
+          ...tracking(bundleId),
+          isHidden: false,
+        },
+        isSafeWallet,
+      },
+      dispatch,
+    )
     emitPostedOrderEvent({
       chainId,
       id: orderId,
-      orderCreationHash: safeTxHash,
+      orderCreationHash: isSafeWallet ? bundleId : undefined,
       kind: postOrderParams.kind,
       quoteId: postOrderParams.quoteId,
       receiver: recipientAddressOrName,
@@ -178,19 +171,6 @@ export async function safeBundleFlow(
       uiOrderType: UiOrderType.LIMIT,
     })
 
-    logTradeFlow(LOG_PREFIX, 'STEP 7: add safe tx hash and unhide order')
-    partialOrderUpdate(
-      {
-        chainId: chainId,
-        order: {
-          id: order.id,
-          presignGnosisSafeTxHash: safeTxHash,
-          isHidden: false,
-        },
-        isSafeWallet,
-      },
-      dispatch,
-    )
     analytics.sign(swapFlowAnalyticsContext)
 
     return orderId
@@ -210,4 +190,55 @@ export async function safeBundleFlow(
 
     throw error
   }
+}
+
+async function buildBundleTransactions(
+  params: SafeBundleFlowContext,
+  config: TradeFlowParams['config'],
+  approveTx: Awaited<ReturnType<typeof buildApproveTx>>,
+  presignTx: Awaited<ReturnType<typeof tradingSdk.getPreSignTransaction>>,
+): Promise<MetaTransactionData[]> {
+  const {
+    postOrderParams: { sellToken },
+    spender,
+    amountToApprove,
+  } = params
+  if (!approveTx.to || !approveTx.data) throw new Error('Invalid approval transaction')
+  const safeTransactionData: MetaTransactionData[] = [
+    { to: approveTx.to, data: approveTx.data, value: '0', operation: 0 },
+    { to: presignTx.to, data: presignTx.data, value: '0', operation: 0 },
+  ]
+
+  const shouldZeroApprove = await shouldZeroApproveFn({
+    tokenAddress: sellToken.address,
+    spender,
+    amountToApprove: amountToApprove ?? maxUint256,
+    forceApprove: true,
+    config,
+  })
+
+  if (shouldZeroApprove) {
+    const zeroApproveTx = await buildZeroApproveTx({
+      tokenAddress: sellToken.address,
+      spender,
+    })
+    if (!zeroApproveTx.to || !zeroApproveTx.data) throw new Error('Invalid zero approval transaction')
+    safeTransactionData.unshift({
+      to: zeroApproveTx.to,
+      data: zeroApproveTx.data,
+      value: '0',
+      operation: 0,
+    })
+  }
+
+  return safeTransactionData
+}
+
+function getBundleTracking(
+  isSafeWallet: boolean,
+  connectorId: string | undefined,
+): (id: string) => Pick<BaseOrder, 'presignGnosisSafeTxHash' | 'presignBatch'> {
+  if (isSafeWallet) return (id) => ({ presignGnosisSafeTxHash: id, presignBatch: undefined })
+  if (!connectorId) throw new Error('Missing wallet connector for approval bundle')
+  return (id) => ({ presignBatch: { id, connectorId }, presignGnosisSafeTxHash: undefined })
 }

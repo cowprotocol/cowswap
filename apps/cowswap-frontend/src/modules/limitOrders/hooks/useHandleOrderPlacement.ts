@@ -57,9 +57,9 @@ export function useHandleOrderPlacement(
   // tx bundling stuff
   const isSafeBundle = useIsSafeApprovalBundle(tradeContext?.postOrderParams.inputAmount)
   const canUsePermit = Boolean(tradeContext?.allowsOffchainSigning && isSupportedPermitInfo(tradeContext.permitInfo))
-  const isSafeApprovalBundle = isSafeBundle && Boolean(tradeContext?.postOrderParams.isSafeWallet) && !canUsePermit
+  const isSafeApprovalBundle = !isSolana && isSafeBundle && !canUsePermit
   const alternativeModalAnalytics = useAlternativeModalAnalytics()
-  const isSmartContractWallet = useAtomValue(isSmartContractWalletAtom)
+  const isSigningOrder = useAtomValue(isSmartContractWalletAtom) || isSafeApprovalBundle
 
   const isTradeContextReady = isSolana ? !!solanaContext : !!tradeContext
 
@@ -84,7 +84,7 @@ export function useHandleOrderPlacement(
         // Close receipt modal
         closeReceiptModal()
 
-        const ordersTableTab = isSmartContractWallet ? OrderTabId.SIGNING : OrderTabId.OPEN
+        const ordersTableTab = isSigningOrder ? OrderTabId.SIGNING : OrderTabId.OPEN
         const orderId = typeof orderHash === 'string' ? orderHash : store.get(tradeConfirmStateAtom).transactionHash
         setPlacedOrderHighlight({ orderId, tabId: ordersTableTab })
 
@@ -126,7 +126,7 @@ export function useHandleOrderPlacement(
     closeReceiptModal,
     hideAlternativeOrderModal,
     alternativeModalAnalytics,
-    isSmartContractWallet,
+    isSigningOrder,
     chainId,
   ])
 

@@ -2,6 +2,8 @@
 import { useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { Config, useConfig } from 'wagmi'
+
 import { getExplorerOrderLink, normalizeError, timeSinceInSeconds } from '@cowprotocol/common-utils'
 import { areAddressesEqual, EnrichedOrder, EthflowData, SupportedChainId as ChainId } from '@cowprotocol/cow-sdk'
 import { UiOrderType } from '@cowprotocol/types'
@@ -55,6 +57,7 @@ import { getOrder } from 'api/cowProtocol'
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 import { getUiOrderType } from 'utils/orderUtils/getUiOrderType'
 
+import { pollPresignBatches } from './pollPresignBatches'
 import {
   fetchAndClassifyOrders,
   getFulfilledOrderUidsForSurplusQueue,
@@ -81,6 +84,8 @@ interface HandlePresignedParams {
 }
 
 interface UpdateOrdersParams {
+  config: Config
+  dispatch: AppDispatch
   chainId: ChainId
   account: string
   isSafeWallet: boolean
@@ -112,6 +117,7 @@ export function PendingOrdersUpdater(): null {
   const blockNumber = useBlockNumber()
   const removeOrdersToCancel = useSetAtom(removeOrdersToCancelAtom)
   const dispatch = useDispatch<AppDispatch>()
+  const config = useConfig()
 
   const pending = useCombinedPendingOrders({ chainId, account })
   // TODO: Implement using SWR or retry/cancellable promises
@@ -208,6 +214,8 @@ export function PendingOrdersUpdater(): null {
         // eslint-disable-next-line react-hooks/immutability
         isUpdating.current = true
         return _updateOrders({
+          config,
+          dispatch,
           account,
           chainId,
           isSafeWallet,
@@ -233,6 +241,8 @@ export function PendingOrdersUpdater(): null {
     },
     [
       updatersRefMap,
+      config,
+      dispatch,
       addOrUpdateOrders,
       fulfillOrdersBatch,
       expireOrdersBatch,
@@ -370,6 +380,8 @@ async function _updateCreatingOrders(
 // TODO: Break down this large function into smaller functions
 // eslint-disable-next-line max-lines-per-function
 async function _updateOrders({
+  config,
+  dispatch,
   account,
   chainId,
   orders,
@@ -485,6 +497,14 @@ async function _updateOrders({
       isSafeWallet,
     })
   }
+
+  const resolvedIds = new Set([...fulfilled, ...expired, ...cancelled, ...presigned].map(({ order }) => order.uid))
+  await pollPresignBatches(
+    config,
+    chainId,
+    pending.filter(({ id }) => !resolvedIds.has(id)),
+    dispatch,
+  )
 
   // Update the presign Gnosis Safe Tx info (if applies)
   await _updatePresignGnosisSafeTx(
@@ -609,7 +629,12 @@ function handlePresignedOrders({
   const presignedIds = presigned.map((order) => order.uid)
 
   const newlyPreSignedOrders = orders
-    .filter((order) => order.status === OrderStatus.PRESIGNATURE_PENDING && presignedIds.includes(order.id))
+    .filter(
+      (order) =>
+        presignedIds.includes(order.id) &&
+        (order.status === OrderStatus.PRESIGNATURE_PENDING ||
+          (order.status === OrderStatus.PENDING && order.presignBatch && !order.presignBatch.apiConfirmed)),
+    )
     .map((order) => presignedMap[order.id])
 
   if (newlyPreSignedOrders.length === 0) {

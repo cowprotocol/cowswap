@@ -84,6 +84,7 @@ export interface BaseOrder extends OrderCreation {
   waitAndSaveVolumeFee?: WaitAndSaveVolumeFee
 
   // Wallet specific
+  presignBatch?: { id: string; connectorId: string; status?: 'success' | 'failure'; apiConfirmed?: boolean }
   presignGnosisSafeTxHash?: string // Gnosis Safe tx
   presignGnosisSafeTx?: SafeMultisigTransactionResponse // Gnosis Safe transaction info
 
@@ -201,6 +202,13 @@ export const preSignOrders = createAction<PresignedOrdersParams>('order/presignO
 export const updatePresignGnosisSafeTx = createAction<UpdatePresignGnosisSafeTxParams>(
   'order/updatePresignGnosisSafeTx',
 )
+
+export const resolvePresignBatch = createAction<{
+  chainId: ChainId
+  orderId: UID
+  batchId: string
+  status: 'success' | 'failure'
+}>('order/resolvePresignBatch')
 
 export const expireOrdersBatch = createAction<ExpireOrdersBatchParams>('order/expireOrdersBatch')
 

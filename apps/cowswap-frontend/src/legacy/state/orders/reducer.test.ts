@@ -10,6 +10,8 @@ import {
   invalidateAbandonedCreatingOrdersBatch,
   OrderStatus,
   requestOrderCancellation,
+  resolvePresignBatch,
+  preSignOrders,
   SerializedOrder,
 } from './actions'
 import { generateOrder } from './mocks'
@@ -307,5 +309,63 @@ describe('orders reducer', () => {
       expect(finalState[CHAIN_ID]?.creating[order.id]).toBeDefined()
       expect(finalState[CHAIN_ID]?.failed[order.id]).toBeUndefined()
     })
+  })
+})
+
+describe('EIP-5792 presign batches', () => {
+  function setup(): { state: OrdersState; order: SerializedOrder } {
+    const order = {
+      ...generateOrder({ owner: '0x1111111111111111111111111111111111111111', sellToken, buyToken }),
+      status: OrderStatus.PRESIGNATURE_PENDING,
+      presignBatch: { id: 'batch-id', connectorId: 'wallet' },
+    } as unknown as SerializedOrder
+    const state = reducer(undefined, addPendingOrder({ chainId: CHAIN_ID, id: order.id, order, isSafeWallet: false }))
+    return { state, order }
+  }
+
+  it.each(['success', 'failure'] as const)('reconciles %s and ignores a stale order-book status', (status) => {
+    const { state, order } = setup()
+    const result = reducer(
+      state,
+      resolvePresignBatch({ chainId: CHAIN_ID, orderId: order.id, batchId: 'batch-id', status }),
+    )
+    const bucket = status === 'success' ? 'pending' : 'failed'
+    expect(result[CHAIN_ID]?.presignaturePending[order.id]).toBeUndefined()
+    expect(result[CHAIN_ID]?.[bucket][order.id]?.order.presignBatch?.status).toBe(status)
+    const refreshed = reducer(result, addOrUpdateOrders({ chainId: CHAIN_ID, orders: [order], isSafeWallet: false }))
+    expect(refreshed[CHAIN_ID]?.[bucket][order.id]).toBeDefined()
+    expect(refreshed[CHAIN_ID]?.presignaturePending[order.id]).toBeUndefined()
+  })
+
+  it('ignores a mismatched batch ID and cannot revive an expired order', () => {
+    const { state, order } = setup()
+    const mismatch = reducer(
+      state,
+      resolvePresignBatch({ chainId: CHAIN_ID, orderId: order.id, batchId: 'old-id', status: 'success' }),
+    )
+    expect(mismatch).toBe(state)
+    const expired = reducer(state, expireOrdersBatch({ chainId: CHAIN_ID, ids: [order.id], isSafeWallet: false }))
+    expect(
+      reducer(
+        expired,
+        resolvePresignBatch({ chainId: CHAIN_ID, orderId: order.id, batchId: 'batch-id', status: 'success' }),
+      ),
+    ).toBe(expired)
+  })
+
+  it('records authoritative order-book confirmation without resetting the opening time', () => {
+    const { state, order } = setup()
+    const resolved = reducer(
+      state,
+      resolvePresignBatch({ chainId: CHAIN_ID, orderId: order.id, batchId: 'batch-id', status: 'success' }),
+    )
+    const confirmed = reducer(resolved, preSignOrders({ chainId: CHAIN_ID, ids: [order.id], isSafeWallet: false }))
+    expect(confirmed[CHAIN_ID]?.pending[order.id]?.order.presignBatch).toMatchObject({
+      status: 'success',
+      apiConfirmed: true,
+    })
+    expect(confirmed[CHAIN_ID]?.pending[order.id]?.order.openSince).toBe(
+      resolved[CHAIN_ID]?.pending[order.id]?.order.openSince,
+    )
   })
 })

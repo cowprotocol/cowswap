@@ -23,6 +23,7 @@ import {
   OrderStatus,
   preSignOrders,
   requestOrderCancellation,
+  resolvePresignBatch,
   SerializedOrder,
   setIsOrderRefundedBatch,
   setIsOrderUnfillable,
@@ -303,11 +304,33 @@ export default createReducer(initialState, (builder) =>
           deleteOrderById(state, chainId, id)
 
           orderObject.order.status = OrderStatus.PENDING
-          orderObject.order.openSince = now
+          orderObject.order.openSince ??= now
+          if (orderObject.order.presignBatch) {
+            orderObject.order.presignBatch.status = 'success'
+            orderObject.order.presignBatch.apiConfirmed = true
+          }
 
           addOrderToState(state, chainId, id, 'pending', orderObject.order, isSafeWallet)
         }
       })
+    })
+    .addCase(resolvePresignBatch, (state, action) => {
+      prefillState(state, action)
+      const { chainId, orderId, batchId, status } = action.payload
+      const orderObject = state[chainId].presignaturePending[orderId]
+      const batch = orderObject?.order.presignBatch
+      if (!orderObject || !batch || batch.id !== batchId || batch.status) return
+
+      batch.status = status
+      if (status === 'failure') {
+        failOrderById(state, chainId, orderId, orderObject.isSafeWallet)
+        return
+      }
+
+      deleteOrderById(state, chainId, orderId)
+      orderObject.order.status = OrderStatus.PENDING
+      orderObject.order.openSince = Date.now()
+      addOrderToState(state, chainId, orderId, 'pending', orderObject.order, orderObject.isSafeWallet)
     })
     // TODO: addCase for ethflow from open -> refunded
     .addCase(updatePresignGnosisSafeTx, (state, action) => {
@@ -579,6 +602,10 @@ export default createReducer(initialState, (builder) =>
     }),
 )
 
+function isStalePresignStatus(newOrder: SerializedOrder, existing: SerializedOrder): boolean {
+  return newOrder.status === OrderStatus.PRESIGNATURE_PENDING && !!existing.presignBatch?.status
+}
+
 function reClassifyOrder(
   newOrder: SerializedOrder,
   existingOrder: OrderObject | undefined,
@@ -589,6 +616,11 @@ function reClassifyOrder(
   }
   if (existingOrder?.order.status === OrderStatus.CANCELLED) {
     return { status: existingOrder.order.status, isCancelling: false }
+  }
+  // The order book may lag a wallet-confirmed or failed presign batch.
+  const existing = existingOrder?.order
+  if (existing && isStalePresignStatus(newOrder, existing)) {
+    return { status: existing.status, isCancelling: existing.isCancelling }
   }
   return { status: newOrder.status, isCancelling: existingOrder?.order.isCancelling || newOrder.isCancelling }
 }

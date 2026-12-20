@@ -2,7 +2,11 @@ import { maxUint256 } from 'viem'
 
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
+import { OrderStatus } from 'legacy/state/orders/actions'
+import { partialOrderUpdate } from 'legacy/state/orders/utils'
+
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
+import { addPendingOrderStep } from 'modules/trade/utils/addPendingOrderStep'
 import { shouldZeroApprove } from 'modules/zeroApproval'
 
 import { SafeBundleFlowContext } from '../types'
@@ -65,19 +69,23 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     error: jest.fn(),
   }
 
+  const sendBatchTransactions = jest.fn().mockResolvedValue('0xsafetxhash')
+
   function buildParams(
     quoteId: number | undefined,
     allowsOffchainSigning: boolean,
     amountToApprove?: bigint,
+    isSafeWallet = true,
   ): SafeBundleFlowContext {
     return {
       chainId: 1,
       dispatch: jest.fn(),
       config: {},
       spender: '0xspender',
-      sendBatchTransactions: jest.fn().mockResolvedValue('0xsafetxhash'),
+      sendBatchTransactions,
       quoteState: {},
       amountToApprove,
+      bundleConnectorId: 'wallet',
       postOrderParams: {
         class: 'limit',
         kind: 'sell',
@@ -96,13 +104,18 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
         partiallyFillable: false,
         appData: { fullAppData: '{}', doc: {} },
         quoteId,
-        isSafeWallet: true,
+        isSafeWallet,
       },
     } as unknown as SafeBundleFlowContext
   }
 
-  function run(quoteId: number | undefined, allowsOffchainSigning: boolean, amountToApprove?: bigint): Promise<string> {
-    return safeBundleFlow(buildParams(quoteId, allowsOffchainSigning, amountToApprove), {
+  function run(
+    quoteId: number | undefined,
+    allowsOffchainSigning: boolean,
+    amountToApprove?: bigint,
+    isSafeWallet = true,
+  ): Promise<string> {
+    return safeBundleFlow(buildParams(quoteId, allowsOffchainSigning, amountToApprove, isSafeWallet), {
       priceImpact: { priceImpact: undefined } as never,
       settingsState: {} as never,
       confirmPriceImpactWithoutFee: jest.fn().mockResolvedValue(true),
@@ -148,5 +161,42 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
 
     expect(buildApproveTx).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: maxUint256 }))
     expect(shouldZeroApprove).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: maxUint256 }))
+  })
+  it('stores a non-Safe bundle separately and starts in signing even for an offchain-signing wallet', async () => {
+    await run(123, true, undefined, false)
+    expect(sendBatchTransactions).toHaveBeenCalledWith(expect.any(Array), true)
+    expect(addPendingOrderStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isSafeWallet: false,
+        order: expect.objectContaining({ status: OrderStatus.PRESIGNATURE_PENDING, isHidden: true }),
+      }),
+      expect.any(Function),
+    )
+    expect(partialOrderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order: expect.objectContaining({
+          presignBatch: { id: '0xsafetxhash', connectorId: 'wallet' },
+          presignGnosisSafeTxHash: undefined,
+          isHidden: false,
+        }),
+      }),
+      expect.any(Function),
+    )
+  })
+
+  it('keeps the existing Safe transaction hash tracking', async () => {
+    await run(123, false)
+    expect(sendBatchTransactions).toHaveBeenCalledWith(expect.any(Array), false)
+    expect(partialOrderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order: expect.objectContaining({ presignGnosisSafeTxHash: '0xsafetxhash', presignBatch: undefined }),
+      }),
+      expect.any(Function),
+    )
+  })
+  it('does not expose a locally hidden order when the wallet rejects submission before returning a bundle ID', async () => {
+    sendBatchTransactions.mockRejectedValueOnce(new Error('User rejected the request'))
+    await expect(run(123, true, undefined, false)).rejects.toThrow('User rejected the request')
+    expect(partialOrderUpdate).not.toHaveBeenCalled()
   })
 })
