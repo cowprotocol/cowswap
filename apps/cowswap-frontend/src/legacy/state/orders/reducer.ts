@@ -277,6 +277,7 @@ export default createReducer(initialState, (builder) =>
       const { order, id, chainId, isSafeWallet } = action.payload
 
       order.openSince = CREATING_STATES.includes(order.status) ? undefined : Date.now()
+      delete order.presignSubmissionRejected
 
       // Ensure the order doesn't exist in multiple buckets (e.g., creating + pending)
       deleteOrderById(state, chainId, id)
@@ -324,6 +325,7 @@ export default createReducer(initialState, (builder) =>
       const { chainId, orderId } = action.payload
       const orderObject = state[chainId].presignaturePending[orderId]
       if (!orderObject?.order.isHidden || orderObject.order.presignBatch) return
+      orderObject.order.presignSubmissionRejected = true
       failOrderById(state, chainId, orderId, orderObject.isSafeWallet)
     })
     .addCase(resolvePresignBatch, (state, action) => {
@@ -615,7 +617,10 @@ export default createReducer(initialState, (builder) =>
 )
 
 function isStalePresignStatus(newOrder: SerializedOrder, existing: SerializedOrder): boolean {
-  return newOrder.status === OrderStatus.PRESIGNATURE_PENDING && !!existing.presignBatch?.status
+  return (
+    newOrder.status === OrderStatus.PRESIGNATURE_PENDING &&
+    Boolean(existing.presignBatch?.status || existing.presignSubmissionRejected)
+  )
 }
 
 function reClassifyOrder(
@@ -629,7 +634,7 @@ function reClassifyOrder(
   if (existingOrder?.order.status === OrderStatus.CANCELLED) {
     return { status: existingOrder.order.status, isCancelling: false }
   }
-  // The order book may lag a wallet-confirmed or failed presign batch.
+  // The order book may still report presign pending after wallet confirmation or rejection.
   const existing = existingOrder?.order
   if (existing && isStalePresignStatus(newOrder, existing)) {
     return { status: existing.status, isCancelling: existing.isCancelling }

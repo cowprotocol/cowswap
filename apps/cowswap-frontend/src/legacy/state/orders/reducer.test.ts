@@ -379,6 +379,28 @@ describe('EIP-5792 presign batches', () => {
     expect(result[CHAIN_ID]?.pending[order.id]).toBeUndefined()
   })
 
+  it.each([OrderStatus.FULFILLED, OrderStatus.CANCELLED, OrderStatus.EXPIRED] as const)(
+    'ignores stale presign confirmation after an independent order-book update to %s',
+    (status) => {
+      const { state, order } = setup()
+      const resolved = reducer(
+        state,
+        resolvePresignBatch({ chainId: CHAIN_ID, orderId: order.id, batchId: 'batch-id', status: 'success' }),
+      )
+      const terminal = reducer(
+        resolved,
+        addOrUpdateOrders({ chainId: CHAIN_ID, orders: [{ ...order, status }], isSafeWallet: false }),
+      )
+      const afterStaleResponse = reducer(
+        terminal,
+        preSignOrders({ chainId: CHAIN_ID, ids: [order.id], isSafeWallet: false }),
+      )
+      expect(afterStaleResponse).toBe(terminal)
+      expect(afterStaleResponse[CHAIN_ID]?.[status][order.id]?.order.status).toBe(status)
+      expect(afterStaleResponse[CHAIN_ID]?.pending[order.id]).toBeUndefined()
+    },
+  )
+
   it('fails only hidden orders without an accepted batch on rejection', () => {
     const { state, order } = setup()
     expect(reducer(state, rejectHiddenPresignOrder({ chainId: CHAIN_ID, orderId: order.id }))).toBe(state)
@@ -388,6 +410,43 @@ describe('EIP-5792 presign batches', () => {
       addPendingOrder({ chainId: CHAIN_ID, id: order.id, order: hidden, isSafeWallet: false }),
     )
     const rejected = reducer(waiting, rejectHiddenPresignOrder({ chainId: CHAIN_ID, orderId: order.id }))
-    expect(rejected[CHAIN_ID]?.failed[order.id]).toBeDefined()
+    expect(rejected[CHAIN_ID]?.failed[order.id]?.order.presignSubmissionRejected).toBe(true)
+  })
+
+  it('keeps a rejected hidden order out of active polling after an order-book refresh, but permits a new placement', () => {
+    const { order } = setup()
+    const hidden = { ...order, isHidden: true, presignBatch: undefined }
+    const waiting = reducer(
+      undefined,
+      addPendingOrder({ chainId: CHAIN_ID, id: order.id, order: hidden, isSafeWallet: false }),
+    )
+    const rejected = reducer(waiting, rejectHiddenPresignOrder({ chainId: CHAIN_ID, orderId: order.id }))
+    const apiOrder = { ...order, presignBatch: undefined, isHidden: undefined }
+    const refresh = addOrUpdateOrders({ chainId: CHAIN_ID, orders: [apiOrder], isSafeWallet: false })
+    const refreshed = reducer(rejected, refresh)
+    expect(refreshed[CHAIN_ID]?.failed[order.id]?.order).toMatchObject({
+      status: OrderStatus.FAILED,
+      isHidden: true,
+      presignSubmissionRejected: true,
+    })
+    expect(refreshed[CHAIN_ID]?.presignaturePending[order.id]).toBeUndefined()
+
+    const filled = reducer(
+      refreshed,
+      addOrUpdateOrders({
+        chainId: CHAIN_ID,
+        orders: [{ ...apiOrder, status: OrderStatus.FULFILLED }],
+        isSafeWallet: false,
+      }),
+    )
+    expect(filled[CHAIN_ID]?.fulfilled[order.id]?.order.status).toBe(OrderStatus.FULFILLED)
+
+    const retried = reducer(
+      refreshed,
+      addPendingOrder({ chainId: CHAIN_ID, id: order.id, order: { ...hidden }, isSafeWallet: false }),
+    )
+    const refreshedRetry = reducer(retried, refresh)
+    expect(refreshedRetry[CHAIN_ID]?.failed[order.id]).toBeUndefined()
+    expect(refreshedRetry[CHAIN_ID]?.presignaturePending[order.id]?.order.presignSubmissionRejected).toBeUndefined()
   })
 })

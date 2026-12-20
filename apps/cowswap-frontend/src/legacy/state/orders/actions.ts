@@ -85,6 +85,7 @@ export interface BaseOrder extends OrderCreation {
 
   // Wallet specific
   presignBatch?: { id: string; connectorId: string; status?: 'success' | 'failure'; apiConfirmed?: boolean }
+  presignSubmissionRejected?: boolean
   presignGnosisSafeTxHash?: string // Gnosis Safe tx
   presignGnosisSafeTx?: SafeMultisigTransactionResponse // Gnosis Safe transaction info
 
