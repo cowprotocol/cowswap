@@ -11,6 +11,7 @@ import {
   OrderStatus,
   requestOrderCancellation,
   resolvePresignBatch,
+  rejectHiddenPresignOrder,
   preSignOrders,
   SerializedOrder,
 } from './actions'
@@ -355,6 +356,7 @@ describe('EIP-5792 presign batches', () => {
 
   it('records authoritative order-book confirmation without resetting the opening time', () => {
     const { state, order } = setup()
+    const clock = jest.spyOn(Date, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(2000)
     const resolved = reducer(
       state,
       resolvePresignBatch({ chainId: CHAIN_ID, orderId: order.id, batchId: 'batch-id', status: 'success' }),
@@ -364,8 +366,28 @@ describe('EIP-5792 presign batches', () => {
       status: 'success',
       apiConfirmed: true,
     })
-    expect(confirmed[CHAIN_ID]?.pending[order.id]?.order.openSince).toBe(
-      resolved[CHAIN_ID]?.pending[order.id]?.order.openSince,
+    expect(resolved[CHAIN_ID]?.pending[order.id]?.order.openSince).toBe(1000)
+    expect(confirmed[CHAIN_ID]?.pending[order.id]?.order.openSince).toBe(1000)
+    clock.mockRestore()
+  })
+
+  it('does not revive an expired order after a stale presign response', () => {
+    const { state, order } = setup()
+    const expired = reducer(state, expireOrdersBatch({ chainId: CHAIN_ID, ids: [order.id], isSafeWallet: false }))
+    const result = reducer(expired, preSignOrders({ chainId: CHAIN_ID, ids: [order.id], isSafeWallet: false }))
+    expect(result[CHAIN_ID]?.expired[order.id]).toBeDefined()
+    expect(result[CHAIN_ID]?.pending[order.id]).toBeUndefined()
+  })
+
+  it('fails only hidden orders without an accepted batch on rejection', () => {
+    const { state, order } = setup()
+    expect(reducer(state, rejectHiddenPresignOrder({ chainId: CHAIN_ID, orderId: order.id }))).toBe(state)
+    const hidden = { ...order, isHidden: true, presignBatch: undefined }
+    const waiting = reducer(
+      undefined,
+      addPendingOrder({ chainId: CHAIN_ID, id: order.id, order: hidden, isSafeWallet: false }),
     )
+    const rejected = reducer(waiting, rejectHiddenPresignOrder({ chainId: CHAIN_ID, orderId: order.id }))
+    expect(rejected[CHAIN_ID]?.failed[order.id]).toBeDefined()
   })
 })

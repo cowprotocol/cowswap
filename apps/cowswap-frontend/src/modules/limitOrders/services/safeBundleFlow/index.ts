@@ -1,13 +1,19 @@
 import { maxUint256 } from 'viem'
 
-import { captureError, getOrderSentryTags, ERROR_TYPES, normalizeError } from '@cowprotocol/common-utils'
+import {
+  captureError,
+  getOrderSentryTags,
+  ERROR_TYPES,
+  normalizeError,
+  isRejectRequestProviderError,
+} from '@cowprotocol/common-utils'
 import { SigningScheme } from '@cowprotocol/cow-sdk'
 import { UiOrderType } from '@cowprotocol/types'
 import type { MetaTransactionData } from '@safe-global/types-kit'
 
 import { tradingSdk } from 'tradingSdk/tradingSdk'
 
-import { BaseOrder, OrderStatus } from 'legacy/state/orders/actions'
+import { BaseOrder, OrderStatus, rejectHiddenPresignOrder } from 'legacy/state/orders/actions'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/trade'
 
@@ -65,7 +71,7 @@ export async function safeBundleFlow(
   })
   beforeTrade?.()
 
-  const { chainId, postOrderParams, spender, dispatch, sendBatchTransactions, amountToApprove } = params
+  const { chainId, postOrderParams, spender, dispatch, amountToApprove } = params
 
   const validTo = calculateLimitOrdersDeadline(settingsState, params.quoteState)
 
@@ -143,7 +149,7 @@ export async function safeBundleFlow(
     logTradeFlow(LOG_PREFIX, 'STEP 6: send approval and presign bundle')
     const safeTransactionData = await buildBundleTransactions(params, config, approveTx, presignTx)
 
-    const bundleId = await sendBatchTransactions(safeTransactionData, !isSafeWallet)
+    const bundleId = await sendTrackedBundle(params, safeTransactionData, orderId)
 
     logTradeFlow(LOG_PREFIX, 'STEP 7: track bundle and unhide order')
     partialOrderUpdate(
@@ -241,4 +247,26 @@ function getBundleTracking(
   if (isSafeWallet) return (id) => ({ presignGnosisSafeTxHash: id, presignBatch: undefined })
   if (!connectorId) throw new Error('Missing wallet connector for approval bundle')
   return (id) => ({ presignBatch: { id, connectorId }, presignGnosisSafeTxHash: undefined })
+}
+
+async function sendTrackedBundle(
+  params: SafeBundleFlowContext,
+  transactions: MetaTransactionData[],
+  orderId: string,
+): Promise<string> {
+  const {
+    chainId,
+    dispatch,
+    sendBatchTransactions,
+    postOrderParams: { isSafeWallet },
+  } = params
+  try {
+    return await sendBatchTransactions(transactions, !isSafeWallet)
+  } catch (err: unknown) {
+    const error = normalizeError(err)
+    if (!isSafeWallet && isRejectRequestProviderError(error)) {
+      dispatch(rejectHiddenPresignOrder({ chainId, orderId }))
+    }
+    throw error
+  }
 }

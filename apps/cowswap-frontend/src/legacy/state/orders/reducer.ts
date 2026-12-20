@@ -24,6 +24,7 @@ import {
   preSignOrders,
   requestOrderCancellation,
   resolvePresignBatch,
+  rejectHiddenPresignOrder,
   SerializedOrder,
   setIsOrderRefundedBatch,
   setIsOrderUnfillable,
@@ -300,7 +301,11 @@ export default createReducer(initialState, (builder) =>
       ids.forEach((id) => {
         const orderObject = getOrderById(state, chainId, id)
 
-        if (orderObject) {
+        if (
+          orderObject &&
+          (orderObject.order.status === OrderStatus.PRESIGNATURE_PENDING ||
+            orderObject.order.status === OrderStatus.PENDING)
+        ) {
           deleteOrderById(state, chainId, id)
 
           orderObject.order.status = OrderStatus.PENDING
@@ -313,6 +318,13 @@ export default createReducer(initialState, (builder) =>
           addOrderToState(state, chainId, id, 'pending', orderObject.order, isSafeWallet)
         }
       })
+    })
+    .addCase(rejectHiddenPresignOrder, (state, action) => {
+      prefillState(state, action)
+      const { chainId, orderId } = action.payload
+      const orderObject = state[chainId].presignaturePending[orderId]
+      if (!orderObject?.order.isHidden || orderObject.order.presignBatch) return
+      failOrderById(state, chainId, orderId, orderObject.isSafeWallet)
     })
     .addCase(resolvePresignBatch, (state, action) => {
       prefillState(state, action)

@@ -203,6 +203,10 @@ export const updatePresignGnosisSafeTx = createAction<UpdatePresignGnosisSafeTxP
   'order/updatePresignGnosisSafeTx',
 )
 
+export const rejectHiddenPresignOrder = createAction<{ chainId: ChainId; orderId: UID }>(
+  'order/rejectHiddenPresignOrder',
+)
+
 export const resolvePresignBatch = createAction<{
   chainId: ChainId
   orderId: UID

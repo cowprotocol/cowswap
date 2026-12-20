@@ -2,7 +2,7 @@ import { maxUint256 } from 'viem'
 
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus, rejectHiddenPresignOrder } from 'legacy/state/orders/actions'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
@@ -71,6 +71,8 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
 
   const sendBatchTransactions = jest.fn().mockResolvedValue('0xsafetxhash')
 
+  const dispatch = jest.fn()
+
   function buildParams(
     quoteId: number | undefined,
     allowsOffchainSigning: boolean,
@@ -79,7 +81,7 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
   ): SafeBundleFlowContext {
     return {
       chainId: 1,
-      dispatch: jest.fn(),
+      dispatch,
       config: {},
       spender: '0xspender',
       sendBatchTransactions,
@@ -198,5 +200,6 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     sendBatchTransactions.mockRejectedValueOnce(new Error('User rejected the request'))
     await expect(run(123, true, undefined, false)).rejects.toThrow('User rejected the request')
     expect(partialOrderUpdate).not.toHaveBeenCalled()
+    expect(dispatch).toHaveBeenCalledWith(rejectHiddenPresignOrder({ chainId: 1, orderId: '0xorder' }))
   })
 })
