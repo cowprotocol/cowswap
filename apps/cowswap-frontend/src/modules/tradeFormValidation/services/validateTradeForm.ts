@@ -41,6 +41,7 @@ export function validateTradeForm(context: TradeFormValidationContext): TradeFor
     isRestoringConnection,
     isCaptchaPending,
     isCaptchaRequired,
+    isWidgetParamsPending,
     isCanonicalBatchScheduleLoading,
     swapMaximumSellAmount,
     solanaNativeShortfall,
@@ -101,6 +102,10 @@ export function validateTradeForm(context: TradeFormValidationContext): TradeFor
   // even if there are other issues with the trade (e.g. quote loading or wallet not connected)
   if (!inputAmountIsNotSet && isXstockTradeBelowLimit) {
     return [TradeFormValidation.XstockMinimumTradeSize]
+  }
+
+  if (isWidgetParamsPending) {
+    return [TradeFormValidation.WidgetParamsPending]
   }
 
   if (!isWrapUnwrap && isCaptchaPending) {

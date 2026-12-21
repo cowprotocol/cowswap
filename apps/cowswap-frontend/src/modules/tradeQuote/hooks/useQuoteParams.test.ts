@@ -6,6 +6,7 @@ import { useWalletInfo, WalletInfo } from '@cowprotocol/wallet'
 import { useWalletProvider } from '@cowprotocol/wallet-provider'
 
 import { renderHook } from '@testing-library/react'
+import { useIsWidgetParamsPending } from 'entities/injectedWidget'
 import { POLL_FUNDS_QUOTE_GAS } from 'entities/twap/composable-cow-poller.constants'
 
 import { useAppData } from 'modules/appData'
@@ -63,6 +64,9 @@ jest.mock('common/hooks/useIsProviderNetworkDeprecated', () => ({
 jest.mock('common/hooks/useIsProviderNetworkUnsupported', () => ({
   useIsProviderNetworkUnsupported: jest.fn(),
 }))
+jest.mock('entities/injectedWidget', () => ({
+  useIsWidgetParamsPending: jest.fn(),
+}))
 jest.mock('./useQuoteParamsRecipient', () => ({ useQuoteParamsRecipient: jest.fn() }))
 jest.mock('./useSmartSlippageFromQuote', () => ({ useSmartSlippageFromQuote: jest.fn() }))
 jest.mock('./useTradeQuote', () => ({ useTradeQuote: jest.fn() }))
@@ -96,6 +100,7 @@ const mockedUseIsProviderNetworkUnsupported = useIsProviderNetworkUnsupported as
 const mockedUseIsProviderNetworkDeprecated = useIsProviderNetworkDeprecated as jest.MockedFunction<
   typeof useIsProviderNetworkDeprecated
 >
+const mockedUseIsWidgetParamsPending = useIsWidgetParamsPending as jest.MockedFunction<typeof useIsWidgetParamsPending>
 const mockedUseQuoteParamsRecipient = useQuoteParamsRecipient as jest.MockedFunction<typeof useQuoteParamsRecipient>
 const mockedUseSmartSlippageFromQuote = useSmartSlippageFromQuote as jest.MockedFunction<
   typeof useSmartSlippageFromQuote
@@ -150,6 +155,7 @@ function setupDefaults(): void {
   mockedUseVolumeFee.mockReturnValue(undefined)
   mockedUseIsProviderNetworkUnsupported.mockReturnValue(false)
   mockedUseIsProviderNetworkDeprecated.mockReturnValue(false)
+  mockedUseIsWidgetParamsPending.mockReturnValue(false)
   mockedUseQuoteParamsRecipient.mockReturnValue({ receiver: ACCOUNT_ADDRESS, bridgeRecipient: undefined })
   mockedUseSmartSlippageFromQuote.mockReturnValue(null)
   mockedUseShouldUseAutoSlippage.mockReturnValue(false)
@@ -173,6 +179,14 @@ describe('useQuoteParams', () => {
 
     it('should return undefined when provider network is unsupported', () => {
       mockedUseIsProviderNetworkUnsupported.mockReturnValue(true)
+
+      const { result } = renderHook(() => useQuoteParams('1000000000000000000'))
+
+      expect(result.current).toBeUndefined()
+    })
+
+    it('should return undefined while widget params are pending', () => {
+      mockedUseIsWidgetParamsPending.mockReturnValue(true)
 
       const { result } = renderHook(() => useQuoteParams('1000000000000000000'))
 

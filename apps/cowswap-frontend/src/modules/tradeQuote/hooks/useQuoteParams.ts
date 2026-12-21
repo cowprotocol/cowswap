@@ -9,6 +9,7 @@ import { Currency } from '@cowprotocol/currency'
 import { QuoteBridgeRequest } from '@cowprotocol/sdk-bridging'
 import { isEoaAtom, useWalletInfo } from '@cowprotocol/wallet'
 
+import { useIsWidgetParamsPending } from 'entities/injectedWidget'
 import ms from 'ms.macro'
 import { Nullish } from 'types'
 
@@ -66,6 +67,7 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
   const isWrapOrUnwrap = useIsWrapOrUnwrap()
   const isProviderNetworkUnsupported = useIsProviderNetworkUnsupported()
   const isProviderNetworkDeprecated = useIsProviderNetworkDeprecated()
+  const isWidgetParamsPending = useIsWidgetParamsPending()
   const state = useDerivedTradeState()
   const volumeFee = useVolumeFee()
   const tradeSlippage = useTradeSlippageValueAndType()
@@ -92,7 +94,7 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
   }, [appData?.doc, isTwapEoaEnabled, isEoa, chainId])
 
   const params = useSafeMemo(() => {
-    if (isWrapOrUnwrap || isProviderNetworkUnsupported || isProviderNetworkDeprecated) return
+    if (isWrapOrUnwrap || isProviderNetworkUnsupported || isProviderNetworkDeprecated || isWidgetParamsPending) return
     if (!inputCurrency || !outputCurrency || !orderKind) return
 
     if (!amount) {
@@ -128,6 +130,7 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
     isWrapOrUnwrap,
     isProviderNetworkUnsupported,
     isProviderNetworkDeprecated,
+    isWidgetParamsPending,
     userSlippageBps,
   ])
 
