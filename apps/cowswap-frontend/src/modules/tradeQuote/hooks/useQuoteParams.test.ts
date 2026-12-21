@@ -1,6 +1,6 @@
 import { useAtomValue } from 'jotai'
 
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
+import { useDebounce, useFeatureFlags } from '@cowprotocol/common-hooks'
 import { OrderKind, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useWalletInfo, WalletInfo } from '@cowprotocol/wallet'
 import { useWalletProvider } from '@cowprotocol/wallet-provider'
@@ -37,7 +37,7 @@ jest.mock('@cowprotocol/wallet', () => ({
 }))
 jest.mock('@cowprotocol/wallet-provider', () => ({ useWalletProvider: jest.fn() }))
 jest.mock('@cowprotocol/common-hooks', () => ({
-  useDebounce: <T>(value: T) => value,
+  useDebounce: jest.fn(<T>(value: T) => value),
   useFeatureFlags: jest.fn(),
 }))
 jest.mock('@cowprotocol/common-utils', () => ({
@@ -87,6 +87,7 @@ jest.mock('common/hooks/useAppSigner', () => ({ useAppSignerForAccount: jest.fn(
 
 const mockedUseWalletInfo = useWalletInfo as jest.MockedFunction<typeof useWalletInfo>
 const mockedUseAtomValue = useAtomValue as jest.MockedFunction<typeof useAtomValue>
+const mockedUseDebounce = useDebounce as jest.MockedFunction<typeof useDebounce>
 const mockedUseFeatureFlags = useFeatureFlags as jest.MockedFunction<typeof useFeatureFlags>
 const mockedUseWalletProvider = useWalletProvider as jest.MockedFunction<typeof useWalletProvider>
 const mockedUseAppData = useAppData as jest.MockedFunction<typeof useAppData>
@@ -136,6 +137,7 @@ const mockOutputCurrency = {
 }
 
 function setupDefaults(): void {
+  mockedUseDebounce.mockImplementation(<T>(value: T) => value)
   mockedUseWalletInfo.mockReturnValue({
     account: ACCOUNT_ADDRESS,
     chainId: SupportedChainId.MAINNET,
@@ -565,6 +567,26 @@ describe('useQuoteParams', () => {
 
       expect(result.current!.appData).toBe(doc)
     })
+  })
+})
+
+describe('useQuoteParams while widget params are pending', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    setupDefaults()
+  })
+
+  it('should return undefined even when debounce still holds the previous params', () => {
+    mockedUseDebounce.mockReturnValue({
+      quoteParams: { amount: BigInt(1) },
+      inputCurrency: mockInputCurrency,
+      appData: { appCode: 'stale' },
+    })
+    mockedUseIsWidgetParamsPending.mockReturnValue(true)
+
+    const { result } = renderHook(() => useQuoteParams('1000000000000000000'))
+
+    expect(result.current).toBeUndefined()
   })
 })
 

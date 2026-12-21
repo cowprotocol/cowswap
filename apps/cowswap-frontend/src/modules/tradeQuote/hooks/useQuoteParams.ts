@@ -134,7 +134,10 @@ export function useQuoteParams(amount: Nullish<string>, partiallyFillable = fals
     userSlippageBps,
   ])
 
-  return useDebounce(params, AMOUNT_CHANGE_DEBOUNCE_TIME)
+  const debouncedParams = useDebounce(params, AMOUNT_CHANGE_DEBOUNCE_TIME)
+
+  // useDebounce keeps the previous quote for the delay, so a pending widget update would keep polling it.
+  return isWidgetParamsPending ? undefined : debouncedParams
 }
 
 function buildQuoteParams(args: BuildQuoteParamsArgs): QuoteParams {
