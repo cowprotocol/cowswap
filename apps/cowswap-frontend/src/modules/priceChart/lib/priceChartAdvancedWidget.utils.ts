@@ -2,12 +2,18 @@ import { i18n } from '@lingui/core'
 
 import type { useTheme } from 'common/hooks/useTheme'
 
+import { formatPriceChartValue } from './priceChart.utils'
+import { findChartSymbol } from './priceChartAdvancedSymbols.utils'
+import { getChartQuoteSymbol } from './priceChartCurrency.utils'
+
 import { TIME_RANGE_LABELS } from '../config/priceChart.constants'
 import { ADVANCED_CHART_OPTIONS, ADVANCED_CHART_TIME_FRAMES } from '../config/priceChartAdvanced.constants'
 
+import type { ChartSymbol } from './priceChartAdvancedSymbols.utils'
 import type {
   ChartingLibraryWidgetOptions,
   ChartPropertiesOverrides,
+  CustomFormatters,
   IChartingLibraryWidget,
   LanguageCode,
   Overrides,
@@ -60,6 +66,18 @@ export function getTradingViewLocaleOptions(
       text,
       title: i18n._(TIME_RANGE_LABELS[range]),
     })),
+  }
+}
+
+export function getTradingViewPriceFormatter(
+  symbols: ChartSymbol[],
+  locale: string,
+): NonNullable<CustomFormatters['priceFormatterFactory']> {
+  return (symbolInfo) => {
+    const ticker = symbolInfo?.ticker ?? symbolInfo?.name
+    const symbol = ticker ? findChartSymbol(symbols, ticker) : undefined
+    const quoteSymbol = getChartQuoteSymbol(symbol?.quoteCurrency)
+    return { format: (value) => formatPriceChartValue(value, locale, quoteSymbol) }
   }
 }
 
