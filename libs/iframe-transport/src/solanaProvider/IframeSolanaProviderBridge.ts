@@ -135,12 +135,14 @@ export class IframeSolanaProviderBridge {
     const { method, transactions, account } = request
 
     switch (method) {
-      case SolanaProviderMethod.CONNECT:
+      case SolanaProviderMethod.CONNECT: {
         return { accounts: await provider.connect() }
+      }
 
-      case SolanaProviderMethod.DISCONNECT:
+      case SolanaProviderMethod.DISCONNECT: {
         await provider.disconnect()
         return {}
+      }
 
       case SolanaProviderMethod.SIGN_TRANSACTIONS: {
         if (!account) throw new Error('The signing request names no account')
@@ -149,8 +151,9 @@ export class IframeSolanaProviderBridge {
         return { signedTransactions: await provider.signTransactions(transactions, account) }
       }
 
-      default:
+      default: {
         throw new Error(`Unknown Solana provider method: ${method}`)
+      }
     }
   }
 
