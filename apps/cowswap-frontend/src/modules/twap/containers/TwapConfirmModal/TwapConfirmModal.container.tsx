@@ -1,3 +1,4 @@
+import { useAtomValue } from 'jotai'
 import { ReactNode } from 'react'
 
 import { UiOrderType } from '@cowprotocol/types'
@@ -8,6 +9,7 @@ import { t } from '@lingui/core/macro'
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
 import { useViewPlacedOrder } from 'modules/ordersTable'
 import {
+  canonicalBatchNextBatchAtom,
   TradeConfirmation,
   TradeConfirmModal,
   useCommonTradeConfirmContext,
@@ -49,6 +51,7 @@ export function TwapConfirmModal(): ReactNode {
     inputCurrencyInfo,
     inputSymbolLabel,
     isConfirmDisabled,
+    isEoaTwap,
     isInsufficientBalance,
     localFormValidation,
     outputCurrencyInfo,
@@ -63,6 +66,9 @@ export function TwapConfirmModal(): ReactNode {
     rateInfoParams: frozenRateInfoParams,
     slippage: frozenSlippage,
   } = useFreezeWhileConfirming({ receiveAmountInfo, rateInfoParams, slippage })
+
+  const nextBatch = useAtomValue(canonicalBatchNextBatchAtom)
+  const firstPartStartTime = useFreezeWhileConfirming(isEoaTwap ? nextBatch : undefined)
 
   const { badgeProps, buttonProps, hasSigningPlan, isEoaTwapSuccess, onDismiss, steps } = useEoaTwapPlan({
     inputToken: inputCurrencyInfo.amount?.currency,
@@ -96,7 +102,7 @@ export function TwapConfirmModal(): ReactNode {
         recipient={recipient}
         recipientAddress={recipientAddress}
         account={account}
-        startTime={twapOrder?.startTime}
+        startTime={firstPartStartTime}
         numOfParts={numOfParts}
         partDuration={partDuration}
         totalDuration={totalDuration}

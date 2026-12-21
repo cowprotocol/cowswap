@@ -30,7 +30,7 @@ import { emitPostedOrderEvent } from 'modules/orders'
 import { useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
 import { getCowSoundSend } from 'modules/sounds'
-import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
+import { canonicalBatchScheduleAtom, useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
 
 import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
@@ -102,6 +102,10 @@ jest.mock('modules/ordersTable', () => ({
 jest.mock('modules/permit', () => ({ useGeneratePermitHook: jest.fn(), usePermitInfo: jest.fn() }))
 jest.mock('modules/sounds', () => ({ getCowSoundSend: jest.fn() }))
 jest.mock('modules/trade', () => ({
+  canonicalBatchScheduleAtom: jest.requireActual('jotai').atom(undefined),
+  getOptimisticCanonicalBatchSchedule: jest.requireActual(
+    'modules/trade/services/canonicalBatchSchedule/getCanonicalBatchSchedule',
+  ).getOptimisticCanonicalBatchSchedule,
   useTradeConfirmActions: jest.fn(),
   useTradePriceImpact: jest.fn(),
 }))
@@ -219,6 +223,9 @@ const writableIsEoaAtom = isEoaAtom as PrimitiveAtom<boolean>
 const writableIsSafeAppAtom = isSafeAppAtom as PrimitiveAtom<boolean | null>
 const writableIsSafeViaWcAtom = isSafeViaWcAtom as PrimitiveAtom<boolean | null>
 const writableIsSafeWalletAtom = isSafeWalletAtom as PrimitiveAtom<boolean>
+const writableBatchScheduleAtom = canonicalBatchScheduleAtom as PrimitiveAtom<
+  { nextBatch: number; nextBatchValidTo: number; intervalSeconds: number } | undefined
+>
 
 // eslint-disable-next-line max-lines-per-function
 describe('useCreateTwapOrder', () => {
@@ -228,6 +235,7 @@ describe('useCreateTwapOrder', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     getDefaultStore().set(writableIsEoaAtom, true)
+    getDefaultStore().set(writableBatchScheduleAtom, undefined)
     getDefaultStore().set(writableIsSafeAppAtom, false)
     getDefaultStore().set(writableIsSafeViaWcAtom, false)
     jest.mocked(useIsTxBundlingSupported).mockReturnValue(true)
@@ -270,6 +278,7 @@ describe('useCreateTwapOrder', () => {
         quotient: { toString: () => '1000000' },
       },
       buyAmount: { currency: { symbol: 'BUY' } },
+      startTime: 0,
     } as ReturnType<typeof useTwapOrder>)
     mockedUseTwapOrderCreationContext.mockReturnValue({ chainId: 1 } as ReturnType<typeof useTwapOrderCreationContext>)
     mockedCallWidgetHook.mockResolvedValue(true)
@@ -369,6 +378,40 @@ describe('useCreateTwapOrder', () => {
 
     expect(mockedPlaceSafeTwapOrder).toHaveBeenCalled()
     expect(mockedPlaceEoaTwapOrder).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['the next batch', 1797868800, 1797868800],
+    ['the batch after, when approvals ran past the next one', 1797868500, 1797868800],
+  ])('starts an EOA TWAP at %s', async (_, nextBatch, expectedStartTime) => {
+    getDefaultStore().set(writableBatchScheduleAtom, {
+      nextBatch,
+      nextBatchValidTo: nextBatch + 360,
+      intervalSeconds: 300,
+    })
+    const dateNowSpy = jest.spyOn(Date, 'now').mockReturnValue(1797868501_000)
+    const { result } = renderHook(useCreateTwapOrder)
+
+    await act(async () => {
+      await result.current(false)
+    })
+    dateNowSpy.mockRestore()
+
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ twapOrder: expect.objectContaining({ startTime: expectedStartTime }) }),
+    )
+  })
+
+  it('starts an EOA TWAP when the setup tx mines if the batch schedule is unavailable', async () => {
+    const { result } = renderHook(useCreateTwapOrder)
+
+    await act(async () => {
+      await result.current(false)
+    })
+
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ twapOrder: expect.objectContaining({ startTime: 0 }) }),
+    )
   })
 
   it('requests unlimited poller allowance for EOA when the form selected a full approval', async () => {
