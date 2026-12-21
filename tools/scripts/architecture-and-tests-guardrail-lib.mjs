@@ -2,8 +2,12 @@
  * Detectors for the cowswap-frontend architecture ratchet (`pnpm arch:check`).
  *
  * Each counter below is compared to `tools/baselines/architecture-and-tests-baseline.json`.
- * Growth fails. A lower count or a file that disappears also fails until
+ * Growth above the parent commit fails unless the baseline already records the new
+ * count. A lower count or a file that disappears also fails until
  * `pnpm arch:baseline:update` runs in the same PR.
+ * A count that already matches the parent, and is higher than the baseline or
+ * missing from it, is inherited debt: the check warns and does not fail. That
+ * keeps a stale snapshot from failing a commit that did not raise the count.
  *
  * ## `legacyStateImportBindings`
  * Prevents new Redux store coupling. Counts value bindings from `legacy/state`
@@ -453,24 +457,71 @@ export function emptySnapshot() {
  * Diffs the live snapshot against the committed baseline.
  * Fails on new files, higher counts, lower counts, and cleared files.
  */
-export function diffBaseline(current, baseline) {
+export function diffBaseline(current, baseline, parent = null) {
   const errors = []
+  const warnings = []
   const base = normalizeBaseline(baseline)
+  const parentSnapshot = parent == null ? null : normalizeBaseline(parent)
+  const parentMap = (key) => (parentSnapshot == null ? null : parentSnapshot[key])
 
-  compareMap(errors, current.legacyStateImportBindings, base.legacyStateImportBindings, legacyStateMessage)
-  compareMap(errors, current.hookOrchestration, base.hookOrchestration, hookOrchestrationMessage)
-  compareMap(errors, current.highMockRenderTests, base.highMockRenderTests, highMockMessage)
-  compareMap(errors, current.atomAliasHooks, base.atomAliasHooks, atomAliasMessage)
-  compareMap(errors, current.updaterComponents, base.updaterComponents, updaterComponentsMessage)
-  compareMap(errors, current.moduleIndexOrStyledFiles, base.moduleIndexOrStyledFiles, moduleIndexOrStyledMessage)
   compareMap(
     errors,
+    warnings,
+    current.legacyStateImportBindings,
+    base.legacyStateImportBindings,
+    parentMap('legacyStateImportBindings'),
+    legacyStateMessage,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.hookOrchestration,
+    base.hookOrchestration,
+    parentMap('hookOrchestration'),
+    hookOrchestrationMessage,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.highMockRenderTests,
+    base.highMockRenderTests,
+    parentMap('highMockRenderTests'),
+    highMockMessage,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.atomAliasHooks,
+    base.atomAliasHooks,
+    parentMap('atomAliasHooks'),
+    atomAliasMessage,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.updaterComponents,
+    base.updaterComponents,
+    parentMap('updaterComponents'),
+    updaterComponentsMessage,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.moduleIndexOrStyledFiles,
+    base.moduleIndexOrStyledFiles,
+    parentMap('moduleIndexOrStyledFiles'),
+    moduleIndexOrStyledMessage,
+  )
+  compareMap(
+    errors,
+    warnings,
     current.deprecatedTooltipModalImports,
     base.deprecatedTooltipModalImports,
+    parentMap('deprecatedTooltipModalImports'),
     deprecatedTooltipModalMessage,
   )
 
-  return errors
+  return { errors, warnings }
 }
 
 /** @see file overview — `legacyStateImportBindings` */
@@ -962,14 +1013,30 @@ function localBindingName(part) {
  * Ratchet comparison for one metric map.
  * New and increased counts block growth. Decreased and removed counts force a
  * baseline refresh so paid-down debt cannot leave a stale green snapshot.
+ * When `parent` is set, a count that already matches the parent and is above
+ * the baseline is inherited debt: warn, do not fail.
  */
-function compareMap(errors, current, baseline, messageFor) {
-  const files = new Set([...Object.keys(current), ...Object.keys(baseline)])
+function compareMap(errors, warnings, current, baseline, parent, messageFor) {
+  const parentProvided = parent != null
+  const files = new Set([
+    ...Object.keys(current),
+    ...Object.keys(baseline),
+    ...(parentProvided ? Object.keys(parent) : []),
+  ])
 
   for (const file of [...files].sort((a, b) => a.localeCompare(b))) {
     const count = current[file]
     const previous = baseline[file]
+    const parentCount = parentProvided ? parent[file] : undefined
+    const inherited = parentProvided && count === parentCount
+
+    if (inherited && count !== undefined && (previous === undefined || count > previous)) {
+      warnings.push(inheritedGrowthWarning(file, count, previous))
+      continue
+    }
+
     if (previous === undefined) {
+      if (count === undefined) continue
       errors.push(messageFor('new', file, count))
     } else if (count === undefined) {
       errors.push(messageFor('removed', file, 0, previous))
@@ -979,6 +1046,11 @@ function compareMap(errors, current, baseline, messageFor) {
       errors.push(messageFor('decreased', file, count, previous))
     }
   }
+}
+
+function inheritedGrowthWarning(file, count, previous) {
+  const recorded = previous === undefined ? 'no baseline entry' : `baseline ${previous}`
+  return `${file} is ${count} on this tree and on the parent (${recorded}). Run \`pnpm arch:baseline:update\` to record inherited debt.`
 }
 
 function baselineUpdateHint() {

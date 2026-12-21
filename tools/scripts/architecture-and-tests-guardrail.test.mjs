@@ -16,6 +16,10 @@ const STATE_FILE = 'apps/cowswap-frontend/src/modules/trade/state/exampleAtom.ts
 const TEST_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.test.ts'
 const SPEC_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.spec.ts'
 
+function baselineErrors(current, baseline, parent) {
+  return diffBaseline(current, baseline, parent).errors
+}
+
 describe('countBindings', () => {
   it('counts named, default, and namespace bindings', () => {
     assert.equal(countBindings('{ Order, OrderStatus }'), 2)
@@ -482,14 +486,14 @@ describe('analyzeFile atom alias hooks', () => {
     ])
     const baseline = emptySnapshot()
     baseline.atomAliasHooks[HOOK_FILE] = 2
-    assert.equal(diffBaseline(current, baseline).length, 0)
+    assert.equal(baselineErrors(current, baseline).length, 0)
 
     baseline.atomAliasHooks[HOOK_FILE] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
 
-    const fresh = diffBaseline(current, emptySnapshot())
+    const fresh = baselineErrors(current, emptySnapshot())
     assert.equal(fresh.length, 1)
     assert.match(fresh[0], /useAtomValue, useSetAtom, or useAtom/)
   })
@@ -543,10 +547,10 @@ describe('analyzeFile updater components', () => {
     ])
     const baseline = emptySnapshot()
     baseline.updaterComponents[file] = 2
-    assert.equal(diffBaseline(current, baseline).length, 0)
+    assert.equal(baselineErrors(current, baseline).length, 0)
 
     baseline.updaterComponents[file] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
     assert.match(increased[0], /onMount/)
@@ -555,7 +559,7 @@ describe('analyzeFile updater components', () => {
     assert.match(increased[0], /discussions\/1650/)
     assert.match(increased[0], /bridge props or state from a library that cannot be an atom/)
 
-    const fresh = diffBaseline(current, emptySnapshot())
+    const fresh = baselineErrors(current, emptySnapshot())
     assert.equal(fresh.length, 1)
     assert.match(fresh[0], /adds 2 updater components/)
   })
@@ -593,10 +597,10 @@ describe('moduleIndexOrStyledFiles', () => {
 
     const baseline = emptySnapshot()
     baseline.moduleIndexOrStyledFiles['modules/swap'] = 2
-    assert.equal(diffBaseline(current, baseline).length, 0)
+    assert.equal(baselineErrors(current, baseline).length, 0)
 
     baseline.moduleIndexOrStyledFiles['modules/swap'] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /Module modules\/swap/)
     assert.match(increased[0], /grew from 1 to 2/)
@@ -629,7 +633,7 @@ describe('analyzeFile deprecated tooltip/modal imports', () => {
     ])
     const baseline = emptySnapshot()
     baseline.deprecatedTooltipModalImports[file] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
     assert.match(increased[0], /NewTooltip or Dialog/)
@@ -666,17 +670,17 @@ describe('diffBaseline', () => {
     baseline.legacyStateImportBindings[STATE_FILE] = 2
     baseline.hookOrchestration[HOOK_FILE] = 4
 
-    const errors = diffBaseline(current, baseline)
+    const errors = baselineErrors(current, baseline)
     assert.equal(errors.length, 0)
 
     baseline.legacyStateImportBindings[STATE_FILE] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
 
     baseline.legacyStateImportBindings[STATE_FILE] = 2
     baseline.hookOrchestration[HOOK_FILE] = 5
-    const decreased = diffBaseline(current, baseline)
+    const decreased = baselineErrors(current, baseline)
     assert.equal(decreased.length, 1)
     assert.match(decreased[0], /dropped from 5 to 4/)
     assert.match(decreased[0], /arch:baseline:update/)
@@ -684,7 +688,7 @@ describe('diffBaseline', () => {
     const removedBaseline = emptySnapshot()
     removedBaseline.legacyStateImportBindings[STATE_FILE] = 2
     removedBaseline.legacyStateImportBindings['apps/cowswap-frontend/src/modules/trade/state/gone.ts'] = 1
-    const removed = diffBaseline(
+    const removed = baselineErrors(
       collectFromSources([{ relPath: STATE_FILE, source: `import { Order, OrderStatus } from 'legacy/state/orders/actions'` }]),
       removedBaseline,
     )
@@ -692,9 +696,62 @@ describe('diffBaseline', () => {
     assert.match(removed[0], /cleared/)
     assert.match(removed[0], /arch:baseline:update/)
 
-    const fresh = diffBaseline(current, emptySnapshot())
+    const fresh = baselineErrors(current, emptySnapshot())
     assert.equal(fresh.length, 2)
     assert.match(fresh[0], /Jotai atom/)
     assert.match(fresh[1], /pure function/)
+  })
+
+  it('warns when the count is inherited from the parent', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 5
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+    const parent = emptySnapshot()
+    parent.legacyStateImportBindings[STATE_FILE] = 5
+
+    const inherited = diffBaseline(current, baseline, parent)
+    assert.deepEqual(inherited.errors, [])
+    assert.equal(inherited.warnings.length, 1)
+    assert.match(inherited.warnings[0], /on the parent/)
+    assert.match(inherited.warnings[0], /arch:baseline:update/)
+
+    const missingFromBaseline = diffBaseline(current, emptySnapshot(), parent)
+    assert.deepEqual(missingFromBaseline.errors, [])
+    assert.equal(missingFromBaseline.warnings.length, 1)
+    assert.match(missingFromBaseline.warnings[0], /no baseline entry/)
+  })
+
+  it('fails growth above the parent unless the baseline records the new count', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 6
+    const parent = emptySnapshot()
+    parent.legacyStateImportBindings[STATE_FILE] = 5
+    const stale = emptySnapshot()
+    stale.legacyStateImportBindings[STATE_FILE] = 4
+
+    const grew = diffBaseline(current, stale, parent)
+    assert.equal(grew.errors.length, 1)
+    assert.match(grew.errors[0], /grew from 4 to 6/)
+    assert.deepEqual(grew.warnings, [])
+
+    const accepted = diffBaseline(current, current, parent)
+    assert.deepEqual(accepted.errors, [])
+    assert.deepEqual(accepted.warnings, [])
+  })
+
+  it('fails a paydown that is already on the parent until the baseline records it', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 4
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 6
+    const parent = emptySnapshot()
+    parent.legacyStateImportBindings[STATE_FILE] = 4
+
+    const paydown = diffBaseline(current, baseline, parent)
+    assert.equal(paydown.errors.length, 1)
+    assert.match(paydown.errors[0], /dropped from 6 to 4/)
+    assert.match(paydown.errors[0], /arch:baseline:update/)
+    assert.deepEqual(paydown.warnings, [])
   })
 })

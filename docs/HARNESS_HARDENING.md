@@ -31,7 +31,7 @@ Business logic stays in pure functions and Jotai atoms. The rules live in root `
   - updater components: PascalCase `*Updater` / `*Updaters` declarations (including composition shells and inner components). New work uses `atom.onMount` + `observe` from `jotai-effect` (preferred) or `atomEffect`
   - per-module counts of files named `index.*` or `styled.*` (not `Foo.styled.ts`)
   - deprecated tooltip/modal imports: named `InfoTooltip` / `Tooltip` / `CowModal`, or any value import from `common/pure/Modal`
-- The ratchet fails on growth and on a drop or cleared file. Paying down debt requires `pnpm arch:baseline:update` in the same PR.
+- The ratchet fails on growth above the parent commit and on a drop or cleared file. Paying down debt requires `pnpm arch:baseline:update` in the same PR. A count that already matches the parent and is higher than the baseline, or missing from it, is inherited debt: `arch:check` warns and does not fail. Anything above the parent still fails unless the baseline records that count. A count below the baseline still fails until the baseline is updated. The Agent Harness checkout fetches the parent commit (`fetch-depth: 2`) so this compare works in CI.
 - Commands: `pnpm arch:check`, `pnpm arch:baseline:update`. `pnpm agents:check` runs the check.
 - `render` / `renderHook` imports from `@testing-library/react` in cowswap-frontend unit tests are ESLint warnings.
 - Deadline waits stay prose in `docs/STATE_MANAGEMENT.md`: use `setTimeout` via `runCountdown` / `useRemainingSeconds` instead of `setInterval` when the wake-up time is known.
