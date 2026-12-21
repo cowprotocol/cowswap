@@ -3967,6 +3967,7 @@ msgid "(v)COW token holders are eligible for a fee discount"
 msgstr "(v)COW token holders are eligible for a fee discount"
 
 #: apps/cowswap-frontend/src/modules/onchainTransactions/updaters/OnchainTransactionEventsUpdater.tsx
+#: apps/cowswap-frontend/src/modules/orders/containers/TransactionContentWithLink/index.cosmos.tsx
 msgid "Transaction cancelled: it was not submitted to the blockchain."
 msgstr "Transaction cancelled: it was not submitted to the blockchain."
 
