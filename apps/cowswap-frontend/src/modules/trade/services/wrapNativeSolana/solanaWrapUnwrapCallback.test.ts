@@ -107,8 +107,6 @@ function instructionsOf(transaction: VersionedTransaction): TransactionInstructi
   return TransactionMessage.decompile(transaction.message).instructions
 }
 
-// Every self-paid send prepends a compute budget the wrap plan did not ask for; these counts are
-// about the plan.
 function plannedInstructionsOf(transaction: VersionedTransaction): TransactionInstruction[] {
   return instructionsOf(transaction).filter(({ programId }) => !programId.equals(ComputeBudgetProgram.programId))
 }

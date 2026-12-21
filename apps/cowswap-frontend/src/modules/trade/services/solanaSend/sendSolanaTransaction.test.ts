@@ -20,8 +20,7 @@ import { sendSolanaTransaction } from './sendSolanaTransaction'
 
 import type { Provider as SolanaProvider } from '@reown/appkit-adapter-solana/react'
 
-// Only the resolver is mocked: it is the half that talks to the network. The real
-// `buildComputeBudgetInstructions` stays, so a change to what it emits fails here.
+// Only the resolver is mocked, so a change to what `buildComputeBudgetInstructions` emits fails here.
 jest.mock('@cowprotocol/sdk-trading-solana', () => ({
   ...jest.requireActual('@cowprotocol/sdk-trading-solana'),
   resolveSolanaComputeBudget: jest.fn(),
@@ -64,8 +63,6 @@ describe('sendSolanaTransaction', () => {
     mockResolveSolanaComputeBudget.mockResolvedValue(COMPUTE_BUDGET)
   })
 
-  // A wallet sets its own budget on a transaction that carries none, and on a self-paid transaction
-  // the owner pays for it.
   it('carries the resolved compute budget ahead of the callers own instructions', async () => {
     const sendTransaction = jest.fn().mockResolvedValue(HASH)
     const instruction = dummyInstruction()
@@ -87,9 +84,7 @@ describe('sendSolanaTransaction', () => {
     )
   })
 
-  // The SDK's own fallback fits one order creation. A cancellation batch takes this same path, and
-  // capped there it would fail on-chain after the owner signed — so the fallback has to scale with
-  // the bundle, counting the two compute budget instructions this function prepends.
+  // Capped at the creation-sized default, an unsimulated batch fails on-chain after the owner signed.
   it('asks for a fallback sized to the bundle, not the creation-sized default', async () => {
     const instructions = Array.from({ length: 20 }, dummyInstruction)
 
@@ -117,8 +112,7 @@ describe('sendSolanaTransaction', () => {
     expect(result).toEqual({ hash: HASH, blockhash: BLOCKHASH, lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT })
   })
 
-  // Pricing is what the retry is not for: re-resolving would cost two more round trips and could
-  // append a second budget to a batch that already carries one.
+  // Re-resolving would cost another round trip and could append a second budget to the batch.
   it('resolves the budget once across retries, without duplicating it', async () => {
     const sendTransaction = jest.fn().mockRejectedValueOnce(new Error('Blockhash not found')).mockResolvedValue(HASH)
     const instruction = dummyInstruction()
@@ -151,8 +145,6 @@ describe('sendSolanaTransaction', () => {
     expect(sendTransaction).toHaveBeenCalledTimes(1)
   })
 
-  // The budget would otherwise be the whole transaction: a cancellation whose selection emptied out
-  // would reach the wallet as a no-op, for a fee.
   it('refuses an empty batch before pricing it', async () => {
     const sendTransaction = jest.fn()
 

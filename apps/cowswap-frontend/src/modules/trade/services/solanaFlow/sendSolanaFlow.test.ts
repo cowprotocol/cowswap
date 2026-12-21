@@ -58,7 +58,6 @@ function orderStep(instructions: TransactionInstruction[], summary: string): Sol
   return { instructions, summary, fundedAccounts: [], createdOrderId: ORDER_ID }
 }
 
-// Every self-paid send prepends a compute budget no step asked for; this file is about the steps.
 function plannedInstructionsOf(transaction: VersionedTransaction): TransactionInstruction[] {
   return TransactionMessage.decompile(transaction.message).instructions.filter(
     ({ programId }) => !programId.equals(ComputeBudgetProgram.programId),

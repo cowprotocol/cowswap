@@ -17,11 +17,9 @@ import { SolanaFundedAccount } from '../solanaFlow/types'
 // for both, so the bundle carries a single signature.
 const SIGNATURE_FEE_LAMPORTS = 5000n
 
-// `sendSolanaTransaction` sets the bundle's own compute budget, and `resolveSolanaComputeBudget`
-// holds its priority fee at or under this — so it is a ceiling, not the estimate it replaced. Only
-// `maxReserve` carries it: the shortfall gate must not refuse a payable transaction over an
-// estimate — if a wallet overrides the budget anyway, it fails the transaction itself and
-// `handleSolanaSendError` explains.
+// A ceiling, not an estimate: `sendSolanaTransaction` sets the bundle's own budget and
+// `resolveSolanaComputeBudget` holds its priority fee at or under this. Only `maxReserve` carries
+// it — the shortfall gate must not refuse a payable transaction over headroom.
 const PRIORITY_FEES_RESERVE_LAMPORTS = BigInt(DEFAULT_MAX_PRIORITY_FEE_LAMPORTS)
 
 export interface SolanaTradeOverhead {

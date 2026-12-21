@@ -27,8 +27,7 @@ export interface SentSolanaTransaction {
 
 /**
  * Packs `instructions` into a complete transaction and sends it via the Solana wallet provider, retrying
- * on an expired blockhash. Shared by every self-paid Solana flow: order creation, wrap/unwrap, approve,
- * cancellation and rent reclaim.
+ * on an expired blockhash. Shared by every self-paid Solana flow.
  */
 export async function sendSolanaTransaction(
   connection: Connection,
@@ -36,19 +35,13 @@ export async function sendSolanaTransaction(
   owner: PublicKey,
   instructions: TransactionInstruction[],
 ): Promise<SentSolanaTransaction> {
-  // `buildSolanaTransaction`'s own guard no longer sees an empty batch — the compute budget below
-  // arrives ahead of it — and a cancellation whose selection emptied out must not reach the wallet
-  // as a budget-only no-op, for a fee.
+  // The compute budget below arrives ahead of `buildSolanaTransaction`'s own guard, so without this
+  // a cancellation whose selection emptied out would reach the wallet as a budget-only no-op, for a fee.
   if (instructions.length === 0) throw new Error('No instructions')
 
-  // A wallet handed a transaction that carries no compute budget sets one itself, and here the owner
-  // pays what it picks: QA saw 75,000 lamports asked for a bundle that consumes under 500. Resolved
-  // once rather than per attempt — the retry below changes only the blockhash, not what runs.
-  //
-  // The SDK's own fallback is sized for one order creation, and this is also the path a cancellation
-  // batch takes: unsimulated, those would be capped below what they consume and fail on-chain after
-  // the owner has signed. Falling back to what the runtime would have granted keeps them no worse
-  // off than before a limit was pinned at all. The two instructions below count toward it.
+  // A wallet handed no compute budget picks its own and the owner pays it: QA saw 75,000 lamports
+  // asked for a bundle consuming under 500. The SDK's fallback fits a single order creation, so an
+  // unsimulated cancellation batch would be capped below what it consumes and fail after signing.
   const computeBudget = await resolveSolanaComputeBudget(connection, {
     instructions,
     feePayer: owner,
