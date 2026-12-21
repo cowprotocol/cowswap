@@ -311,6 +311,7 @@ export default createReducer(initialState, (builder) =>
 
           orderObject.order.status = OrderStatus.PENDING
           orderObject.order.openSince ??= now
+          revealConfirmedPresignBundle(orderObject.order)
           if (orderObject.order.presignBatch) {
             orderObject.order.presignBatch.status = 'success'
             orderObject.order.presignBatch.apiConfirmed = true
@@ -408,6 +409,10 @@ export default createReducer(initialState, (builder) =>
             }
           : { ...newOrder, validTo }
 
+        if (newStatus === OrderStatus.PENDING || newStatus === OrderStatus.FULFILLED) {
+          revealConfirmedPresignBundle(order)
+        }
+
         // add order to respective state
         addOrderToState(state, chainId, id, status, order, isSafeWallet)
       })
@@ -437,6 +442,7 @@ export default createReducer(initialState, (builder) =>
           deleteOrderById(state, chainId, uid)
 
           orderObject.order.status = OrderStatus.FULFILLED
+          revealConfirmedPresignBundle(orderObject.order)
           orderObject.order.fulfillmentTime = new Date().toISOString()
 
           orderObject.order.isCancelling = false
@@ -619,7 +625,11 @@ export default createReducer(initialState, (builder) =>
 function isStalePresignStatus(newOrder: SerializedOrder, existing: SerializedOrder): boolean {
   return (
     newOrder.status === OrderStatus.PRESIGNATURE_PENDING &&
-    Boolean(existing.presignBatch?.status || existing.presignSubmissionRejected)
+    Boolean(
+      existing.presignBatch?.status ||
+        existing.presignSubmissionRejected ||
+        (existing.isNonSafePresignBundle && !CREATING_STATES.includes(existing.status)),
+    )
   )
 }
 
@@ -640,4 +650,15 @@ function reClassifyOrder(
     return { status: existing.status, isCancelling: existing.isCancelling }
   }
   return { status: newOrder.status, isCancelling: existingOrder?.order.isCancelling || newOrder.isCancelling }
+}
+
+// A confirmed order can be live even if the wallet never returned a batch ID.
+// Do not expose hidden orders belonging to the other signing flows.
+function revealConfirmedPresignBundle(order: SerializedOrder): void {
+  if (order.status !== OrderStatus.PENDING && order.status !== OrderStatus.FULFILLED) return
+  if (!order.isNonSafePresignBundle && !order.presignSubmissionRejected) return
+
+  order.isHidden = false
+  order.isNonSafePresignBundle = true
+  delete order.presignSubmissionRejected
 }

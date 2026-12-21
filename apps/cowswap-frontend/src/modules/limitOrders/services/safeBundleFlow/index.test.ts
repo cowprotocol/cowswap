@@ -170,7 +170,11 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     expect(addPendingOrderStep).toHaveBeenCalledWith(
       expect.objectContaining({
         isSafeWallet: false,
-        order: expect.objectContaining({ status: OrderStatus.PRESIGNATURE_PENDING, isHidden: true }),
+        order: expect.objectContaining({
+          status: OrderStatus.PRESIGNATURE_PENDING,
+          isHidden: true,
+          isNonSafePresignBundle: true,
+        }),
       }),
       expect.any(Function),
     )
@@ -189,6 +193,10 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
   it('keeps the existing Safe transaction hash tracking', async () => {
     await run(123, false)
     expect(sendBatchTransactions).toHaveBeenCalledWith(expect.any(Array), false)
+    expect(addPendingOrderStep).toHaveBeenCalledWith(
+      expect.objectContaining({ order: expect.objectContaining({ isNonSafePresignBundle: false }) }),
+      expect.any(Function),
+    )
     expect(partialOrderUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         order: expect.objectContaining({ presignGnosisSafeTxHash: '0xsafetxhash', presignBatch: undefined }),

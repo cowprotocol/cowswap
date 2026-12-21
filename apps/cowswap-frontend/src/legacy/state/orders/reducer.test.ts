@@ -401,6 +401,99 @@ describe('EIP-5792 presign batches', () => {
     },
   )
 
+  function setupHiddenPresign(isNonSafePresignBundle: boolean): { state: OrdersState; order: SerializedOrder } {
+    const { order } = setup()
+    const hidden = { ...order, isHidden: true, isNonSafePresignBundle, presignBatch: undefined }
+    const state = reducer(
+      undefined,
+      addPendingOrder({ chainId: CHAIN_ID, id: order.id, order: hidden, isSafeWallet: false }),
+    )
+    return { state, order: hidden }
+  }
+
+  it.each([OrderStatus.PENDING, OrderStatus.FULFILLED] as const)(
+    'recovers a rejected hidden order from an authoritative %s order-book response',
+    (status) => {
+      const { state, order } = setupHiddenPresign(false)
+      const rejected = reducer(state, rejectHiddenPresignOrder({ chainId: CHAIN_ID, orderId: order.id }))
+      const apiOrder = { ...order, isHidden: undefined, isNonSafePresignBundle: undefined, status }
+      const confirmed = reducer(
+        rejected,
+        addOrUpdateOrders({ chainId: CHAIN_ID, orders: [apiOrder], isSafeWallet: false }),
+      )
+      expect(confirmed[CHAIN_ID]?.[status][order.id]?.order).toMatchObject({ status, isHidden: false })
+      expect(confirmed[CHAIN_ID]?.[status][order.id]?.order.presignSubmissionRejected).toBeUndefined()
+      expect(confirmed[CHAIN_ID]?.failed[order.id]).toBeUndefined()
+      const stale = reducer(
+        confirmed,
+        addOrUpdateOrders({
+          chainId: CHAIN_ID,
+          orders: [{ ...apiOrder, status: OrderStatus.PRESIGNATURE_PENDING }],
+          isSafeWallet: false,
+        }),
+      )
+      expect(stale[CHAIN_ID]?.[status][order.id]?.order).toMatchObject({ status, isHidden: false })
+      expect(stale[CHAIN_ID]?.presignaturePending[order.id]).toBeUndefined()
+    },
+  )
+
+  it.each([OrderStatus.PENDING, OrderStatus.FULFILLED] as const)(
+    'reveals an interrupted non-Safe bundle without a batch ID on a %s order-book response',
+    (status) => {
+      const { state, order } = setupHiddenPresign(true)
+      const apiOrder = { ...order, isHidden: undefined, isNonSafePresignBundle: undefined, status }
+      const confirmed = reducer(
+        state,
+        addOrUpdateOrders({ chainId: CHAIN_ID, orders: [apiOrder], isSafeWallet: false }),
+      )
+      expect(confirmed[CHAIN_ID]?.[status][order.id]?.order).toMatchObject({ status, isHidden: false })
+      expect(confirmed[CHAIN_ID]?.[status][order.id]?.order.presignBatch).toBeUndefined()
+      const stale = reducer(
+        confirmed,
+        addOrUpdateOrders({
+          chainId: CHAIN_ID,
+          orders: [{ ...apiOrder, status: OrderStatus.PRESIGNATURE_PENDING }],
+          isSafeWallet: false,
+        }),
+      )
+      expect(stale[CHAIN_ID]?.[status][order.id]?.order).toMatchObject({ status, isHidden: false })
+      expect(stale[CHAIN_ID]?.presignaturePending[order.id]).toBeUndefined()
+    },
+  )
+
+  it.each([true, false])('only reveals hidden non-Safe bundles when polling confirms a presign (%s)', (marked) => {
+    const { state, order } = setupHiddenPresign(marked)
+    const confirmed = reducer(state, preSignOrders({ chainId: CHAIN_ID, ids: [order.id], isSafeWallet: false }))
+    expect(confirmed[CHAIN_ID]?.pending[order.id]?.order.isHidden).toBe(!marked)
+    expect(confirmed[CHAIN_ID]?.pending[order.id]?.order.presignBatch).toBeUndefined()
+  })
+
+  it.each([true, false])('only reveals hidden non-Safe bundles when polling detects a fill (%s)', (marked) => {
+    const { state, order } = setupHiddenPresign(marked)
+    const confirmed = reducer(
+      state,
+      fulfillOrdersBatch({
+        chainId: CHAIN_ID,
+        orders: [{ uid: order.id } as unknown as EnrichedOrder],
+        isSafeWallet: false,
+      }),
+    )
+    expect(confirmed[CHAIN_ID]?.fulfilled[order.id]?.order.isHidden).toBe(!marked)
+  })
+
+  it.each([OrderStatus.PENDING, OrderStatus.FULFILLED] as const)(
+    'preserves intentionally hidden orders in other flows on an API %s response',
+    (status) => {
+      const { state, order } = setupHiddenPresign(false)
+      const apiOrder = { ...order, isHidden: undefined, isNonSafePresignBundle: undefined, status }
+      const confirmed = reducer(
+        state,
+        addOrUpdateOrders({ chainId: CHAIN_ID, orders: [apiOrder], isSafeWallet: false }),
+      )
+      expect(confirmed[CHAIN_ID]?.[status][order.id]?.order.isHidden).toBe(true)
+    },
+  )
+
   it('fails only hidden orders without an accepted batch on rejection', () => {
     const { state, order } = setup()
     expect(reducer(state, rejectHiddenPresignOrder({ chainId: CHAIN_ID, orderId: order.id }))).toBe(state)

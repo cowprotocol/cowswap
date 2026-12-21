@@ -137,6 +137,7 @@ export async function safeBundleFlow(
           ...order,
           status: OrderStatus.PRESIGNATURE_PENDING,
           isHidden: true,
+          isNonSafePresignBundle: !isSafeWallet,
         },
         isSafeWallet,
       },
