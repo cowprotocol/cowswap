@@ -78,7 +78,7 @@ const SNAPSHOT_KEYS = [
 ]
 
 const UPDATER_DECL_RE =
-  /\b(?:export\s+)?(?:async\s+)?function\s+([A-Z][\w]*)(?:Updater|Updaters)\b|\b(?:export\s+)?const\s+([A-Z][\w]*)(?:Updater|Updaters)\s*=/g
+  /\b(?:export\s+)?(?:async\s+)?function\s+([A-Z][\w]*)(?:Updater|Updaters)\b|\b(?:export\s+)?const\s+([A-Z][\w]*)(?:Updater|Updaters)\s*(?::\s*[^;=]+)?=/g
 
 const ATOM_READ_CALL = String.raw`use(?:AtomValue|SetAtom|Atom)\(\s*[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?\s*(?:as\s+[^()]*)?\)`
 const ATOM_READ_TAIL = String.raw`\s*!?\s*(?:as\s+[^;]+)?\s*;?`

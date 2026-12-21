@@ -473,6 +473,15 @@ describe('analyzeFile updater components', () => {
     assert.equal(analyzeFile(HOOK_FILE, source).updaterComponents, 4)
   })
 
+  it('counts a const updater with a type annotation before the assignment', () => {
+    const source = `
+      export const FooUpdater: FC = () => null
+      const BarUpdaters: React.FC<Props> = () => null
+      const PlainUpdater = () => null
+    `
+    assert.equal(analyzeFile(HOOK_FILE, source).updaterComponents, 3)
+  })
+
   it('ignores unit tests', () => {
     const source = `export function FooUpdater() { return null }`
     assert.equal(analyzeFile(TEST_FILE, source).updaterComponents, 0)
