@@ -70,7 +70,7 @@ export function buildConfiguratorState({
     bodyWrapperStyle: parseJsonOrFallback<CSS.Properties>(bodyWrapperStyleJson, {}),
     cardStyle: parseJsonOrFallback<CSS.Properties>(cardStyleJson, {}),
     disableToastMessages,
-    partnerFeeRecipient: DEFAULT_PARTNER_FEE_RECIPIENT_PER_NETWORK[effectiveChainId],
+    partnerFeeRecipient: getDefaultPartnerFeeRecipient(rest.enableSolana, effectiveChainId),
     rawParams: parseJsonOrFallback<Partial<CowSwapWidgetParams>>(rawParamsJson, {}),
   }
 }
@@ -96,12 +96,6 @@ export function getSolanaBlockedReason({ widgetMode }: ConfiguratorFormValues): 
   }
 
   return undefined
-}
-
-export function getSolanaFeeNotice({ enableSolana, partnerFeeBps }: ConfiguratorFormValues): string | undefined {
-  if (!enableSolana || partnerFeeBps <= 0) return undefined
-
-  return 'A Solana trade pays its partner fee to a base58 recipient listed under the Solana chain id. The recipient used here is an EVM address, so set a Solana one through raw params to earn on Solana.'
 }
 
 export function isSolanaSelectable({ enableSolana, widgetMode }: ConfiguratorFormValues): boolean {
@@ -138,6 +132,15 @@ export function resolveConfiguratorFormValues(persistedValue: unknown): Configur
     sdkVersion: normalizeWidgetSdkVersion(merged.sdkVersion),
     tokenListUrls: withMissingDefaultTokenLists(merged.tokenListUrls),
   }
+}
+
+// A standalone widget with Solana enabled moves between EVM chains and Solana inside the iframe, and
+// a recipient one kind of chain cannot pay is dropped there, so each chain gets its own.
+function getDefaultPartnerFeeRecipient(
+  enableSolana: boolean,
+  chainId: SupportedChainId,
+): ConfiguratorState['partnerFeeRecipient'] {
+  return enableSolana ? DEFAULT_PARTNER_FEE_RECIPIENT_PER_NETWORK : DEFAULT_PARTNER_FEE_RECIPIENT_PER_NETWORK[chainId]
 }
 
 function parseColorPalette(value: unknown): ColorPalette | null {

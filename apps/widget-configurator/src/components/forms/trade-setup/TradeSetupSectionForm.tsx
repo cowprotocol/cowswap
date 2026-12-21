@@ -10,7 +10,6 @@ import { TRADE_MODES_OPTIONS, TRADE_TYPE_OPTIONS } from '../../../configurator.c
 import {
   getCrossChainBlockedReason,
   getSolanaBlockedReason,
-  getSolanaFeeNotice,
   isSolanaSelectable,
   isTradeTypeAvailableOnChain,
 } from '../../../configurator.utils'
@@ -25,7 +24,6 @@ export function TradeSetupSectionForm({ values, onChange }: SidebarSectionFormPr
   const availableChains = useAvailableChains({ excludeSolana: !isSolanaSelectable(values) })
   const solanaBlockedReason = getSolanaBlockedReason(values)
   const crossChainBlockedReason = getCrossChainBlockedReason(values)
-  const solanaHelperText = solanaBlockedReason ?? getSolanaFeeNotice(values)
 
   const tradeTypeOptions = useMemo(() => withChainAvailability(TRADE_TYPE_OPTIONS, values.chainId), [values.chainId])
   const tradeModesOptions = useMemo(() => withChainAvailability(TRADE_MODES_OPTIONS, values.chainId), [values.chainId])
@@ -99,7 +97,7 @@ export function TradeSetupSectionForm({ values, onChange }: SidebarSectionFormPr
         checked={!solanaBlockedReason && values.enableSolana}
         disabled={!!solanaBlockedReason}
         label="Enable Solana"
-        helperText={solanaHelperText}
+        helperText={solanaBlockedReason}
         onChange={(enabled) => onChange('enableSolana', enabled)}
       />
     </>

@@ -14,7 +14,6 @@ import {
   getDefaultCustomColorsByTheme,
   isTradeTypeAvailableOnChain,
   getSolanaBlockedReason,
-  getSolanaFeeNotice,
   isSolanaSelectable,
   resolveConfiguratorCustomColorsByTheme,
   resolveConfiguratorFormValues,
@@ -213,7 +212,6 @@ describe('Solana availability', () => {
   it('is selectable once a standalone widget opts in', () => {
     expect(isSolanaSelectable(OPTED_IN)).toBe(true)
     expect(getSolanaBlockedReason(OPTED_IN)).toBeUndefined()
-    expect(getSolanaFeeNotice(OPTED_IN)).toBeUndefined()
   })
 
   it('is not selectable until the partner opts in, but the switch stays usable', () => {
@@ -223,12 +221,28 @@ describe('Solana availability', () => {
     expect(getSolanaBlockedReason(values)).toBeUndefined()
   })
 
-  it('stays selectable with a partner fee set, and says which recipient Solana pays', () => {
+  it('stays selectable with a partner fee set', () => {
     const values = { ...OPTED_IN, partnerFeeBps: 50 }
 
     expect(isSolanaSelectable(values)).toBe(true)
     expect(getSolanaBlockedReason(values)).toBeUndefined()
-    expect(getSolanaFeeNotice(values)).toEqual(expect.any(String))
+  })
+
+  it('lists a recipient per chain, so a switch to Solana inside the widget still pays a base58 one', () => {
+    const state = buildConfiguratorState({
+      formValues: { ...OPTED_IN, partnerFeeBps: 50 },
+      effectiveChainId: SupportedChainId.MAINNET,
+      colorPalette: DEFAULT_LIGHT_PALETTE,
+      defaultPalette: DEFAULT_DARK_PALETTE,
+      disableToastMessages: false,
+    })
+
+    expect(state.partnerFeeRecipient).toEqual(
+      expect.objectContaining({
+        [SupportedChainId.MAINNET]: MAINNET_PARTNER_FEE_RECIPIENT,
+        [SupportedChainId.SOLANA]: 'AwardVwXauUJK8KNdsPij6i5qBoiZjtDPpXfTNkUrGVx',
+      }),
+    )
   })
 
   it('blocks the opt-in in dapp mode', () => {
