@@ -1,5 +1,31 @@
 # @cowprotocol/rwa-frontend
 
+## [1.3.0](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v1.2.1...rwa-frontend-v1.3.0) (2026-12-21)
+
+### Minor Changes
+
+- feat: Improve widget error recovery (#8808)
+
+- feat: disable feature tips in RWA (#8832)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix(rwa): show tiny amounts better and align reset filters on mobile (#8800)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- fix(rwa): keep ≈ with its amount and skip tooltips that repeat the value (#8818)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.2
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/events@5.1.2
+  - @cowprotocol/widget-lib@5.3.0
+  - @cowprotocol/widget-react@3.3.13
+
 ## [1.2.1](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v1.2.0...rwa-frontend-v1.2.1) (2026-12-18)
 
 ### Patch Changes

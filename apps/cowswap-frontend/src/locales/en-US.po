@@ -2292,10 +2292,6 @@ msgstr "Want TWAP with this wallet? Let us know"
 msgid "The winning solution contained only your order. There’s no separate gain to show."
 msgstr "The winning solution contained only your order. There’s no separate gain to show."
 
-#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
-msgid "Show each token's price in the other token. Candlestick highs and lows are estimates."
-msgstr "Show each token's price in the other token. Candlestick highs and lows are estimates."
-
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaOrderNotPlaced/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaSigningCountdown/index.tsx
 msgid "Back to review"
@@ -2410,6 +2406,10 @@ msgstr "You don't have enough SOL to cover the network fee and account rent. Red
 #: apps/cowswap-frontend/src/common/containers/CoWAmmBanner/index.tsx
 msgid "CoW AMM"
 msgstr "CoW AMM"
+
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
+#~ msgid "Show each token's price in the other token. Candlesticks are unavailable for token ratios."
+#~ msgstr "Show each token's price in the other token. Candlesticks are unavailable for token ratios."
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWarnings/warnings/BigPartTimeWarning.tsx
 msgid "Too much time between parts"
@@ -3979,6 +3979,7 @@ msgid "(v)COW token holders are eligible for a fee discount"
 msgstr "(v)COW token holders are eligible for a fee discount"
 
 #: apps/cowswap-frontend/src/modules/onchainTransactions/updaters/OnchainTransactionEventsUpdater.tsx
+#: apps/cowswap-frontend/src/modules/orders/containers/TransactionContentWithLink/index.cosmos.tsx
 msgid "Transaction cancelled: it was not submitted to the blockchain."
 msgstr "Transaction cancelled: it was not submitted to the blockchain."
 
@@ -7461,6 +7462,10 @@ msgstr "Network costs"
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 msgid "Approve token (unlimited)"
 msgstr "Approve token (unlimited)"
+
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
+msgid "Show each token's price in the other token."
+msgstr "Show each token's price in the other token."
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerCodeCreation.tsx
 #~ msgid "Switch to Ethereum mainnet to create a code."
