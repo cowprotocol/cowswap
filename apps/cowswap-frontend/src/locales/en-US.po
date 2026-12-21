@@ -3339,6 +3339,10 @@ msgstr "Wrap your {nativeSymbol} and use the classic {wrappedSymbol} experience!
 msgid "Languages"
 msgstr "Languages"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmDetails.tsx
+msgid "The first part of your TWAP order will become active with the next batch, at {startTimeDisplay}."
+msgstr "The first part of your TWAP order will become active with the next batch, at {startTimeDisplay}."
+
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/CustomDeadlineDialog/CustomDeadlineDialog.pure.tsx
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/CustomDeadlineDialog/CustomDeadlineDialog.pure.tsx
 msgid "Set custom deadline"
