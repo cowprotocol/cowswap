@@ -90,8 +90,13 @@ const ATOM_ALIAS_TEMP = new RegExp(
   String.raw`^const\s+([A-Za-z_$][\w$]*)\s*(?::\s*[^;=]+)?=\s*${ATOM_READ_CALL}${ATOM_READ_TAIL}\s*return\s+\1\s*;?$`,
 )
 
-const FROM_CLAUSE_RE =
-  /\b(import|export)\s+type\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]|\b(import|export)\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g
+// Stops before the next import or export, so `import '…'` cannot take the following declaration's specifier.
+const FROM_CLAUSE_BODY = String.raw`(?:(?!\b(?:import|export)\b)[\s\S])*?`
+const FROM_CLAUSE_RE = new RegExp(
+  String.raw`\b(import|export)\s+type\s+(${FROM_CLAUSE_BODY})\s+from\s+['"]([^'"]+)['"]` +
+    String.raw`|\b(import|export)\s+(${FROM_CLAUSE_BODY})\s+from\s+['"]([^'"]+)['"]`,
+  'g',
+)
 
 const DYNAMIC_IMPORT_RE = /import\s*\(\s*['"]([^'"]+)['"]\s*\)/g
 const BARE_IMPORT_RE = /\bimport\s+['"]([^'"]+)['"]/g

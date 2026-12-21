@@ -67,6 +67,26 @@ describe('analyzeFile legacy/state imports', () => {
     assert.equal(analyzeFile(STATE_FILE, `import 'legacy/state/orders/actions'`).legacyStateImportBindings, 1)
   })
 
+  it('does not let a bare import swallow the next import type', () => {
+    const source = `
+      import 'side-effect'
+      import type { Order } from 'legacy/state/orders/actions'
+    `
+    assert.equal(analyzeFile(STATE_FILE, source).legacyStateImportBindings, 0)
+
+    const valueImportAfterBare = `
+      import 'side-effect'
+      import { Order } from 'legacy/state/orders/actions'
+    `
+    assert.equal(analyzeFile(STATE_FILE, valueImportAfterBare).legacyStateImportBindings, 1)
+
+    const bareLegacyBeforeType = `
+      import 'legacy/state'
+      import type { Order } from 'legacy/state/orders/actions'
+    `
+    assert.equal(analyzeFile(STATE_FILE, bareLegacyBeforeType).legacyStateImportBindings, 1)
+  })
+
   it('ignores commented imports', () => {
     const source = `
       // import { Order } from 'legacy/state/orders/actions'
