@@ -165,6 +165,21 @@ describe('MultipleCancellationMenu', () => {
     expect(multipleCancellation).not.toHaveBeenCalled()
   })
 
+  it('keeps Cancel all on the bulk path for a virtual EOA TWAP part', () => {
+    const rawOrder = buildOrder('part-1')
+    const pendingOrder = {
+      ...parseOrder(rawOrder),
+      isEoaTwapOrder: true,
+      composableCowInfo: { isVirtualPart: true },
+    }
+
+    renderMenu([pendingOrder], { reduxOrders: [rawOrder] })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel all' }))
+
+    expect(cancelOrder).not.toHaveBeenCalled()
+    expect(multipleCancellation).toHaveBeenCalledWith([pendingOrder])
+  })
+
   it('keeps Cancel all on the bulk path when two or more orders are pending', () => {
     const pendingOrders = [parseOrder(buildOrder('order-1')), parseOrder(buildOrder('order-2'))]
 

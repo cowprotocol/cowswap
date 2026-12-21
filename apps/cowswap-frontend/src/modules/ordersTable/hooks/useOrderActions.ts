@@ -8,13 +8,11 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { ordersToCancelAtom, updateOrdersToCancelAtom } from 'entities/ordersToCancel/ordersToCancel.atom'
 
-import { ordersTableStateAtom } from 'modules/ordersTable/state/ordersTable.atoms'
-
 import { MAX_SOLANA_BATCH_CANCEL_ORDERS } from 'common/constants/common'
-import { useCancelOrder } from 'common/hooks/useCancelOrder'
 import { CancellableOrder } from 'common/utils/isOrderCancellable'
 import { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
+import { useGetShowCancellationModal } from './useGetShowCancellationModal'
 import { useOrdersTableTokenApprove } from './useOrdersTableTokenApprove'
 import { useSolanaReclaimableRent } from './useSolanaReclaimableRent'
 import { useSolanaReclaimRent } from './useSolanaReclaimRent'
@@ -26,9 +24,8 @@ import {
 import { OrderActions } from '../state/ordersTable.types'
 
 export function useOrderActions(): OrderActions {
-  const { reduxOrders: allOrders } = useAtomValue(ordersTableStateAtom)
   const { chainId } = useWalletInfo()
-  const cancelOrder = useCancelOrder()
+  const getShowCancellationModal = useGetShowCancellationModal()
   const ordersToCancel = useAtomValue(ordersToCancelAtom)
   const updateOrdersToCancel = useSetAtom(updateOrdersToCancelAtom)
   const selectReceiptOrder = useSelectReceiptOrder()
@@ -51,16 +48,6 @@ export function useOrderActions(): OrderActions {
       updateOrdersToCancel(toggleOrderInCancellationList(ordersToCancel, order, isSolana))
     },
     [ordersToCancel, updateOrdersToCancel, isSolana],
-  )
-
-  const getShowCancellationModal = useCallback(
-    (order: ParsedOrder) => {
-      if (order.isEoaTwapOrder && order.composableCowInfo?.isVirtualPart) return null
-      const rawOrder = order.cancellationOrder ?? allOrders.find((item) => item.id === order.id)
-
-      return rawOrder ? cancelOrder(rawOrder) : null
-    },
-    [allOrders, cancelOrder],
   )
 
   const getReclaimRent = useCallback(

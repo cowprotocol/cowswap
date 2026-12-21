@@ -10,7 +10,6 @@ import { ordersToCancelAtom, updateOrdersToCancelAtom } from 'entities/ordersToC
 import { Trash2 } from 'react-feather'
 
 import { MAX_SOLANA_BATCH_CANCEL_ORDERS } from 'common/constants/common'
-import { useCancelOrder } from 'common/hooks/useCancelOrder'
 import { useMultipleOrdersCancellation } from 'common/hooks/useMultipleOrdersCancellation'
 import { isOrderCancellable } from 'common/utils/isOrderCancellable'
 import { isOrderOffChainCancellable } from 'common/utils/isOrderOffChainCancellable'
@@ -18,6 +17,7 @@ import { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
 import * as styledEl from './MultipleCancellationMenu.styled'
 
+import { useGetShowCancellationModal } from '../../hooks/useGetShowCancellationModal'
 import { ordersTableStateAtom } from '../../state/ordersTable.atoms'
 import { OrderTableItem } from '../../state/ordersTable.types'
 import { isParsedOrder } from '../../utils/orderTableGroupUtils'
@@ -29,10 +29,10 @@ interface MultipleCancellationMenuProps {
 export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellationMenuProps): ReactNode {
   const { chainId } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
-  const { reduxOrders, orders: tableOrders } = useAtomValue(ordersTableStateAtom)
+  const { orders: tableOrders } = useAtomValue(ordersTableStateAtom)
   const ordersToCancel = useAtomValue(ordersToCancelAtom)
   const updateOrdersToCancel = useSetAtom(updateOrdersToCancelAtom)
-  const cancelOrder = useCancelOrder()
+  const getShowCancellationModal = useGetShowCancellationModal()
   const multipleCancellation = useMultipleOrdersCancellation()
 
   const isSolana = isSolanaChain(chainId)
@@ -45,16 +45,15 @@ export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellation
     : pendingOrders.filter(isOrderOffChainCancellable)
 
   const openSingleCancellation = useCallback(
-    (orderId: string, parsedOrder: ParsedOrder | undefined): boolean => {
-      const rawOrder = parsedOrder?.cancellationOrder ?? reduxOrders.find((order) => order.id === orderId)
-      const showCancellationModal = rawOrder ? cancelOrder(rawOrder) : null
+    (order: ParsedOrder): boolean => {
+      const showCancellationModal = getShowCancellationModal(order)
 
       if (!showCancellationModal) return false
 
       showCancellationModal()
       return true
     },
-    [cancelOrder, reduxOrders],
+    [getShowCancellationModal],
   )
 
   // Solana batch cancellation bundles the orders into a single transaction, so "cancel all" is capped
@@ -63,7 +62,7 @@ export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellation
     const ordersForCancelAll = isSolana ? cancellableOrders.slice(0, MAX_SOLANA_BATCH_CANCEL_ORDERS) : pendingOrders
     const singleOrder = ordersForCancelAll.length === 1 ? ordersForCancelAll[0] : undefined
 
-    if (singleOrder && openSingleCancellation(singleOrder.id, singleOrder)) return
+    if (singleOrder && openSingleCancellation(singleOrder)) return
 
     multipleCancellation(ordersForCancelAll)
   }, [cancellableOrders, isSolana, multipleCancellation, openSingleCancellation, pendingOrders])
@@ -75,7 +74,7 @@ export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellation
       const parsedOrder =
         pendingOrders.find((order) => order.id === selectedOrder.id) ?? findParsedOrder(tableOrders, selectedOrder.id)
 
-      if (openSingleCancellation(selectedOrder.id, parsedOrder)) return
+      if (parsedOrder && openSingleCancellation(parsedOrder)) return
     }
 
     multipleCancellation(ordersToCancel)
