@@ -161,7 +161,9 @@ jest.mock('modules/accountProxy', () => ({
 }))
 jest.mock('../state/twapOrdersListAtom', () => ({ addTwapOrderToListAtom: {} }))
 jest.mock('../utils/buildTwapOrderParamsStruct', () => ({
-  buildTwapOrderParamsStruct: jest.fn(() => ({})),
+  buildTwapOrderParamsStruct: jest.fn((_chainId: number, order: { startTime: number }) => ({
+    staticInput: String(order.startTime),
+  })),
   createTwapOrderSalt: jest.fn(() => '0xsalt'),
   assertTwapOrderSalt: jest.fn((salt: string) => salt),
 }))
@@ -381,15 +383,21 @@ describe('useCreateTwapOrder', () => {
   })
 
   it.each([
-    ['the next batch', 1797868800, 1797868800],
-    ['the batch after, when approvals ran past the next one', 1797868500, 1797868800],
-  ])('starts an EOA TWAP at %s', async (_, nextBatch, expectedStartTime) => {
+    ['the next batch', 1797868700_000, 1797868700_000, 1797868800],
+    ['the batch after, when the approval ran past the next one', 1797868700_000, 1797868900_000, 1797869100],
+  ])('encodes and hashes an EOA TWAP starting at %s', async (_, confirmNowMs, approvedNowMs, expectedStartTime) => {
     getDefaultStore().set(writableBatchScheduleAtom, {
-      nextBatch,
-      nextBatchValidTo: nextBatch + 360,
+      nextBatch: 1797868800,
+      nextBatchValidTo: 1797869160,
       intervalSeconds: 300,
     })
-    const dateNowSpy = jest.spyOn(Date, 'now').mockReturnValue(1797868501_000)
+    const dateNowSpy = jest.spyOn(Date, 'now').mockReturnValue(confirmNowMs)
+    mockedGetEoaTwapApprovalNeeds.mockResolvedValueOnce({ needsApproval: true, needsZeroApproval: false })
+    mockedEnsureEoaTwapSpenderAllowance.mockImplementationOnce(async () => {
+      dateNowSpy.mockReturnValue(approvedNowMs)
+      return null
+    })
+    mockedGetConditionalOrderId.mockImplementation((params) => `0x${params.staticInput}`)
     const { result } = renderHook(useCreateTwapOrder)
 
     await act(async () => {
@@ -398,7 +406,11 @@ describe('useCreateTwapOrder', () => {
     dateNowSpy.mockRestore()
 
     expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ twapOrder: expect.objectContaining({ startTime: expectedStartTime }) }),
+      expect.objectContaining({
+        twapOrder: expect.objectContaining({ startTime: expectedStartTime }),
+        paramsStruct: { staticInput: String(expectedStartTime) },
+        twapOrderHash: `0x${expectedStartTime}`,
+      }),
     )
   })
 

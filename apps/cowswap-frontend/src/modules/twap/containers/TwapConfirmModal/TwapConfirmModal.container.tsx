@@ -28,6 +28,7 @@ import { useIsFallbackHandlerRequired } from '../../hooks/useFallbackHandlerVeri
 import { useTwapOrder } from '../../hooks/useTwapOrder'
 import { useTwapSlippage } from '../../hooks/useTwapSlippage'
 import { EoaTwapLeaveSetupModal } from '../../pure/EoaTwapLeaveSetupModal/EoaTwapLeaveSetupModal.pure'
+import { eoaTwapSigningStepAtom } from '../../state/eoaTwapSigningStepAtom'
 import { EoaTwapSigningPendingContent } from '../EoaTwapSigningPendingContent/EoaTwapSigningPendingContent'
 import { EoaTwapSuccessHeading } from '../EoaTwapSigningPendingContent/EoaTwapSuccessContent.pure'
 import { TwapFormWarnings } from '../TwapFormWarnings/TwapFormWarnings.container'
@@ -68,7 +69,8 @@ export function TwapConfirmModal(): ReactNode {
   } = useFreezeWhileConfirming({ receiveAmountInfo, rateInfoParams, slippage })
 
   const nextBatch = useAtomValue(canonicalBatchNextBatchAtom)
-  const firstPartStartTime = useFreezeWhileConfirming(isEoaTwap ? nextBatch : undefined)
+  const reviewedStartTime = useFreezeWhileConfirming(isEoaTwap ? nextBatch : undefined)
+  const placedStartTime = useAtomValue(eoaTwapSigningStepAtom)?.startTime
 
   const { badgeProps, buttonProps, hasSigningPlan, isEoaTwapSuccess, onDismiss, steps } = useEoaTwapPlan({
     inputToken: inputCurrencyInfo.amount?.currency,
@@ -102,7 +104,7 @@ export function TwapConfirmModal(): ReactNode {
         recipient={recipient}
         recipientAddress={recipientAddress}
         account={account}
-        startTime={firstPartStartTime}
+        startTime={placedStartTime ?? reviewedStartTime}
         numOfParts={numOfParts}
         partDuration={partDuration}
         totalDuration={totalDuration}
