@@ -12,11 +12,12 @@ import { usePriceChartAdvancedPriceSelection } from '../hooks/usePriceChartAdvan
 import { usePriceChartAdvancedReferenceLines } from '../hooks/usePriceChartAdvancedReferenceLines'
 import { usePriceChartAdvancedSeries } from '../hooks/usePriceChartAdvancedSeries'
 import { usePriceChartAdvancedTheme } from '../hooks/usePriceChartAdvancedTheme'
-import { formatPriceChartValue, logPriceChart } from '../lib/priceChart.utils'
+import { logPriceChart } from '../lib/priceChart.utils'
 import { loadChartLayout, saveChartLayout } from '../lib/priceChartAdvancedLayout.utils'
 import { loadAdvancedChartWidget } from '../lib/priceChartAdvancedWidget.service'
 import {
   getThemeOverrides,
+  getTradingViewPriceFormatter,
   getTradingViewLocaleOptions,
   removeChartWidget,
 } from '../lib/priceChartAdvancedWidget.utils'
@@ -92,9 +93,7 @@ export function AdvancedChartCanvas({
         container: containerId,
         custom_timezones: [customTimezone],
         custom_css_url: new URL('/tv.css', window.location.href).href,
-        custom_formatters: {
-          priceFormatterFactory: () => ({ format: (value: number) => formatPriceChartValue(value, locale) }),
-        },
+        custom_formatters: { priceFormatterFactory: getTradingViewPriceFormatter(symbols, locale) },
         datafeed,
         loading_screen: { backgroundColor: currentTheme.paper, foregroundColor: currentTheme.primary },
         ...getTradingViewLocaleOptions(locale),
