@@ -8,7 +8,7 @@ msgstr ""
 "Language: ru\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-21 11:56\n"
+"PO-Revision-Date: 2026-12-21 16:10\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
 "Plural-Forms: nplurals=4; plural=((n%10==1 && n%100!=11) ? 0 : ((n%10 >= 2 && n%10 <=4 && (n%100 < 12 || n%100 > 14)) ? 1 : ((n%10 == 0 || (n%10 >= 5 && n%10 <=9)) || (n%100 >= 11 && n%100 <= 14)) ? 2 : 3));\n"
@@ -2285,10 +2285,6 @@ msgstr "Нужна поддержка TWAP для этого кошелька? �
 msgid "The winning solution contained only your order. There’s no separate gain to show."
 msgstr "Победившее решение содержало только ваш ордер. Отдельная выгода в этом случае не отображается."
 
-#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
-msgid "Show each token's price in the other token. Candlestick highs and lows are estimates."
-msgstr ""
-
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaOrderNotPlaced/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaSigningCountdown/index.tsx
 msgid "Back to review"
@@ -2403,6 +2399,10 @@ msgstr "У вас недостаточно SOL для оплаты комисс�
 #: apps/cowswap-frontend/src/common/containers/CoWAmmBanner/index.tsx
 msgid "CoW AMM"
 msgstr "CoW AMM"
+
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
+#~ msgid "Show each token's price in the other token. Candlesticks are unavailable for token ratios."
+#~ msgstr "Show each token's price in the other token. Candlesticks are unavailable for token ratios."
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWarnings/warnings/BigPartTimeWarning.tsx
 msgid "Too much time between parts"
@@ -3968,6 +3968,7 @@ msgid "(v)COW token holders are eligible for a fee discount"
 msgstr "Держатели токенов (v)COW имеют право на скидку на комиссию"
 
 #: apps/cowswap-frontend/src/modules/onchainTransactions/updaters/OnchainTransactionEventsUpdater.tsx
+#: apps/cowswap-frontend/src/modules/orders/containers/TransactionContentWithLink/index.cosmos.tsx
 msgid "Transaction cancelled: it was not submitted to the blockchain."
 msgstr "Транзакция отменена, отправка в блокчейн не состоялась."
 
@@ -7442,6 +7443,10 @@ msgstr "Сетевые расходы"
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 msgid "Approve token (unlimited)"
 msgstr "Одобрить токен (неограниченно)"
+
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
+msgid "Show each token's price in the other token."
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerCodeCreation.tsx
 #~ msgid "Switch to Ethereum mainnet to create a code."
