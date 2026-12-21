@@ -8,7 +8,7 @@ msgstr ""
 "Language: pt\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-21 11:56\n"
+"PO-Revision-Date: 2026-12-21 16:10\n"
 "Last-Translator: \n"
 "Language-Team: Portuguese, Brazilian\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -2287,10 +2287,6 @@ msgstr "Quer TWAP com essa carteira? Nos avise"
 msgid "The winning solution contained only your order. There’s no separate gain to show."
 msgstr "A solução vencedora continha apenas a sua ordem. Não há ganho separado a mostrar."
 
-#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
-msgid "Show each token's price in the other token. Candlestick highs and lows are estimates."
-msgstr ""
-
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaOrderNotPlaced/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaSigningCountdown/index.tsx
 msgid "Back to review"
@@ -2405,6 +2401,10 @@ msgstr "Você não tem SOL suficiente para cobrir a taxa de rede e o aluguel da 
 #: apps/cowswap-frontend/src/common/containers/CoWAmmBanner/index.tsx
 msgid "CoW AMM"
 msgstr "CoW AMM"
+
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
+#~ msgid "Show each token's price in the other token. Candlesticks are unavailable for token ratios."
+#~ msgstr "Show each token's price in the other token. Candlesticks are unavailable for token ratios."
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWarnings/warnings/BigPartTimeWarning.tsx
 msgid "Too much time between parts"
@@ -3970,6 +3970,7 @@ msgid "(v)COW token holders are eligible for a fee discount"
 msgstr "Os detentores de tokens (v)COW são elegíveis para um desconto na taxa"
 
 #: apps/cowswap-frontend/src/modules/onchainTransactions/updaters/OnchainTransactionEventsUpdater.tsx
+#: apps/cowswap-frontend/src/modules/orders/containers/TransactionContentWithLink/index.cosmos.tsx
 msgid "Transaction cancelled: it was not submitted to the blockchain."
 msgstr "Transação cancelada: não foi enviada para a blockchain."
 
@@ -7443,6 +7444,10 @@ msgstr "Custos de rede"
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 msgid "Approve token (unlimited)"
 msgstr "Aprovar token (ilimitado)"
+
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
+msgid "Show each token's price in the other token."
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerCodeCreation.tsx
 #~ msgid "Switch to Ethereum mainnet to create a code."
