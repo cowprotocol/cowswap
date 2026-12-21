@@ -1,5 +1,30 @@
 # Changelog
 
+## [4.3.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.2.1...widget-configurator-v4.3.0) (2026-12-21)
+
+### Minor Changes
+
+- feat: Improve widget error recovery (#8808)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.2
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-hooks@4.2.0
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/events@5.1.2
+  - @cowprotocol/types@5.1.2
+  - @cowprotocol/ui@4.3.0
+  - @cowprotocol/widget-lib@5.3.0
+  - @cowprotocol/widget-react@3.3.13
+
 ## [4.2.1](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.2.0...widget-configurator-v4.2.1) (2026-12-18)
 
 ### Patch Changes

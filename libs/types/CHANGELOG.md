@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.1.2](https://github.com/cowprotocol/cowswap/compare/types-v5.1.1...types-v5.1.2) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.2.1
+
 ## [5.1.1](https://github.com/cowprotocol/cowswap/compare/types-v5.1.0...types-v5.1.1) (2026-12-15)
 
 ### Patch Changes
