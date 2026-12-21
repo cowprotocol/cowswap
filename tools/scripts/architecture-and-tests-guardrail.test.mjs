@@ -115,6 +115,20 @@ describe('analyzeFile legacy/state imports', () => {
     `
     assert.equal(analyzeFile(STATE_FILE, source).legacyStateImportBindings, 1)
   })
+
+  it('counts a dynamic import after // inside a string or template', () => {
+    const singleQuoted = `
+      const host = '//example.com'
+      const load = () => import('legacy/state/orders/actions')
+    `
+    assert.equal(analyzeFile(STATE_FILE, singleQuoted).legacyStateImportBindings, 1)
+
+    const template = `
+      const host = \`//example.com\`
+      const load = () => import('legacy/state/orders/actions')
+    `
+    assert.equal(analyzeFile(STATE_FILE, template).legacyStateImportBindings, 1)
+  })
 })
 
 describe('analyzeFile hook orchestration', () => {

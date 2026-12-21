@@ -102,8 +102,47 @@ const DYNAMIC_IMPORT_RE = /import\s*\(\s*['"]([^'"]+)['"]\s*\)/g
 const BARE_IMPORT_RE = /\bimport\s+['"]([^'"]+)['"]/g
 const LIFECYCLE_HOOK_CALL_RE = /\buse(?:Memo|Callback|Effect|LayoutEffect)\s*\(/g
 
+/**
+ * Removes line and block comments outside strings and templates.
+ * `//` inside a literal stays, so the closer is not deleted and a following
+ * import is still counted. `://` and `\//` outside strings stay as well.
+ */
 export function stripComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+  let out = ''
+
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i]
+    const next = source[i + 1]
+
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const end = skipString(source, i)
+      out += source.slice(i, end + 1)
+      i = end
+      continue
+    }
+
+    if (ch === '/' && next === '*') {
+      const end = source.indexOf('*/', i + 2)
+      if (end < 0) {
+        out += source.slice(i)
+        break
+      }
+      i = end + 1
+      continue
+    }
+
+    const prev = out[out.length - 1]
+    if (ch === '/' && next === '/' && prev !== ':' && prev !== '\\') {
+      const lineEnd = source.indexOf('\n', i)
+      if (lineEnd < 0) break
+      i = lineEnd - 1
+      continue
+    }
+
+    out += ch
+  }
+
+  return out
 }
 
 /**
