@@ -1,4 +1,5 @@
 jest.mock('@cowprotocol/core', () => ({
+  ...jest.requireActual('@cowprotocol/core'),
   jotaiStore: { get: jest.fn() },
 }))
 
