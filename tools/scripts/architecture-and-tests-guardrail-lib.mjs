@@ -775,10 +775,7 @@ function findImplementationBrace(source, from) {
       }
       const end = matchingCloser(source, i, '{', '}')
       if (end < 0) return null
-      const inner = source.slice(i + 1, end)
-      if (/\breturn\b/.test(inner) || /\buse(?:AtomValue|SetAtom|Atom)\b/.test(inner)) return inner
-      i = end + 1
-      continue
+      return source.slice(i + 1, end)
     }
     if (ch === ';') return null
     i += 1

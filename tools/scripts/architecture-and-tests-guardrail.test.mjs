@@ -458,6 +458,14 @@ describe('analyzeFile atom alias hooks', () => {
     assert.equal(analyzeFile(HOOK_FILE, source).atomAliasHooks, 1)
   })
 
+  it('stops at the current function body so a listener does not count as the next alias', () => {
+    const source = `
+      function useListener() { useEffect(() => {}, []) }
+      function useValue() { return useAtomValue(valueAtom) }
+    `
+    assert.equal(analyzeFile(HOOK_FILE, source).atomAliasHooks, 1)
+  })
+
   it('fails a new alias file and an increased alias count', () => {
     const current = collectFromSources([
       {
