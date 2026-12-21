@@ -6,7 +6,7 @@ import { useAreThereTokensWithSameSymbol } from '@cowprotocol/tokens'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { t } from '@lingui/core/macro'
-import { useInjectedWidgetParams } from 'entities/injectedWidget'
+import { useInjectedWidgetParams, useIsWidgetParamsPending } from 'entities/injectedWidget'
 import { Nullish } from 'types'
 
 import { useTradeNavigate } from 'common/modules/tradeNavigation'
@@ -20,20 +20,26 @@ const alertMessage = (
 ) => t`There is more than one token in the list of tokens with the symbol: ${doubledSymbol}.
 Please select the token you need from the UI or use the address of the token instead of the symbol`
 
-let timeoutId: NodeJS.Timeout | null = null
+let timeoutId = 0
+
 /**
- * Case: when user opened a link with a token symbol and there are more than one token with the same symbol
- * Example: /limit/UST/WETH
- * https://etherscan.io/token/0xa47c8bf37f92abed4a126bda807a7b7498661acd - Symbol: UST
- * https://etherscan.io/token/0xa693b19d2931d498c5b318df961919bb4aee87a5 - Symbol: UST
- * In this case we just reset state to default, because:
- * if user selected a token with symbol duplication from cowswap Dapp, then Dapp puts a token address in the URL
- * Example: /limit/0xa47c8bf37f92abed4a126bda807a7b7498661acd/WETH
+ * When user opened a link with a token symbol and there are more than one token with the same symbol.
+ *
+ *   Example: /limit/UST/WETH
+ *   https://etherscan.io/token/0xa47c8bf37f92abed4a126bda807a7b7498661acd - Symbol: UST
+ *   https://etherscan.io/token/0xa693b19d2931d498c5b318df961919bb4aee87a5 - Symbol: UST
+ *
+ * In this case we just reset state to default, because if user selected a token with symbol duplication
+ * from cowswap Dapp, then Dapp puts a token address in the URL.
+ *
+ * Example: /limit/UST/WETH => /limit/0xa47c8bf37f92abed4a126bda807a7b7498661acd/WETH
+ *
  * @see useOnCurrencySelection.ts
  */
 export function useResetStateWithSymbolDuplication(state: TradeRawState | null): void {
   const { chainId: walletChainId } = useWalletInfo()
   const { lockChainId } = useInjectedWidgetParams()
+  const isWidgetParamsPending = useIsWidgetParamsPending()
   const checkTokensWithSameSymbol = useAreThereTokensWithSameSymbol()
   const navigate = useTradeNavigate()
   const { inputCurrencyId, outputCurrencyId } = state || {}
@@ -41,10 +47,25 @@ export function useResetStateWithSymbolDuplication(state: TradeRawState | null):
   const chainId = isSupportedChainId(stateChainId) ? stateChainId : walletChainId
 
   useEffect(() => {
-    if (lockChainId) return
+    if (lockChainId || isWidgetParamsPending) {
+      // The alert timer is module-level, so a lock or pending params inside the 500ms delay must cancel it here.
+      if (timeoutId) {
+        window.clearTimeout(timeoutId)
+        timeoutId = 0
+      }
+      return
+    }
 
     resetDuplicatedSymbolState(chainId, inputCurrencyId, outputCurrencyId, checkTokensWithSameSymbol, navigate)
-  }, [navigate, checkTokensWithSameSymbol, chainId, inputCurrencyId, outputCurrencyId, lockChainId])
+  }, [
+    navigate,
+    checkTokensWithSameSymbol,
+    chainId,
+    inputCurrencyId,
+    outputCurrencyId,
+    lockChainId,
+    isWidgetParamsPending,
+  ])
 }
 
 function resetDuplicatedSymbolState(
@@ -82,7 +103,7 @@ function resetDuplicatedSymbolState(
 
     // TODO: add UI modal instead of alert
     // Show alert in 500ms to avoid glitch with transparent Import token modal
-    timeoutId = setTimeout(() => {
+    timeoutId = window.setTimeout(() => {
       alert(alertMessage(doubledSymbol || ''))
     }, 500)
 

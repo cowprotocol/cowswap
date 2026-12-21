@@ -3,7 +3,7 @@ import { useAreThereTokensWithSameSymbol } from '@cowprotocol/tokens'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { renderHook } from '@testing-library/react'
-import { useInjectedWidgetParams } from 'entities/injectedWidget'
+import { useInjectedWidgetParams, useIsWidgetParamsPending } from 'entities/injectedWidget'
 import { Nullish } from 'types'
 
 import { useTradeNavigate } from 'common/modules/tradeNavigation'
@@ -22,6 +22,7 @@ jest.mock('@cowprotocol/wallet', () => ({
 
 jest.mock('entities/injectedWidget', () => ({
   useInjectedWidgetParams: jest.fn(),
+  useIsWidgetParamsPending: jest.fn(),
 }))
 
 jest.mock('common/modules/tradeNavigation', () => ({
@@ -34,6 +35,7 @@ const mockedUseAreThereTokensWithSameSymbol = useAreThereTokensWithSameSymbol as
 >
 const mockedUseWalletInfo = useWalletInfo as jest.MockedFunction<typeof useWalletInfo>
 const mockedUseInjectedWidgetParams = useInjectedWidgetParams as jest.MockedFunction<typeof useInjectedWidgetParams>
+const mockedUseIsWidgetParamsPending = useIsWidgetParamsPending as jest.MockedFunction<typeof useIsWidgetParamsPending>
 const mockedUseTradeNavigate = useTradeNavigate as jest.MockedFunction<typeof useTradeNavigate>
 
 const TRADE_CHAIN_ID = SupportedChainId.MAINNET
@@ -45,13 +47,14 @@ const AMBIGUOUS_SYMBOLS = new Set([INPUT_SYMBOL.toLowerCase(), OUTPUT_SYMBOL.toL
 let symbolIndexChainId: SupportedChainId
 let navigate: jest.Mock
 
-function renderReset(lockChainId: boolean): void {
+function renderReset(lockChainId: boolean, isWidgetParamsPending = false): { rerender: () => void } {
   mockedUseWalletInfo.mockReturnValue({ chainId: WALLET_CHAIN_ID } as ReturnType<typeof useWalletInfo>)
   mockedUseInjectedWidgetParams.mockReturnValue(lockChainId ? { lockChainId: true } : {})
+  mockedUseIsWidgetParamsPending.mockReturnValue(isWidgetParamsPending)
   mockedUseAreThereTokensWithSameSymbol.mockReturnValue(tokensWithSameSymbol)
   mockedUseTradeNavigate.mockReturnValue(navigate)
 
-  renderHook(() => useResetStateWithSymbolDuplication(tradeOnChainX()))
+  return renderHook(() => useResetStateWithSymbolDuplication(tradeOnChainX()))
 }
 
 function tokensWithSameSymbol(tokenAddressOrSymbol: Nullish<string>, chainId: SupportedChainId): boolean {
@@ -105,6 +108,52 @@ describe('useResetStateWithSymbolDuplication', () => {
     symbolIndexChainId = WALLET_CHAIN_ID
 
     renderReset(false)
+    jest.advanceTimersByTime(500)
+
+    expect(navigate).not.toHaveBeenCalled()
+    expect(window.alert).not.toHaveBeenCalled()
+  })
+
+  it('does not reset while widget params are pending', () => {
+    renderReset(false, true)
+    jest.advanceTimersByTime(500)
+
+    expect(navigate).not.toHaveBeenCalled()
+    expect(window.alert).not.toHaveBeenCalled()
+  })
+
+  it('cancels the duplicate-symbol alert when the widget locks before it fires', () => {
+    const { rerender } = renderReset(false)
+
+    mockedUseInjectedWidgetParams.mockReturnValue({ lockChainId: true })
+    rerender()
+    jest.advanceTimersByTime(500)
+
+    const { inputCurrencyId, outputCurrencyId } = getDefaultTradeRawState(TRADE_CHAIN_ID)
+
+    expect(navigate).toHaveBeenCalledWith(TRADE_CHAIN_ID, { inputCurrencyId, outputCurrencyId })
+    expect(window.alert).not.toHaveBeenCalled()
+  })
+
+  it('resets once pending widget params arrive without a chain lock', () => {
+    const { rerender } = renderReset(false, true)
+
+    mockedUseIsWidgetParamsPending.mockReturnValue(false)
+    rerender()
+    jest.advanceTimersByTime(500)
+
+    const { inputCurrencyId, outputCurrencyId } = getDefaultTradeRawState(TRADE_CHAIN_ID)
+
+    expect(navigate).toHaveBeenCalledWith(TRADE_CHAIN_ID, { inputCurrencyId, outputCurrencyId })
+    expect(window.alert).toHaveBeenCalledWith(expect.stringContaining(INPUT_SYMBOL))
+  })
+
+  it('does not reset when pending widget params arrive with the chain lock', () => {
+    const { rerender } = renderReset(false, true)
+
+    mockedUseInjectedWidgetParams.mockReturnValue({ lockChainId: true })
+    mockedUseIsWidgetParamsPending.mockReturnValue(false)
+    rerender()
     jest.advanceTimersByTime(500)
 
     expect(navigate).not.toHaveBeenCalled()
