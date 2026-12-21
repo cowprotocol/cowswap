@@ -76,6 +76,7 @@ export async function safeBundleFlow(
   const validTo = calculateLimitOrdersDeadline(settingsState, params.quoteState)
 
   let orderUid: string | undefined
+  let walletSubmissionStarted = false
 
   try {
     // For now, bundling ALWAYS includes 2 steps: approve and presign.
@@ -150,6 +151,7 @@ export async function safeBundleFlow(
     logTradeFlow(LOG_PREFIX, 'STEP 6: send approval and presign bundle')
     const safeTransactionData = await buildBundleTransactions(params, config, approveTx, presignTx)
 
+    walletSubmissionStarted = true
     const bundleId = await sendTrackedBundle(params, safeTransactionData, orderId)
 
     logTradeFlow(LOG_PREFIX, 'STEP 7: track bundle and unhide order')
@@ -183,6 +185,10 @@ export async function safeBundleFlow(
     return orderId
   } catch (err: unknown) {
     const error = normalizeError(err)
+
+    if (!isSafeWallet && orderUid && !walletSubmissionStarted) {
+      dispatch(rejectHiddenPresignOrder({ chainId, orderId: orderUid }))
+    }
 
     logTradeFlow(LOG_PREFIX, 'STEP 8: ERROR: ', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId)

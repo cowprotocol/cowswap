@@ -2,6 +2,8 @@ import { maxUint256 } from 'viem'
 
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
+import { tradingSdk } from 'tradingSdk/tradingSdk'
+
 import { OrderStatus, rejectHiddenPresignOrder } from 'legacy/state/orders/actions'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 
@@ -209,5 +211,45 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     await expect(run(123, true, undefined, false)).rejects.toThrow('User rejected the request')
     expect(partialOrderUpdate).not.toHaveBeenCalled()
     expect(dispatch).toHaveBeenCalledWith(rejectHiddenPresignOrder({ chainId: 1, orderId: '0xorder' }))
+  })
+
+  it.each([false, true])('handles presign preparation failure for Safe=%s', async (isSafeWallet) => {
+    jest.mocked(tradingSdk.getPreSignTransaction).mockRejectedValueOnce(new Error('Preparation failed'))
+    await expect(run(123, true, undefined, isSafeWallet)).rejects.toThrow('Preparation failed')
+    expect(sendBatchTransactions).not.toHaveBeenCalled()
+    expect(partialOrderUpdate).not.toHaveBeenCalled()
+    if (isSafeWallet) {
+      expect(dispatch).not.toHaveBeenCalled()
+    } else {
+      expect(dispatch).toHaveBeenCalledWith(rejectHiddenPresignOrder({ chainId: 1, orderId: '0xorder' }))
+    }
+  })
+
+  it('cleans up when zero-approval preparation fails', async () => {
+    jest.mocked(shouldZeroApprove).mockRejectedValueOnce(new Error('Preparation failed'))
+    await expect(run(123, true, undefined, false)).rejects.toThrow('Preparation failed')
+    expect(sendBatchTransactions).not.toHaveBeenCalled()
+    expect(dispatch).toHaveBeenCalledWith(rejectHiddenPresignOrder({ chainId: 1, orderId: '0xorder' }))
+  })
+
+  it('preserves the hidden order when wallet submission has an ambiguous failure', async () => {
+    sendBatchTransactions.mockRejectedValueOnce(new Error('Network timeout'))
+    await expect(run(123, true, undefined, false)).rejects.toThrow('Network timeout')
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(partialOrderUpdate).not.toHaveBeenCalled()
+  })
+
+  it('does not clean up an order when approval preparation fails before posting', async () => {
+    jest.mocked(buildApproveTx).mockRejectedValueOnce(new Error('Preparation failed'))
+    await expect(run(123, true, undefined, false)).rejects.toThrow('Preparation failed')
+    expect(addPendingOrderStep).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('does not clean up an order when posting fails', async () => {
+    jest.mocked(tradingSdk.postLimitOrder).mockRejectedValueOnce(new Error('Posting failed'))
+    await expect(run(123, true, undefined, false)).rejects.toThrow('Posting failed')
+    expect(addPendingOrderStep).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
   })
 })
