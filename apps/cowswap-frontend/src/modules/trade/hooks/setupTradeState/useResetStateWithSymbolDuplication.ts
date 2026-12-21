@@ -49,10 +49,8 @@ export function useResetStateWithSymbolDuplication(state: TradeRawState | null):
   useEffect(() => {
     if (lockChainId || isWidgetParamsPending) {
       // The alert timer is module-level, so a lock or pending params inside the 500ms delay must cancel it here.
-      if (timeoutId) {
-        window.clearTimeout(timeoutId)
-        timeoutId = 0
-      }
+      window.clearTimeout(timeoutId)
+      timeoutId = 0
       return
     }
 
