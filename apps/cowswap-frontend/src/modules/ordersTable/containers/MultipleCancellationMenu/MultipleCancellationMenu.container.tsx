@@ -10,12 +10,17 @@ import { ordersToCancelAtom, updateOrdersToCancelAtom } from 'entities/ordersToC
 import { Trash2 } from 'react-feather'
 
 import { MAX_SOLANA_BATCH_CANCEL_ORDERS } from 'common/constants/common'
+import { useCancelOrder } from 'common/hooks/useCancelOrder'
 import { useMultipleOrdersCancellation } from 'common/hooks/useMultipleOrdersCancellation'
 import { isOrderCancellable } from 'common/utils/isOrderCancellable'
 import { isOrderOffChainCancellable } from 'common/utils/isOrderOffChainCancellable'
 import { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
 import * as styledEl from './MultipleCancellationMenu.styled'
+
+import { ordersTableStateAtom } from '../../state/ordersTable.atoms'
+import { OrderTableItem } from '../../state/ordersTable.types'
+import { isParsedOrder } from '../../utils/orderTableGroupUtils'
 
 interface MultipleCancellationMenuProps {
   pendingOrders: ParsedOrder[]
@@ -24,8 +29,10 @@ interface MultipleCancellationMenuProps {
 export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellationMenuProps): ReactNode {
   const { chainId } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
+  const { reduxOrders, orders: tableOrders } = useAtomValue(ordersTableStateAtom)
   const ordersToCancel = useAtomValue(ordersToCancelAtom)
   const updateOrdersToCancel = useSetAtom(updateOrdersToCancelAtom)
+  const cancelOrder = useCancelOrder()
   const multipleCancellation = useMultipleOrdersCancellation()
 
   const isSolana = isSolanaChain(chainId)
@@ -37,15 +44,42 @@ export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellation
     ? pendingOrders.filter(isOrderCancellable)
     : pendingOrders.filter(isOrderOffChainCancellable)
 
+  const openSingleCancellation = useCallback(
+    (orderId: string, parsedOrder: ParsedOrder | undefined): boolean => {
+      const rawOrder = parsedOrder?.cancellationOrder ?? reduxOrders.find((order) => order.id === orderId)
+      const showCancellationModal = rawOrder ? cancelOrder(rawOrder) : null
+
+      if (!showCancellationModal) return false
+
+      showCancellationModal()
+      return true
+    },
+    [cancelOrder, reduxOrders],
+  )
+
   // Solana batch cancellation bundles the orders into a single transaction, so "cancel all" is capped
   // the same way manual selection is (see useOrderActions) to keep that transaction from overflowing.
   const cancelAllPendingOrders = useCallback(() => {
-    multipleCancellation(isSolana ? cancellableOrders.slice(0, MAX_SOLANA_BATCH_CANCEL_ORDERS) : pendingOrders)
-  }, [multipleCancellation, pendingOrders, cancellableOrders, isSolana])
+    const ordersForCancelAll = isSolana ? cancellableOrders.slice(0, MAX_SOLANA_BATCH_CANCEL_ORDERS) : pendingOrders
+    const singleOrder = ordersForCancelAll.length === 1 ? ordersForCancelAll[0] : undefined
+
+    if (singleOrder && openSingleCancellation(singleOrder.id, singleOrder)) return
+
+    multipleCancellation(ordersForCancelAll)
+  }, [cancellableOrders, isSolana, multipleCancellation, openSingleCancellation, pendingOrders])
 
   const cancelSelectedOrders = useCallback(() => {
+    const selectedOrder = ordersToCancel.length === 1 ? ordersToCancel[0] : undefined
+
+    if (selectedOrder) {
+      const parsedOrder =
+        pendingOrders.find((order) => order.id === selectedOrder.id) ?? findParsedOrder(tableOrders, selectedOrder.id)
+
+      if (openSingleCancellation(selectedOrder.id, parsedOrder)) return
+    }
+
     multipleCancellation(ordersToCancel)
-  }, [ordersToCancel, multipleCancellation])
+  }, [multipleCancellation, openSingleCancellation, ordersToCancel, pendingOrders, tableOrders])
 
   const clearSelection = useCallback(() => {
     updateOrdersToCancel([])
@@ -92,4 +126,20 @@ export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellation
       )}
     </styledEl.Wrapper>
   )
+}
+
+function findParsedOrder(items: OrderTableItem[], orderId: string): ParsedOrder | undefined {
+  for (const item of items) {
+    if (isParsedOrder(item)) {
+      if (item.id === orderId) return item
+      continue
+    }
+
+    if (item.parent.id === orderId) return item.parent
+
+    const childOrder = item.children.find((order) => order.id === orderId)
+    if (childOrder) return childOrder
+  }
+
+  return undefined
 }
