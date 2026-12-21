@@ -1,7 +1,7 @@
 import { TokenWithLogo } from '@cowprotocol/common-const'
-import { LATEST_APP_DATA_VERSION, OrderClass, OrderKind, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { LATEST_APP_DATA_VERSION, OrderKind, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount } from '@cowprotocol/currency'
-import { UiOrderType } from '@cowprotocol/types'
+import { OrderClass, UiOrderType } from '@cowprotocol/types'
 
 import { Connection, PublicKey } from '@solana/web3.js'
 

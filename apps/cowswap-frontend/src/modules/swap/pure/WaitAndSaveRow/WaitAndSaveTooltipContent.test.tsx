@@ -37,7 +37,7 @@ describe('WaitAndSaveTooltipContent', () => {
 
     expectExactText('What happens? Your order is grouped with others in the next batch (every 5 min).')
     expectExactText(
-      'What do I save? $1.00, because CoW Swap doesn’t take a protocol fee on Wait & save trades. Batching may get you an even better price.',
+      'What do I save? At least $1.00, because CoW Swap doesn’t take a protocol fee on Wait & save trades. Batching may get you an even better price.',
     )
     expectExactText(
       'Any risk? The price can move while you wait, but your order won’t go through beyond your slippage limit.',

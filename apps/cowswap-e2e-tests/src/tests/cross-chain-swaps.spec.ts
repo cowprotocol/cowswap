@@ -17,22 +17,16 @@ import type { SwapPage } from '../pages/SwapPage'
 /**
  * Scope notes (see cross-chain-swaps.specs.md for the full scenarios):
  *
- * - Bungee and Near Intents are mocked against their real APIs (`backend.bungee.exchange`,
- *   `1click.chaindefuser.com`) — see `mocks/bungee.ts` / `mocks/nearIntents.ts`. Near's quote is
- *   cryptographically signed by Near's attestor key over the exact quote+timestamp payload
- *   (`recoverDepositAddress` in `@cowprotocol/sdk-bridging`), so the Near fixture can only be
- *   replayed byte-for-byte, for the one real route it was captured for (Mainnet USDC → Base USDC)
- *   — it cannot be edited to match every chain pairing the spec names, and no valid fixture exists
- *   for a Solana/Bitcoin *destination* quote at all. Bungee's fixture isn't signature-bound, but
- *   is likewise a single captured route (also Mainnet USDC → Base USDC).
- * - Both bridge providers are gated behind LaunchDarkly flags in the real app; `mocks.launchDarkly`
- *   forces them on (Bungee alone would otherwise win real provider competition for any EVM↔EVM
- *   pair by being the only one enabled by default, and both are needed here per test).
- * - Given the above, CC-02/CC-03/CC-26/CC-27 use Mainnet USDC → Base USDC (the one route with a
- *   valid signed Near fixture) rather than the exact chains/tokens named in the spec, forcing a
- *   single provider on per test via `mocks.launchDarkly.setFlag`. CC-26/CC-27 cover the Bungee and
- *   Near Intents repeats but not the BNB/BTC decimal-precision repeats — no valid fixture exists
- *   for either.
+ * - Every test bridges through Near Intents, mocked against its real API
+ *   (`1click.chaindefuser.com`, see `mocks/nearIntents.ts`). Near's quote is cryptographically
+ *   signed by Near's attestor key over the exact quote+timestamp payload (`recoverDepositAddress`
+ *   in `@cowprotocol/sdk-bridging`), so the Near fixture can only be replayed byte-for-byte, for
+ *   the one real route it was captured for (Mainnet USDC → Base USDC) — it cannot be edited to
+ *   match every chain pairing the spec names, and no valid fixture exists for a Solana/Bitcoin
+ *   *destination* quote at all.
+ * - Given the above, CC-02/CC-26/CC-27 use Mainnet USDC → Base USDC (the one route with a valid
+ *   signed Near fixture) rather than the exact chains/tokens named in the spec. CC-26/CC-27 don't
+ *   cover the BNB/BTC decimal-precision repeats — no valid fixture exists for either.
  * - CC-15/CC-17 stop at the recipient-requirement UI states (chain selectability, button-state
  *   progression, confirmation checkbox) — the settlement-side assertions (tokens received, SOL/BTC
  *   decimal display) need a real resolved Solana/Bitcoin-destination quote, which no valid fixture
@@ -61,16 +55,14 @@ const WETH_MAINNET = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'
 const INITIAL_USDC_BALANCE = parseUnits('1000', 6)
 const INITIAL_ETH_BALANCE = parseUnits('1', 18)
 
-const PROVIDER_DISPLAY_NAME = { bungee: 'Bungee', 'near-intents': 'Near Intents' } as const
-
 test.describe('Cross-chain swaps', () => {
   test.use({ mockWalletKey: process.env.INTEGRATION_TEST_PRIVATE_KEY as Hex | undefined })
 
   /**
-   * Forces exactly one bridge provider on, stubs the on-chain check Bungee's quote needs, and pins
-   * the swap leg's rate near 1:1. `BridgingSdk.getBestQuote()` first fetches a *regular* CoW quote
-   * for the swap leg (sell token → intermediate token) and feeds its `buyAmount` in as the amount
-   * the bridge provider quotes — `mocks.cowApi`'s default quote fixture scales that from a
+   * Forces Near Intents on as the only bridge provider and pins the swap leg's rate near 1:1.
+   * `BridgingSdk.getBestQuote()` first fetches a *regular* CoW quote for the swap leg (sell
+   * token → intermediate token) and feeds its `buyAmount` in as the amount the bridge provider
+   * quotes — `mocks.cowApi`'s default quote fixture scales that from a
    * WETH/18-decimal:testUSDC/18-decimal ratio (~1:547), which is nonsensical for this suite's real
    * USDC(6dec)→USDC(6dec) pair and was silently producing an amount so degenerate the bridge
    * provider quote failed outright.
@@ -80,13 +72,12 @@ test.describe('Cross-chain swaps', () => {
    * driven UI (warning banners, "Confirm Price Impact" dialogs) stays predictable even if that
    * default ever changes. Consistent with the near-1:1 `mockFixedRateQuote` rate above.
    */
-  async function configureProviders(
-    mocks: { launchDarkly: LaunchDarklyMock; cowApi: CowProtocolApiMock; usdPrices: UsdPricesMock },
-    rpcProxy: unknown,
-    active: 'bungee' | 'near-intents',
-  ): Promise<void> {
-    await mocks.launchDarkly.setFlag('isBungeeBridgeProviderEnabled', active === 'bungee')
-    await mocks.launchDarkly.setFlag('isNearIntentsBridgeProviderEnabled', active === 'near-intents')
+  async function configureProviders(mocks: {
+    launchDarkly: LaunchDarklyMock
+    cowApi: CowProtocolApiMock
+    usdPrices: UsdPricesMock
+  }): Promise<void> {
+    await mocks.launchDarkly.setFlag('isNearIntentsBridgeProviderEnabled', true)
     mockFixedRateQuote({ cowApi: mocks.cowApi, rate: { numerator: 999n, denominator: 1000n } })
     mocks.usdPrices.setPrice(USDC_MAINNET, 1)
     mocks.usdPrices.setPrice(USDC_BASE, 1)
@@ -102,17 +93,6 @@ test.describe('Cross-chain swaps', () => {
    * *first* one's now-stale in-flight fetch (still carrying the old amount, or no buy token yet)
    * can resolve after it and stick as the shown state — a bridge quote error is provider-and-pair
    * scoped, not amount-scoped, so nothing about the follow-up fetch retries or clears it.
-   *
-   * The app uses a hash router, so `page.goto()` to a new `#/...` route is a same-document
-   * navigation — `bridgingSdk`'s available-provider set is seeded once at module load from
-   * whatever `window.__COWSWAP_E2E_FEATURE_FLAGS__` holds at that moment (`useFeatureFlags.ts`'s
-   * override memoizes on the real, permanently-unresolved LaunchDarkly flags, not on that window
-   * global, so it never re-reads it after mount either). `mocks.launchDarkly.setFlag` only queues
-   * a new `context.addInitScript`, which the browser only runs on the next real navigation — a
-   * hash-only `page.goto()` doesn't trigger one. A caller that changes providers between two
-   * `openCrossChainSwap` calls (`configureProviders` in between) MUST `page.reload()` first, once
-   * already on a real app hash, for the switch to actually take effect — see AGENTS.md's
-   * "HashRouter" note and [CS-285]'s second half for the working pattern.
    */
   async function openCrossChainSwap(
     wallet: { openApp(opts: { chainId: number; sell?: string }): Promise<void> },
@@ -125,27 +105,13 @@ test.describe('Cross-chain swaps', () => {
     await swapPage.page.goto(url)
   }
 
-  test('[CS-285] Cross-chain swap UI: accessible via Swap form', async ({ swapPage, wallet, mocks, rpcProxy }) => {
+  test('[CS-285] Cross-chain swap UI: accessible via Swap form', async ({ swapPage, wallet, mocks }) => {
     seedTrader(mocks, wallet, MAINNET, {
       balances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
       allowances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
     })
 
-    await configureProviders(mocks, rpcProxy, 'bungee')
-    await openCrossChainSwap(wallet, swapPage, {
-      chainId: MAINNET,
-      sell: USDC_MAINNET,
-      buy: USDC_BASE,
-      targetChainId: BASE,
-      sellAmount: '100',
-    })
-    await swapPage.waitForQuote()
-    await swapPage.routePanel.expand()
-    await expect(swapPage.routePanel.swapStopTitle).toBeVisible()
-    await expect(swapPage.routePanel.bridgeStopTitle('Bungee')).toBeVisible()
-
-    await configureProviders(mocks, rpcProxy, 'near-intents')
-    await swapPage.page.reload()
+    await configureProviders(mocks)
     await openCrossChainSwap(wallet, swapPage, {
       chainId: MAINNET,
       sell: USDC_MAINNET,
@@ -159,18 +125,12 @@ test.describe('Cross-chain swaps', () => {
     await expect(swapPage.routePanel.bridgeStopTitle('Near Intents')).toBeVisible()
   })
 
-  test('[CS-286] Cross-chain swap: Near provider @smoke', async ({
-    swapPage,
-    wallet,
-    confirmModal,
-    mocks,
-    rpcProxy,
-  }) => {
+  test('[CS-286] Cross-chain swap: Near provider @smoke', async ({ swapPage, wallet, confirmModal, mocks }) => {
     seedTrader(mocks, wallet, MAINNET, {
       balances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
       allowances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
     })
-    await configureProviders(mocks, rpcProxy, 'near-intents')
+    await configureProviders(mocks)
 
     await openCrossChainSwap(wallet, swapPage, {
       chainId: MAINNET,
@@ -226,89 +186,24 @@ test.describe('Cross-chain swaps', () => {
     await expect(swapPage.orderProgressBarModal).toContainText('Bridging to destination')
   })
 
-  test('[CS-287] Cross-chain swap: Bungee provider @smoke', async ({
-    swapPage,
-    wallet,
-    confirmModal,
-    mocks,
-    rpcProxy,
-  }) => {
-    seedTrader(mocks, wallet, MAINNET, {
-      balances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
-      allowances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
-    })
-    await configureProviders(mocks, rpcProxy, 'bungee')
-
-    await openCrossChainSwap(wallet, swapPage, {
-      chainId: MAINNET,
-      sell: USDC_MAINNET,
-      buy: USDC_BASE,
-      targetChainId: BASE,
-      sellAmount: '100',
-    })
-    await swapPage.waitForQuote()
-    await swapPage.routePanel.expand()
-
-    await expect(swapPage.routePanel.swapStopTitle).toBeVisible()
-    await expect(swapPage.routePanel.bridgeStopTitle('Bungee')).toBeVisible()
-
-    // Swap leg line items. `mockFixedRateQuote` zeroes the fee, so this always renders as
-    // `FreeFeeRow`'s plain "Fee" / "FREE" rather than `ProtocolFeeRow`'s "Protocol fee (X%)" —
-    // and with no network fee either, `NetworkCostsRow` doesn't render at all in that state.
-    await expect(swapPage.routePanel.swapFee()).toBeVisible()
-    await expect(swapPage.routePanel.swapExpectedToReceive()).toHaveAttribute('title', /.+/)
-    await expect(swapPage.routePanel.swapMinToReceive()).toHaveAttribute('title', /.+/)
-    await expect(swapPage.routePanel.swapQuoteId()).toBeVisible()
-
-    // Bungee settles via a CoW-Shed hook on the user's Account Proxy — banner shows that address.
-    await expect(swapPage.routePanel.accountProxyBanner).toBeVisible()
-    await expect(swapPage.routePanel.accountProxyBanner.locator('a')).toHaveAttribute('href', /.+/)
-
-    // Bridge leg line items.
-    await expect(swapPage.routePanel.bridgeEstTime()).toBeVisible()
-    await expect(swapPage.routePanel.bridgeCosts()).toBeVisible()
-    await expect(swapPage.routePanel.bridgeExpectedToReceive()).toHaveAttribute('title', /.+/)
-    await expect(swapPage.routePanel.bridgeMinToDeposit()).toHaveAttribute('title', /.+/)
-    await expect(swapPage.routePanel.bridgeMinToReceive()).toHaveAttribute('title', /.+/)
-
-    const orderId = generateOrderId()
-    await mocks.orders.expectOrderToBePosted({
-      orderId,
-      owner: wallet.address,
-      timeoutMs: 20_000,
-      trigger: async () => {
-        await confirmModal.openWith(() => swapPage.clickPrimaryAction())
-        await confirmModal.confirm()
-      },
-    })
-    await swapPage.orderProgressBarModal.waitFor({ state: 'visible' })
-
-    mocks.orders.fulfillOrder(orderId, mocks.balances, MAINNET, INITIAL_USDC_BALANCE, 0n)
-    // The swap leg settles and the progress modal moves on to bridging — full bridge-order
-    // tracking (`PendingBridgeOrdersUpdater`'s deposit/status polling) is out of scope here (see
-    // the module doc comment), so this is as far as the mocked flow goes.
-    await expect(swapPage.orderProgressBarModal).toContainText('Bridging to destination')
-  })
-
   test('[CS-297] Cross-chain: ETH-flow source — native ETH sent cross-chain @smoke', async ({
     swapPage,
     wallet,
     confirmModal,
     mocks,
     context,
-    rpcProxy,
   }) => {
     seedTrader(mocks, wallet, MAINNET, { balances: { [NATIVE_ETH]: INITIAL_ETH_BALANCE } })
-    await configureProviders(mocks, rpcProxy, 'bungee')
+    await configureProviders(mocks)
 
     // `configureProviders`'s `mockFixedRateQuote({ rate: { numerator: 999n, denominator: 1000n } })`
     // computes `buyAmount = sellAmount * 999n / 1000n` — correct for every other test here, where
     // sell and (intermediate) buy token are both 6-decimal USDC, but wrong for this one: selling
     // 18-decimal native ETH into a 6-decimal USDC intermediate needs the ratio scaled down by
     // 10^12, or the naive multiply leaves `buyAmount` twelve orders of magnitude too large (surfaced
-    // as Bungee's mocked `inputAmount` request param, then as an absurd "for at least 99.339B USDC"
-    // in the confirm modal). Re-overriding the same `quote` endpoint here fixes it without touching
-    // `mockFixedRateQuote`'s shared, decimals-agnostic default behaviour.
+    // as an absurd "for at least 99.339B USDC" in the confirm modal). Re-overriding the same
+    // `quote` endpoint here fixes it without touching `mockFixedRateQuote`'s shared,
+    // decimals-agnostic default behaviour.
     mocks.cowApi.set('quote', (req) => {
       const defaults = req.defaults as { quote: Record<string, unknown> }
       const sellAmount = BigInt(defaults.quote.sellAmount as string)
@@ -434,13 +329,12 @@ test.describe('Cross-chain swaps', () => {
     swapPage,
     wallet,
     mocks,
-    rpcProxy,
   }) => {
     seedTrader(mocks, wallet, MAINNET, {
       balances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
       allowances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
     })
-    await configureProviders(mocks, rpcProxy, 'near-intents')
+    await configureProviders(mocks)
     await mocks.launchDarkly.setFlag('isSolBridgeEnabled', true)
     await wallet.openApp({ chainId: MAINNET, sell: USDC_MAINNET })
     await swapPage.unlockIfNeeded()
@@ -490,12 +384,12 @@ test.describe('Cross-chain swaps', () => {
     await expect(swapPage.primaryActionButton).toBeEnabled()
   })
 
-  test('[CS-301] Cross-chain: swap to Bitcoin — BTC as destination', async ({ swapPage, wallet, mocks, rpcProxy }) => {
+  test('[CS-301] Cross-chain: swap to Bitcoin — BTC as destination', async ({ swapPage, wallet, mocks }) => {
     seedTrader(mocks, wallet, MAINNET, {
       balances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
       allowances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
     })
-    await configureProviders(mocks, rpcProxy, 'near-intents')
+    await configureProviders(mocks)
     await mocks.launchDarkly.setFlag('isBtcBridgeEnabled', true)
 
     mocks.usdPrices.setPrice(BTC_CURRENCY_ADDRESS, 64_016)
@@ -549,90 +443,70 @@ test.describe('Cross-chain swaps', () => {
     swapPage,
     wallet,
     mocks,
-    rpcProxy,
   }) => {
     seedTrader(mocks, wallet, MAINNET, {
       balances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
       allowances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
     })
 
-    for (const [index, provider] of (['bungee', 'near-intents'] as const).entries()) {
-      await configureProviders(mocks, rpcProxy, provider)
-      // Switching providers on an already-loaded page needs an actual reload for the new
-      // LaunchDarkly flags to take effect — see `openCrossChainSwap`'s doc comment and AGENTS.md.
-      // Not needed before the very first iteration: nothing has navigated yet at that point.
-      if (index > 0) await swapPage.page.reload()
-      await openCrossChainSwap(wallet, swapPage, {
-        chainId: MAINNET,
-        sell: USDC_MAINNET,
-        buy: USDC_BASE,
-        targetChainId: BASE,
-        sellAmount: '100',
-      })
-      await swapPage.waitForQuote()
-      await swapPage.routePanel.expand()
+    await configureProviders(mocks)
+    await openCrossChainSwap(wallet, swapPage, {
+      chainId: MAINNET,
+      sell: USDC_MAINNET,
+      buy: USDC_BASE,
+      targetChainId: BASE,
+      sellAmount: '100',
+    })
+    await swapPage.waitForQuote()
+    await swapPage.routePanel.expand()
 
-      // Confirms the intended provider actually switched (not just that the reload happened) —
-      // without this, a missed reload would silently re-test Bungee twice instead of failing.
-      await expect(swapPage.routePanel.bridgeStopTitle(PROVIDER_DISPLAY_NAME[provider])).toBeVisible()
+    await expect(swapPage.routePanel.bridgeStopTitle('Near Intents')).toBeVisible()
 
-      // Per spec: form `Receive (incl. fees)` equals the *bridge* stop's `Expected to receive`
-      // (the final, post-bridge amount) — not the swap stop's own row, which shows the swap
-      // leg's unscaled output (`QuoteObserverUpdater` overwrites the form's own
-      // `outputCurrencyAmount` with `useEstimatedBridgeBuyAmount`'s bridge-rescaled figure, but the
-      // swap stop's row in the panel reads the swap quote directly, un-rescaled).
-      const formReceive = await swapPage.receiveAmountValue.getAttribute('title')
-      await expect(swapPage.routePanel.bridgeExpectedToReceive()).toHaveAttribute('title', formReceive ?? '')
-      await expect(swapPage.routePanel.swapExpectedToReceive()).toHaveAttribute('title', /.+/)
+    // Per spec: form `Receive (incl. fees)` equals the *bridge* stop's `Expected to receive`
+    // (the final, post-bridge amount) — not the swap stop's own row, which shows the swap
+    // leg's unscaled output (`QuoteObserverUpdater` overwrites the form's own
+    // `outputCurrencyAmount` with `useEstimatedBridgeBuyAmount`'s bridge-rescaled figure, but the
+    // swap stop's row in the panel reads the swap quote directly, un-rescaled).
+    const formReceive = await swapPage.receiveAmountValue.getAttribute('title')
+    await expect(swapPage.routePanel.bridgeExpectedToReceive()).toHaveAttribute('title', formReceive ?? '')
+    await expect(swapPage.routePanel.swapExpectedToReceive()).toHaveAttribute('title', /.+/)
 
-      // Unlike "Expected to receive" (rescaled through the same ratio for both stops, hence the
-      // equality above), "Min. to receive" is genuinely two different calculations in the real
-      // app, not a mock artifact: the swap stop's own figure comes from the swap quote's
-      // `amountsToSign` tier, while the bridge stop's is read straight off the bridge SDK quote's
-      // `amountsAndCosts.afterSlippage.buyAmount` — for Bungee that's `route.output.amount` with
-      // its own real routeFee baked in (a genuine, small, provider-specific bridging cost, not
-      // rescaled to match the swap leg), and for Near Intents it's an absolute number lifted
-      // verbatim from the signed fixture (`near-quote.json`), unrelated to this test's actual sell
-      // amount since that fixture can't be rescaled (see the module doc comment). Asserting only
-      // presence here, not parity with the swap leg's own Min. to receive.
-      await expect(swapPage.routePanel.swapMinToReceive()).toHaveAttribute('title', /.+/)
-      await expect(swapPage.routePanel.bridgeMinToReceive()).toHaveAttribute('title', /.+/)
-    }
+    // Unlike "Expected to receive" (rescaled through the same ratio for both stops, hence the
+    // equality above), "Min. to receive" is genuinely two different calculations in the real
+    // app, not a mock artifact: the swap stop's own figure comes from the swap quote's
+    // `amountsToSign` tier, while the bridge stop's is read straight off the bridge SDK quote's
+    // `amountsAndCosts.afterSlippage.buyAmount` — for Near Intents an absolute number lifted
+    // verbatim from the signed fixture (`near-quote.json`), unrelated to this test's actual sell
+    // amount since that fixture can't be rescaled (see the module doc comment). Asserting only
+    // presence here, not parity with the swap leg's own Min. to receive.
+    await expect(swapPage.routePanel.swapMinToReceive()).toHaveAttribute('title', /.+/)
+    await expect(swapPage.routePanel.bridgeMinToReceive()).toHaveAttribute('title', /.+/)
   })
 
   test('[CS-311] Cross-chain: calculation parity — bridge Min. to deposit equals swap Min. to receive @smoke', async ({
     swapPage,
     wallet,
     mocks,
-    rpcProxy,
   }) => {
     seedTrader(mocks, wallet, MAINNET, {
       balances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
       allowances: { [USDC_MAINNET]: INITIAL_USDC_BALANCE },
     })
 
-    for (const [index, provider] of (['bungee', 'near-intents'] as const).entries()) {
-      await configureProviders(mocks, rpcProxy, provider)
-      // Switching providers on an already-loaded page needs an actual reload for the new
-      // LaunchDarkly flags to take effect — see `openCrossChainSwap`'s doc comment and AGENTS.md.
-      // Not needed before the very first iteration: nothing has navigated yet at that point.
-      if (index > 0) await swapPage.page.reload()
-      await openCrossChainSwap(wallet, swapPage, {
-        chainId: MAINNET,
-        sell: USDC_MAINNET,
-        buy: USDC_BASE,
-        targetChainId: BASE,
-        sellAmount: '100',
-      })
-      await swapPage.waitForQuote()
-      await swapPage.routePanel.expand()
+    await configureProviders(mocks)
+    await openCrossChainSwap(wallet, swapPage, {
+      chainId: MAINNET,
+      sell: USDC_MAINNET,
+      buy: USDC_BASE,
+      targetChainId: BASE,
+      sellAmount: '100',
+    })
+    await swapPage.waitForQuote()
+    await swapPage.routePanel.expand()
 
-      // Confirms the intended provider actually switched (not just that the reload happened) —
-      // without this, a missed reload would silently re-test Bungee twice instead of failing.
-      await expect(swapPage.routePanel.bridgeStopTitle(PROVIDER_DISPLAY_NAME[provider])).toBeVisible()
+    await expect(swapPage.routePanel.bridgeStopTitle('Near Intents')).toBeVisible()
 
-      const swapMinToReceive = await swapPage.routePanel.swapMinToReceive().getAttribute('title')
-      await expect(swapPage.routePanel.bridgeMinToDeposit()).toHaveAttribute('title', swapMinToReceive ?? '')
-    }
+    const swapMinToReceive = await swapPage.routePanel.swapMinToReceive().getAttribute('title')
+    await expect(swapPage.routePanel.bridgeMinToDeposit()).toHaveAttribute('title', swapMinToReceive ?? '')
   })
 })

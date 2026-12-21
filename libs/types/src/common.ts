@@ -61,3 +61,15 @@ export enum UiOrderType {
   HOOKS = 'HOOKS',
   YIELD = 'YIELD',
 }
+
+/**
+ * Class CoW Swap assigns an order when placing it. The order book's `class` always reads `limit` since
+ * sdk-order-book 6. Values match the order book's former classes, which persisted orders still carry.
+ */
+export const OrderClass = {
+  MARKET: 'market',
+  LIMIT: 'limit',
+  LIQUIDITY: 'liquidity',
+} as const
+
+export type OrderClass = (typeof OrderClass)[keyof typeof OrderClass]

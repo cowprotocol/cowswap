@@ -11,10 +11,10 @@ import { twapMomentPlayedAtom, twapMomentShowingsAtom, twapVisitedAtom } from '.
 import * as styledEl from './TwapTabMoment.styled'
 import { playTwapTabMoment } from './twapTabMoment.utils'
 
-import { useCanShowTwapPromotion } from '../../../hooks/useCanShowTwapPromotion'
+import { canShowTwapPromotionAtom } from '../../../state/canShowTwapPromotion.atoms'
 import { twapAnnouncementDismissedAtom, twapAnnouncementPhaseAtom } from '../../../state/twapAnnouncementPhase.atoms'
 
-export function TwapTabMoment({ label }: { label: string }): ReactNode {
+export function TwapTabMoment({ label, isDropdownVisible }: { label: string; isDropdownVisible: boolean }): ReactNode {
   const { t } = useLingui()
   const store = useStore()
   const visited = useAtomValue(twapVisitedAtom)
@@ -22,28 +22,29 @@ export function TwapTabMoment({ label }: { label: string }): ReactNode {
   const showings = useAtomValue(twapMomentShowingsAtom)
   const announcement = useAtomValue(twapAnnouncementPhaseAtom)
   const dismissed = useAtomValue(twapAnnouncementDismissedAtom)
-  const eligible = useCanShowTwapPromotion()
+  const eligible = useAtomValue(canShowTwapPromotionAtom)
   const reduced = useReducedMotionPreference()
   const visible = useIsWindowVisible()
   const moment = useRef<HTMLSpanElement>(null)
   const [animate, setAnimate] = useState<typeof import('framer-motion').animate>()
   const playing = !!animate
-  const canPlay = eligible && !visited && !dismissed && !reduced && visible && announcement !== 'animating'
+  const canPlay =
+    eligible && !visited && !dismissed && !reduced && visible && (isDropdownVisible || announcement !== 'animating')
   const newLabel = t`New`
 
   useEffect(() => {
     if (!canPlay || played || showings >= 3) return
 
     let active = true
-    const delay = announcement === 'seen' ? 400 : 2000
-    void Promise.all([import('framer-motion'), wait(delay)]).then(
+    const desktopDelay = announcement === 'seen' ? 400 : 2000
+    void Promise.all([import('framer-motion'), wait(isDropdownVisible ? 0 : desktopDelay)]).then(
       ([motion]) => {
         if (
           !active ||
           store.get(twapAnnouncementDismissedAtom) ||
           store.get(twapMomentPlayedAtom) ||
           store.get(twapMomentShowingsAtom) >= 3 ||
-          store.get(twapAnnouncementPhaseAtom) === 'animating'
+          (!isDropdownVisible && store.get(twapAnnouncementPhaseAtom) === 'animating')
         )
           return
 
@@ -57,12 +58,12 @@ export function TwapTabMoment({ label }: { label: string }): ReactNode {
     return () => {
       active = false
     }
-  }, [announcement, canPlay, played, showings, store])
+  }, [announcement, canPlay, isDropdownVisible, played, showings, store])
 
   useEffect(() => {
     if (!animate) return
     const element = moment.current
-    const tab = element?.closest('a')
+    const tab = element?.closest<HTMLElement>('a, button')
     if (!canPlay || !element || !tab) {
       setAnimate(undefined)
       return
@@ -82,7 +83,12 @@ export function TwapTabMoment({ label }: { label: string }): ReactNode {
   }, [animate, canPlay, label, newLabel])
 
   return (
-    <styledEl.Moment ref={moment} data-twap-moment="" data-running={playing ? '' : undefined}>
+    <styledEl.Moment
+      $isDropdownVisible={isDropdownVisible}
+      ref={moment}
+      data-twap-moment=""
+      data-running={playing ? '' : undefined}
+    >
       <span className="label">
         <span className="base">{label}</span>
         {playing && (

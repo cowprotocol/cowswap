@@ -68,7 +68,7 @@ describe('FeatureFlagsUpdater', () => {
   })
 
   it('persists the custom theme flags once LaunchDarkly resolves', () => {
-    useFeatureFlagsMock.mockReturnValue({ isViceThemeEnabled: true })
+    useFeatureFlagsMock.mockReturnValue({ isChristmasEnabled: true })
     useLDClientMock.mockReturnValue({} as ReturnType<typeof useLDClient>)
 
     render(
@@ -77,11 +77,11 @@ describe('FeatureFlagsUpdater', () => {
       </Provider>,
     )
 
-    expect(readPersistedCustomThemeFlags().isViceThemeEnabled).toBe(true)
+    expect(readPersistedCustomThemeFlags().isChristmasEnabled).toBe(true)
   })
 
   it('keeps the persisted custom theme flags when LaunchDarkly fails', () => {
-    localStorage.setItem('cowSwap.customThemeFlags', JSON.stringify({ isViceThemeEnabled: true }))
+    localStorage.setItem('cowSwap.customThemeFlags', JSON.stringify({ isChristmasEnabled: true }))
     useLDClientMock.mockReturnValue({} as ReturnType<typeof useLDClient>)
     useLDClientErrorMock.mockReturnValue(new Error('LaunchDarkly is down'))
 
@@ -91,11 +91,11 @@ describe('FeatureFlagsUpdater', () => {
       </Provider>,
     )
 
-    expect(readPersistedCustomThemeFlags().isViceThemeEnabled).toBe(true)
+    expect(readPersistedCustomThemeFlags().isChristmasEnabled).toBe(true)
   })
 
   it('does not persist custom theme flags inside the widget', () => {
-    useFeatureFlagsMock.mockReturnValue({ isViceThemeEnabled: true })
+    useFeatureFlagsMock.mockReturnValue({ isChristmasEnabled: true })
     useLDClientMock.mockReturnValue({} as ReturnType<typeof useLDClient>)
     window.location.hash = '#/1/widget/swap'
 

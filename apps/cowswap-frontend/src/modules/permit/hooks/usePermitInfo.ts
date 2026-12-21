@@ -31,7 +31,8 @@ import { IsTokenPermittableResult } from '../types'
 const ORDER_TYPE_SUPPORTS_PERMIT: Record<TradeType, boolean> = {
   [TradeType.SWAP]: true,
   [TradeType.LIMIT_ORDER]: true,
-  [TradeType.ADVANCED_ORDERS]: false,
+  [TradeType.TWAP]: false,
+  [TradeType.DCA]: false,
   [TradeType.YIELD]: true,
 }
 

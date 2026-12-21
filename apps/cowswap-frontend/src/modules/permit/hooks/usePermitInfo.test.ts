@@ -55,7 +55,8 @@ jest.mock('common/modules/tradeNavigation', () => ({
   TradeType: {
     SWAP: 'SWAP',
     LIMIT_ORDER: 'LIMIT_ORDER',
-    ADVANCED_ORDERS: 'ADVANCED_ORDERS',
+    TWAP: 'TWAP',
+    DCA: 'DCA',
     YIELD: 'YIELD',
   },
 }))

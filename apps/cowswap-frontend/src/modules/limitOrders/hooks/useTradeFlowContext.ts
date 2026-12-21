@@ -2,8 +2,8 @@ import { useAtomValue } from 'jotai'
 
 import { useConfig, useWalletClient } from 'wagmi'
 
-import { OrderClass } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
+import { OrderClass } from '@cowprotocol/types'
 import { isSafeWalletAtom, useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useDispatch } from 'react-redux'

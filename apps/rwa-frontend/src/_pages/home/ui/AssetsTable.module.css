@@ -146,6 +146,11 @@
   content: '';
 }
 
+.numeric > [tabindex] {
+  position: relative;
+  z-index: 1;
+}
+
 .assetLink:focus-visible {
   outline: none;
 }

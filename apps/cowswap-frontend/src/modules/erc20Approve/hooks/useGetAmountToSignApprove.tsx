@@ -18,7 +18,8 @@ import { useIsPartialApproveSelectedByUser } from '../state'
 const PARTIAL_APPROVAL_SUPPORTED_TRADE_TYPES: TradeType[] = [
   TradeType.SWAP,
   TradeType.LIMIT_ORDER,
-  TradeType.ADVANCED_ORDERS,
+  TradeType.TWAP,
+  TradeType.DCA,
 ]
 
 /**
@@ -39,7 +40,7 @@ export function useGetAmountToSignApprove(): CurrencyAmount<Currency> | null {
   const isInfiniteApproveDisabled = useIsInfiniteApproveDisabled()
   const { tradeType } = useDerivedTradeState() || {}
 
-  // ADVANCED_ORDERS has permits disabled (EOA TWAP uses poller, Safe uses vault-relayer). SWAP only to read token type.
+  // TWAP and DCA have permits disabled (EOA TWAP uses poller, Safe uses vault-relayer). SWAP only to read token type.
   const permitInfo = usePermitInfo(partialAmountToSign?.currency, TradeType.SWAP)
   const isDaiLikePermit = permitInfo?.type === 'dai-like'
   const isPartialApprovalSelected =

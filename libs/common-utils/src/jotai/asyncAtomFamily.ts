@@ -48,6 +48,7 @@ export function asyncAtomFamily<P, T>(
 
   const family = atomFamily((params: P) => {
     const dataAtom = atom<T | null>(null)
+    if (process.env.NODE_ENV === 'development') dataAtom.debugLabel = familyLabel
 
     dataAtom.onMount = (set) => {
       const count = [...family.getParams()].length

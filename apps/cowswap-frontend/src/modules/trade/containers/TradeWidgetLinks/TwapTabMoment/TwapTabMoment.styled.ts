@@ -1,19 +1,21 @@
 import svgStarShineSrc from '@cowprotocol/assets/cow-swap/star-shine.svg'
 import { UI } from '@cowprotocol/ui'
 
-import styled from 'styled-components/macro'
+import styled, { css } from 'styled-components/macro'
 
-export const Moment = styled.span`
+export const Moment = styled.span<{ $isDropdownVisible: boolean }>`
   display: contents;
 
-  #trading-mode-select-menu & {
-    display: inline-block;
-    position: relative;
-    isolation: isolate;
-    padding: 8px 11px;
-    margin: -8px -11px;
-    border-radius: 999px;
-  }
+  ${({ $isDropdownVisible }) =>
+    $isDropdownVisible &&
+    css`
+      display: inline-block;
+      position: relative;
+      isolation: isolate;
+      padding: 0 8px;
+      margin: 0 -8px;
+      border-radius: 999px;
+    `}
 
   .label {
     display: inline-block;
@@ -34,7 +36,7 @@ export const Moment = styled.span`
   }
   .pill,
   .ring {
-    inset: 0;
+    inset: ${({ $isDropdownVisible }) => ($isDropdownVisible ? '2px 0' : '0')};
     border-radius: 999px;
   }
   .pill {

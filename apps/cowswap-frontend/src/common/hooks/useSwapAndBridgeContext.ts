@@ -4,14 +4,14 @@ import { useMemo } from 'react'
 import { getChainInfo, TokenWithLogo } from '@cowprotocol/common-const'
 import { getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount } from '@cowprotocol/currency'
-import { BridgeStatus } from '@cowprotocol/sdk-bridging'
+import { BridgeOrderParsingError, BridgeStatus } from '@cowprotocol/sdk-bridging'
 import { useTokensByAddressMap } from '@cowprotocol/tokens'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { t } from '@lingui/core/macro'
 import { useBridgeOrderData, useCrossChainOrder } from 'entities/bridgeOrders'
 import { useBridgeSupportedNetwork } from 'entities/bridgeProvider'
-import { bridgingSdk } from 'tradingSdk/bridgingSdk'
+import { bridgeOrdersSdk } from 'tradingSdk/bridgingSdk'
 
 import type { Order } from 'legacy/state/orders/actions'
 
@@ -44,6 +44,7 @@ export interface SwapAndBridgeContexts {
   swapAndBridgeOverview: SwapAndBridgeOverview | undefined
   intermediateToken: TokenWithLogo | undefined
   isLoading: boolean
+  isBridgeDataUnavailable: boolean
 }
 
 // TODO: Break down this large function into smaller functions
@@ -56,7 +57,13 @@ export function useSwapAndBridgeContext(
   const { account } = useWalletInfo()
   const tokensByAddress = useTokensByAddressMap()
 
-  const { data: crossChainOrder, isLoading: isCrossChainOrderLoading } = useCrossChainOrder(chainId, order?.id)
+  const {
+    data: crossChainOrder,
+    isLoading: isCrossChainOrderLoading,
+    error: crossChainOrderError,
+  } = useCrossChainOrder(chainId, order?.id)
+  // Other errors are transient (provider API or RPC down), so they keep the loading state
+  const isBridgeDataUnavailable = crossChainOrderError instanceof BridgeOrderParsingError && !crossChainOrder
 
   // Try to get the intermediate token from the tokensByAddress map first
   // If not available (common in fresh sessions), create a fallback token from order data
@@ -83,7 +90,7 @@ export function useSwapAndBridgeContext(
   const fullAppData = order?.apiAdditionalInfo?.fullAppData
 
   const bridgeProvider = useMemo(() => {
-    return fullAppData ? bridgingSdk.getProviderFromAppData(fullAppData)?.info : undefined
+    return fullAppData ? bridgeOrdersSdk.getProviderFromAppData(fullAppData)?.info : undefined
   }, [fullAppData])
 
   const swapResultContext = useSwapResultsContext(order, winningSolver, intermediateToken)
@@ -175,6 +182,7 @@ export function useSwapAndBridgeContext(
         bridgeProvider,
         swapResultContext,
         explorerUrl: crossChainOrder?.explorerUrl,
+        isBridgeDataUnavailable,
       }
     }
 
@@ -232,12 +240,27 @@ export function useSwapAndBridgeContext(
     bridgeFee,
     bridgeMinReceiveAmount,
     bridgeQuoteAmounts,
+    isBridgeDataUnavailable,
   ])
 
   const isLoading = isCrossChainOrderLoading
 
   return useMemo(
-    () => ({ swapAndBridgeContext, swapResultContext, swapAndBridgeOverview, intermediateToken, isLoading }),
-    [swapAndBridgeContext, swapResultContext, swapAndBridgeOverview, intermediateToken, isLoading],
+    () => ({
+      swapAndBridgeContext,
+      swapResultContext,
+      swapAndBridgeOverview,
+      intermediateToken,
+      isLoading,
+      isBridgeDataUnavailable,
+    }),
+    [
+      swapAndBridgeContext,
+      swapResultContext,
+      swapAndBridgeOverview,
+      intermediateToken,
+      isLoading,
+      isBridgeDataUnavailable,
+    ],
   )
 }

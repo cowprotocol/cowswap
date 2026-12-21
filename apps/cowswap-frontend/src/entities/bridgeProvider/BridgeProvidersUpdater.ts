@@ -5,29 +5,19 @@ import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { DefaultBridgeProvider } from '@cowprotocol/sdk-bridging'
 import { isSmartContractWalletAtom } from '@cowprotocol/wallet'
 
-import {
-  acrossBridgeProvider,
-  bridgingSdk,
-  bungeeBridgeProvider,
-  nearIntentsBridgeProvider,
-} from 'tradingSdk/bridgingSdk'
+import { acrossBridgeProvider, bridgingSdk, nearIntentsBridgeProvider } from 'tradingSdk/bridgingSdk'
 
 import { bridgeProvidersAtom, bridgeProvidersReadyAtom } from './bridgeProvidersAtom'
 
 export function BridgeProvidersUpdater(): null {
   const setBridgeProviders = useSetAtom(bridgeProvidersAtom)
   const setBridgeProvidersReady = useSetAtom(bridgeProvidersReadyAtom)
-  const { isNearIntentsBridgeProviderEnabled, isAcrossBridgeProviderEnabled, isBungeeBridgeProviderEnabled } =
-    useFeatureFlags()
+  const { isNearIntentsBridgeProviderEnabled, isAcrossBridgeProviderEnabled } = useFeatureFlags()
   const isSmartContractWallet = useAtomValue(isSmartContractWalletAtom)
 
   useEffect(() => {
     // Skip updating till all flags are loaded
-    if (
-      [isNearIntentsBridgeProviderEnabled, isAcrossBridgeProviderEnabled, isBungeeBridgeProviderEnabled].some(
-        (v) => typeof v !== 'boolean',
-      )
-    ) {
+    if ([isNearIntentsBridgeProviderEnabled, isAcrossBridgeProviderEnabled].some((v) => typeof v !== 'boolean')) {
       setBridgeProvidersReady(false)
       return
     }
@@ -38,13 +28,7 @@ export function BridgeProvidersUpdater(): null {
       toggleProvider(newProviders, nearIntentsBridgeProvider, isNearIntentsBridgeProviderEnabled)
 
       // Only Near intents provider should be available for smart-contract wallets
-      if (isSmartContractWallet) {
-        toggleProvider(newProviders, bungeeBridgeProvider, false)
-        toggleProvider(newProviders, acrossBridgeProvider, false)
-      } else {
-        toggleProvider(newProviders, bungeeBridgeProvider, isBungeeBridgeProviderEnabled)
-        toggleProvider(newProviders, acrossBridgeProvider, isAcrossBridgeProviderEnabled)
-      }
+      toggleProvider(newProviders, acrossBridgeProvider, !isSmartContractWallet && isAcrossBridgeProviderEnabled)
 
       bridgingSdk.setAvailableProviders([...newProviders].map((p) => p.info.dappId))
 
@@ -54,7 +38,6 @@ export function BridgeProvidersUpdater(): null {
   }, [
     isNearIntentsBridgeProviderEnabled,
     isAcrossBridgeProviderEnabled,
-    isBungeeBridgeProviderEnabled,
     isSmartContractWallet,
     setBridgeProviders,
     setBridgeProvidersReady,

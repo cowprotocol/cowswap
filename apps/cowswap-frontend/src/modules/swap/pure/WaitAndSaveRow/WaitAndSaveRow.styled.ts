@@ -110,6 +110,7 @@ export const TitleAmount = styled.span`
 
 export const TitleTooltip = styled.span`
   vertical-align: middle;
+  color: var(${UI.COLOR_TEXT});
 `
 
 export const DescriptionRow = styled.div`

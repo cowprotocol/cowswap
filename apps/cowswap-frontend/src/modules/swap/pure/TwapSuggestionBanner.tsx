@@ -55,7 +55,7 @@ export function TwapSuggestionBanner({
   if (!shouldSuggestTwap) return null
 
   const routePath =
-    parameterizeTradeRoute(tradeUrlParams, Routes.ADVANCED_ORDERS) +
+    parameterizeTradeRoute(tradeUrlParams, Routes.TWAP) +
     '?' +
     parameterizeTradeSearch('', {
       amount: sellAmount?.toExact(),

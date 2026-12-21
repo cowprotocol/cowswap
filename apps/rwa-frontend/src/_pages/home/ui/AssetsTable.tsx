@@ -15,9 +15,10 @@ import { assetsSortAtom } from '../model/assetsSortAtom'
 import { toggleWatchlistAtom, watchlistAtom } from '../model/watchlistAtoms'
 
 import { getDefaultSortOrder, RWA_ASSET_TYPE_LABELS, type RwaAssetListItem, type RwaSortField } from '@/entities/asset'
-import { EMPTY_VALUE, formatCompactUsd, formatPercent, formatUsd } from '@/shared/lib/format'
+import { EMPTY_VALUE } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
 import { NetworkLogos } from '@/shared/ui/network-logos'
+import { RoundedCompactUsd, RoundedPercent, RoundedUsd } from '@/shared/ui/rounded-value'
 import { TokenLogo } from '@/shared/ui/token-logo'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -123,10 +124,18 @@ function AssetRow({ asset }: { asset: RwaAssetListItem }): ReactNode {
           </div>
         </div>
       </td>
-      <td className={styles.numeric}>{formatUsd(asset.market?.price)}</td>
-      <td className={`${styles.numeric} ${changeClassName(change)}`}>{formatPercent(change)}</td>
-      <td className={`${styles.numeric} ${styles.optional}`}>{formatCompactUsd(asset.market?.volume24h)}</td>
-      <td className={`${styles.numeric} ${styles.optional}`}>{formatCompactUsd(asset.market?.marketCap)}</td>
+      <td className={styles.numeric}>
+        <RoundedUsd value={asset.market?.price} />
+      </td>
+      <td className={`${styles.numeric} ${changeClassName(change)}`}>
+        <RoundedPercent value={change} />
+      </td>
+      <td className={`${styles.numeric} ${styles.optional}`}>
+        <RoundedCompactUsd value={asset.market?.volume24h} />
+      </td>
+      <td className={`${styles.numeric} ${styles.optional}`}>
+        <RoundedCompactUsd value={asset.market?.marketCap} />
+      </td>
       <td className={`${styles.numeric} ${styles.chartColumn}`}>
         <span className={styles.sparkline}>
           <Sparkline series={asset.series} tone={getTone(change)} placeholder={EMPTY_VALUE} />

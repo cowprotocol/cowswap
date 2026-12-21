@@ -15,6 +15,12 @@ const Wrapper = styled(WrapperTemplate)`
   }
 `
 
+const Message = styled.p`
+  line-height: ${({ theme }): string => theme.fontLineHeight};
+  overflow-wrap: break-word;
+  margin: 0 0 16px;
+`
+
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 const NotFoundRequestPage = () => {
@@ -28,7 +34,7 @@ const NotFoundRequestPage = () => {
       </Helmet>
       <Title>Page not found</Title>
       <Content>
-        <p>We&apos;re sorry, the page you requested could not be found.</p>
+        <Message>We&apos;re sorry, the page you requested could not be found.</Message>
         <StyledLink to={`/${network}`}>Back Home</StyledLink>
       </Content>
     </Wrapper>
