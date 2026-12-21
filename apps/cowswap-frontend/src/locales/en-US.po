@@ -2293,8 +2293,8 @@ msgid "The winning solution contained only your order. There’s no separate gai
 msgstr "The winning solution contained only your order. There’s no separate gain to show."
 
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
-msgid "Show each token's price in the other token. Candlestick highs and lows are estimates."
-msgstr "Show each token's price in the other token. Candlestick highs and lows are estimates."
+msgid "Show each token's price in the other token."
+msgstr "Show each token's price in the other token."
 
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaOrderNotPlaced/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaSigningCountdown/index.tsx
@@ -2410,6 +2410,10 @@ msgstr "You don't have enough SOL to cover the network fee and account rent. Red
 #: apps/cowswap-frontend/src/common/containers/CoWAmmBanner/index.tsx
 msgid "CoW AMM"
 msgstr "CoW AMM"
+
+#: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
+msgid "Show each token's price in the other token. Candlesticks are unavailable for token ratios."
+msgstr "Show each token's price in the other token. Candlesticks are unavailable for token ratios."
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWarnings/warnings/BigPartTimeWarning.tsx
 msgid "Too much time between parts"
