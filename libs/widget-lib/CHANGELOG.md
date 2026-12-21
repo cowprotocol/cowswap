@@ -1,5 +1,23 @@
 # Changelog
 
+## [5.3.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.2.0...widget-lib-v5.3.0) (2026-12-21)
+
+### Minor Changes
+
+- feat: Improve widget error recovery (#8808)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.1.2
+  - @cowprotocol/iframe-transport@2.3.21
+
 ## [5.2.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.1.0...widget-lib-v5.2.0) (2026-12-15)
 
 ### Minor Changes

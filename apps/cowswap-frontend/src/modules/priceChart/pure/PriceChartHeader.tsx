@@ -4,7 +4,7 @@ import { useMediaQuery } from '@cowprotocol/common-hooks'
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 import type { Currency } from '@cowprotocol/currency'
-import { CloseIconButton, ContextMenu, ContextMenuItem, ContextMenuList } from '@cowprotocol/ui'
+import { CloseIconButton, ContextMenu, ContextMenuItem, ContextMenuList, Media } from '@cowprotocol/ui'
 
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown } from 'react-feather'
@@ -48,7 +48,7 @@ export function PriceChartHeader({
   controls,
 }: PriceChartHeaderProps): ReactNode {
   const { i18n, t } = useLingui()
-  const compact = useMediaQuery('(max-width: 600px)')
+  const compact = useMediaQuery(Media.upToLarge(false))
   const assets = getChartAssets(currencies, showRatios)
   const activeAsset = assets.find(
     ({ currency, quoteCurrency: quote }) => activeCurrency?.equals(currency) && quote === quoteCurrency,

@@ -1,5 +1,66 @@
 # Changelog
 
+## [4.4.0](https://github.com/cowprotocol/cowswap/compare/cowswap-v4.3.1...cowswap-v4.4.0) (2026-12-21)
+
+### Minor Changes
+
+- feat: Improve widget error recovery (#8808)
+
+- feat: add DCA selector to advanced orders (#8813)
+
+- feat: show token ratios in price chart pair selector (#8799)
+
+- feat: the wait and save tooltip should also say At least (#8834)
+
+- feat: make Wait & save time always real time (#8833)
+
+- feat: say Wait & save at least... (#8830)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+- feat: Fix widget messages (e.g. `UPDATE_PARAMS`) being lost (#8820)
+
+- feat(affiliate): enable Robinhood (#8801)
+
+- feat: twap wallet announcement (#8773)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix(limit-orders): show sign prefix in custom percentage shortcut input (#8790)
+
+- fix: remove default p margin, initially left outside the CSS reset (#8083)
+
+- fix: fix order notifications markup / spacing (#8837)
+
+- fix: price chart token ratios (#8843)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- fix: show twap tab highlight on mobile (#8807)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.2
+  - @cowprotocol/balances-and-allowances@4.1.3
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-hooks@4.2.0
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/core@4.1.2
+  - @cowprotocol/currency@2.2.1
+  - @cowprotocol/ens@4.1.2
+  - @cowprotocol/events@5.1.2
+  - @cowprotocol/multicall@4.1.3
+  - @cowprotocol/permit-utils@4.1.2
+  - @cowprotocol/tokens@4.1.3
+  - @cowprotocol/types@5.1.2
+  - @cowprotocol/ui@4.3.0
+  - @cowprotocol/wallet@4.2.2
+  - @cowprotocol/widget-lib@5.3.0
+  - @cowprotocol/snackbars@2.3.30
+  - @cowprotocol/iframe-transport@2.3.21
+  - @cowprotocol/hook-dapp-lib@2.5.9
+
 ## [4.3.1](https://github.com/cowprotocol/cowswap/compare/cowswap-v4.3.0...cowswap-v4.3.1) (2026-12-18)
 
 ### Patch Changes

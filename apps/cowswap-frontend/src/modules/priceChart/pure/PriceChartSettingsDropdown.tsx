@@ -53,7 +53,7 @@ export function PriceChartSettingsDropdown({ sizeControl }: PriceChartSettingsDr
               />
               <SettingsBox
                 title={t`Token price ratios`}
-                tooltip={t`Show each token's price in the other token. Candlestick highs and lows are estimates.`}
+                tooltip={t`Show each token's price in the other token.`}
                 checked={showRatios}
                 toggle={() => setShowRatios(!showRatios)}
               />
