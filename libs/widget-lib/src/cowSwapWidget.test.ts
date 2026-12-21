@@ -692,6 +692,24 @@ describe('createCowSwapWidget param validation', () => {
     expect(container.querySelector('iframe')).toBeNull()
   })
 
+  it('throws when lockChainId is enabled without chainId', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    expect(() =>
+      createCowSwapWidget(container, {
+        params: {
+          appCode: 'test-app',
+          tradeType: TradeType.SWAP,
+          lockChainId: true,
+          standaloneMode: false,
+        },
+      }),
+    ).toThrow('`lockChainId: true` requires `chainId`')
+
+    expect(container.querySelector('iframe')).toBeNull()
+  })
+
   it('throws when rpcUrls are set outside dapp mode', () => {
     expect(() => createWidget(undefined, { rpcUrls: { 1: 'https://eth.example.com' } })).toThrow(
       '`rpcUrls` requires `standaloneMode: false`',
@@ -738,6 +756,19 @@ describe('createCowSwapWidget param validation', () => {
         lockChainId: true,
       }),
     ).toThrow('`lockChainId: true` requires `standaloneMode: false`')
+  })
+
+  it('throws when updateParams enables lockChainId without chainId', () => {
+    const { updateParams } = createWidget()
+
+    expect(() =>
+      updateParams({
+        appCode: 'test-app',
+        tradeType: TradeType.SWAP,
+        lockChainId: true,
+        standaloneMode: false,
+      }),
+    ).toThrow('`lockChainId: true` requires `chainId`')
   })
 })
 

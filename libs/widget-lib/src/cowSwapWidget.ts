@@ -453,6 +453,10 @@ function resolveWidgetParams(params: CowSwapWidgetParams): CowSwapWidgetParams {
     throw new Error('`lockChainId: true` requires `standaloneMode: false`')
   }
 
+  if (currentParams.lockChainId && currentParams.chainId === undefined) {
+    throw new Error('`lockChainId: true` requires `chainId`')
+  }
+
   assertValidRpcUrls(currentParams)
 
   return currentParams
