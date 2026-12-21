@@ -14,7 +14,7 @@ import { ordersTableStateAtom } from 'modules/ordersTable/state/ordersTable.atom
 import { isOrderCancellable } from 'common/utils/isOrderCancellable'
 import { isOrderOffChainCancellable } from 'common/utils/isOrderOffChainCancellable'
 
-import { TABLE_HEADERS } from './Header/ordersTableHeader.constants'
+import { TABLE_HEADERS, TWAP_TABLE_HEADERS } from './Header/ordersTableHeader.constants'
 import { OrdersTableHeader } from './Header/OrdersTableHeader.pure'
 import { LoadMoreOrdersSection } from './LoadMore/Section/LoadMoreOrdersSection'
 import { Rows, TableBox, TableInner, TableWrapper } from './OrdersTable.styled'
@@ -76,7 +76,7 @@ export function OrdersTable({ orderType, currentTab }: OrdersTableProps): ReactN
 
   const getPageUrl = useCallback((index: number) => buildOrdersTableUrl({ pageNumber: index }), [buildOrdersTableUrl])
 
-  const tableHeaders = TABLE_HEADERS
+  const tableHeaders = isTwapTable ? TWAP_TABLE_HEADERS : TABLE_HEADERS
 
   const visibleHeaders = useMemo(() => {
     const isHistoryTab = currentTab === OrderTabId.HISTORY
