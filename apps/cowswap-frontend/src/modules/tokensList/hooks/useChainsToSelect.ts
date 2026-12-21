@@ -28,7 +28,7 @@ export { createInputChainsState, createOutputChainsState } from '../utils/chains
 /**
  * Returns an array of chains to select in the token selector widget.
  * The array depends on sell/buy token selection.
- * For the sell token we return all supported chains.
+ * For the sell token we return all supported chains, or only the locked widget chains.
  * For the buy token we return all app-supported chains with disabled state for non-bridgeable targets.
  * based on runtime checks (swap route + wallet compatibility).
  */
@@ -39,7 +39,8 @@ export function useChainsToSelect(): ChainsToSelectState | undefined {
   const isBridgingEnabled = useIsBridgingEnabled() // Reads from Jotai atom
   const isAdvancedTradeType = isSingleChainTrade(tradeType)
   const shouldHideNetworkSelector = useAtomValue(isNetworkSwitchUnsupportedAtom)
-  const allowedChainIds = getTokenSelectorFilter(field, useInjectedWidgetParams())?.selectableChainIds
+  const widgetParams = useInjectedWidgetParams()
+  const hostAllowedChainIds = getTokenSelectorFilter(field, widgetParams)?.selectableChainIds
 
   const supportedChains = useSupportedChains()
   const supportedTargetChains = useSupportedTargetChains()
@@ -62,6 +63,8 @@ export function useChainsToSelect(): ChainsToSelectState | undefined {
 
     const chainInfo = CHAIN_INFO[sourceChainId]
     if (!chainInfo) return undefined
+
+    const allowedChainIds = lockedSellChainIds(field, widgetParams) ?? hostAllowedChainIds
 
     if (field === Field.INPUT) {
       if (shouldHideNetworkSelector) return { defaultChainId: selectedTargetChainId, chains: [], isLoading: false }
@@ -93,6 +96,16 @@ export function useChainsToSelect(): ChainsToSelectState | undefined {
     isAdvancedTradeType,
     routesAvailability,
     shouldHideNetworkSelector,
-    allowedChainIds,
+    hostAllowedChainIds,
+    widgetParams,
   ])
+}
+
+function lockedSellChainIds(
+  field: Field | undefined,
+  params: { lockChainId?: boolean; chainId?: number },
+): number[] | undefined {
+  if (!params.lockChainId || field !== Field.INPUT || params.chainId == null) return undefined
+
+  return [params.chainId]
 }
