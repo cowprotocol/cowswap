@@ -8,7 +8,7 @@ msgstr ""
 "Language: fr\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-21 16:10\n"
+"PO-Revision-Date: 2026-12-22 00:49\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -497,7 +497,7 @@ msgstr "Sélectionner un token"
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
 msgid "Cancel anytime"
-msgstr ""
+msgstr "Annulable à tout moment"
 
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 msgid "Order fetch failed. This may be due to a server or network connectivity issue. Please try again later."
@@ -1583,7 +1583,7 @@ msgstr "Avec un slippage faible, votre transaction risque d’expirer."
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
 msgid "Stays in wallet"
-msgstr ""
+msgstr "Fonds dans votre wallet"
 
 #: apps/cowswap-frontend/src/modules/tokensList/containers/TokenSearchResults/index.tsx
 #~ msgid "<0>Read our guide</0> on how to add custom tokens."
@@ -2732,7 +2732,7 @@ msgstr "Besoin d’aide"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
 msgid "Set up DCA"
-msgstr ""
+msgstr "Configurer un DCA"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/SurplusModal.tsx
 msgid "CoW Swap is the only token exchange that gets you extra tokens."
@@ -3906,7 +3906,7 @@ msgstr "Approuver {symbol} (montant illimité)"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
 msgid "Buy or sell daily, weekly, or every 30 days to average your price over time."
-msgstr ""
+msgstr "Achetez ou vendez chaque jour, chaque semaine ou tous les 30 jours pour lisser votre prix dans le temps."
 
 #: apps/cowswap-frontend/src/modules/ethFlow/pure/EthFlowModalContent/EthFlowModalTopContent.tsx
 msgid "At current gas prices, your remaining {nativeSymbol} balance after confirmation may be only sufficient for<0>up to {txsRemaining} wrapping, unwrapping, or approval operation(s).</0>"
@@ -3957,7 +3957,7 @@ msgstr "Pré"
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
 msgid "MEV-protected"
-msgstr ""
+msgstr "Protégé contre la MEV"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverAuctionResult/SolverAuctionResult.pure.tsx
 msgid "It was the only bid this time."
@@ -4136,7 +4136,7 @@ msgstr "Transaction terminée"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
 msgid "How DCA works"
-msgstr ""
+msgstr "Fonctionnement du DCA"
 
 #: apps/cowswap-frontend/src/modules/swap/containers/SwapConfirmModal/index.tsx
 msgid "Review Swap"
@@ -4224,7 +4224,7 @@ msgstr ""
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
 msgid "Average price"
-msgstr ""
+msgstr "Prix moyen"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/SolvingStep.tsx
 #~ msgid "There may be a network issue (such as a gas spike) that is delaying your order. You can wait for the issue to resolve{cancellationModal}"
@@ -6816,7 +6816,7 @@ msgstr "{solverCount, plural, one {# solver s’est positionné sur mon swap sur
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
 msgid "Dollar-cost average any token"
-msgstr ""
+msgstr "Faites du DCA sur n’importe quel token"
 
 #: libs/hook-dapp-lib/src/hookDappsRegistry.ts
 #~ msgid "The swap adapter contracts integrate Aave Flash Loans and CoW Swap to facilitate advanced actions like swapping debt assets. Learn more at https://aave.com/docs/developers/smart-contracts/swap-features."
