@@ -2,6 +2,13 @@
  * @jest-environment jsdom
  */
 
+import {
+  IframeSolanaProviderEvents,
+  iframeSolanaProviderTransport,
+  SolanaProviderMethod,
+  type SolanaProvider,
+} from '@cowprotocol/iframe-transport'
+
 import { CowSwapWidgetHandler, createCowSwapWidget } from './cowSwapWidget'
 import { WIDGET_IFRAME_SANDBOX, WIDGET_IFRAME_SANDBOX_WITHOUT_POPUPS } from './cowSwapWidget.constants'
 import { CowSwapWidgetParams, TradeType, WidgetMethodsEmit, WidgetMethodsListen } from './types'
@@ -528,6 +535,160 @@ describe('createCowSwapWidget Solana opt-in', () => {
   })
 })
 
+describe('createCowSwapWidget Solana in dapp mode', () => {
+  const DAPP_MODE_PARAMS: CowSwapWidgetParams = {
+    appCode: 'test-app',
+    chainId: 1,
+    tradeType: TradeType.SWAP,
+    enableSolana: true,
+    standaloneMode: false,
+  }
+
+  function createDappModeWidget(solanaProvider?: SolanaProvider): CowSwapWidgetHandler {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    const handler = createCowSwapWidget(container, { params: DAPP_MODE_PARAMS, solanaProvider })
+    widgetHandlers.push(handler)
+
+    return handler
+  }
+
+  function createHostSolanaProvider(): SolanaProvider {
+    return {
+      connect: jest.fn(async () => []),
+      disconnect: jest.fn(async () => void 0),
+      signTransactions: jest.fn(async () => []),
+    }
+  }
+
+  function finishIframeReload(iframe: HTMLIFrameElement): void {
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+    iframe.dispatchEvent(new Event('load'))
+    postMessageSpy.mockRestore()
+  }
+
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+    jest.restoreAllMocks()
+  })
+
+  it('offers Solana while the host has lent no wallet yet, as it does the EVM chains', () => {
+    expect(createDappModeWidget().iframe.src).toContain('solanaEnabled=true')
+  })
+
+  it('enables Solana when the host lends a wallet at creation', () => {
+    expect(createDappModeWidget(createHostSolanaProvider()).iframe.src).toContain('solanaEnabled=true')
+  })
+
+  it('reloads the iframe when the host lends a wallet later', () => {
+    const handler = createDappModeWidget()
+    const iframe = handler.iframe
+
+    handler.updateSolanaProvider(createHostSolanaProvider())
+
+    expect(iframe.src).toBe('about:blank')
+    finishIframeReload(iframe)
+
+    expect(iframe.src).toContain('solanaEnabled=true')
+  })
+
+  it('reloads the iframe when the host takes its wallet back, keeping Solana on offer', () => {
+    const handler = createDappModeWidget(createHostSolanaProvider())
+    const iframe = handler.iframe
+
+    handler.updateSolanaProvider(undefined)
+
+    expect(iframe.src).toBe('about:blank')
+    finishIframeReload(iframe)
+
+    expect(iframe.src).toContain('solanaEnabled=true')
+  })
+
+  it('reloads the iframe when the host swaps one wallet for another, so the account cannot go stale', () => {
+    const handler = createDappModeWidget(createHostSolanaProvider())
+    const iframe = handler.iframe
+
+    handler.updateSolanaProvider(createHostSolanaProvider())
+
+    expect(iframe.src).toBe('about:blank')
+    finishIframeReload(iframe)
+
+    expect(iframe.src).toContain('solanaEnabled=true')
+  })
+
+  it('keeps the iframe of a standalone widget when the host swaps its Solana wallet', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    const handler = createCowSwapWidget(container, {
+      params: { ...DAPP_MODE_PARAMS, standaloneMode: true },
+      solanaProvider: createHostSolanaProvider(),
+    })
+    widgetHandlers.push(handler)
+
+    const srcBefore = handler.iframe.src
+
+    // Standalone ignores `solanaProvider` — the widget owns its wallet there — so reloading for one
+    // would throw away a trade the user is in the middle of for a wallet nothing will ever use.
+    handler.updateSolanaProvider(createHostSolanaProvider())
+
+    expect(handler.iframe.src).toBe(srcBefore)
+  })
+
+  it('serves the live document from the wallet it was lent', async () => {
+    const provider = createHostSolanaProvider()
+    const handler = createDappModeWidget(provider)
+
+    dispatchSolanaRequest(handler.iframe.contentWindow, SolanaProviderMethod.SIGN_TRANSACTIONS)
+    await Promise.resolve()
+
+    expect(provider.signTransactions).toHaveBeenCalled()
+  })
+
+  it('leaves the document being replaced with no wallet to reach', async () => {
+    const handler = createDappModeWidget(createHostSolanaProvider())
+    // A same-origin navigation keeps one `Window`, so in a browser the outgoing document posts from
+    // this very object; jsdom swaps it on `src`, which is why it is captured rather than re-read.
+    const outgoingDocument = handler.iframe.contentWindow
+    const nextProvider = createHostSolanaProvider()
+    handler.updateSolanaProvider(nextProvider)
+
+    // The outgoing document keeps running until the navigation commits, and a request it issued
+    // under the old loan must not be answered with the wallet that replaced it.
+    dispatchSolanaRequest(outgoingDocument, SolanaProviderMethod.CONNECT)
+    await Promise.resolve()
+
+    expect(nextProvider.connect).not.toHaveBeenCalled()
+    // That request is still queued, and teardown fails it by posting into the window jsdom threw
+    // away on `src` — which throws there, though not in a browser, where the window survives.
+    jest.spyOn(iframeSolanaProviderTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+  })
+
+  it('keeps the iframe when the host passes the same wallet again', () => {
+    const solanaProvider = createHostSolanaProvider()
+    const handler = createDappModeWidget(solanaProvider)
+    const srcBefore = handler.iframe.src
+
+    handler.updateSolanaProvider(solanaProvider)
+
+    expect(handler.iframe.src).toBe(srcBefore)
+  })
+
+  it('ignores the host wallet in standalone mode, where the widget connects its own', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    const handler = createCowSwapWidget(container, {
+      params: { ...DAPP_MODE_PARAMS, standaloneMode: true },
+    })
+    widgetHandlers.push(handler)
+
+    expect(handler.iframe.src).toContain('solanaEnabled=true')
+  })
+})
+
 describe('createCowSwapWidget rpcUrls', () => {
   afterEach(() => {
     widgetHandlers.splice(0).forEach((handler) => handler.destroy())
@@ -622,6 +783,77 @@ describe('createCowSwapWidget rpcUrls', () => {
     })
 
     expect(iframe.src).toBe(srcBefore)
+  })
+})
+
+describe('createCowSwapWidget loading supervision', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+  })
+
+  it('watches a replacement load, so a document that never comes up still reports an error', () => {
+    const onLoadingError = jest.fn()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'test-app', chainId: 1, tradeType: TradeType.SWAP, standaloneMode: false, enableSolana: true },
+      onLoadingError,
+    })
+    widgetHandlers.push(handler)
+
+    // The first document comes up, which clears the deadline the widget was created with.
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+    jest.advanceTimersByTime(60_000)
+    expect(onLoadingError).not.toHaveBeenCalled()
+
+    // Swapping the host's wallet replaces the document. This one never says READY and never fires
+    // an `error` event — without a deadline of its own the host would never hear about it.
+    handler.updateSolanaProvider({ connect: jest.fn(), disconnect: jest.fn(), signTransactions: jest.fn() })
+    jest.advanceTimersByTime(60_000)
+
+    expect(onLoadingError).toHaveBeenCalled()
+  })
+})
+
+describe('createCowSwapWidget params handshake', () => {
+  afterEach(() => {
+    widgetHandlers.splice(0).forEach((handler) => handler.destroy())
+    document.body.innerHTML = ''
+    jest.restoreAllMocks()
+  })
+
+  it('sends the params again when the widget announces it is listening', () => {
+    const handler = createWidget(undefined, { standaloneMode: false, enableSolana: true })
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+
+    // The widget registers its listener while its bundle boots, which can land after the iframe's
+    // own `load` — and the provider handoff reloads the document, widening that gap. Params posted
+    // into that gap are gone for good, and a widget without them does not know it is in dapp mode.
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+
+    const sentParams = postMessageSpy.mock.calls.filter(([, method]) => method === WidgetMethodsListen.UPDATE_PARAMS)
+
+    expect(sentParams.length).toBeGreaterThan(0)
+  })
+
+  it('answers every READY, so a reloaded document is not left without params', () => {
+    const handler = createWidget(undefined, { standaloneMode: false, enableSolana: true })
+    const postMessageSpy = jest.spyOn(widgetIframeTransport, 'postMessageToWindow').mockImplementation(() => void 0)
+
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+    const afterFirst = countParamsPosts(postMessageSpy)
+
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+    const afterSecond = countParamsPosts(postMessageSpy)
+
+    expect(afterSecond).toBeGreaterThan(afterFirst)
   })
 })
 
@@ -876,7 +1108,35 @@ describe('createCowSwapWidget loading recovery', () => {
 
     expect(container.querySelector('.cow-widget-loading-error')).toBeNull()
   })
+
+  it('goes on watching a replacement load the host starts from onReady', () => {
+    jest.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const onLoadingError = jest.fn()
+    const solanaProvider = { connect: async () => [], disconnect: async () => void 0, signTransactions: async () => [] }
+    const nextSolanaProvider = { ...solanaProvider }
+    const handler: CowSwapWidgetHandler = createCowSwapWidget(container, {
+      params: { appCode: 'widget-test', baseUrl: 'https://swap.cow.fi', standaloneMode: false },
+      solanaProvider,
+      onLoadingError,
+      // Lending a different wallet from here reloads the iframe, and the replacement needs a
+      // deadline of its own — the one this READY cleared belonged to the document being replaced.
+      onReady: () => handler.updateSolanaProvider(nextSolanaProvider),
+    })
+    widgetHandlers.push(handler)
+
+    emitWidgetEvent(getIframe(container), WidgetMethodsEmit.READY, {})
+
+    jest.advanceTimersByTime(60_000)
+
+    expect(onLoadingError).toHaveBeenCalledTimes(1)
+  })
 })
+
+function countParamsPosts(spy: jest.SpyInstance): number {
+  return spy.mock.calls.filter(([, method]) => method === WidgetMethodsListen.UPDATE_PARAMS).length
+}
 
 function createWidget(
   baseUrl?: string,
@@ -941,6 +1201,21 @@ function dispatchSafeSdkRequest(iframe: HTMLIFrameElement): void {
     configurable: true,
     value: iframe.contentWindow,
   })
+
+  window.dispatchEvent(event)
+}
+
+function dispatchSolanaRequest(source: Window | null, method: SolanaProviderMethod): void {
+  const event = new MessageEvent('message', {
+    origin: 'https://swap.cow.fi',
+    data: {
+      key: iframeSolanaProviderTransport.key,
+      method: IframeSolanaProviderEvents.SOLANA_PROVIDER_REQUEST,
+      solanaRequest: { id: 1, method, transactions: [Uint8Array.from([0])], account: 'So1anaAccount' },
+    },
+  })
+
+  Object.defineProperty(event, 'source', { configurable: true, value: source })
 
   window.dispatchEvent(event)
 }
