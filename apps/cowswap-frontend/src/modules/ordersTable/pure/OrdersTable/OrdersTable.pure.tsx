@@ -76,7 +76,7 @@ export function OrdersTable({ orderType, currentTab }: OrdersTableProps): ReactN
 
   const getPageUrl = useCallback((index: number) => buildOrdersTableUrl({ pageNumber: index }), [buildOrdersTableUrl])
 
-  const tableHeaders = isTwapTable ? TWAP_TABLE_HEADERS : TABLE_HEADERS
+  const tableHeaders = isTwapTable && currentTab !== OrderTabId.SIGNING ? TWAP_TABLE_HEADERS : TABLE_HEADERS
 
   const visibleHeaders = useMemo(() => {
     const isHistoryTab = currentTab === OrderTabId.HISTORY
