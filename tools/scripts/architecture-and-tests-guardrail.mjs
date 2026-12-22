@@ -215,6 +215,11 @@ function runPaydownUpdate(repoRoot, baselinePath) {
   }
 
   const worktreeBaseline = loadWorktreeBaseline(baselinePath)
+  if (worktreeBaseline === null) {
+    console.error(`arch:baseline paydown failed: ${baselineRelPath} is not valid JSON.`)
+    return 1
+  }
+
   const parentSnapshots = loadPaydownParentSnapshots(repoRoot)
   const decision = paydownUpdateDecision(committed, stagedBaseline, parentSnapshots)
 
@@ -227,9 +232,9 @@ function runPaydownUpdate(repoRoot, baselinePath) {
 
   if (decision === 'skip') return 0
 
-  const worktreeMatchesIndex = worktreeBaseline !== null && snapshotsEqual(worktreeBaseline, stagedBaseline)
+  const worktreeMatchesIndex = snapshotsEqual(worktreeBaseline, stagedBaseline)
   if (!worktreeMatchesIndex) {
-    if (worktreeBaseline !== null && snapshotsEqual(worktreeBaseline, committed)) {
+    if (snapshotsEqual(worktreeBaseline, committed)) {
       runGit(repoRoot, ['add', '--', baselineRelPath])
       console.log(`arch:baseline paydown staged ${baselineRelPath}`)
       return 0
@@ -238,10 +243,21 @@ function runPaydownUpdate(repoRoot, baselinePath) {
     return 0
   }
 
-  fs.writeFileSync(baselinePath, `${JSON.stringify(committed, null, 2)}\n`)
+  writeBaselineAtomically(baselinePath, `${JSON.stringify(committed, null, 2)}\n`)
   runGit(repoRoot, ['add', '--', baselineRelPath])
   console.log(`arch:baseline paydown wrote and staged ${baselineRelPath}`)
   return 0
+}
+
+function writeBaselineAtomically(baselinePath, contents) {
+  const tempPath = `${baselinePath}.${process.pid}.tmp`
+  try {
+    fs.writeFileSync(tempPath, contents)
+    fs.renameSync(tempPath, baselinePath)
+  } catch (err) {
+    fs.rmSync(tempPath, { force: true })
+    throw err
+  }
 }
 
 function loadIndexBaseline(repoRoot, baselineRelPath) {
