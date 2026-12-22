@@ -46,7 +46,7 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
   if (txUrl) {
     return (
       <a className={styles.link} href={txUrl} target="_blank" rel="noopener noreferrer">
-        Transaction&nbsp;↗
+        View cancellation&nbsp;↗
       </a>
     )
   }
