@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react'
 
+import { useRemainingSeconds } from '@cowprotocol/common-hooks/useRemainingSeconds'
+
 import styles from './AccountTable.module.css'
 import { OrderActionsCell } from './OrderActionsCell'
 import { StatusBadge } from './StatusBadge'
@@ -15,15 +17,14 @@ import {
   formatPaidAmount,
   formatReceivedAmount,
 } from '../lib/formatTradeLeg'
-import { formatOrderProgress, getOrderStatusLabel } from '../lib/orderProgress'
+import { formatOrderProgress, formatTwapProgress, getOrderStatusLabel } from '../lib/orderProgress'
 import { ORDER_TYPE_LABELS } from '../lib/orderType'
-import { getTwapProgress, type TwapProgress } from '../lib/twapProgress'
+import { getTwapProgress } from '../lib/twapProgress'
 import { useNow } from '../model/useNow'
 
 import type { OpenOrder } from '../api/openOrders'
 import type { RwaTokenSummary } from '@/entities/asset'
 
-import { formatDuration } from '@/shared/lib/format'
 import { RoundedValue } from '@/shared/ui/rounded-value'
 import { StatusMessage } from '@/shared/ui/status-message'
 
@@ -78,15 +79,14 @@ export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOr
   )
 }
 
-function formatTwapProgress({ part, partsCount, minutesLeft, isLastPart }: TwapProgress): string {
-  const label = `Part ${part}/${partsCount}`
-  const duration = formatDuration(minutesLeft)
-
-  return isLastPart ? `${label} · ${duration} left` : `${label} in ${duration}`
-}
-
 function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
-  const twapProgress = order.twapSchedule ? getTwapProgress(order.twapSchedule, now) : null
+  const { twapSchedule } = order
+  const targetTime = twapSchedule ? getTwapProgress(twapSchedule, now).targetTime : null
+  const secondsLeft = useRemainingSeconds(targetTime === null ? null : targetTime * 1000)
+  const twapProgress =
+    twapSchedule && targetTime !== null && secondsLeft !== undefined
+      ? getTwapProgress(twapSchedule, targetTime - secondsLeft)
+      : null
 
   return (
     <tr>

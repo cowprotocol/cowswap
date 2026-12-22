@@ -1294,6 +1294,9 @@ importers:
       '@cowprotocol/common-const':
         specifier: workspace:*
         version: link:../../libs/common-const
+      '@cowprotocol/common-hooks':
+        specifier: workspace:*
+        version: link:../../libs/common-hooks
       '@cowprotocol/common-utils':
         specifier: workspace:*
         version: link:../../libs/common-utils

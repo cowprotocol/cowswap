@@ -8,7 +8,8 @@ describe('getTwapProgress', () => {
       isScheduled: true,
       part: 1,
       partsCount: 10,
-      minutesLeft: 120,
+      targetTime: SCHEDULE.startTime,
+      secondsLeft: 2 * 3600,
       isLastPart: false,
     })
   })
@@ -18,7 +19,8 @@ describe('getTwapProgress', () => {
       isScheduled: true,
       part: 1,
       partsCount: 10,
-      minutesLeft: 1,
+      targetTime: SCHEDULE.startTime,
+      secondsLeft: 0,
       isLastPart: false,
     })
   })
@@ -28,13 +30,15 @@ describe('getTwapProgress', () => {
       isScheduled: false,
       part: 4,
       partsCount: 10,
-      minutesLeft: 24,
+      targetTime: SCHEDULE.startTime + 3 * 3600,
+      secondsLeft: 24 * 60,
       isLastPart: false,
     })
   })
 
-  it('rounds a part that starts within a minute up to one minute', () => {
-    expect(getTwapProgress(SCHEDULE, SCHEDULE.startTime + 3600 - 5).minutesLeft).toBe(1)
+  it('moves on to the next part at the moment a part starts', () => {
+    expect(getTwapProgress(SCHEDULE, SCHEDULE.startTime + 3600 - 5)).toMatchObject({ part: 2, secondsLeft: 5 })
+    expect(getTwapProgress(SCHEDULE, SCHEDULE.startTime + 3600)).toMatchObject({ part: 3, secondsLeft: 3600 })
   })
 
   it('counts down to the end of the last part', () => {
@@ -42,7 +46,8 @@ describe('getTwapProgress', () => {
       isScheduled: false,
       part: 10,
       partsCount: 10,
-      minutesLeft: 12,
+      targetTime: SCHEDULE.startTime + 10 * 3600,
+      secondsLeft: 12 * 60,
       isLastPart: true,
     })
   })
