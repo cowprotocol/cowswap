@@ -23,7 +23,8 @@ interface MarketTotalsCardProps {
 export function MarketTotalsCard({ overview, degraded }: MarketTotalsCardProps): ReactNode {
   const isHydrated = useIsHydrated()
   const refTime = isHydrated && overview?.updatedAt ? formatRefTime(overview.updatedAt) : null
-  const showRetainedTotals = Boolean(overview) && degraded && overview?.totals.marketCap !== null
+  const showRetainedTotals =
+    Boolean(overview) && degraded && (overview?.totals.marketCap !== null || overview?.totals.volume24h !== null)
 
   return (
     <section className={styles.card} aria-labelledby="market-totals-title">
