@@ -1,3 +1,5 @@
+const PART_POSTING_WINDOW_SECONDS = 120
+
 /** `scheduled` until the part is posted to the order book, `finished` once it is filled, cancelled or expired */
 export type TwapPartStatus = 'scheduled' | 'open' | 'finished'
 
@@ -31,6 +33,19 @@ export function getRunningPartIndex(
   now: number,
 ): number {
   return Math.min(Math.floor((now - startTime) / interval), partsCount - 1)
+}
+
+/**
+ * Seconds until the current part starts or expires, 0 while a started part is about to be posted.
+ * `Infinity` when no change is expected, e.g. for a part that wasn't posted within 2 minutes. `now` in unix seconds
+ */
+export function getSecondsUntilTwapUpdate(schedule: TwapSchedule, now: number): number {
+  const { status, targetTime } = getTwapProgress(schedule, now)
+
+  if (status === 'finished') return Infinity
+  if (now < targetTime) return targetTime - now
+
+  return now - targetTime < PART_POSTING_WINDOW_SECONDS ? 0 : Infinity
 }
 
 /** `now` in unix seconds, may lag behind the time `loadedPart` was loaded at */

@@ -4,14 +4,53 @@ import { QueryClient } from '@tanstack/react-query'
 
 import { queryClientAtom } from 'jotai-tanstack-query'
 
-import { openOrdersQueryAtomFamily } from './accountQueryAtoms'
+import { getOpenOrdersRefreshInterval, openOrdersQueryAtomFamily } from './accountQueryAtoms'
 import { setOrderCancellationAtom } from './orderCancellations'
 
-import { getOpenOrders } from '../api/openOrders'
+import { getOpenOrders, type OpenOrder } from '../api/openOrders'
 import { AAPLX_MAINNET, OWNER } from '../lib/fixtures'
 
 jest.mock('../api/openOrders', () => ({ getOpenOrders: jest.fn() }))
 jest.mock('../api/activity', () => ({ activityProvider: { getActivity: jest.fn() } }))
+
+describe('getOpenOrdersRefreshInterval', () => {
+  const START = 1_800_000_000
+  const getInterval = (status: 'scheduled' | 'open' | 'finished', now: number): number =>
+    getOpenOrdersRefreshInterval(
+      [
+        { uid: 'limit' },
+        {
+          uid: 'twap',
+          twapSchedule: {
+            startTime: START,
+            interval: 600,
+            partDuration: 600,
+            partsCount: 2,
+            loadedPart: { index: 0, status },
+          },
+        },
+      ] as OpenOrder[],
+      now * 1000,
+    )
+
+  it('is quick for 2 minutes after a part is due, until the part is posted', () => {
+    expect(getInterval('scheduled', START + 1)).toBe(2_000)
+    expect(getInterval('scheduled', START + 119)).toBe(2_000)
+    expect(getInterval('scheduled', START + 120)).toBe(15_000)
+    expect(getInterval('open', START + 1)).toBe(15_000)
+  })
+
+  it('refreshes as soon as the next part is due', () => {
+    expect(getInterval('finished', START + 100)).toBe(15_000)
+    expect(getInterval('finished', START + 592)).toBe(8_000)
+    expect(getInterval('open', START + 592)).toBe(8_000)
+    expect(getInterval('finished', START + 599.5)).toBe(2_000)
+  })
+
+  it('stays regular without TWAPs', () => {
+    expect(getOpenOrdersRefreshInterval([], START * 1000)).toBe(15_000)
+  })
+})
 
 describe('openOrdersQueryAtomFamily', () => {
   it('shows an order as cancelling until the API drops it', async () => {

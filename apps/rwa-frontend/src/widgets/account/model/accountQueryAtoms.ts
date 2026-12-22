@@ -15,6 +15,7 @@ import { applyOrderCancellations, orderCancellationsAtom } from './orderCancella
 
 import { type Activity, activityProvider } from '../api/activity'
 import { getOpenOrders, type OpenOrder } from '../api/openOrders'
+import { getSecondsUntilTwapUpdate } from '../lib/twapProgress'
 
 import type { RwaTokenSummary } from '@/entities/asset'
 
@@ -29,9 +30,22 @@ export interface AccountQueryParams {
 
 const OPEN_ORDERS_REFRESH_INTERVAL_MS = 15_000
 const AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS = 2_000
+const AWAITED_TWAP_PART_REFRESH_INTERVAL_MS = 2_000
 const ACTIVITY_REFRESH_INTERVAL_MS = 60_000
 const AWAITED_ACTIVITY_REFRESH_INTERVAL_MS = 2_000
 const ACTIVITY_LIMIT = 50
+
+/** Refreshes once a TWAP part is due and then quickly until it is posted. `now` in ms */
+export function getOpenOrdersRefreshInterval(orders: OpenOrder[], now: number): number {
+  const twapUpdates = orders.map(({ twapSchedule }) =>
+    twapSchedule ? getSecondsUntilTwapUpdate(twapSchedule, now / 1000) * 1000 : Infinity,
+  )
+
+  return Math.max(
+    AWAITED_TWAP_PART_REFRESH_INTERVAL_MS,
+    Math.min(OPEN_ORDERS_REFRESH_INTERVAL_MS, ...twapUpdates.map(Math.ceil)),
+  )
+}
 
 function areParamsEqual(a: AccountQueryParams, b: AccountQueryParams): boolean {
   return areAddressesEqual(a.owner, b.owner) && a.scope === b.scope
@@ -50,7 +64,7 @@ export const openOrdersQueryAtomFamily = atomFamily(
         refetchInterval: ({ state }: Query<OpenOrder[], Error>) =>
           isAwaitingOpenOrder(awaited, { owner, scope }, state.data)
             ? AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS
-            : OPEN_ORDERS_REFRESH_INTERVAL_MS,
+            : getOpenOrdersRefreshInterval(state.data ?? [], Date.now()),
       }
     }),
   areParamsEqual,
