@@ -50,7 +50,7 @@ export function getOrderStatusLabel(
   twapProgress: TwapProgress | null,
   now: number,
 ): string {
-  if (isCancelling) return 'Cancelling'
+  if (isCancelling) return 'Cancelling…'
   if (status === OrderStatus.PRESIGNATURE_PENDING) return 'Awaiting signature'
   if (twapProgress) return twapProgress.status === 'scheduled' ? 'Scheduled' : 'Open'
 
