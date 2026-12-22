@@ -89,6 +89,10 @@
   display: inline-flex;
 }
 
+.degradedStatus:empty {
+  display: none;
+}
+
 .warningButton {
   display: inline-flex;
   align-items: center;

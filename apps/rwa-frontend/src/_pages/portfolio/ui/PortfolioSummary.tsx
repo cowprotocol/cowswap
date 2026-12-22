@@ -68,20 +68,22 @@ export function PortfolioSummary({
             {exclusions}
           </p>
         )}
-        {showDegradedPrices && (
-          <Tooltip className={styles.warningHint} content={DEGRADED_PRICES_HINT}>
-            <button
-              type="button"
-              className={styles.warningButton}
-              onClick={onRefreshPrices}
-              disabled={arePricesRefreshing}
-              aria-label={arePricesRefreshing ? 'Retrying prices' : 'Prices may be outdated. Retry loading prices'}
-            >
-              {arePricesRefreshing ? 'Retrying prices…' : 'Prices may be outdated'}
-              <InfoIcon />
-            </button>
-          </Tooltip>
-        )}
+        <div className={styles.degradedStatus} role="status">
+          {showDegradedPrices && (
+            <Tooltip className={styles.warningHint} content={DEGRADED_PRICES_HINT}>
+              <button
+                type="button"
+                className={styles.warningButton}
+                onClick={onRefreshPrices}
+                disabled={arePricesRefreshing}
+                aria-label={arePricesRefreshing ? 'Retrying prices' : 'Prices may be outdated. Retry loading prices'}
+              >
+                {arePricesRefreshing ? 'Retrying prices…' : 'Prices may be outdated'}
+                <InfoIcon />
+              </button>
+            </Tooltip>
+          )}
+        </div>
       </section>
     </header>
   )
