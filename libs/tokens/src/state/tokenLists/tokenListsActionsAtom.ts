@@ -14,29 +14,33 @@ import { isRwaTokenListSource } from '../../const/tokensLists'
 import { ListState } from '../../types'
 import { environmentAtom } from '../environmentAtom'
 
-export const upsertListsAtom = atom(null, async (get, set, chainId: SupportedChainId, listsStates: ListState[]) => {
-  const globalState = await get(listsStatesByChainAtom)
-  const chainState = globalState[chainId]
+export const upsertListsAtom = atom(
+  null,
+  async (get, set, chainId: SupportedChainId, listsStates: ListState[], restoreDeleted = false) => {
+    const globalState = await get(listsStatesByChainAtom)
+    const chainState = globalState[chainId]
 
-  const update = listsStates.reduce<{ [listId: string]: ListState }>((acc, list) => {
-    const listState = chainState?.[list.source]
-    const defaultEnabledState = listState === 'deleted' ? true : listState?.isEnabled
+    const update = listsStates.reduce<{ [listId: string]: ListState }>((acc, list) => {
+      const listState = chainState?.[list.source]
+      if (listState === 'deleted' && !restoreDeleted) return acc
+      const defaultEnabledState = listState === 'deleted' ? true : listState?.isEnabled
 
-    acc[list.source] = {
-      ...list,
-      isEnabled: typeof list.isEnabled === 'boolean' ? list.isEnabled : defaultEnabledState,
-    }
+      acc[list.source] = {
+        ...list,
+        isEnabled: typeof list.isEnabled === 'boolean' ? list.isEnabled : defaultEnabledState,
+      }
 
-    return acc
-  }, {})
+      return acc
+    }, {})
 
-  // `listsStates` is what the app currently ships for this chain, so this is the one moment we can
-  // tell a re-pinned leftover from a live list and drop it from storage for good.
-  set(listsStatesByChainAtom, {
-    ...globalState,
-    [chainId]: dropRepinnedDuplicates({ ...chainState, ...update }, listsStates),
-  })
-})
+    // `listsStates` is what the app currently ships for this chain, so this is the one moment we can
+    // tell a re-pinned leftover from a live list and drop it from storage for good.
+    set(listsStatesByChainAtom, {
+      ...globalState,
+      [chainId]: dropRepinnedDuplicates({ ...chainState, ...update }, listsStates),
+    })
+  },
+)
 export const addListAtom = atom(null, (get, set, state: ListState) => {
   const { chainId, widgetAppCode } = get(environmentAtom)
   const userAddedTokenLists = get(userAddedListsSourcesAtom)
@@ -57,7 +61,7 @@ export const addListAtom = atom(null, (get, set, state: ListState) => {
     }),
   })
 
-  set(upsertListsAtom, chainId, [state])
+  return set(upsertListsAtom, chainId, [state], true)
 })
 
 export const removeListAtom = atom(null, async (get, set, source: string) => {

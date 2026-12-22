@@ -358,7 +358,7 @@ describe('listsStatesByChainAtom - token lists state', () => {
       expect(updatedState?.[MOCK_CHAIN_ID]?.[MOCK_LIST_STATE.source]).toEqual(MOCK_LIST_STATE)
     })
 
-    it('restores a list that was marked as deleted with isEnabled defaulting to true', async () => {
+    it('restores a deleted list when explicitly requested', async () => {
       const store = createStore()
 
       const initialState: TokenListsByChainState = {
@@ -373,7 +373,7 @@ describe('listsStatesByChainAtom - token lists state', () => {
       const listWithoutEnabled = { ...MOCK_LIST_STATE }
       delete listWithoutEnabled.isEnabled
 
-      await store.set(upsertListsAtom, MOCK_CHAIN_ID, [listWithoutEnabled])
+      await store.set(upsertListsAtom, MOCK_CHAIN_ID, [listWithoutEnabled], true)
 
       const updatedState = await store.get(listsStatesByChainAtom)
 
@@ -403,7 +403,7 @@ describe('listsStatesByChainAtom - token lists state', () => {
   })
 
   describe('integration: delete and restore workflow', () => {
-    it('allows deleted list to be restored via upsert with isEnabled defaulting to true', async () => {
+    it('allows a deleted list to be restored explicitly', async () => {
       const store = createStore()
 
       const initialState: TokenListsByChainState = {
@@ -426,7 +426,7 @@ describe('listsStatesByChainAtom - token lists state', () => {
       expect(state?.[MOCK_CHAIN_ID]?.[MOCK_LIST_STATE.source]).toBe('deleted')
 
       // Upsert the same list - should restore it
-      await store.set(upsertListsAtom, MOCK_CHAIN_ID, [MOCK_LIST_STATE])
+      await store.set(upsertListsAtom, MOCK_CHAIN_ID, [MOCK_LIST_STATE], true)
 
       const stateUpdate = await store.get(listsStatesByChainAtom)
       // Should be restored with the list data
