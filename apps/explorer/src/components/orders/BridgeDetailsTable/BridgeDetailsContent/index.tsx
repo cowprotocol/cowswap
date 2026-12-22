@@ -73,7 +73,7 @@ export function BridgeDetailsContent({ crossChainOrder }: BridgeDetailsContentPr
           <BridgeAmountDisplay
             labelPrefix="To:"
             bridgeToken={destinationToken}
-            amount={outputAmount?.toString() || '0'}
+            amount={outputAmount?.toString()}
             bridgeProvider={provider}
           />
         </AmountSectionWrapper>

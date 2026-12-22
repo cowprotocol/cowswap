@@ -8,8 +8,8 @@ import { TradeType } from 'common/modules/tradeNavigation'
 const widgetTypeMap: Record<TradeType, string> = {
   [TradeType.SWAP]: 'SWAP',
   [TradeType.LIMIT_ORDER]: 'LIMIT',
-  // TODO: set different type for other advanced orders
-  [TradeType.ADVANCED_ORDERS]: 'TWAP',
+  [TradeType.TWAP]: 'TWAP',
+  [TradeType.DCA]: 'DCA',
   [TradeType.YIELD]: 'YIELD',
 }
 

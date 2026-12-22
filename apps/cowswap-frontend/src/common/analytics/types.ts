@@ -20,6 +20,7 @@ export enum CowSwapAnalyticsCategory {
   WRAP_NATIVE_TOKEN = 'Wrapped Native Token',
   CLAIM_COW_FOR_LOCKED_GNO = 'Claim COW for Locked GNO',
   TWAP = 'TWAP',
+  DCA = 'DCA',
   SURPLUS_MODAL = 'Surplus Modal',
   COWSWAP = 'CoWSwap',
   LIMIT_ORDER_SETTINGS = 'Limit Order Settings',

@@ -97,10 +97,14 @@ export function mockContractViewCall(
       // Multicall — `isMulticall` already confirms `call.data`'s selector is `aggregate3`'s, so
       // decoding it against `multicall3Abi` can only ever produce that one function.
       if (isMulticall(call)) {
-        const { args } = decodeFunctionData({
-          abi: multicall3Abi,
-          data: call.data,
-        })
+        // The selector is not proof of the payload: the batch gateway sends its own `aggregate3`
+        // carrying string arguments, and a Solana address in one of them makes viem throw where
+        // the route handler cannot recover. Anything this mock cannot read is not its to answer.
+        const decoded = decodeMulticall(call.data)
+
+        if (!decoded) return undefined
+
+        const { args } = decoded
         // `functionName` isn't checked — `isMulticall` above already guarantees it — so `args`'
         // inferred type still spans every `multicall3Abi` function; assert the one shape it can
         // structurally only be here.
@@ -230,6 +234,14 @@ function decodeIncidentalCall(callData: Hex): { functionName: string; args: read
     return decoded.functionName === 'getEthBalance' || decoded.functionName === 'getCurrentBlockTimestamp'
       ? decoded
       : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function decodeMulticall(data: Hex): ReturnType<typeof decodeFunctionData> | undefined {
+  try {
+    return decodeFunctionData({ abi: multicall3Abi, data })
   } catch {
     return undefined
   }

@@ -4,7 +4,7 @@ import { TokenWithLogo } from '@cowprotocol/common-const'
 import { getAddressKey, AddressKey } from '@cowprotocol/cow-sdk'
 import { allActiveTokensAtom, environmentAtom, listsStatesMapAtom, TokenListsState } from '@cowprotocol/tokens'
 
-import { Field } from 'legacy/state/types'
+import { Field } from 'entities/trade'
 
 import { selectTokenWidgetAtom } from './selectTokenWidgetAtom'
 

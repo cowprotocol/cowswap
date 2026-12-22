@@ -144,6 +144,11 @@ describe.skip('buildWidgetUrl', () => {
 })
 
 describe('buildWidgetUrlQuery', () => {
+  it('carries the bridge destination chain, which the buy asset is read on', () => {
+    expect(buildWidgetUrlQuery({ chainId: 42161, targetChainId: 1 }).get('targetChainId')).toBe('1')
+    expect(buildWidgetUrlQuery({ chainId: 42161 }).has('targetChainId')).toBe(false)
+  })
+
   it('serializes locale forcing as lng', () => {
     const query = buildWidgetUrlQuery({ locale: 'es-ES' })
 
@@ -234,8 +239,8 @@ describe('buildWidgetUrlQuery', () => {
     expect(buildWidgetUrlQuery({ enableSolana: true }).get('solanaEnabled')).toBe('true')
   })
 
-  it('does not serialize solanaEnabled in dapp mode', () => {
-    expect(buildWidgetUrlQuery({ enableSolana: true, standaloneMode: false }).get('solanaEnabled')).toBeNull()
+  it('serializes solanaEnabled in dapp mode too, where the host lends the wallet', () => {
+    expect(buildWidgetUrlQuery({ enableSolana: true, standaloneMode: false }).get('solanaEnabled')).toBe('true')
   })
 
   it('does not serialize rpcUrls when none are set', () => {

@@ -1,5 +1,10 @@
 import { CowWidgetEventListeners } from '@cowprotocol/events'
-import { getParentOrigin, IframeRpcProviderBridge } from '@cowprotocol/iframe-transport'
+import {
+  getParentOrigin,
+  IframeRpcProviderBridge,
+  IframeSolanaProviderBridge,
+  SolanaProvider,
+} from '@cowprotocol/iframe-transport'
 
 import { isAllowedWindowOpenUrl } from './allowedWindowOpenUrl'
 import { assignElementStyles } from './applyElementStyles'
@@ -37,6 +42,7 @@ const noopHandler: CowSwapWidgetHandler = {
   updateParams: () => void 0,
   updateListeners: () => void 0,
   updateProvider: () => void 0,
+  updateSolanaProvider: () => void 0,
   closeAllModals: () => void 0,
   destroy: () => void 0,
 }
@@ -49,6 +55,7 @@ export interface CowSwapWidgetHandler {
   updateParams: (params: CowSwapWidgetParams) => void
   updateListeners: (newListeners?: CowWidgetEventListeners) => void
   updateProvider: (newProvider?: EthereumProvider) => void
+  updateSolanaProvider: (newSolanaProvider?: SolanaProvider) => void
   /** Closes the modals and drawers open in the widget, e.g. the orders table, so it shows the trade form */
   closeAllModals: () => void
   destroy: () => void
@@ -63,10 +70,18 @@ export interface CowSwapWidgetHandler {
 
 // eslint-disable-next-line max-lines-per-function
 export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidgetProps): CowSwapWidgetHandler {
-  const { params, provider: providerAux, listeners, onReady, enableSafeSdkBridge = true } = props
+  const {
+    params,
+    provider: providerAux,
+    solanaProvider: solanaProviderAux,
+    listeners,
+    onReady,
+    enableSafeSdkBridge = true,
+  } = props
 
   let provider = providerAux
-  let currentParams: CowSwapWidgetParams = resolveWidgetParams(params)
+  let solanaProvider = solanaProviderAux
+  let currentParams: CowSwapWidgetParams = resolveWidgetParams(params, !!solanaProvider)
   let lastDynamicHeight: string = ''
 
   if (typeof window === 'undefined') return noopHandler
@@ -88,14 +103,23 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
   let updateInterceptDeepLinks: () => void = () => void 0
   let updateWidgetHooks: () => void = () => void 0
   let cancelWidgetLoading: () => void = () => void 0
+  let restartWidgetLoading: () => void = () => void 0
   let notifyWidgetReady = (): void => undefined
 
   let iFrameCowEventEmitter: IframeCowEventEmitter | null = null
   let iframeRpcProviderBridge: IframeRpcProviderBridge | null = null
+  let iframeSolanaProviderBridge: IframeSolanaProviderBridge | null = null
+  // A wallet swap is waiting for the replacement document to come up before the wallet is attached.
+  let isSolanaLoanPending = false
   let iframeSafeSdkBridge: IframeSafeSdkBridge | null = null
 
   let heightChangeListeners: WindowListener[] = []
   let widgetHooksListener: WindowListener | null = null
+
+  function reloadWidgetIframe(): void {
+    restartWidgetLoading()
+    reloadIframe(iframe, () => currentParams)
+  }
 
   function setup(): void {
     iframeWindow = iframe.contentWindow
@@ -104,12 +128,38 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
       throw new Error('Iframe does not contain a window!')
     }
 
+    const contentWindow = iframeWindow
+
+    // READY is the widget saying it is listening, which can be well after the iframe's own `load`.
+    // Posting only there leaves a slow widget with no params at all, and one with no params does
+    // not know it is in dapp mode — it asks for its own wallet. Unlatched: every document says it.
+    //
+    // Before the host's callback below, never after: a host that lends a new Solana provider from
+    // `onReady` starts a replacement load whose deadline this one would otherwise clear.
     windowListeners.push(
-      listenToReady(iframeWindow, iframeOrigin, () => {
-        onReady?.()
-        notifyWidgetReady()
-      }),
+      widgetIframeTransport.listenToMessageFromWindow(
+        window,
+        contentWindow,
+        WidgetMethodsEmit.READY,
+        () => {
+          // Every document that comes up, not just the first: a replacement load has its own
+          // deadline running and its own need for the params.
+          notifyWidgetReady()
+          // A wallet swap leaves the bridge listening but lends it nothing, so this is where the new
+          // loan starts — the document being replaced never reaches the wallet that replaced it.
+          if (isSolanaLoanPending) {
+            isSolanaLoanPending = false
+
+            if (solanaProvider) iframeSolanaProviderBridge?.onConnect(solanaProvider)
+          }
+          updateParams(contentWindow, iframeOrigin, currentParams, provider)
+        },
+        iframeOrigin,
+      ),
     )
+
+    // Latched, because this is the host's public callback and it means "the widget came up".
+    windowListeners.push(listenToReady(contentWindow, iframeOrigin, () => onReady?.()))
 
     // 3. Send appCode (once the widget posts the ACTIVATE message).
     // Note: Do not dismiss the load error here: ACTIVATE arrives before the app paints, so restoring
@@ -157,10 +207,17 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
     // 8. Wire up the iframeRpcProviderBridge with the provider (so RPC calls flow back and forth)
     iframeRpcProviderBridge = updateProvider(iframeWindow, iframeOrigin, null, provider)
+    iframeSolanaProviderBridge = updateSolanaProvider(iframeWindow, iframeOrigin, null, solanaProvider)
 
     // 9. Schedule the uploading of the params, once the iframe is loaded
     iframe.addEventListener('load', () => {
       if (!iframeWindow) return
+      // `reloadIframe` parks the iframe on `about:blank` first, and that parking fires `load` too.
+      // A blank document carries the host page's own origin, so posting there is rejected outright
+      // — a console error for a message no one could have received. The widget gets these params
+      // from the URL that listener rebuilds, and again when it says READY below.
+      if (iframe.src === BLANK_IFRAME_SRC) return
+
       updateParams(iframeWindow, iframeOrigin, currentParams, provider)
     })
 
@@ -177,12 +234,13 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     )
 
     cancelWidgetLoading = loadingContext.cancelWidgetLoading
+    restartWidgetLoading = loadingContext.restartWidgetLoading
     notifyWidgetReady = loadingContext.onWidgetReady
   }
 
   function destroy(skipIframeDestroy = false): void {
-    // Disconnect rpc provider and unsubscribe to events
-    iframeRpcProviderBridge?.disconnect()
+    // Disconnect the provider bridges and unsubscribe to events
+    ;[iframeRpcProviderBridge, iframeSolanaProviderBridge].forEach((bridge) => bridge?.disconnect())
     // Stop listening for cow events
     iFrameCowEventEmitter?.stopListeningIframe()
 
@@ -209,7 +267,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     iframe,
     updateParams: (newParams: CowSwapWidgetParams) => {
       if (!iframeWindow) return
-      const nextParams = resolveWidgetParams(newParams)
+      const nextParams = resolveWidgetParams(newParams, !!solanaProvider)
       assertSameIframeOrigin(nextParams, iframeOrigin)
       const shouldReloadIframe = requiresIframeReload(iframe, currentParams, nextParams)
 
@@ -217,7 +275,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
       applyContainerStyles(container, currentParams, lastDynamicHeight)
       if (shouldReloadIframe) {
-        reloadIframe(iframe, () => currentParams)
+        reloadWidgetIframe()
       } else {
         updateParams(iframeWindow, iframeOrigin, currentParams, provider)
       }
@@ -230,6 +288,34 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
 
       provider = newProvider
       iframeRpcProviderBridge = updateProvider(iframeWindow, iframeOrigin, iframeRpcProviderBridge, newProvider)
+    },
+    updateSolanaProvider: (newSolanaProvider) => {
+      if (!iframeWindow) return
+
+      const previousSolanaProvider = solanaProvider
+      solanaProvider = newSolanaProvider
+
+      // The widget reads its Solana account once at boot and this provider cannot announce a later
+      // one unless the host implemented `on`, so a new wallet needs a reload. Dapp mode only:
+      // standalone ignores `solanaProvider`, and reloading would throw away a trade in progress.
+      if (previousSolanaProvider !== newSolanaProvider && currentParams.standaloneMode === false) {
+        // The outgoing document keeps running until the navigation commits, so the new wallet must
+        // not be reachable from it. The bridge is rebuilt lending nothing rather than torn down:
+        // it goes on queueing the replacement's opening `connect`, and refuses anything the old
+        // document still sends. READY below is where the new wallet is actually lent.
+        iframeSolanaProviderBridge = updateSolanaProvider(iframeWindow, iframeOrigin, iframeSolanaProviderBridge)
+        isSolanaLoanPending = true
+        reloadWidgetIframe()
+
+        return
+      }
+
+      iframeSolanaProviderBridge = updateSolanaProvider(
+        iframeWindow,
+        iframeOrigin,
+        iframeSolanaProviderBridge,
+        newSolanaProvider,
+      )
     },
     closeAllModals: () => {
       if (!iframeWindow) return
@@ -299,6 +385,16 @@ function applyContainerStyles(container: HTMLElement, params: CowSwapWidgetParam
 function assertSameIframeOrigin(params: CowSwapWidgetParams, iframeOrigin: string): void {
   if (new URL(buildWidgetUrl(params)).origin !== iframeOrigin) {
     throw new Error('Changing `baseUrl` to another origin requires creating a new widget')
+  }
+}
+
+function assertValidChainLock({ lockChainId, standaloneMode, chainId }: CowSwapWidgetParams): void {
+  if (lockChainId && standaloneMode !== false) {
+    throw new Error('`lockChainId: true` requires `standaloneMode: false`')
+  }
+
+  if (lockChainId && chainId === undefined) {
+    throw new Error('`lockChainId: true` requires `chainId`')
   }
 }
 
@@ -408,6 +504,8 @@ function listenToReady(contentWindow: Window, iframeOrigin: string, onReady: () 
   )
 }
 
+const BLANK_IFRAME_SRC = 'about:blank'
+
 function reloadIframe(iframe: HTMLIFrameElement, getParams: () => CowSwapWidgetParams): void {
   iframe.addEventListener(
     'load',
@@ -419,7 +517,7 @@ function reloadIframe(iframe: HTMLIFrameElement, getParams: () => CowSwapWidgetP
     { once: true },
   )
   iframe.setAttribute('sandbox', getIframeSandbox(getParams()))
-  iframe.src = 'about:blank'
+  iframe.src = BLANK_IFRAME_SRC
 }
 
 function requiresIframeReload(
@@ -437,7 +535,7 @@ function requiresIframeReload(
   )
 }
 
-function resolveWidgetParams(params: CowSwapWidgetParams): CowSwapWidgetParams {
+function resolveWidgetParams(params: CowSwapWidgetParams, hasSolanaProvider: boolean): CowSwapWidgetParams {
   // `rpcUrls` is copied so an integrator mutating its own map is still seen as a change by `requiresIframeReload`.
   const currentParams = { ...DEFAULT_WIDGET_PARAMS, ...params, rpcUrls: params.rpcUrls && { ...params.rpcUrls } }
 
@@ -447,6 +545,12 @@ function resolveWidgetParams(params: CowSwapWidgetParams): CowSwapWidgetParams {
 
   if (currentParams.disableWindowOpen && currentParams.standaloneMode !== false) {
     throw new Error('`disableWindowOpen: true` requires `standaloneMode: false`')
+  }
+
+  assertValidChainLock(currentParams)
+
+  if (currentParams.enableSolana && currentParams.standaloneMode === false && !hasSolanaProvider) {
+    logWidget('Solana is offered in dapp mode but cannot be traded until a `solanaProvider` is passed.')
   }
 
   assertValidRpcUrls(currentParams)
@@ -552,6 +656,29 @@ function updateProvider(
   // Connect to the new provider
   if (newProvider) {
     providerBridge.onConnect(newProvider)
+  }
+
+  return providerBridge
+}
+
+/**
+ * Swaps the Solana bridge over to a new host wallet.
+ *
+ * A disconnected bridge has given up its message listener for good, so this builds a fresh one
+ * rather than reusing it — a reused bridge would stop answering the widget entirely.
+ */
+function updateSolanaProvider(
+  iframe: Window,
+  iframeOrigin: string,
+  iframeSolanaProviderBridge: IframeSolanaProviderBridge | null,
+  newSolanaProvider?: SolanaProvider,
+): IframeSolanaProviderBridge {
+  iframeSolanaProviderBridge?.disconnect()
+
+  const providerBridge = new IframeSolanaProviderBridge(iframe, iframeOrigin)
+
+  if (newSolanaProvider) {
+    providerBridge.onConnect(newSolanaProvider)
   }
 
   return providerBridge

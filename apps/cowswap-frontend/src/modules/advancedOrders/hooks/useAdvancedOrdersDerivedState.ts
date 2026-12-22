@@ -10,6 +10,7 @@ import { TradeType } from 'common/modules/tradeNavigation'
 
 import {
   advancedOrdersAtom,
+  dcaUnlockedAtom,
   AdvancedOrdersDerivedState,
   advancedOrdersDerivedStateAtom,
 } from '../state/advancedOrdersAtom'
@@ -18,13 +19,18 @@ export function useAdvancedOrdersDerivedState(): AdvancedOrdersDerivedState {
   return useAtomValue(advancedOrdersDerivedStateAtom)
 }
 
-export function useAdvancedOrdersDerivedStateToFill(slippage: Percent): AdvancedOrdersDerivedState {
+export function useAdvancedOrdersDerivedStateToFill(
+  slippage: Percent,
+  tradeType: TradeType.TWAP | TradeType.DCA,
+): AdvancedOrdersDerivedState {
   const rawState = useAtomValue(advancedOrdersAtom)
 
   const derivedState = useBuildTradeDerivedState(advancedOrdersAtom, false)
-  const isUnlocked = rawState.isUnlocked || isInjectedWidget()
+  const dcaUnlocked = useAtomValue(dcaUnlockedAtom)
+  const twapUnlocked = rawState.isUnlocked
+  const isUnlocked = (tradeType === TradeType.DCA ? dcaUnlocked : twapUnlocked) || isInjectedWidget()
 
   return useMemo(() => {
-    return { ...derivedState, isUnlocked, slippage, tradeType: TradeType.ADVANCED_ORDERS }
-  }, [derivedState, isUnlocked, slippage])
+    return { ...derivedState, isUnlocked, slippage, tradeType }
+  }, [derivedState, isUnlocked, slippage, tradeType])
 }

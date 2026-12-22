@@ -198,9 +198,7 @@ function WaitAndSaveTitle({
   return (
     <styledEl.TitleRow>
       {showAmountSlot ? (
-        <>
-          <Trans>Wait & save</Trans>{' '}
-        </>
+        <>{visibleAmount ? <Trans>Wait & save at least</Trans> : <Trans>Wait & save</Trans>} </>
       ) : (
         <Trans>
           Wait & <span className="noBreak">save {tooltip}</span>
@@ -208,11 +206,13 @@ function WaitAndSaveTitle({
       )}
 
       {showAmountSlot ? (
-        <styledEl.TitleAmount className="noBreak">
-          {visibleAmount ?? <styledEl.SaveAmountSkeleton aria-hidden data-testid="save-amount-skeleton" />}
+        <span className="noBreak">
+          <styledEl.TitleAmount>
+            {visibleAmount ?? <styledEl.SaveAmountSkeleton aria-hidden data-testid="save-amount-skeleton" />}
+          </styledEl.TitleAmount>
           {'\u00A0'}
           {tooltip}
-        </styledEl.TitleAmount>
+        </span>
       ) : null}
     </styledEl.TitleRow>
   )

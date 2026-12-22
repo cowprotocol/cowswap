@@ -24,8 +24,6 @@ import type { SwapPage } from '../pages/SwapPage'
  *   the one real route it was captured for (Mainnet USDC → Base USDC) — it cannot be edited to
  *   match every chain pairing the spec names, and no valid fixture exists for a Solana/Bitcoin
  *   *destination* quote at all.
- * - The app still enables Bungee by default at module load (`tradingSdk/bridgingSdk.ts`), so
- *   `configureProviders` turns its LaunchDarkly flag off explicitly and Near Intents' on.
  * - Given the above, CC-02/CC-26/CC-27 use Mainnet USDC → Base USDC (the one route with a valid
  *   signed Near fixture) rather than the exact chains/tokens named in the spec. CC-26/CC-27 don't
  *   cover the BNB/BTC decimal-precision repeats — no valid fixture exists for either.
@@ -79,7 +77,6 @@ test.describe('Cross-chain swaps', () => {
     cowApi: CowProtocolApiMock
     usdPrices: UsdPricesMock
   }): Promise<void> {
-    await mocks.launchDarkly.setFlag('isBungeeBridgeProviderEnabled', false)
     await mocks.launchDarkly.setFlag('isNearIntentsBridgeProviderEnabled', true)
     mockFixedRateQuote({ cowApi: mocks.cowApi, rate: { numerator: 999n, denominator: 1000n } })
     mocks.usdPrices.setPrice(USDC_MAINNET, 1)

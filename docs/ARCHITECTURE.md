@@ -1,7 +1,7 @@
 ---
 author: agents
 status: normative
-last_reviewed: 2026-08-28
+last_reviewed: 2026-12-22
 source_of_truth_scope: monorepo layout, dependency direction, and boundary enforcement
 visual_reference: docs/architecture-overview.md
 ---
@@ -44,6 +44,21 @@ Use these defaults for new code:
 - If app-specific, keep it in the app.
 - Imports across modules should go through module public APIs (`index.ts`) unless there is a justified local exception.
 - Avoid dependency cycles between modules.
+
+## Business logic vs React
+
+cowswap-frontend keeps domain decisions out of the React tree:
+
+1. Pure functions in `utils/` and `services/` (no React, no Redux, no Jotai).
+2. Jotai atoms in `state/` for stored values, derived reads, and writes.
+3. Components read and write those atoms with `useAtomValue`, `useSetAtom`, or `useAtom`. Hooks are for browser lifecycle or logic that is not an atom read.
+
+Hooks and components must not reimplement a derivation a derived atom can express, and a hook must not exist only to rename an atom read. A side effect that follows atom changes uses `observe` from `jotai-effect`. A deadline wait uses `setTimeout` until that moment (`runCountdown`, `useRemainingSeconds`). Placement, hook limits, and unit-test rules: [`STATE_MANAGEMENT.md`](./STATE_MANAGEMENT.md).
+
+Machine checks:
+
+- Core `no-restricted-imports` in [`eslint.config.js`](../eslint.config.js) blocks `react` and `react-redux` under `state/` and `utils/` for `.ts`/`.tsx` only. Value imports of `legacy/state` (including relative paths) are banned there with `no-restricted-syntax`; `import type` is allowed. Both skip `*.test.ts(x)`, `src/legacy/**`, and the allowlist in that config.
+- `pnpm arch:check` (`tools/scripts/architecture-and-tests-guardrail.mjs`) ratchets legacy Redux value imports, multi-hook orchestration, atom-alias hooks, mock-heavy `render` / `renderHook` tests, updater components, per-module `index.*` / `styled.*` files, and deprecated tooltip/modal imports. Growth fails the check; a drop or cleared file requires `pnpm arch:baseline:update` in the same PR. How the check behaves on a PR, a merge, a push, and a local run: [`HARNESS_HARDENING.md`](./HARNESS_HARDENING.md#architecture-check-walkthrough).
 
 ## Mechanical Enforcement
 

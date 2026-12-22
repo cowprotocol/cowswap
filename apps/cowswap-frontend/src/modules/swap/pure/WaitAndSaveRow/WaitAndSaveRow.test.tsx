@@ -111,7 +111,7 @@ describe('WaitAndSaveRow', () => {
   it('shows the save amount on the title and joins-batch copy when provided', () => {
     renderRow({ saveAmount: '$2.50' })
 
-    expectExactText('Wait & save $2.50')
+    expectExactText('Wait & save at least $2.50')
     expectExactText('No volume fee · Joins batch in')
   })
 

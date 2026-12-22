@@ -7,9 +7,10 @@
   "license": "ISC",
   "dependencies": {
     "viem": "2.55.19",
-    "@cowprotocol/cow-sdk": "10.0.2",
-    "@cowprotocol/sdk-order-book": "5.1.0",
-    "@cowprotocol/test-ids": "workspace:*"
+    "@cowprotocol/cow-sdk": "10.0.3",
+    "@cowprotocol/sdk-order-book": "6.0.0",
+    "@cowprotocol/test-ids": "workspace:*",
+    "@solana/web3.js": "1.98.4"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1",

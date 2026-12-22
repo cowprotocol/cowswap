@@ -1,5 +1,6 @@
-import { OrderClass, OrderKind, SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderKind, SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
+import { OrderClass } from '@cowprotocol/types'
 
 import BigNumber from 'bignumber.js'
 import JSBI from 'jsbi'

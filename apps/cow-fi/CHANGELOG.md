@@ -1,5 +1,32 @@
 # Changelog
 
+## [2.21.3](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.21.2...cow-fi-v2.21.3) (2026-12-21)
+
+### Patch Changes
+
+- fix(cowfi): move cms article calls behind api key (#8805)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.2
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-hooks@4.2.0
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/core@4.1.2
+  - @cowprotocol/events@5.1.2
+  - @cowprotocol/types@5.1.2
+  - @cowprotocol/ui@4.3.0
+  - @cowprotocol/wallet@4.2.2
+  - @cowprotocol/widget-react@3.3.13
+
+## [2.21.2](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.21.1...cow-fi-v2.21.2) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.16.0
+  - @cowprotocol/ui@4.2.1
+  - @cowprotocol/wallet@4.2.1
+
 ## [2.21.1](https://github.com/cowprotocol/cowswap/compare/cow-fi-v2.21.0...cow-fi-v2.21.1) (2026-12-17)
 
 ### Patch Changes

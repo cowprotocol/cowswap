@@ -25,7 +25,7 @@ export function TwapWalletAnnouncement(): ReactNode {
   const canShow = useAtomValue(canShowTwapPromotionAtom)
   const [dismissed, setDismissed] = useAtom(twapAnnouncementDismissedAtom)
   const getTradeUrlParams = useGetTradeUrlParams()
-  const onTwap = route === Routes.ADVANCED_ORDERS
+  const onTwap = route === Routes.TWAP
 
   const show =
     !dismissed &&
@@ -36,7 +36,7 @@ export function TwapWalletAnnouncement(): ReactNode {
   if (!show) return null
 
   const twapLink = {
-    route: Routes.ADVANCED_ORDERS,
+    route: Routes.TWAP,
     label: t`Try TWAP`,
     description: t`TWAP now works with all wallets.`,
   }

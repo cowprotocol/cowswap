@@ -1,5 +1,32 @@
 # Changelog
 
+## [4.2.2](https://github.com/cowprotocol/cowswap/compare/wallet-v4.2.1...wallet-v4.2.2) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-hooks@4.2.0
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/core@4.1.2
+  - @cowprotocol/currency@2.2.1
+  - @cowprotocol/ens@4.1.2
+  - @cowprotocol/types@5.1.2
+  - @cowprotocol/ui@4.3.0
+  - @cowprotocol/iframe-transport@2.3.21
+
+## [4.2.1](https://github.com/cowprotocol/cowswap/compare/wallet-v4.2.0...wallet-v4.2.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.16.0
+  - @cowprotocol/ui@4.2.1
+
 ## [4.2.0](https://github.com/cowprotocol/cowswap/compare/wallet-v4.1.0...wallet-v4.2.0) (2026-12-15)
 
 ### Minor Changes

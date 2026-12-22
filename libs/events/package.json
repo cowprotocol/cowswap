@@ -1,6 +1,6 @@
 {
   "name": "@cowprotocol/events",
-  "version": "5.1.1",
+  "version": "5.1.2",
   "description": "CoW Swap events",
   "repository": {
     "type": "git",
@@ -24,8 +24,8 @@
     }
   },
   "dependencies": {
-    "@cowprotocol/cow-sdk": "10.0.2",
-    "@cowprotocol/sdk-bridging": "5.0.2",
+    "@cowprotocol/cow-sdk": "10.0.3",
+    "@cowprotocol/sdk-bridging": "6.0.0",
     "@cowprotocol/types": "workspace:*"
   }
 }

@@ -8,6 +8,7 @@ import { useLingui } from '@lingui/react/macro'
 
 import { usePriceChartHistory } from '../hooks/usePriceChartHistory'
 import { getPriceChartSummary } from '../lib/priceChart.utils'
+import { getChartQuoteSymbol } from '../lib/priceChartCurrency.utils'
 import { PriceChartControls } from '../pure/PriceChartControls'
 import { PriceChartHeader } from '../pure/PriceChartHeader'
 import { PriceChartStatus } from '../pure/PriceChartStatus'
@@ -30,7 +31,9 @@ export interface SimplePriceChartProps {
   currencies: Currency[]
   metric: ChartMetric
   onSelectMetric: (metric: ChartMetric) => void
-  onSelectCurrency: (currency: Currency) => void
+  onSelectCurrency: (currency: Currency, isRatio: boolean) => void
+  showRatios: boolean
+  quoteCurrency?: Currency
   onClose?: () => void
   sizeControl?: ExpansionControl
   supplyVariant: SupplyVariant
@@ -46,6 +49,8 @@ export function SimplePriceChart({
   metric,
   onSelectMetric,
   onSelectCurrency,
+  showRatios,
+  quoteCurrency,
   onClose,
   sizeControl,
   currencies,
@@ -57,12 +62,13 @@ export function SimplePriceChart({
   const { i18n } = useLingui()
   const isMobile = useMediaQuery('(max-width: 600px)')
   const [period, setPeriod] = useAtom(priceChartPeriodAtom)
-  const [chartType, setChartType] = useAtom(priceChartTypeAtom)
+  const [preferredChartType, setChartType] = useAtom(priceChartTypeAtom)
+  const chartType = quoteCurrency ? 'line' : preferredChartType
   const {
     data = EMPTY_CANDLES,
     isPending,
     isError,
-  } = usePriceChartHistory(activeCurrency, period, metric, supplyVariant)
+  } = usePriceChartHistory(activeCurrency, period, metric, supplyVariant, quoteCurrency)
   const showStatus = isPending || isError || data.length === 0
   const priceSummary = useMemo(() => getPriceChartSummary(data), [data])
 
@@ -70,7 +76,7 @@ export function SimplePriceChart({
     <PriceChartControls
       compact={isMobile}
       chartType={chartType}
-      onChartTypeChange={setChartType}
+      onChartTypeChange={quoteCurrency ? undefined : setChartType}
       onPeriodChange={setPeriod}
       period={period}
     />
@@ -84,6 +90,8 @@ export function SimplePriceChart({
         metric={metric}
         onSelectMetric={onSelectMetric}
         onSelectCurrency={onSelectCurrency}
+        showRatios={showRatios}
+        quoteCurrency={quoteCurrency}
         onClose={onClose}
         price={priceSummary?.price}
         sizeControl={sizeControl}
@@ -98,6 +106,7 @@ export function SimplePriceChart({
           referenceLines={referenceLines}
           chartType={chartType}
           metric={metric}
+          quoteSymbol={getChartQuoteSymbol(quoteCurrency)}
           showTooltip={!showStatus}
           locale={i18n.locale}
         />

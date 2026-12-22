@@ -14,7 +14,7 @@ import { useUpdateSelectTokenWidgetState } from './useUpdateSelectTokenWidgetSta
 jest.mock('@cowprotocol/common-hooks', () => ({ useIsBridgingEnabled: () => false }))
 jest.mock('modules/trade', () => ({ useTradeTypeInfo: () => undefined }))
 jest.mock('common/modules/tradeNavigation', () => ({
-  TradeType: { LIMIT_ORDER: 'LIMIT_ORDER', ADVANCED_ORDERS: 'ADVANCED_ORDERS' },
+  ...jest.requireActual('common/modules/tradeNavigation/consts'),
   useTradeTypeInfoFromUrl: () => undefined,
 }))
 jest.mock('common/hooks/useCrossChainFamilySwitch', () => ({

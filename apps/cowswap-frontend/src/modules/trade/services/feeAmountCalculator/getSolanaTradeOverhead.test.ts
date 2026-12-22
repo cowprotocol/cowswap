@@ -3,6 +3,8 @@
  * every point as on-curve under jsdom — which makes `findProgramAddressSync` exhaust all 255 bumps.
  * @jest-environment node
  */
+import { DEFAULT_MAX_PRIORITY_FEE_LAMPORTS } from '@cowprotocol/sdk-trading-solana'
+
 import {
   ACCOUNT_SIZE,
   ExtensionType,
@@ -35,8 +37,8 @@ const TOKEN_2022_ACCOUNT_RENT = 1_554_480
 const PLAIN_TOKEN_2022_ACCOUNT_RENT = 1_523_240
 const ORDER_RENT = 1_991_360
 const FEES = 5_000n
-// Headroom for wallet-injected priority fees, reserved by MAX but never gating the trade.
-const PRIORITY_FEES_RESERVE = 1_000_000n
+// The bundle's own priority-fee ceiling, reserved by MAX but never gating the trade.
+const PRIORITY_FEES_RESERVE = BigInt(DEFAULT_MAX_PRIORITY_FEE_LAMPORTS)
 const ORDER_ACCOUNT_SIZE = 264
 
 const RENT_BY_SIZE: Record<number, number> = {

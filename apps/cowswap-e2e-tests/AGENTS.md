@@ -30,11 +30,18 @@ Required env vars: `INTEGRATION_TEST_PRIVATE_KEY`, `REACT_APP_NETWORK_URL_111551
 
 - Every spec follows the same shape: import `test`/`expect` from a fixtures entrypoint, drive the flow
   through a **page object** (`src/pages/*.ts`), assert through `mocks`.
-- **Two wallet entrypoints — pick deliberately:**
+- **Three wallet entrypoints — pick deliberately:**
   - `../fixtures/mockWallet` — a deterministic viem account derived from `INTEGRATION_TEST_PRIVATE_KEY`,
     injected as an EIP-6963 provider. Signing is instant, in-process, no extension. Use this for
     everything that doesn't need to exercise real wallet-extension UI. This is what every current spec
     in this app uses.
+    Solana lives in the same fixture: pass `test.use({ mockWalletNamespaces: 'solana' })` for a
+    Solana-only wallet, `'both'` for one registered in both namespaces under a single name (which is
+    what makes AppKit merge them into one multi-chain wallet), and `mockWalletAutoConnectNamespace`
+    to choose which one boots connected. Give it `solanaWalletSecretKey` to sign for real; without
+    one it registers fixed bytes and refuses to sign, which is all the switching specs need. Signing
+    happens in Node over an `exposeBinding`, exactly as the EVM engine does, so the key never enters
+    the page.
   - `../fixtures` (Synpress) — a real MetaMask extension. Slower (~20-25s connect flow alone), needs the
     wallet cache built first. Only reach for this to test the actual connect/approve/network-switch
     popups themselves.
@@ -368,9 +375,9 @@ never a logic bug in the test — check infrastructure contention first.
   (`libs/common-hooks/src/useFeatureFlags.ts`) reads `window.__COWSWAP_E2E_FEATURE_FLAGS__` directly and
   merges it over the real (permanently unresolved) flags; `mocks/launchDarkly.ts` sets that window
   property via `context.addInitScript`, and `mocks.launchDarkly.setFlag(key, value)` is how a spec turns
-  on `isBungeeBridgeProviderEnabled` / `isNearIntentsBridgeProviderEnabled` / `isSolBridgeEnabled` /
-  `isBtcBridgeEnabled`, etc. Bungee alone doesn't need this — it's added to the provider set
-  unconditionally at module load in `tradingSdk/bridgingSdk.ts`.
+  on `isNearIntentsBridgeProviderEnabled` / `isAcrossBridgeProviderEnabled` / `isSolBridgeEnabled` /
+  `isBtcBridgeEnabled`, etc. Near Intents is also the default provider at module load in
+  `tradingSdk/bridgingSdk.ts`, before flags resolve.
 - **Near Intents' attestation is a real ECDSA signature check and cannot be forged.**
   `recoverDepositAddress` verifies the quote/attestation pair against Near's real attestor key — a
   captured fixture pair only satisfies it if replayed byte-for-byte for the exact route it was captured
@@ -492,8 +499,7 @@ never a logic bug in the test — check infrastructure contention first.
 - **"Expected to receive" and "Min. to receive" are computed completely differently for a bridge leg,
   and only one of them gets rescaled to match the swap leg.** `useEstimatedBridgeBuyAmount` rescales the
   swap leg's real output through the bridge quote's own before-fee ratio, so form `Receive (incl. fees)`,
-  the *bridge* stop's `Expected to receive`, and (for Bungee, whose mock scales proportionally) roughly
-  the swap stop's own figure all end up self-consistent. `Min. to receive` at the bridge stop is **not**
+  the *bridge* stop's `Expected to receive` all end up self-consistent. `Min. to receive` at the bridge stop is **not**
   rescaled — it's the bridge SDK quote's raw `amountsAndCosts.afterSlippage.buyAmount`, carrying that
   provider's own real routeFee/slippage. Don't assert equality between a swap leg's and a bridge leg's
   `Min. to receive` — assert presence instead. For Near Intents specifically, both the quote's `sellAmount`
@@ -524,10 +530,6 @@ never a logic bug in the test — check infrastructure contention first.
   `bridgingSdk`'s available-provider set is a page-lifetime singleton seeded once at module load, so a
   test that switches providers mid-test (`mocks.launchDarkly.setFlag` again) needs an actual
   `page.reload()` after the new hash is already in the address bar for the switch to take effect.
-- The Bungee quote fixture's `output.amount` is a single captured absolute number, unrelated to whatever
-  amount a given test's sell leg actually produces — `mocks/bungee.ts`'s `/quote` handler scales every
-  amount field (and their USD counterparts) proportionally to the live `inputAmount` query param to keep
-  the fixture's own input:output ratio (and therefore price impact) realistic for any sell amount.
 
 ## Solana and multi-chain wallets (`chain-family-switch.spec.ts`)
 
@@ -553,7 +555,7 @@ never a logic bug in the test — check infrastructure contention first.
   resolves. Use `tokens.pick()` (no close wait), answer through `ChainFamilySwitchModal`, and
   `tokens.close()` if the flow leaves the picker up — declining does.
 - **MetaMask is a deliberate exception and needs no real wallet to test.** The desktop extension
-  switches seamlessly like any dual-family wallet ([CF-06], via `mockWalletBrand: 'metamask'` plus
+  switches seamlessly like any dual-family wallet ([CS-477]'s MetaMask test, via `mockWalletBrand: 'metamask'` plus
   `mockWalletNamespaces: 'both'`, which gives it the `rdns` and name the app matches on); its in-app
   browser and its WalletConnect sessions take the disconnect path instead. Only the extension is
   covered here: the other two turn on `isMobile` and on a WalletConnect session, and a mobile user

@@ -1,15 +1,25 @@
 import type { CowSwapWidgetParams } from './types'
 
 /**
- * Resolves the partner's opt-in into the single answer both sides of the iframe use: the
- * `solanaEnabled` URL flag the wallet config reads at boot, and the network list the widget
- * renders once the params arrive.
+ * The single answer both sides of the iframe use: the `solanaEnabled` URL flag read at boot and the
+ * network list rendered from the params.
  *
- * Solana trades are signed by the widget's own wallet, which dapp mode does not have — its provider
- * contract is EIP-1193.
+ * Blind to whether a `solanaProvider` has arrived, which keeps Solana level with the EVM chains —
+ * and keeps the flag from flipping on every host connect, each of which would cost an iframe
+ * reload (`requiresIframeReload`).
  */
 export function isSolanaEnabledForWidget(params: Partial<CowSwapWidgetParams>): boolean {
-  const { enableSolana, standaloneMode } = params
+  return !!params.enableSolana
+}
 
-  return Boolean(enableSolana) && standaloneMode !== false
+/**
+ * Reads the flag back out of an iframe `src`. The wallet adapters are built from that URL at boot,
+ * so a later `updateParams` cannot switch them on — only a reload can, and this is how that is told.
+ */
+export function isSolanaEnabledInWidgetSrc(src: string): boolean {
+  const hashSearch = src.split('#')[1]?.split('?')[1]
+
+  if (!hashSearch) return false
+
+  return new URLSearchParams(hashSearch).get('solanaEnabled') === 'true'
 }

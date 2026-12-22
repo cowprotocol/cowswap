@@ -1,7 +1,8 @@
 import { isOrderExpired } from '@cowprotocol/common-utils'
 import { EnrichedOrder } from '@cowprotocol/cow-sdk'
 
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
+
 import { isOrderFulfilled, isTwapOrderCancelled } from 'legacy/state/orders/utils'
 
 import { TwapOrderItem, TwapOrderStatus } from '../types'
