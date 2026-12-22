@@ -2,8 +2,14 @@
  * Detectors for the cowswap-frontend architecture ratchet (`pnpm arch:check`).
  *
  * Each counter below is compared to `tools/baselines/architecture-and-tests-baseline.json`.
- * Growth fails. A lower count or a file that disappears also fails until
+ * Growth above the comparison commit fails unless the baseline already records
+ * that count. A lower count or a file that disappears also fails until
  * `pnpm arch:baseline:update` runs in the same PR.
+ * A count that already matches the comparison commit, and is higher than the
+ * baseline or missing from it, is inherited debt: the check warns and does not
+ * fail. That keeps a stale snapshot from failing a commit that did not raise
+ * the count. On a push the comparison commit is omitted, so growth fails
+ * against the baseline only.
  *
  * ## `legacyStateImportBindings`
  * Prevents new Redux store coupling. Counts value bindings from `legacy/state`
@@ -450,27 +456,129 @@ export function emptySnapshot() {
 }
 
 /**
- * Diffs the live snapshot against the committed baseline.
- * Fails on new files, higher counts, lower counts, and cleared files.
+ * Local pre-commit decision for a paydown-only baseline refresh.
+ * `write` only when every mismatch is a drop or a cleared file.
+ * `fail` when a count grew, a counted file is new, or a paydown is mixed with
+ * inherited debt. `skip` when the baseline already matches, or the only
+ * mismatches are inherited debt. `parent` may be one snapshot or several merge
+ * parents; a count that matches any of those snapshots is inherited.
  */
-export function diffBaseline(current, baseline) {
-  const errors = []
+export function paydownUpdateDecision(current, baseline, parent = null) {
   const base = normalizeBaseline(baseline)
+  const live = normalizeBaseline(current)
+  const parentSnapshots = normalizeParentSnapshots(parent)
+  let sawPaydown = false
+  let sawInherited = false
 
-  compareMap(errors, current.legacyStateImportBindings, base.legacyStateImportBindings, legacyStateMessage)
-  compareMap(errors, current.hookOrchestration, base.hookOrchestration, hookOrchestrationMessage)
-  compareMap(errors, current.highMockRenderTests, base.highMockRenderTests, highMockMessage)
-  compareMap(errors, current.atomAliasHooks, base.atomAliasHooks, atomAliasMessage)
-  compareMap(errors, current.updaterComponents, base.updaterComponents, updaterComponentsMessage)
-  compareMap(errors, current.moduleIndexOrStyledFiles, base.moduleIndexOrStyledFiles, moduleIndexOrStyledMessage)
+  for (const key of SNAPSHOT_KEYS) {
+    const currentMap = live[key]
+    const baselineMap = base[key]
+    const parentMaps = parentSnapshots == null ? null : parentSnapshots.map((snapshot) => snapshot[key])
+    const files = new Set([...Object.keys(currentMap), ...Object.keys(baselineMap)])
+
+    for (const file of files) {
+      const count = currentMap[file]
+      const previous = baselineMap[file]
+      if (count === previous) continue
+
+      const grew = previous === undefined ? count !== undefined : count !== undefined && count > previous
+      if (grew) {
+        const inherited = parentMaps != null && parentMaps.some((parentMap) => count === parentMap[file])
+        if (!inherited) return 'fail'
+        sawInherited = true
+        continue
+      }
+
+      sawPaydown = true
+    }
+  }
+
+  if (sawPaydown && sawInherited) return 'fail'
+  if (sawPaydown) return 'write'
+  return 'skip'
+}
+
+/**
+ * Diffs the live snapshot against the committed baseline.
+ * Returns `{ errors, warnings }`. New files, higher counts, lower counts, and
+ * cleared files are errors. When `parent` is set, a count that already matches
+ * that snapshot and is above the baseline is inherited debt: a warning, not an
+ * error. `parent` may be one snapshot or several merge parents. A count that
+ * matches any of those snapshots is inherited. `comparisonRev` names that
+ * commit in the warning.
+ */
+export function diffBaseline(current, baseline, parent = null, comparisonRev = null) {
+  const errors = []
+  const warnings = []
+  const base = normalizeBaseline(baseline)
+  const parentSnapshots = normalizeParentSnapshots(parent)
+  const parentMaps = (key) => (parentSnapshots == null ? null : parentSnapshots.map((snapshot) => snapshot[key]))
+
   compareMap(
     errors,
+    warnings,
+    current.legacyStateImportBindings,
+    base.legacyStateImportBindings,
+    parentMaps('legacyStateImportBindings'),
+    legacyStateMessage,
+    comparisonRev,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.hookOrchestration,
+    base.hookOrchestration,
+    parentMaps('hookOrchestration'),
+    hookOrchestrationMessage,
+    comparisonRev,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.highMockRenderTests,
+    base.highMockRenderTests,
+    parentMaps('highMockRenderTests'),
+    highMockMessage,
+    comparisonRev,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.atomAliasHooks,
+    base.atomAliasHooks,
+    parentMaps('atomAliasHooks'),
+    atomAliasMessage,
+    comparisonRev,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.updaterComponents,
+    base.updaterComponents,
+    parentMaps('updaterComponents'),
+    updaterComponentsMessage,
+    comparisonRev,
+  )
+  compareMap(
+    errors,
+    warnings,
+    current.moduleIndexOrStyledFiles,
+    base.moduleIndexOrStyledFiles,
+    parentMaps('moduleIndexOrStyledFiles'),
+    moduleIndexOrStyledMessage,
+    comparisonRev,
+  )
+  compareMap(
+    errors,
+    warnings,
     current.deprecatedTooltipModalImports,
     base.deprecatedTooltipModalImports,
+    parentMaps('deprecatedTooltipModalImports'),
     deprecatedTooltipModalMessage,
+    comparisonRev,
   )
 
-  return errors
+  return { errors, warnings }
 }
 
 /** @see file overview — `legacyStateImportBindings` */
@@ -962,14 +1070,29 @@ function localBindingName(part) {
  * Ratchet comparison for one metric map.
  * New and increased counts block growth. Decreased and removed counts force a
  * baseline refresh so paid-down debt cannot leave a stale green snapshot.
+ * When `parents` is set, a count that already matches any comparison commit and
+ * is above the baseline is inherited debt: warn, do not fail.
  */
-function compareMap(errors, current, baseline, messageFor) {
-  const files = new Set([...Object.keys(current), ...Object.keys(baseline)])
+function compareMap(errors, warnings, current, baseline, parents, messageFor, comparisonRev) {
+  const parentProvided = parents != null
+  const files = new Set([
+    ...Object.keys(current),
+    ...Object.keys(baseline),
+    ...(parentProvided ? parents.flatMap((parent) => Object.keys(parent)) : []),
+  ])
 
   for (const file of [...files].sort((a, b) => a.localeCompare(b))) {
     const count = current[file]
     const previous = baseline[file]
+    const inherited = parentProvided && parents.some((parent) => count === parent[file])
+
+    if (inherited && count !== undefined && (previous === undefined || count > previous)) {
+      warnings.push(inheritedGrowthWarning(file, count, previous, comparisonRev))
+      continue
+    }
+
     if (previous === undefined) {
+      if (count === undefined) continue
       errors.push(messageFor('new', file, count))
     } else if (count === undefined) {
       errors.push(messageFor('removed', file, 0, previous))
@@ -979,6 +1102,12 @@ function compareMap(errors, current, baseline, messageFor) {
       errors.push(messageFor('decreased', file, count, previous))
     }
   }
+}
+
+function inheritedGrowthWarning(file, count, previous, comparisonRev) {
+  const recorded = previous === undefined ? 'no baseline entry' : `baseline ${previous}`
+  const compared = comparisonRev || 'the comparison commit'
+  return `${file} is ${count} on this tree and on ${compared} (${recorded}). Refresh the baseline only when ${compared} is the base branch. If this branch added the count, remove the debt.`
 }
 
 function baselineUpdateHint() {
@@ -1081,6 +1210,12 @@ function deprecatedTooltipModalMessage(kind, file, count, previous) {
       ? `New deprecated tooltip/modal import in ${file} (${count} bindings).`
       : `Deprecated tooltip/modal imports in ${file} grew from ${previous} to ${count} bindings.`
   return `${change} Use NewTooltip or Dialog from @cowprotocol/ui instead of InfoTooltip, Tooltip, CowModal, or common/pure/Modal.`
+}
+
+function normalizeParentSnapshots(parent) {
+  if (parent == null) return null
+  const snapshots = Array.isArray(parent) ? parent : [parent]
+  return snapshots.map((snapshot) => normalizeBaseline(snapshot))
 }
 
 function normalizeBaseline(baseline) {

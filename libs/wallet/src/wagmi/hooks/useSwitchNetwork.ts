@@ -3,18 +3,23 @@ import { useCallback } from 'react'
 
 import { useConnection } from 'wagmi'
 
-import { isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { delay } from '@cowprotocol/common-utils'
+import { isEvmChain, isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { useSolanaAccount } from '../../api/hooks/useSolanaAccount'
 import { walletInfoAtom } from '../../api/state'
 import { SUPPORTED_CHAIN_ID_TO_CAIP } from '../../constants'
 import { getReownChainNamespace } from '../../reown/getReownChainNamespace'
 import { getReownNetwork } from '../../reown/networks'
+import { whenWidgetSolanaWalletSettled } from '../../solana/connectWidgetSolanaWallet'
+import { appWalletContextAtom } from '../../state/appWalletContext.atom'
 import { reownAppKit } from '../config'
 import { withNetworkSwitchInFlight } from '../networkSwitchInFlight'
 import { isNetworkSwitchUnsupportedAtom } from '../state/walletMetadata.atoms'
 
 import type { AppKitNetwork } from '@reown/appkit-common'
+
+const HOST_WALLET_ANSWER_TIMEOUT = 3000
 
 /**
  * Resolves to whether the app's chain actually moved to `chainId`. A wallet that cannot change
@@ -27,11 +32,24 @@ export function useSwitchNetwork(): (chainId: SupportedChainId) => Promise<boole
   const solanaAccount = useSolanaAccount()
   const networkSwitchUnsupported = useAtomValue(isNetworkSwitchUnsupportedAtom)
   const setWalletInfo = useSetAtom(walletInfoAtom)
+  const isWidgetDappMode = useAtomValue(appWalletContextAtom)?.standaloneMode === false
   const isConnected = isEvmConnected || Boolean(solanaAccount)
 
   return useCallback(
     async (chainId: SupportedChainId) => {
       if (networkSwitchUnsupported) return false
+
+      // An EVM target already waits for the host further down: the namespace switch reaches its
+      // provider as `wallet_switchEthereumChain` over the transport. Solana has no such call, so
+      // the host's answer to the connection request is what there is to wait for.
+      //
+      // Bounded, because a host that was given no Solana wallet never answers at all —
+      // `IframeSolanaProviderBridge` parks the request until one shows up. A host that has one
+      // answers in milliseconds, so this only ever elapses when there was nothing to wait for, and
+      // the widget then shows Solana the way it shows any network with no wallet behind it.
+      if (isWidgetDappMode && isSolanaChain(chainId)) {
+        await Promise.race([whenWidgetSolanaWalletSettled(), delay(HOST_WALLET_ANSWER_TIMEOUT)])
+      }
 
       if (isConnected) {
         const network = getReownNetwork(chainId)
@@ -61,7 +79,7 @@ export function useSwitchNetwork(): (chainId: SupportedChainId) => Promise<boole
 
       return true
     },
-    [isConnected, networkSwitchUnsupported, setWalletInfo],
+    [isConnected, networkSwitchUnsupported, setWalletInfo, isWidgetDappMode],
   )
 }
 

@@ -40,7 +40,7 @@ test.describe('Chain family switching', () => {
       await swapPage.waitForBothCurrenciesResolved()
     })
 
-    test('[CF-01] asks before dropping a Solana-only wallet for an EVM sell token', async ({
+    test('[CS-415] asks before dropping a Solana-only wallet for an EVM sell token', async ({
       swapPage,
       chainFamilySwitchModal,
     }) => {
@@ -54,7 +54,7 @@ test.describe('Chain family switching', () => {
       await expect(chainFamilySwitchModal.cannotSignNoticeFor('Ethereum')).toBeVisible()
     })
 
-    test('[CF-02] keeps the Solana wallet and its token when the switch is declined', async ({
+    test('[CS-415] keeps the Solana wallet and its token when the switch is declined', async ({
       swapPage,
       header,
       chainFamilySwitchModal,
@@ -71,7 +71,7 @@ test.describe('Chain family switching', () => {
       await expect(swapPage.sellTokenSelect).toHaveAttribute('aria-label', `Selected token: ${WSOL}`)
     })
 
-    test('[CF-03] disconnects and asks for another wallet once the switch is confirmed', async ({
+    test('[CS-415] disconnects and asks for another wallet once the switch is confirmed', async ({
       swapPage,
       header,
       chainFamilySwitchModal,
@@ -88,7 +88,7 @@ test.describe('Chain family switching', () => {
   })
 
   test.describe('EVM-only wallet', () => {
-    test('[CF-04] asks before dropping an EVM-only wallet for a Solana sell token @smoke', async ({
+    test('[CS-414] asks before dropping an EVM-only wallet for a Solana sell token @smoke', async ({
       wallet,
       swapPage,
       chainFamilySwitchModal,
@@ -109,7 +109,7 @@ test.describe('Chain family switching', () => {
   test.describe('MetaMask covering both families', () => {
     test.use({ mockWalletNamespaces: 'both', mockWalletBrand: 'metamask', mockWalletAutoConnect: false })
 
-    test('[CF-06] switches the MetaMask extension without asking or disconnecting', async ({
+    test('[CS-477] switches the MetaMask extension without asking or disconnecting', async ({
       wallet,
       swapPage,
       header,
@@ -135,7 +135,7 @@ test.describe('Chain family switching', () => {
   test.describe('Wallet covering both families', () => {
     test.use({ mockWalletNamespaces: 'both', mockWalletAutoConnect: false })
 
-    test('[CF-05] switches a dual-namespace wallet without asking or disconnecting @smoke', async ({
+    test('[CS-477] switches a dual-namespace wallet without asking or disconnecting @smoke', async ({
       wallet,
       swapPage,
       header,
