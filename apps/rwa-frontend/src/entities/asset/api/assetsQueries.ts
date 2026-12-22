@@ -172,6 +172,7 @@ export async function fetchAssetsByTickers(tickers: string[]): Promise<RwaAssets
     items: pages.flatMap((page) => page.items),
     degraded: pages.some((page) => page.degraded),
     marketsDegraded: pages.some((page) => page.marketsDegraded),
+    tokenMarketsDegraded: pages.some((page) => page.tokenMarketsDegraded),
   }
 }
 

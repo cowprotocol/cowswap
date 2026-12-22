@@ -27,6 +27,7 @@ const ASSETS_PAGE: RwaAssetsPage = {
   chainIds: CHAIN_IDS,
   degraded: false,
   marketsDegraded: false,
+  tokenMarketsDegraded: false,
 }
 
 const NARROWEST = 320

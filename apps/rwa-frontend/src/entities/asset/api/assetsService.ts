@@ -292,6 +292,7 @@ export async function listAssets({ page, pageSize, sort, order, ...filter }: Lis
     ),
     degraded,
     marketsDegraded,
+    tokenMarketsDegraded: tokenMarkets.degraded,
   }
 }
 

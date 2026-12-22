@@ -48,7 +48,12 @@ describe('fetchAssetsByTickers', () => {
   })
 
   it('requests nothing without tickers', async () => {
-    expect(await fetchAssetsByTickers([])).toEqual({ items: [], degraded: false, marketsDegraded: false })
+    expect(await fetchAssetsByTickers([])).toEqual({
+      items: [],
+      degraded: false,
+      marketsDegraded: false,
+      tokenMarketsDegraded: false,
+    })
     expect(rwaFetcherMock).not.toHaveBeenCalled()
   })
 })

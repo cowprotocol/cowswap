@@ -232,12 +232,11 @@ export interface RwaAssetsByTickers extends DegradableResponse {
   items: RwaAssetListItem[]
   /** `/rwas/markets` failed, so asset prices are missing or from the last successful load */
   marketsDegraded: boolean
+  /** `/coins/markets` failed, so token prices are missing or from the last successful load */
+  tokenMarketsDegraded: boolean
 }
 
-export interface RwaAssetsPage extends DegradableResponse {
-  items: RwaAssetListItem[]
-  /** `/rwas/markets` failed, so asset prices are missing or from the last successful load */
-  marketsDegraded: boolean
+export interface RwaAssetsPage extends RwaAssetsByTickers {
   page: number
   pageSize: number
   total: number
