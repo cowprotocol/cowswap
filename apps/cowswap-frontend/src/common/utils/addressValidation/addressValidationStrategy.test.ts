@@ -20,7 +20,6 @@ jest.mock('@cowprotocol/common-utils', () => ({
 const VALID_EVM = '0x1234567890123456789012345678901234567890'
 const VALID_BTC = 'bc1validbtcaddress'
 const VALID_SOL = '943UYo6pSao4ogyeWtj8evhPUu1skvDP3ukp5iS5L4Yo'
-// 44 base58 characters that decode to 33 bytes, one more than a public key holds
 const SOL_33_BYTES = 'z'.repeat(44)
 
 describe('getAddressValidationStrategy', () => {

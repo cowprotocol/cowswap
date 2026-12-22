@@ -69,9 +69,7 @@ const widgetPartnerFeeAtom = atom<VolumeFee | undefined>((get) => {
 
   if (!bps || !recipient) return undefined
 
-  // The recipient is paid out on the chain the order settles on, so one from the other address
-  // family earns nothing, and the Solana order book refuses a document carrying it outright.
-  // Quoting a fee the order cannot charge is worse than quoting none.
+  // A recipient from the other address family can't be paid, and the Solana order book rejects it.
   if (!getAddressValidationStrategy(chainId).isValidAddress(recipient)) return undefined
 
   return {

@@ -39,8 +39,6 @@ const btcStrategy: AddressValidationStrategy = {
   pattern: BTC_ADDRESS_PATTERN.source,
 }
 
-// `isSolanaAddress` checks the length and alphabet only, and a 44-char base58 string can decode
-// to 33 bytes. The backend parses a recipient as a `Pubkey`, which must be exactly 32 bytes.
 function isSolanaPublicKey(value: string): boolean {
   if (!isSolanaAddress(value)) return false
 

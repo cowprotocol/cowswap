@@ -69,7 +69,6 @@ describe('volumeFeeAtom', () => {
     expect(readVolumeFee(SupportedChainId.MAINNET)).toEqual({ volumeBps: 50, recipient: EVM_RECIPIENT })
   })
 
-  // The Solana order book reads the fee from the order's app data, so a base58 recipient is paid.
   it('resolves a partner fee listed for Solana under its chain id', () => {
     const partnerFee = {
       bps: 50,
@@ -82,7 +81,6 @@ describe('volumeFeeAtom', () => {
     })
   })
 
-  // Nothing on Solana can pay an EVM address, and the order book refuses the document outright.
   it('charges no partner fee on Solana when the recipient is an EVM address', () => {
     expect(readVolumeFee(SupportedChainId.SOLANA)).toBeUndefined()
   })

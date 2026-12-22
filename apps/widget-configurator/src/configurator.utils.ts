@@ -134,8 +134,7 @@ export function resolveConfiguratorFormValues(persistedValue: unknown): Configur
   }
 }
 
-// A standalone widget with Solana enabled moves between EVM chains and Solana inside the iframe, and
-// a recipient one kind of chain cannot pay is dropped there, so each chain gets its own.
+// The widget can switch between EVM and Solana inside the iframe, so each chain needs its own recipient.
 function getDefaultPartnerFeeRecipient(
   enableSolana: boolean,
   chainId: SupportedChainId,

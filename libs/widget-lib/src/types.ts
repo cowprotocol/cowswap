@@ -315,9 +315,7 @@ export interface CowSwapWidgetParams {
 
   /**
    * Lists Solana among the widget's networks. Requires standalone mode.
-   * A `partnerFee` charged on a Solana trade needs a base58 `recipient` listed under the Solana
-   * chain id: the fee is paid out on the chain the order settles on, so an EVM address there earns
-   * nothing and the fee is dropped rather than quoted.
+   * A Solana trade charges `partnerFee` only with a base58 `recipient` under the Solana chain id.
    * The Solana wallet connector is built from the iframe URL as the widget boots, so changing this
    * through `updateParams` reloads the iframe and discards whatever the user had in progress.
    * Defaults to `false`.
