@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import styles from './Portfolio.module.css'
 
+import { getDegradedPricesNotice } from '../lib/degradedPricesNotice'
 import { getPortfolioTotals, type Holding } from '../lib/holdings'
 import { getTotalExclusions } from '../lib/totalExclusions'
 
@@ -10,8 +11,6 @@ import { InfoIcon } from '@/shared/ui/icons'
 import { Tooltip } from '@/shared/ui/tooltip'
 
 const VALUATION_HINT = 'Estimated from token market prices. Actual sale proceeds may differ.'
-const DEGRADED_PRICES_HINT =
-  'Live market prices could not be refreshed. These values are from the last successful load. Click to retry.'
 
 interface PortfolioSummaryProps {
   /** `null` while loading */
@@ -38,6 +37,7 @@ export function PortfolioSummary({
   const exclusions = totals && getTotalExclusions(arePricesLoading ? null : totals.unpricedAssets, failedChainIds)
   const isValueLoading = !totals || (arePricesLoading && totals.assets > 0)
   const showDegradedPrices = Boolean(totals?.assets) && !arePricesLoading && arePricesDegraded
+  const degradedPricesNotice = getDegradedPricesNotice(totals?.value != null)
 
   return (
     <header className={styles.header}>
@@ -70,15 +70,15 @@ export function PortfolioSummary({
         )}
         <div className={styles.degradedStatus} role="status">
           {showDegradedPrices && (
-            <Tooltip className={styles.warningHint} content={DEGRADED_PRICES_HINT}>
+            <Tooltip className={styles.warningHint} content={degradedPricesNotice.hint}>
               <button
                 type="button"
                 className={styles.warningButton}
                 onClick={onRefreshPrices}
                 disabled={arePricesRefreshing}
-                aria-label={arePricesRefreshing ? 'Retrying prices' : 'Prices may be outdated. Retry loading prices'}
+                aria-label={arePricesRefreshing ? 'Retrying prices' : degradedPricesNotice.idleAriaLabel}
               >
-                {arePricesRefreshing ? 'Retrying prices…' : 'Prices may be outdated'}
+                {arePricesRefreshing ? 'Retrying prices…' : degradedPricesNotice.label}
                 <InfoIcon />
               </button>
             </Tooltip>
