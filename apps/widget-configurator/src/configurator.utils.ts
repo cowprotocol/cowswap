@@ -1,4 +1,9 @@
-import { DEFAULT_PARTNER_FEE_RECIPIENT_PER_NETWORK } from '@cowprotocol/common-const'
+import {
+  COW_TOKEN_TO_CHAIN,
+  DEFAULT_PARTNER_FEE_RECIPIENT_PER_NETWORK,
+  USDC,
+  WRAPPED_NATIVE_CURRENCIES,
+} from '@cowprotocol/common-const'
 import { isRecord } from '@cowprotocol/common-utils'
 import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { isSolanaEnabledForWidget, TradeType } from '@cowprotocol/widget-lib'
@@ -26,13 +31,7 @@ export interface BuildConfiguratorStateParams {
   disableToastMessages: boolean
 }
 
-/**
- * Trade types the widget cannot offer on Solana.
- *
- * TWAP ("advanced") is blocked outright — `isTwapSupportedChain` is false there, and the widget
- * renders the tab disabled. Yield has no Solana LP tokens behind it, so the tab opens on an empty
- * list rather than failing.
- */
+/** TWAP renders disabled there (`isTwapSupportedChain`), and yield has no Solana LP tokens. */
 const TRADE_TYPES_UNAVAILABLE_ON_SOLANA: readonly TradeType[] = [TradeType.ADVANCED, TradeType.YIELD]
 
 /**
@@ -90,12 +89,41 @@ export function getDefaultCustomColorsByTheme(): Record<PaletteMode, ColorPalett
   }
 }
 
-export function getSolanaBlockedReason({ widgetMode }: ConfiguratorFormValues): string | undefined {
-  if (widgetMode !== 'standalone') {
-    return 'Solana needs standalone mode: a dapp-provided EIP-1193 provider cannot sign Solana transactions.'
+/**
+ * The default buy token is COW, which Solana and Robinhood have no address for — the widget would
+ * get a token it cannot resolve. Those fall back to wrapped native / USDC, by address, since a
+ * symbol is ambiguous on Solana.
+ */
+export function getDefaultTokenPair(chainId: SupportedChainId): Pick<ConfiguratorFormValues, 'sellToken' | 'buyToken'> {
+  if (COW_TOKEN_TO_CHAIN[chainId]) {
+    return {
+      sellToken: DEFAULT_CONFIGURATOR_FORM_VALUES.sellToken,
+      buyToken: DEFAULT_CONFIGURATOR_FORM_VALUES.buyToken,
+    }
   }
 
-  return undefined
+  return {
+    sellToken: WRAPPED_NATIVE_CURRENCIES[chainId]?.address ?? '',
+    buyToken: USDC[chainId]?.address ?? '',
+  }
+}
+
+export function getSolanaDappModeNotice(
+  { enableSolana, widgetMode, sdkVersion }: ConfiguratorFormValues,
+  hasSolanaProvider: boolean,
+): string | undefined {
+  if (!enableSolana || widgetMode === 'standalone') return undefined
+
+  // Answered before the connected wallet below, not after: a pinned build has no
+  // `updateSolanaProvider` to hand the wallet to, so the preview drops it — and a host that has
+  // one connected is exactly the case where saying nothing looks like the handoff worked.
+  if (sdkVersion !== 'local') {
+    return 'Pinned SDK versions cannot take the host wallet, so the preview runs without one. Switch the SDK version to "local" under Advanced to try the handoff.'
+  }
+
+  if (hasSolanaProvider) return undefined
+
+  return 'In dapp mode the host app owns the wallet. Connect a Solana wallet with the button at the top to lend it to the widget.'
 }
 
 export function isSolanaSelectable({ enableSolana, widgetMode }: ConfiguratorFormValues): boolean {
@@ -169,9 +197,8 @@ function parseCustomColorsByTheme(value: unknown): Record<PaletteMode, ColorPale
 }
 
 /**
- * A persisted `tokenListUrls` replaces the default array wholesale, so a list added to the defaults
- * later would never reach anyone who has already used the configurator. Appended rather than merged
- * by position: the persisted entries carry the user's own enabled flags and must survive untouched.
+ * A persisted `tokenListUrls` replaces the defaults wholesale, so a later addition would never reach
+ * an existing user. Appended, not merged by position: the persisted entries carry enabled flags.
  */
 function withMissingDefaultTokenLists(tokenListUrls: TokenListItem[]): TokenListItem[] {
   if (!Array.isArray(tokenListUrls)) return DEFAULT_TOKEN_LISTS

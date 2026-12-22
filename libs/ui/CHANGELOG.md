@@ -1,5 +1,34 @@
 # Changelog
 
+## [4.3.0](https://github.com/cowprotocol/cowswap/compare/ui-v4.2.1...ui-v4.3.0) (2026-12-21)
+
+### Minor Changes
+
+- feat: add DCA selector to advanced orders (#8813)
+
+- feat: say Wait & save at least... (#8830)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: remove default p margin, initially left outside the CSS reset (#8083)
+
+- fix: fix order notifications markup / spacing (#8837)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- fix: fix tooltips not opening inside Dialogs (#8817)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.2
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-hooks@4.2.0
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/core@4.1.2
+  - @cowprotocol/currency@2.2.1
+  - @cowprotocol/types@5.1.2
+
 ## [4.2.1](https://github.com/cowprotocol/cowswap/compare/ui-v4.2.0...ui-v4.2.1) (2026-12-18)
 
 ### Patch Changes

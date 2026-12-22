@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.1.2](https://github.com/cowprotocol/cowswap/compare/events-v5.1.1...events-v5.1.2) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/types@5.1.2
+
 ## [5.1.1](https://github.com/cowprotocol/cowswap/compare/events-v5.1.0...events-v5.1.1) (2026-12-15)
 
 ### Patch Changes

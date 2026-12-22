@@ -13,6 +13,7 @@ import {
   getActivePriceLimitLinePrice,
   getSelectedPriceLimitRate,
   getPriceChartUsdConversion,
+  getPriceChartRatioConversion,
 } from '../lib/priceChartLimitPrice.utils'
 
 import type { ChartMetric, PriceChartReferenceLine, SupplyVariant } from '../lib/priceChart.types'
@@ -23,6 +24,7 @@ export interface PriceChartLimitPriceOptions {
   activeCurrency: Currency | undefined
   inputCurrency: Currency | null
   outputCurrency: Currency | null
+  quoteCurrency?: Currency
   metric: ChartMetric
   supplyVariant: SupplyVariant
   referenceLines?: PriceChartReferenceLine<Price<Currency, Currency> | null>[]
@@ -33,6 +35,7 @@ export function usePriceChartLimitPrice({
   activeCurrency,
   inputCurrency,
   outputCurrency,
+  quoteCurrency,
   metric,
   supplyVariant,
   referenceLines = EMPTY_REFERENCE_LINES,
@@ -41,7 +44,7 @@ export function usePriceChartLimitPrice({
   referenceLines: PriceChartReferenceLine<number>[]
   onSelectPrice: ((price: number) => void) | undefined
 } {
-  const conversion = useUsdConversion(activeCurrency, inputCurrency, outputCurrency)
+  const conversion = useChartConversion(activeCurrency, inputCurrency, outputCurrency, quoteCurrency)
   const { data: supply } = useQuery({
     queryKey: [
       'priceChart',
@@ -89,17 +92,21 @@ export function usePriceChartLimitPrice({
   }
 }
 
-function useUsdConversion(
+function useChartConversion(
   activeCurrency: Currency | undefined,
   inputCurrency: Currency | null,
   outputCurrency: Currency | null,
+  quoteCurrency?: Currency,
 ): ReturnType<typeof getPriceChartUsdConversion> {
-  const inputPrice = useUsdPrice(inputCurrency ? getWrappedToken(inputCurrency) : null)
-  const outputPrice = useUsdPrice(outputCurrency ? getWrappedToken(outputCurrency) : null)
+  const inputPrice = useUsdPrice(inputCurrency && !quoteCurrency ? getWrappedToken(inputCurrency) : null)
+  const outputPrice = useUsdPrice(outputCurrency && !quoteCurrency ? getWrappedToken(outputCurrency) : null)
   const inputUsdPrice = inputPrice?.price ? Number(inputPrice.price.toSignificant(18)) : null
   const outputUsdPrice = outputPrice?.price ? Number(outputPrice.price.toSignificant(18)) : null
   return useMemo(
-    () => getPriceChartUsdConversion(activeCurrency, inputCurrency, outputCurrency, inputUsdPrice, outputUsdPrice),
-    [activeCurrency, inputCurrency, outputCurrency, inputUsdPrice, outputUsdPrice],
+    () =>
+      quoteCurrency
+        ? getPriceChartRatioConversion(activeCurrency, quoteCurrency, inputCurrency, outputCurrency)
+        : getPriceChartUsdConversion(activeCurrency, inputCurrency, outputCurrency, inputUsdPrice, outputUsdPrice),
+    [activeCurrency, inputCurrency, outputCurrency, quoteCurrency, inputUsdPrice, outputUsdPrice],
   )
 }

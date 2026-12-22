@@ -1,7 +1,7 @@
 import { CowAnalytics } from '@cowprotocol/analytics'
 import { debounce } from '@cowprotocol/common-utils'
 
-import { Field } from 'legacy/state/types'
+import { Field } from 'entities/trade'
 
 import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 

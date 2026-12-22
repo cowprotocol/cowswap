@@ -1,4 +1,4 @@
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
 
 import { getFilteredOrders, HistoryStatusFilter } from './getFilteredOrders'
 
