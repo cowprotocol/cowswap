@@ -1,12 +1,14 @@
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useSetAtom, useStore } from 'jotai'
 import { useResetAtom } from 'jotai/utils'
 import { useCallback } from 'react'
 
 import { calculateGasMargin } from '@cowprotocol/common-utils'
-import { isSolanaChain } from '@cowprotocol/cow-sdk'
+import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Command } from '@cowprotocol/types'
 import { useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
+
+import { removeOrdersToCancelAtom } from 'entities/ordersToCancel/ordersToCancel.atom'
 
 import { useCloseModal, useOpenModal } from 'legacy/state/application/hooks'
 import { ApplicationModal } from 'legacy/state/application/reducer'
@@ -21,6 +23,7 @@ import { isOrderCancellable } from 'common/utils/isOrderCancellable'
 import { isOrderOffChainCancellable } from 'common/utils/isOrderOffChainCancellable'
 import useNativeCurrency from 'lib/hooks/useNativeCurrency'
 
+import { resolveCancellationFailure } from './resolveCancellationFailure'
 import {
   CancellationModalContext,
   cancellationModalContextAtom,
@@ -30,8 +33,6 @@ import {
 import { useOffChainCancelOrder } from './useOffChainCancelOrder'
 import { useSendOnChainCancellation } from './useSendOnChainCancellation'
 import { useSolanaCancelOrder } from './useSolanaCancelOrder'
-
-import { getSwapErrorMessage } from '../../utils/getSwapErrorMessage'
 
 export type UseCancelOrderReturn = Command | null
 
@@ -50,9 +51,10 @@ export function useCancelOrder(): (order: Order) => UseCancelOrderReturn {
   const { allowsOffchainSigning } = useWalletDetails()
   const openModal = useOpenModal(ApplicationModal.CANCELLATION)
   const closeModal = useCloseModal(ApplicationModal.CANCELLATION)
-  const { isPendingSignature } = useAtomValue(cancellationModalContextAtom)
+  const store = useStore()
   const setContext = useSetAtom(updateCancellationModalContextAtom)
   const resetContext = useResetAtom(cancellationModalContextAtom)
+  const removeOrdersToCancel = useSetAtom(removeOrdersToCancelAtom)
   const offChainOrderCancel = useOffChainCancelOrder()
   const sendOnChainCancellation = useSendOnChainCancellation()
   const solanaCancelOrder = useSolanaCancelOrder()
@@ -72,13 +74,11 @@ export function useCancelOrder(): (order: Order) => UseCancelOrderReturn {
         return null
       }
 
-      // When dismissing the modal, close it and also reset context
       const onDismiss = (): void => {
         closeModal()
         resetContext()
       }
 
-      // The callback to trigger the cancellation
       const triggerCancellation = async (type: CancellationType): Promise<void> => {
         const cancelFn = isSolanaChain(chainId)
           ? solanaCancelOrder
@@ -86,20 +86,15 @@ export function useCancelOrder(): (order: Order) => UseCancelOrderReturn {
             ? offChainOrderCancel
             : sendOnChainCancellation
 
-        try {
-          setContext({ isPendingSignature: true, error: null })
-          // Actual cancellation is triggered here
-          await cancelFn(order)
-          onDismiss()
-          // When done, dismiss the modal
-        } catch (e) {
-          onDismiss()
-          if (!isPendingSignature) return
-
-          const swapErrorMessage = getSwapErrorMessage(e?.body?.description || e, chainId)
-          setContext({ error: swapErrorMessage })
-        }
-        setContext({ isPendingSignature: false })
+        await runOrderCancellation({
+          order,
+          chainId,
+          cancelFn,
+          setContext,
+          isStillPending: () => store.get(cancellationModalContextAtom).isPendingSignature,
+          removeOrdersToCancel,
+          onDismiss,
+        })
       }
 
       // The callback returned that triggers the modal
@@ -139,10 +134,11 @@ export function useCancelOrder(): (order: Order) => UseCancelOrderReturn {
       openModal,
       resetContext,
       setContext,
+      removeOrdersToCancel,
+      store,
       getOnChainTxInfo,
       gasPrices,
       nativeCurrency,
-      isPendingSignature,
     ],
   )
 }
@@ -163,4 +159,35 @@ function estimateOnChainTxCost(
 
     setContext({ txCost })
   })
+}
+
+async function runOrderCancellation({
+  order,
+  chainId,
+  cancelFn,
+  setContext,
+  isStillPending,
+  removeOrdersToCancel,
+  onDismiss,
+}: {
+  order: Order
+  chainId: SupportedChainId | null | undefined
+  cancelFn: (order: Order) => Promise<void>
+  setContext: (state: Partial<CancellationModalContext>) => void
+  isStillPending: () => boolean
+  removeOrdersToCancel: (orderIds: string[]) => void
+  onDismiss: () => void
+}): Promise<void> {
+  try {
+    setContext({ isPendingSignature: true, error: null })
+    await cancelFn(order)
+    removeOrdersToCancel([order.id])
+    onDismiss()
+  } catch (err: unknown) {
+    const failure = resolveCancellationFailure(isStillPending(), err, chainId)
+
+    if (!failure) return
+
+    setContext(failure)
+  }
 }

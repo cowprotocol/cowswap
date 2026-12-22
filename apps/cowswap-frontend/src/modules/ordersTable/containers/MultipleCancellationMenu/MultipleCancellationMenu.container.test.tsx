@@ -155,7 +155,7 @@ describe('MultipleCancellationMenu', () => {
 
   it('prefers cancellationOrder over the redux order for a one-order Cancel all', () => {
     const reduxOrder = buildOrder('order-1')
-    const cancellationOrder = buildOrder('order-1')
+    const cancellationOrder = { ...buildOrder('order-1'), owner: dai.address }
     const pendingOrder = { ...parseOrder(reduxOrder), cancellationOrder }
 
     renderMenu([pendingOrder], { reduxOrders: [reduxOrder] })
