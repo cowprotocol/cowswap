@@ -16,12 +16,21 @@
  * Why a ratchet (not a hard ban): existing debt stays until paid down; new or
  * grown debt fails CI. A drop or cleared file also fails until this script is
  * re-run with `--update` in the same PR, so the baseline tracks real progress.
- * Debt that already matches the parent commit is inherited: it warns instead of
- * failing, so merging an older snapshot onto a newer tree does not fail that
- * commit. A clean tree is compared to `HEAD^`; a dirty tree is compared to `HEAD`.
+ *
+ * Pull request and local runs also compare the tree to a comparison commit.
+ * On a pull request that commit is the base branch tip. Locally it is `HEAD^`
+ * when the scanned files match `HEAD`, and `HEAD` when those files have
+ * uncommitted changes. A count that matches the comparison commit and is above
+ * the baseline is inherited debt: the check warns and stays green. A count
+ * above the comparison commit fails. Locally the comparison commit can be the
+ * author's own earlier commit.
+ *
+ * On a push (`GITHUB_EVENT_NAME=push`) the check compares the tree to the
+ * baseline only.
  *
  * Detectors and examples: `architecture-and-tests-guardrail-lib.mjs`.
  * Policy: `docs/STATE_MANAGEMENT.md`, `docs/HARNESS_HARDENING.md`.
+ * Walkthrough: `docs/HARNESS_HARDENING.md`.
  */
 
 import { execFileSync } from 'node:child_process'
