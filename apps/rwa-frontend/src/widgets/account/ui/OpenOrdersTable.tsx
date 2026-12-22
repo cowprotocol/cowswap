@@ -20,11 +20,13 @@ import {
 import { formatOrderProgress, formatTwapProgress, getOrderStatusLabel } from '../lib/orderProgress'
 import { ORDER_TYPE_LABELS } from '../lib/orderType'
 import { getTwapProgress } from '../lib/twapProgress'
+import { useOrderCancellation } from '../model/useCancelOrder'
 import { useNow } from '../model/useNow'
 
 import type { OpenOrder } from '../api/openOrders'
 import type { RwaTokenSummary } from '@/entities/asset'
 
+import { getExplorerTxUrl } from '@/shared/lib/chain'
 import { RoundedValue } from '@/shared/ui/rounded-value'
 import { StatusMessage } from '@/shared/ui/status-message'
 
@@ -81,6 +83,11 @@ export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOr
 
 function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
   const { twapSchedule } = order
+  const cancellation = useOrderCancellation(order.uid)
+  const cancellationUrl =
+    cancellation?.status === 'pending' && cancellation.type === 'hard'
+      ? getExplorerTxUrl(order.chainId, cancellation.txHash)
+      : null
   const targetTime = twapSchedule ? getTwapProgress(twapSchedule, now).targetTime : null
   const secondsLeft = useRemainingSeconds(targetTime === null ? null : targetTime * 1000)
   const twapProgress =
@@ -116,7 +123,15 @@ function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
           {getOrderStatusLabel(order, twapProgress, now)}
         </StatusBadge>
         <span className={styles.secondary}>
-          {twapProgress ? formatTwapProgress(twapProgress) : formatOrderProgress(order, now)}
+          {cancellationUrl ? (
+            <a className={styles.link} href={cancellationUrl} target="_blank" rel="noopener noreferrer">
+              View cancellation&nbsp;<span aria-hidden="true">↗</span>
+            </a>
+          ) : twapProgress ? (
+            formatTwapProgress(twapProgress)
+          ) : (
+            formatOrderProgress(order, now)
+          )}
         </span>
       </td>
       <td className={styles.menuColumn}>

@@ -12,7 +12,7 @@ import { useCancelOrder, useOrderCancellation } from '../model/useCancelOrder'
 import type { CancellationType } from '../api/cancelOrder'
 import type { OpenOrder } from '../api/openOrders'
 
-import { getCowExplorerOrderUrl, getCowExplorerTwapUrl, getExplorerTxUrl } from '@/shared/lib/chain'
+import { getCowExplorerOrderUrl, getCowExplorerTwapUrl } from '@/shared/lib/chain'
 import { LinkIcon, TrashIcon } from '@/shared/ui/icons'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -36,19 +36,6 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
 
   if (cancellation?.status === 'signing') {
     return <span className={styles.secondary}>Confirm in your wallet…</span>
-  }
-
-  const txUrl =
-    cancellation?.status === 'pending' && cancellation.type === 'hard'
-      ? getExplorerTxUrl(order.chainId, cancellation.txHash)
-      : null
-
-  if (txUrl) {
-    return (
-      <a className={styles.link} href={txUrl} target="_blank" rel="noopener noreferrer">
-        View cancellation&nbsp;↗
-      </a>
-    )
   }
 
   const explorerUrl = getOrderExplorerUrl(order)

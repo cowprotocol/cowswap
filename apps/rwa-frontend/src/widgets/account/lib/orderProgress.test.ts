@@ -110,12 +110,12 @@ describe('getOrderStatusLabel', () => {
   it('shows a cancelling order as such whatever its status', () => {
     const cancelling = { validTo: NOW + 60, isCancelling: true }
 
-    expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.OPEN }, null, NOW)).toBe('Cancelling…')
+    expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.OPEN }, null, NOW)).toBe('Cancelling')
     expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.PRESIGNATURE_PENDING }, null, NOW)).toBe(
-      'Cancelling…',
+      'Cancelling',
     )
     expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.OPEN }, twapProgress('scheduled'), NOW)).toBe(
-      'Cancelling…',
+      'Cancelling',
     )
   })
 })
