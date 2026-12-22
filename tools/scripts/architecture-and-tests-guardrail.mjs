@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 /**
- * CLI for `pnpm arch:check` and `pnpm arch:baseline:update`.
+ * CLI for `pnpm arch:check`, `pnpm arch:baseline:update`, and the pre-commit
+ * `--update-paydown` path.
  *
  * Prevents cowswap-frontend architecture debt from growing unnoticed by comparing
  * counts against `tools/baselines/architecture-and-tests-baseline.json`:
@@ -22,8 +23,8 @@
  * when the scanned files match `HEAD`, and `HEAD` when those files have
  * uncommitted changes. A count that matches the comparison commit and is above
  * the baseline is inherited debt: the check warns and stays green. A count
- * above the comparison commit fails. Locally the comparison commit can be the
- * author's own earlier commit.
+ * above the comparison commit fails unless the baseline already records that
+ * count. Locally the comparison commit can be the author's own earlier commit.
  *
  * On a push (`GITHUB_EVENT_NAME=push`) the check compares the tree to the
  * baseline only.
@@ -43,6 +44,7 @@ import {
   diffBaseline,
   emptySnapshot,
   moduleKeyForIndexOrStyledFile,
+  paydownUpdateDecision,
   sortSnapshot,
 } from './architecture-and-tests-guardrail-lib.mjs'
 
@@ -50,6 +52,7 @@ const repoRoot = process.cwd()
 const baselinePath = path.join(repoRoot, 'tools/baselines/architecture-and-tests-baseline.json')
 const sourceRoot = path.join(repoRoot, 'apps/cowswap-frontend/src')
 const update = process.argv.includes('--update')
+const updatePaydown = process.argv.includes('--update-paydown')
 
 if (!fs.existsSync(sourceRoot)) {
   console.error(
@@ -59,6 +62,10 @@ if (!fs.existsSync(sourceRoot)) {
 }
 
 const current = sortSnapshot(collectFrontendSnapshot(sourceRoot, repoRoot))
+
+if (updatePaydown) {
+  process.exit(runPaydownUpdate(repoRoot, baselinePath))
+}
 
 if (update) {
   fs.mkdirSync(path.dirname(baselinePath), { recursive: true })
@@ -75,8 +82,14 @@ if (!fs.existsSync(baselinePath)) {
 }
 
 const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'))
-const parent = loadParentSnapshot(repoRoot)
-const { errors, warnings } = diffBaseline(current, baseline, parent)
+// A push's HEAD^ is already the previous commit on the branch, so a parent compare would miss debt added earlier in the same push.
+const comparison = process.env.GITHUB_EVENT_NAME === 'push' ? null : loadParentSnapshot(repoRoot, current)
+const { errors, warnings } = diffBaseline(
+  current,
+  baseline,
+  comparison?.snapshot ?? null,
+  comparison?.rev ?? null,
+)
 
 if (warnings.length > 0) {
   console.log('arch:check warnings:')
@@ -169,20 +182,71 @@ function isScannedSourcePath(relPath) {
   return isScannedSourceFile(parts[parts.length - 1] ?? '')
 }
 
-function loadParentSnapshot(repoRoot) {
-  const rev = resolveParentRev(repoRoot)
-  if (!rev) return null
+function runPaydownUpdate(repoRoot, baselinePath) {
+  if (!fs.existsSync(baselinePath)) {
+    console.error(
+      `arch:baseline paydown skipped: missing ${path.relative(repoRoot, baselinePath)}.`,
+    )
+    return 1
+  }
 
+  if (scannedFilesHaveUnstagedEdits(repoRoot)) {
+    console.log('arch:baseline paydown skipped: scanned files have unstaged edits.')
+    return 0
+  }
+
+  const committed = loadIndexSnapshot(repoRoot)
+  if (!committed) {
+    console.log('arch:baseline paydown skipped: could not read the staged tree.')
+    return 0
+  }
+
+  const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'))
+  const headSnapshot = loadGitSnapshot(repoRoot, 'HEAD')
+  const decision = paydownUpdateDecision(committed, baseline, headSnapshot)
+
+  if (decision === 'fail') {
+    console.error(
+      'arch:baseline paydown refused: a count grew, a counted file is new, or a paydown is mixed with inherited debt. The baseline was left unchanged.',
+    )
+    return 1
+  }
+
+  if (decision === 'skip') return 0
+
+  fs.writeFileSync(baselinePath, `${JSON.stringify(committed, null, 2)}\n`)
+  runGit(repoRoot, ['add', '--', path.relative(repoRoot, baselinePath)])
+  console.log(`arch:baseline paydown wrote and staged ${path.relative(repoRoot, baselinePath)}`)
+  return 0
+}
+
+function scannedFilesHaveUnstagedEdits(repoRoot) {
   try {
-    const listed = runGit(repoRoot, ['ls-tree', '-r', '-z', '--name-only', rev, '--', 'apps/cowswap-frontend/src'], {
+    const unstaged = runGit(repoRoot, ['diff', '--name-only', '-z', '--', 'apps/cowswap-frontend/src'], {
+      encoding: 'utf8',
+    })
+    const untracked = runGit(
+      repoRoot,
+      ['ls-files', '--others', '--exclude-standard', '-z', '--', 'apps/cowswap-frontend/src'],
+      { encoding: 'utf8' },
+    )
+    return `${unstaged}${untracked}`.split('\0').some((relPath) => relPath && isScannedSourcePath(relPath))
+  } catch {
+    return true
+  }
+}
+
+function loadIndexSnapshot(repoRoot) {
+  try {
+    const listed = runGit(repoRoot, ['ls-files', '-s', '-z', '--', 'apps/cowswap-frontend/src'], {
       encoding: 'utf8',
       maxBuffer: 32 * 1024 * 1024,
     })
-    const relPaths = listed.split('\0').filter((relPath) => relPath && isScannedSourcePath(relPath))
+    const relPaths = regularIndexPaths(listed)
     if (relPaths.length === 0) return sortSnapshot(emptySnapshot())
 
     const batch = runGit(repoRoot, ['cat-file', '--batch'], {
-      input: `${relPaths.map((relPath) => `${rev}:${relPath}`).join('\n')}\n`,
+      input: `${relPaths.map((relPath) => `:${relPath}`).join('\n')}\n`,
       maxBuffer: 128 * 1024 * 1024,
     })
     const files = parseCatFileBatch(batch, relPaths)
@@ -193,19 +257,95 @@ function loadParentSnapshot(repoRoot) {
   }
 }
 
-function resolveParentRev(repoRoot) {
+function regularIndexPaths(listed) {
+  const relPaths = []
+
+  for (const record of listed.split('\0')) {
+    if (!record) continue
+    const tabIndex = record.indexOf('\t')
+    if (tabIndex < 0) continue
+    const mode = record.slice(0, tabIndex).split(' ')[0]
+    if (mode !== '100644' && mode !== '100755') continue
+    const relPath = record.slice(tabIndex + 1)
+    if (!isScannedSourcePath(relPath)) continue
+    relPaths.push(relPath)
+  }
+
+  return relPaths
+}
+
+function loadParentSnapshot(repoRoot, current) {
+  const rev = resolveComparisonRev(repoRoot, current)
+  if (!rev) return null
+
+  const snapshot = loadGitSnapshot(repoRoot, rev)
+  if (!snapshot) return null
+  return { snapshot, rev }
+}
+
+function resolveComparisonRev(repoRoot, current) {
   try {
     runGit(repoRoot, ['rev-parse', '--is-inside-work-tree'], { stdio: 'ignore' })
-    const status = runGit(repoRoot, ['status', '--porcelain'], { encoding: 'utf8' })
-    const rev = status.length > 0 ? 'HEAD' : 'HEAD^'
+    const headSnapshot = loadGitSnapshot(repoRoot, 'HEAD')
+    if (!headSnapshot) return null
+    // Clean scanned tree: compare with the commit before last. Uncommitted scanned edits: compare with last commit.
+    const rev = snapshotsEqual(current, headSnapshot) ? 'HEAD^' : 'HEAD'
     runGit(repoRoot, ['rev-parse', '--verify', '--quiet', `${rev}^{commit}`], { stdio: 'ignore' })
     return rev
   } catch {
+    // Missing git history falls back to a baseline-only compare.
     return null
   }
 }
 
+function loadGitSnapshot(repoRoot, rev) {
+  try {
+    // `-z` records are `mode SP type SP object TAB path`. `--name-only` would hide the mode.
+    const listed = runGit(repoRoot, ['ls-tree', '-r', '-z', rev, '--', 'apps/cowswap-frontend/src'], {
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    })
+    const relPaths = regularBlobPaths(listed)
+    if (relPaths.length === 0) return sortSnapshot(emptySnapshot())
+
+    const batch = runGit(repoRoot, ['cat-file', '--batch'], {
+      input: `${relPaths.map((relPath) => `${rev}:${relPath}`).join('\n')}\n`,
+      maxBuffer: 128 * 1024 * 1024,
+    })
+    const files = parseCatFileBatch(batch, relPaths)
+    if (!files) return null
+    return sortSnapshot(collectFromSources(files))
+  } catch {
+    // A failed Git read falls back to a baseline-only compare.
+    return null
+  }
+}
+
+function regularBlobPaths(listed) {
+  const relPaths = []
+
+  for (const record of listed.split('\0')) {
+    if (!record) continue
+    const tabIndex = record.indexOf('\t')
+    if (tabIndex < 0) continue
+    const mode = record.slice(0, tabIndex).split(' ')[0]
+    // 100644 / 100755 are regular files. Skip symlink 120000 so both scans see the same paths.
+    if (mode !== '100644' && mode !== '100755') continue
+    const relPath = record.slice(tabIndex + 1)
+    if (!isScannedSourcePath(relPath)) continue
+    relPaths.push(relPath)
+  }
+
+  return relPaths
+}
+
+function snapshotsEqual(left, right) {
+  // Both snapshots are key-sorted, so JSON text is a stable equality check.
+  return JSON.stringify(left) === JSON.stringify(right)
+}
+
 function parseCatFileBatch(buffer, relPaths) {
+  // `git cat-file --batch` writes `<oid> blob <size>\n<contents>\n` for each object, in request order.
   const files = []
   let offset = 0
 

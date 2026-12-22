@@ -31,7 +31,7 @@ Business logic stays in pure functions and Jotai atoms. The rules live in root `
   - updater components: PascalCase `*Updater` / `*Updaters` declarations (including composition shells and inner components). New work uses `atom.onMount` + `observe` from `jotai-effect` (preferred) or `atomEffect`
   - per-module counts of files named `index.*` or `styled.*` (not `Foo.styled.ts`)
   - deprecated tooltip/modal imports: named `InfoTooltip` / `Tooltip` / `CowModal`, or any value import from `common/pure/Modal`
-- The ratchet compares the current tree to the baseline in `tools/baselines/architecture-and-tests-baseline.json`. On a pull request it also compares to the base branch tip. On a local run it compares to `HEAD^` when the scanned files match `HEAD`, and to `HEAD` when those files have uncommitted changes. A count that matches that comparison commit and is above the baseline, or missing from it, is inherited debt: `arch:check` warns and stays green. A count above the comparison commit fails. A count below the baseline fails until `pnpm arch:baseline:update` records the new count. On a push to `develop` or `main`, the check compares to the baseline only. Locally, the comparison commit can be the author's own earlier commit. The Agent Harness checkout fetches the parent commit (`fetch-depth: 2`) so the pull-request compare works in CI. Step-by-step scenarios: [Architecture check walkthrough](#architecture-check-walkthrough).
+- The ratchet compares the current tree to the baseline in `tools/baselines/architecture-and-tests-baseline.json`. On a pull request it also compares to the base branch tip. On a local run it compares to `HEAD^` when the scanned files match `HEAD`, and to `HEAD` when those files have uncommitted changes. A count that matches that comparison commit and is above the baseline, or missing from it, is inherited debt: `arch:check` warns and stays green. A count above the comparison commit fails unless the baseline already records that count. A count below the baseline fails until `pnpm arch:baseline:update` records the new count. On a push to `develop` or `main`, the check compares to the baseline only. Locally, the comparison commit can be the author's own earlier commit. The Agent Harness checkout fetches the parent commit (`fetch-depth: 2`) so the pull-request compare works in CI. Step-by-step scenarios: [Architecture check walkthrough](#architecture-check-walkthrough).
 - Commands: `pnpm arch:check`, `pnpm arch:baseline:update`. `pnpm agents:check` runs the check.
 - `render` / `renderHook` imports from `@testing-library/react` in cowswap-frontend unit tests are ESLint warnings.
 - Deadline waits stay prose in `docs/STATE_MANAGEMENT.md`: use `setTimeout` via `runCountdown` / `useRemainingSeconds` instead of `setInterval` when the wake-up time is known.
@@ -40,7 +40,7 @@ Business logic stays in pure functions and Jotai atoms. The rules live in root `
 
 `pnpm arch:check` counts architecture debt in `apps/cowswap-frontend/src` and compares those counts to the baseline. Follow the scenario that matches where you are running the check.
 
-The baseline is meant to refresh on its own only for a local paydown commit. A gated pre-commit step will write the new baseline when every mismatch is a drop or a cleared file, then stage that file with the commit. That step will leave the baseline unchanged when a count grew, when the only mismatch is inherited debt, or when scanned files have unstaged edits. `git commit --no-verify` skips the step, and GitHub merge does not run it. Until that step is in the repo, and whenever it does not run, paydown still needs `pnpm arch:baseline:update` in the same PR. CI still requires the updated baseline in the PR. Every other scenario below leaves the baseline as committed until someone refreshes it on purpose.
+The baseline refreshes on its own only for a local paydown commit. The pre-commit step writes the new baseline when every mismatch is a drop or a cleared file, then stages that file with the commit. That step leaves the baseline unchanged when a count grew, when the only mismatch is inherited debt, or when scanned files have unstaged edits. A count that grew fails the commit. `git commit --no-verify` skips the step, and GitHub merge does not run it. When the step does not run, paydown still needs `pnpm arch:baseline:update` in the same PR. CI still requires the updated baseline in the PR. Every other scenario below leaves the baseline as committed until someone refreshes it on purpose.
 
 1. A normal pull request.
    1. Open a PR against `develop`.
@@ -49,8 +49,8 @@ The baseline is meant to refresh on its own only for a local paydown commit. A g
    4. If the counts match `develop`, the PR is green.
 2. A pull request that pays debt down.
    1. Remove some of the counted debt. The count drops.
-   2. Once the gated pre-commit step is in the repo, a local commit refreshes the baseline and stages it when the only mismatches are drops or cleared files.
-   3. Until that step exists, and whenever it did not run, `pnpm arch:check` fails while the baseline still records the old, higher count. Run `pnpm arch:baseline:update` and commit the new baseline in the same PR.
+   2. A local commit refreshes the baseline and stages it when the only mismatches are drops or cleared files.
+   3. If that step did not run, `pnpm arch:check` fails while the baseline still records the old, higher count. Run `pnpm arch:baseline:update` and commit the new baseline in the same PR.
    4. The check then passes.
 3. A pull request that was green, then `develop` moved.
    1. Another merge added debt on `develop` and left the baseline unchanged.

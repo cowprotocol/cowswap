@@ -9,6 +9,7 @@ import {
   domainHookLocals,
   emptySnapshot,
   moduleKeyForIndexOrStyledFile,
+  paydownUpdateDecision,
 } from './architecture-and-tests-guardrail-lib.mjs'
 
 const HOOK_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'
@@ -702,7 +703,7 @@ describe('diffBaseline', () => {
     assert.match(fresh[1], /pure function/)
   })
 
-  it('warns when the count is inherited from the parent', () => {
+  it('warns when the count is inherited from the comparison commit', () => {
     const current = emptySnapshot()
     current.legacyStateImportBindings[STATE_FILE] = 5
     const baseline = emptySnapshot()
@@ -710,16 +711,23 @@ describe('diffBaseline', () => {
     const parent = emptySnapshot()
     parent.legacyStateImportBindings[STATE_FILE] = 5
 
-    const inherited = diffBaseline(current, baseline, parent)
+    const inherited = diffBaseline(current, baseline, parent, 'HEAD^')
     assert.deepEqual(inherited.errors, [])
     assert.equal(inherited.warnings.length, 1)
-    assert.match(inherited.warnings[0], /on the parent/)
-    assert.match(inherited.warnings[0], /arch:baseline:update/)
+    assert.match(inherited.warnings[0], /on HEAD\^/)
+    assert.match(inherited.warnings[0], /Refresh the baseline only when HEAD\^ is the base branch/)
+    assert.match(inherited.warnings[0], /If this branch added the count, remove the debt/)
+    assert.doesNotMatch(inherited.warnings[0], /arch:baseline:update/)
 
-    const missingFromBaseline = diffBaseline(current, emptySnapshot(), parent)
+    const unnamed = diffBaseline(current, baseline, parent)
+    assert.equal(unnamed.warnings.length, 1)
+    assert.match(unnamed.warnings[0], /on the comparison commit/)
+
+    const missingFromBaseline = diffBaseline(current, emptySnapshot(), parent, 'HEAD^')
     assert.deepEqual(missingFromBaseline.errors, [])
     assert.equal(missingFromBaseline.warnings.length, 1)
     assert.match(missingFromBaseline.warnings[0], /no baseline entry/)
+    assert.match(missingFromBaseline.warnings[0], /on HEAD\^/)
   })
 
   it('fails growth above the parent unless the baseline records the new count', () => {
@@ -740,7 +748,7 @@ describe('diffBaseline', () => {
     assert.deepEqual(accepted.warnings, [])
   })
 
-  it('fails a paydown that is already on the parent until the baseline records it', () => {
+  it('fails a paydown that is already on the comparison commit until the baseline records it', () => {
     const current = emptySnapshot()
     current.legacyStateImportBindings[STATE_FILE] = 4
     const baseline = emptySnapshot()
@@ -753,5 +761,56 @@ describe('diffBaseline', () => {
     assert.match(paydown.errors[0], /dropped from 6 to 4/)
     assert.match(paydown.errors[0], /arch:baseline:update/)
     assert.deepEqual(paydown.warnings, [])
+  })
+})
+
+describe('paydownUpdateDecision', () => {
+  it('writes only when every mismatch is a drop or a cleared file', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 4
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 6
+    assert.equal(paydownUpdateDecision(current, baseline), 'write')
+
+    const cleared = emptySnapshot()
+    assert.equal(paydownUpdateDecision(cleared, baseline), 'write')
+  })
+
+  it('refuses growth, new counted files, and a paydown mixed with inherited debt', () => {
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+
+    const grown = emptySnapshot()
+    grown.legacyStateImportBindings[STATE_FILE] = 5
+    assert.equal(paydownUpdateDecision(grown, baseline), 'fail')
+
+    const added = emptySnapshot()
+    added.legacyStateImportBindings[STATE_FILE] = 4
+    added.legacyStateImportBindings['apps/cowswap-frontend/src/modules/trade/state/newAtom.ts'] = 1
+    assert.equal(paydownUpdateDecision(added, baseline), 'fail')
+
+    const mixedCurrent = emptySnapshot()
+    mixedCurrent.legacyStateImportBindings[STATE_FILE] = 5
+    mixedCurrent.hookOrchestration['apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'] = 3
+    const mixedBaseline = emptySnapshot()
+    mixedBaseline.legacyStateImportBindings[STATE_FILE] = 4
+    mixedBaseline.hookOrchestration['apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'] = 4
+    const mixedParent = emptySnapshot()
+    mixedParent.legacyStateImportBindings[STATE_FILE] = 5
+    mixedParent.hookOrchestration['apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'] = 3
+    assert.equal(paydownUpdateDecision(mixedCurrent, mixedBaseline, mixedParent), 'fail')
+  })
+
+  it('leaves the baseline unchanged when the only mismatch is inherited debt', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 5
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+    const parent = emptySnapshot()
+    parent.legacyStateImportBindings[STATE_FILE] = 5
+
+    assert.equal(paydownUpdateDecision(current, baseline, parent), 'skip')
+    assert.equal(paydownUpdateDecision(current, baseline), 'fail')
+    assert.equal(paydownUpdateDecision(baseline, baseline, parent), 'skip')
   })
 })

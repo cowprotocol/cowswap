@@ -2,12 +2,14 @@
  * Detectors for the cowswap-frontend architecture ratchet (`pnpm arch:check`).
  *
  * Each counter below is compared to `tools/baselines/architecture-and-tests-baseline.json`.
- * Growth above the parent commit fails unless the baseline already records the new
- * count. A lower count or a file that disappears also fails until
+ * Growth above the comparison commit fails unless the baseline already records
+ * that count. A lower count or a file that disappears also fails until
  * `pnpm arch:baseline:update` runs in the same PR.
- * A count that already matches the parent, and is higher than the baseline or
- * missing from it, is inherited debt: the check warns and does not fail. That
- * keeps a stale snapshot from failing a commit that did not raise the count.
+ * A count that already matches the comparison commit, and is higher than the
+ * baseline or missing from it, is inherited debt: the check warns and does not
+ * fail. That keeps a stale snapshot from failing a commit that did not raise
+ * the count. On a push the comparison commit is omitted, so growth fails
+ * against the baseline only.
  *
  * ## `legacyStateImportBindings`
  * Prevents new Redux store coupling. Counts value bindings from `legacy/state`
@@ -455,9 +457,54 @@ export function emptySnapshot() {
 
 /**
  * Diffs the live snapshot against the committed baseline.
- * Fails on new files, higher counts, lower counts, and cleared files.
+ * Returns `{ errors, warnings }`. New files, higher counts, lower counts, and
+ * cleared files are errors. When `parent` is set, a count that already matches
+ * that snapshot and is above the baseline is inherited debt: a warning, not an
+ * error. `comparisonRev` names that commit in the warning.
  */
-export function diffBaseline(current, baseline, parent = null) {
+/**
+ * Local pre-commit decision for a paydown-only baseline refresh.
+ * `write` only when every mismatch is a drop or a cleared file.
+ * `fail` when a count grew, a counted file is new, or a paydown is mixed with
+ * inherited debt. `skip` when the baseline already matches, or the only
+ * mismatches are inherited debt.
+ */
+export function paydownUpdateDecision(current, baseline, parent = null) {
+  const base = normalizeBaseline(baseline)
+  const live = normalizeBaseline(current)
+  const parentSnapshot = parent == null ? null : normalizeBaseline(parent)
+  let sawPaydown = false
+  let sawInherited = false
+
+  for (const key of SNAPSHOT_KEYS) {
+    const currentMap = live[key]
+    const baselineMap = base[key]
+    const parentMap = parentSnapshot == null ? null : parentSnapshot[key]
+    const files = new Set([...Object.keys(currentMap), ...Object.keys(baselineMap)])
+
+    for (const file of files) {
+      const count = currentMap[file]
+      const previous = baselineMap[file]
+      if (count === previous) continue
+
+      const grew = previous === undefined ? count !== undefined : count !== undefined && count > previous
+      if (grew) {
+        const inherited = parentMap != null && count === parentMap[file]
+        if (!inherited) return 'fail'
+        sawInherited = true
+        continue
+      }
+
+      sawPaydown = true
+    }
+  }
+
+  if (sawPaydown && sawInherited) return 'fail'
+  if (sawPaydown) return 'write'
+  return 'skip'
+}
+
+export function diffBaseline(current, baseline, parent = null, comparisonRev = null) {
   const errors = []
   const warnings = []
   const base = normalizeBaseline(baseline)
@@ -471,6 +518,7 @@ export function diffBaseline(current, baseline, parent = null) {
     base.legacyStateImportBindings,
     parentMap('legacyStateImportBindings'),
     legacyStateMessage,
+    comparisonRev,
   )
   compareMap(
     errors,
@@ -479,6 +527,7 @@ export function diffBaseline(current, baseline, parent = null) {
     base.hookOrchestration,
     parentMap('hookOrchestration'),
     hookOrchestrationMessage,
+    comparisonRev,
   )
   compareMap(
     errors,
@@ -487,6 +536,7 @@ export function diffBaseline(current, baseline, parent = null) {
     base.highMockRenderTests,
     parentMap('highMockRenderTests'),
     highMockMessage,
+    comparisonRev,
   )
   compareMap(
     errors,
@@ -495,6 +545,7 @@ export function diffBaseline(current, baseline, parent = null) {
     base.atomAliasHooks,
     parentMap('atomAliasHooks'),
     atomAliasMessage,
+    comparisonRev,
   )
   compareMap(
     errors,
@@ -503,6 +554,7 @@ export function diffBaseline(current, baseline, parent = null) {
     base.updaterComponents,
     parentMap('updaterComponents'),
     updaterComponentsMessage,
+    comparisonRev,
   )
   compareMap(
     errors,
@@ -511,6 +563,7 @@ export function diffBaseline(current, baseline, parent = null) {
     base.moduleIndexOrStyledFiles,
     parentMap('moduleIndexOrStyledFiles'),
     moduleIndexOrStyledMessage,
+    comparisonRev,
   )
   compareMap(
     errors,
@@ -519,6 +572,7 @@ export function diffBaseline(current, baseline, parent = null) {
     base.deprecatedTooltipModalImports,
     parentMap('deprecatedTooltipModalImports'),
     deprecatedTooltipModalMessage,
+    comparisonRev,
   )
 
   return { errors, warnings }
@@ -1013,10 +1067,10 @@ function localBindingName(part) {
  * Ratchet comparison for one metric map.
  * New and increased counts block growth. Decreased and removed counts force a
  * baseline refresh so paid-down debt cannot leave a stale green snapshot.
- * When `parent` is set, a count that already matches the parent and is above
- * the baseline is inherited debt: warn, do not fail.
+ * When `parent` is set, a count that already matches the comparison commit and
+ * is above the baseline is inherited debt: warn, do not fail.
  */
-function compareMap(errors, warnings, current, baseline, parent, messageFor) {
+function compareMap(errors, warnings, current, baseline, parent, messageFor, comparisonRev) {
   const parentProvided = parent != null
   const files = new Set([
     ...Object.keys(current),
@@ -1031,7 +1085,7 @@ function compareMap(errors, warnings, current, baseline, parent, messageFor) {
     const inherited = parentProvided && count === parentCount
 
     if (inherited && count !== undefined && (previous === undefined || count > previous)) {
-      warnings.push(inheritedGrowthWarning(file, count, previous))
+      warnings.push(inheritedGrowthWarning(file, count, previous, comparisonRev))
       continue
     }
 
@@ -1048,9 +1102,10 @@ function compareMap(errors, warnings, current, baseline, parent, messageFor) {
   }
 }
 
-function inheritedGrowthWarning(file, count, previous) {
+function inheritedGrowthWarning(file, count, previous, comparisonRev) {
   const recorded = previous === undefined ? 'no baseline entry' : `baseline ${previous}`
-  return `${file} is ${count} on this tree and on the parent (${recorded}). Run \`pnpm arch:baseline:update\` to record inherited debt.`
+  const compared = comparisonRev || 'the comparison commit'
+  return `${file} is ${count} on this tree and on ${compared} (${recorded}). Refresh the baseline only when ${compared} is the base branch. If this branch added the count, remove the debt.`
 }
 
 function baselineUpdateHint() {

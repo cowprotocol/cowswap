@@ -1,3 +1,4 @@
 #!/bin/sh
 node tools/scripts/check-pinned-package-versions.mjs || exit 1
 npx lint-staged --relative
+node tools/scripts/architecture-and-tests-guardrail.mjs --update-paydown || exit 1
