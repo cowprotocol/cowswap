@@ -9,13 +9,13 @@ import { orderCancellationsAtom, setOrderCancellationAtom } from './orderCancell
 import { readStoredCancellations, writeStoredCancellation } from './storedCancellations'
 
 import { getOpenOrders, type OpenOrder, refreshTwapParts } from '../api/openOrders'
-import { waitForSentCancellation } from '../api/waitForCancellation'
+import { waitForCancellation } from '../api/waitForCancellation'
 import { AAPLX_MAINNET, OWNER } from '../lib/fixtures'
 
 jest.mock('../api/openOrders', () => ({ getOpenOrders: jest.fn(), refreshTwapParts: jest.fn() }))
 jest.mock('../api/waitForCancellation', () => ({
   ...jest.requireActual('../api/waitForCancellation'),
-  waitForSentCancellation: jest.fn(),
+  waitForCancellation: jest.fn(),
 }))
 jest.mock('../api/activity', () => ({ activityProvider: { getActivity: jest.fn() } }))
 
@@ -146,7 +146,7 @@ describe('openOrdersQueryAtomFamily', () => {
 
 describe('orderCancellationsAtom', () => {
   const TX_HASH = `0x${'ab'.repeat(32)}`
-  const waitMock = waitForSentCancellation as jest.Mock
+  const waitMock = waitForCancellation as jest.Mock
 
   afterEach(() => localStorage.clear())
 

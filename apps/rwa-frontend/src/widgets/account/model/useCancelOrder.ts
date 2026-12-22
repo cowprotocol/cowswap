@@ -6,7 +6,6 @@ import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { BaseError, isHash, UserRejectedRequestError } from 'viem'
 import { useConfig } from 'wagmi'
-import { waitForTransactionReceipt } from 'wagmi/actions'
 
 import { normalizeError } from '@cowprotocol/common-utils/errors'
 
@@ -51,10 +50,7 @@ export function useCancelOrder(): (order: OpenOrder, type: CancellationType) => 
 
         setPendingHash(txHash)
 
-        const result = await waitForCancellation(
-          (onReplaced) => waitForTransactionReceipt(config, { chainId, hash: txHash, onReplaced }),
-          setPendingHash,
-        )
+        const result = await waitForCancellation({ chainId, txHash }, setPendingHash)
 
         if (result === 'rejected') {
           setCancellation(uid, null)

@@ -1,8 +1,7 @@
-import type { ReplacementReason, ReplacementReturnType, TransactionReceipt } from 'viem'
+import type { ReplacementReason } from 'viem'
 
 import { getPublicClient } from '@/shared/lib/chain'
 
-/** `rejected` when the user cancelled the transaction in the wallet */
 export type CancellationResult = 'mined' | 'rejected' | 'replaced' | 'reverted'
 
 export const CANCELLATION_ERRORS: Record<Extract<CancellationResult, 'replaced' | 'reverted'>, string> = {
@@ -10,39 +9,44 @@ export const CANCELLATION_ERRORS: Record<Extract<CancellationResult, 'replaced' 
   reverted: 'The cancellation transaction reverted',
 }
 
-type WaitForReceipt = (
-  onReplaced: (replacement: ReplacementReturnType) => void,
-) => Promise<Pick<TransactionReceipt, 'status'>>
+interface SentCancellation {
+  chainId: number
+  txHash: `0x${string}`
+}
+
+const RETRY_DELAY_MS = 5_000
 
 export async function waitForCancellation(
-  waitForReceipt: WaitForReceipt,
+  cancellation: SentCancellation,
   onRepriced: (txHash: string) => void,
 ): Promise<CancellationResult> {
+  const { chainId, txHash } = cancellation
+  const client = getPublicClient(chainId)
+
+  if (!client) throw new Error(`Network ${chainId} is not supported`)
+
   let replacement: ReplacementReason | undefined
 
-  const receipt = await waitForReceipt(({ reason, transaction }) => {
-    replacement = reason
+  const receipt = await client
+    .waitForTransactionReceipt({
+      hash: txHash,
+      timeout: 0,
+      onReplaced: ({ reason, transaction }) => {
+        replacement = reason
 
-    if (reason === 'repriced') onRepriced(transaction.hash)
-  })
+        if (reason === 'repriced') onRepriced(transaction.hash)
+      },
+    })
+    .catch(() => null)
+
+  if (!receipt) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
+
+    return waitForCancellation(cancellation, onRepriced)
+  }
 
   if (replacement === 'cancelled') return 'rejected'
   if (replacement === 'replaced') return 'replaced'
 
   return receipt.status === 'reverted' ? 'reverted' : 'mined'
-}
-
-/** Waits without a wallet connection, for a cancellation sent before the page was loaded */
-export async function waitForSentCancellation(
-  { chainId, txHash }: { chainId: number; txHash: `0x${string}` },
-  onRepriced: (txHash: string) => void,
-): Promise<CancellationResult> {
-  const client = getPublicClient(chainId)
-
-  if (!client) throw new Error(`Network ${chainId} is not supported`)
-
-  return waitForCancellation(
-    (onReplaced) => client.waitForTransactionReceipt({ hash: txHash, onReplaced, timeout: 0 }),
-    onRepriced,
-  )
 }

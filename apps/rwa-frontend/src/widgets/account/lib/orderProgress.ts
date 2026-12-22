@@ -26,10 +26,6 @@ export function formatOrderProgress(
   return filled ? `${filled} · ${timeLeft} left` : `Expires in ${timeLeft}`
 }
 
-/**
- * `Part 2/4 in 10 min` until a scheduled part starts, `Part 2/4 · Creating…` until it is posted, then
- * `Part 2/4 · 10 min left` until it expires. The last minute is in seconds
- */
 export function formatTwapProgress({ status, part, partsCount, secondsLeft }: TwapProgress): string {
   const label = `Part ${part}/${partsCount}`
 

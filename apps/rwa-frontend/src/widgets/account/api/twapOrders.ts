@@ -25,7 +25,6 @@ export function collectTwapOrders<R>(
   )
 }
 
-/** The part whose interval is running, `undefined` before the TWAP starts */
 export async function getLoadedTwapPart(
   { eventId, chainId }: Pick<TwapOrder, 'eventId' | 'chainId'>,
   schedule: TwapSchedule,

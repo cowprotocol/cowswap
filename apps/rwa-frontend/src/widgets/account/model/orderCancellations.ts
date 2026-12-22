@@ -4,12 +4,11 @@ import { isHash } from 'viem'
 
 import { readStoredCancellations, writeStoredCancellation } from './storedCancellations'
 
-import { CANCELLATION_ERRORS, waitForSentCancellation } from '../api/waitForCancellation'
+import { CANCELLATION_ERRORS, waitForCancellation } from '../api/waitForCancellation'
 
 import type { CancellationType } from '../api/cancelOrder'
 import type { OpenOrder } from '../api/openOrders'
 
-/** `pending` until the API stops returning the order as open, which can be well after the transaction is mined */
 export type OrderCancellation =
   | { status: 'signing'; type: CancellationType }
   | { status: 'pending'; type: 'soft' }
@@ -18,7 +17,6 @@ export type OrderCancellation =
 
 const cancellationsAtom = atom<Record<string, OrderCancellation>>({})
 
-/** By order uid, applied to the open orders in `openOrdersQueryAtomFamily`. Resumes the stored ones once it is used */
 export const orderCancellationsAtom = atom(
   (get) => get(cancellationsAtom),
   (get, set) => {
@@ -73,7 +71,7 @@ async function resumeCancellation(
   update: (uid: string, cancellation: OrderCancellation | null) => void,
 ): Promise<void> {
   try {
-    const result = await waitForSentCancellation({ chainId, txHash }, (repricedHash) =>
+    const result = await waitForCancellation({ chainId, txHash }, (repricedHash) =>
       update(uid, { status: 'pending', type: 'hard', chainId, txHash: repricedHash }),
     )
 
@@ -82,6 +80,6 @@ async function resumeCancellation(
       update(uid, { status: 'failed', type: 'hard', error: CANCELLATION_ERRORS[result] })
     }
   } catch {
-    // Without a receipt the outcome is unknown, so the order stays cancelling until the API drops it
+    return
   }
 }

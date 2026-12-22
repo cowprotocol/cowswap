@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { UserRejectedRequestError } from 'viem'
-import { waitForTransactionReceipt } from 'wagmi/actions'
 
 import { act, renderHook } from '@testing-library/react'
 
@@ -14,13 +13,16 @@ import { cancelOrder } from '../api/cancelOrder'
 
 import type { OpenOrder } from '../api/openOrders'
 
+import { getPublicClient } from '@/shared/lib/chain'
+
 jest.mock('wagmi', () => ({ useConfig: () => ({}) }))
-jest.mock('wagmi/actions', () => ({ waitForTransactionReceipt: jest.fn() }))
+jest.mock('@/shared/lib/chain', () => ({ ...jest.requireActual('@/shared/lib/chain'), getPublicClient: jest.fn() }))
 jest.mock('../api/cancelOrder', () => ({ cancelOrder: jest.fn() }))
 jest.mock('../api/cancelCowShedTwap', () => ({ cancelCowShedTwap: jest.fn() }))
 
 const cancelOrderMock = cancelOrder as jest.Mock
-const waitForReceiptMock = waitForTransactionReceipt as jest.Mock
+const getPublicClientMock = getPublicClient as jest.Mock
+const waitForReceiptMock = jest.fn()
 const TX_HASH = `0x${'ab'.repeat(32)}`
 const ORDER = { uid: '0xuid', chainId: 1 } as OpenOrder
 
@@ -44,7 +46,10 @@ function renderCancelOrder(): {
 }
 
 describe('useCancelOrder', () => {
+  beforeEach(() => getPublicClientMock.mockReturnValue({ waitForTransactionReceipt: waitForReceiptMock }))
+
   afterEach(() => {
+    jest.useRealTimers()
     jest.resetAllMocks()
     localStorage.clear()
   })
@@ -93,9 +98,32 @@ describe('useCancelOrder', () => {
       await cancelling
     })
 
-    expect(waitForReceiptMock).toHaveBeenCalledWith({}, expect.objectContaining({ chainId: 1, hash: TX_HASH }))
+    expect(getPublicClientMock).toHaveBeenCalledWith(1)
+    expect(waitForReceiptMock).toHaveBeenCalledWith(expect.objectContaining({ hash: TX_HASH }))
     expect(result.current.state).toEqual({ status: 'pending', type: 'hard', chainId: 1, txHash: TX_HASH })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['rwa', 'open-orders'] })
+  })
+
+  it('keeps the order cancelling and checks again when the network fails', async () => {
+    jest.useFakeTimers()
+    cancelOrderMock.mockResolvedValue(TX_HASH)
+    waitForReceiptMock
+      .mockRejectedValueOnce(new Error('Rate limited'))
+      .mockRejectedValueOnce(new Error('Rate limited'))
+      .mockResolvedValue({ status: 'reverted' })
+    const { result } = renderCancelOrder()
+
+    await act(async () => {
+      void result.current.cancel(ORDER, 'hard')
+      await jest.advanceTimersByTimeAsync(9_000)
+    })
+
+    expect(waitForReceiptMock).toHaveBeenCalledTimes(2)
+    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', chainId: 1, txHash: TX_HASH })
+
+    await act(() => jest.advanceTimersByTimeAsync(1_000))
+
+    expect(result.current.state).toMatchObject({ status: 'failed' })
   })
 
   it('reports a reverted cancellation transaction', async () => {
@@ -117,7 +145,7 @@ describe('useCancelOrder', () => {
     let replace: () => void = () => undefined
     let confirm: (receipt: { status: string }) => void = () => undefined
     cancelOrderMock.mockResolvedValue(TX_HASH)
-    waitForReceiptMock.mockImplementation((_config, { onReplaced }) => {
+    waitForReceiptMock.mockImplementation(({ onReplaced }) => {
       replace = () => onReplaced({ reason: 'repriced', transaction: { hash: REPRICED_HASH } })
 
       return new Promise((resolve) => (confirm = resolve))
@@ -142,7 +170,7 @@ describe('useCancelOrder', () => {
 
   it('keeps the order actionable when the user cancels the transaction in the wallet', async () => {
     cancelOrderMock.mockResolvedValue(TX_HASH)
-    waitForReceiptMock.mockImplementation(async (_config, { onReplaced }) => {
+    waitForReceiptMock.mockImplementation(async ({ onReplaced }) => {
       onReplaced({ reason: 'cancelled', transaction: { hash: `0x${'cd'.repeat(32)}` } })
 
       return { status: 'success' }
@@ -157,7 +185,7 @@ describe('useCancelOrder', () => {
 
   it('reports a cancellation transaction replaced by an unrelated one', async () => {
     cancelOrderMock.mockResolvedValue(TX_HASH)
-    waitForReceiptMock.mockImplementation(async (_config, { onReplaced }) => {
+    waitForReceiptMock.mockImplementation(async ({ onReplaced }) => {
       onReplaced({ reason: 'replaced', transaction: { hash: `0x${'cd'.repeat(32)}` } })
 
       return { status: 'success' }

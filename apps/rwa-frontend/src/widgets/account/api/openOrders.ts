@@ -61,7 +61,6 @@ export async function getOpenOrders({ owner, tokens }: OpenOrdersQuery): Promise
   return orders.sort((a, b) => b.creationDate.localeCompare(a.creationDate))
 }
 
-/** Reloads only the current part of the TWAPs in `uids` */
 export function refreshTwapParts(orders: OpenOrder[], uids: string[]): Promise<OpenOrder[]> {
   return Promise.all(
     orders.map(async (order) => {

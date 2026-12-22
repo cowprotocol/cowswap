@@ -3,16 +3,13 @@ import { isHash } from 'viem'
 export interface StoredCancellation {
   chainId: number
   txHash: string
-  /** ms */
   storedAt: number
 }
 
 export const CANCELLATIONS_STORAGE_KEY = 'rwaPendingCancellations:v1'
 
-/** Past this, a transaction that never got mined must not keep its order from being cancelled again */
 const MAX_AGE_MS = 60 * 60 * 1000
 
-/** On-chain cancellations by order uid, without the expired ones. `now` in ms */
 export function readStoredCancellations(now: number): Record<string, StoredCancellation> {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(CANCELLATIONS_STORAGE_KEY) ?? '{}')
@@ -30,7 +27,6 @@ export function readStoredCancellations(now: number): Record<string, StoredCance
   }
 }
 
-/** Removes the cancellation of `uid` when `cancellation` is `null` */
 export function writeStoredCancellation(uid: string, cancellation: StoredCancellation | null): void {
   const { [uid]: previous, ...rest } = readStoredCancellations(Date.now())
 
@@ -42,7 +38,7 @@ export function writeStoredCancellation(uid: string, cancellation: StoredCancell
       JSON.stringify(cancellation ? { ...rest, [uid]: cancellation } : rest),
     )
   } catch {
-    // Storage can be unavailable (private mode, blocked site data): the cancellation still shows until a reload
+    return
   }
 }
 

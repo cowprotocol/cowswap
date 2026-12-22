@@ -10,7 +10,6 @@ import { getVisibleViewportBottom } from '@/shared/config'
 import { useDismissOnOutsideInteraction } from '@/shared/lib/dismiss'
 import { MoreIcon } from '@/shared/ui/icons'
 
-/** Runs `onSelect`, or opens `href` in a new tab */
 export type RowMenuItem = RowMenuItemContent &
   ({ onSelect: () => void; href?: never } | { href: string; onSelect?: never })
 

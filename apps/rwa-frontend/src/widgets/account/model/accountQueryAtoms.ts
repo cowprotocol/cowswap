@@ -35,7 +35,6 @@ const ACTIVITY_REFRESH_INTERVAL_MS = 60_000
 const AWAITED_ACTIVITY_REFRESH_INTERVAL_MS = 2_000
 const ACTIVITY_LIMIT = 50
 
-/** Refreshes once a TWAP part is due and then quickly until it is posted. `now` and `loadedAt` in ms */
 export function getOpenOrdersRefreshInterval(orders: OpenOrder[], now: number, loadedAt: number): number {
   const twapUpdates = orders.map((order) => Math.ceil(getSecondsUntilUpdate(order, now) * 1000))
 
