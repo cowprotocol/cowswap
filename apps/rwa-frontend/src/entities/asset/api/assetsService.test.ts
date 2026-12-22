@@ -186,6 +186,7 @@ describe('listAssets', () => {
 
     expect(page.degraded).toBe(false)
     expect(page.marketsDegraded).toBe(false)
+    expect(page.tokenMarketsDegraded).toBe(false)
     expect(page.total).toBe(3)
     expect(tickers(page.items)).toEqual(['NVDA', 'AAPL'])
     expect(page.items[0]).toMatchObject({
@@ -253,6 +254,7 @@ describe('listAssets', () => {
 
     expect(page.degraded).toBe(true)
     expect(page.marketsDegraded).toBe(true)
+    expect(page.tokenMarketsDegraded).toBe(false)
     expect(tickers(page.items)).toEqual(['AAPL', 'NVDA', 'SPY'])
     expect(page.items.every((item) => item.market === null)).toBe(true)
   })
@@ -264,6 +266,7 @@ describe('listAssets', () => {
     expect(page.items[0]?.market?.tokens).toEqual(NVDA_TOKEN_MARKETS)
     expect(page.degraded).toBe(false)
     expect(page.marketsDegraded).toBe(false)
+    expect(page.tokenMarketsDegraded).toBe(false)
   })
 
   it('gives every asset the shares per token of its own tokens when filtered by tickers', async () => {
@@ -288,6 +291,7 @@ describe('listAssets', () => {
 
     expect(page.degraded).toBe(true)
     expect(page.marketsDegraded).toBe(false)
+    expect(page.tokenMarketsDegraded).toBe(false)
   })
 
   it('gives every asset the markets of its own tokens only', async () => {
@@ -318,6 +322,7 @@ describe('listAssets', () => {
 
     expect(page.degraded).toBe(true)
     expect(page.marketsDegraded).toBe(false)
+    expect(page.tokenMarketsDegraded).toBe(true)
     expect(page.items[0]?.market).toMatchObject({ price: 180, tokens: {} })
   })
 
@@ -330,6 +335,7 @@ describe('listAssets', () => {
 
     expect(page.degraded).toBe(true)
     expect(page.marketsDegraded).toBe(true)
+    expect(page.tokenMarketsDegraded).toBe(true)
     expect(page.items[0]?.market).toMatchObject({ price: 180, tokens: NVDA_TOKEN_MARKETS })
   })
 })
@@ -711,6 +717,17 @@ describe('getMarketOverview', () => {
     expect(overview.mostTraded).toEqual([])
     expect(overview.gainers).toEqual([])
     expect(overview.losers).toEqual([])
+  })
+
+  it('keeps the last overview totals when a later refresh fails', async () => {
+    await getMarketOverview()
+    getRwaMarketsMock.mockRejectedValue(new Error('CoinGecko responded with 429'))
+
+    const overview = await getMarketOverview()
+
+    expect(overview.degraded).toBe(true)
+    expect(overview.totals.marketCap).not.toBeNull()
+    expect(overview.mostTraded.length).toBeGreaterThan(0)
   })
 
   it('nulls only the failed DEX volume series without degrading', async () => {

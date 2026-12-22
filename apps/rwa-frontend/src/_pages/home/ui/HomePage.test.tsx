@@ -98,6 +98,7 @@ const ASSETS_PAGE: RwaAssetsPage = {
   chainIds: [1],
   degraded: false,
   marketsDegraded: false,
+  tokenMarketsDegraded: false,
 }
 
 const DEGRADED_ASSETS_PAGE: RwaAssetsPage = {
@@ -107,6 +108,7 @@ const DEGRADED_ASSETS_PAGE: RwaAssetsPage = {
   totalPages: 0,
   degraded: true,
   marketsDegraded: true,
+  tokenMarketsDegraded: true,
 }
 
 interface RenderHomePageOptions {
@@ -448,6 +450,17 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Losers' }))
 
     expect(screen.getByText('No losers in the last 24 hours')).toBeTruthy()
+  })
+
+  it('labels retained overview totals as outdated', async () => {
+    mockApi({ ...OVERVIEW, degraded: true })
+    renderHomePage()
+
+    const totals = await screen.findByRole('region', { name: 'Market overview' })
+
+    expect(await within(totals).findByText('Market data may be outdated')).toBeTruthy()
+    expect(within(totals).getByText('Last load')).toBeTruthy()
+    expect(within(totals).queryByText('Today')).toBeNull()
   })
 
   it('shows dashes for null totals', async () => {
