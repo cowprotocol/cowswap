@@ -56,7 +56,7 @@ const updatePaydown = process.argv.includes('--update-paydown')
 
 if (!fs.existsSync(sourceRoot)) {
   console.error(
-    `arch:check failed: missing ${path.relative(repoRoot, sourceRoot)}. Expected the cowswap-frontend source tree.`,
+    `❌ arch:check failed: missing ${path.relative(repoRoot, sourceRoot)}. Expected the cowswap-frontend source tree.`,
   )
   process.exit(1)
 }
@@ -76,7 +76,7 @@ if (update) {
 
 if (!fs.existsSync(baselinePath)) {
   console.error(
-    `arch:check failed: missing ${path.relative(repoRoot, baselinePath)}. Run pnpm arch:baseline:update after reviewing the snapshot.`,
+    `❌ arch:check failed: missing ${path.relative(repoRoot, baselinePath)}. Run pnpm arch:baseline:update after reviewing the snapshot.`,
   )
   process.exit(1)
 }
@@ -99,7 +99,7 @@ if (warnings.length > 0) {
 }
 
 if (errors.length > 0) {
-  console.error('arch:check failed:')
+  console.error('❌ arch:check failed:')
   for (const error of errors) {
     console.error(`- ${error}`)
   }
@@ -115,9 +115,14 @@ const updaterDecls = Object.values(current.updaterComponents).reduce((sum, n) =>
 const indexStyledModules = Object.keys(current.moduleIndexOrStyledFiles).length
 const indexStyledFiles = Object.values(current.moduleIndexOrStyledFiles).reduce((sum, n) => sum + n, 0)
 const deprecatedCount = Object.keys(current.deprecatedTooltipModalImports).length
-console.log(
-  `arch:check passed (legacy/state files ${legacyCount}, hook orchestration ${hookCount}, high-mock render tests ${testCount}, atom-alias hooks ${aliasCount}, updater components ${updaterDecls} in ${updaterCount} files, index/styled ${indexStyledFiles} files across ${indexStyledModules} modules, deprecated tooltip/modal files ${deprecatedCount})`,
-)
+console.log('✅ arch:check passed')
+console.log(`- legacy/state files: ${legacyCount}`)
+console.log(`- hook orchestration: ${hookCount}`)
+console.log(`- high-mock render tests: ${testCount}`)
+console.log(`- atom-alias hooks: ${aliasCount}`)
+console.log(`- updater components: ${updaterDecls} in ${updaterCount} files`)
+console.log(`- index/styled files: ${indexStyledFiles} across ${indexStyledModules} modules`)
+console.log(`- deprecated tooltip/modal files: ${deprecatedCount}`)
 
 function collectFrontendSnapshot(root, repo) {
   const snapshot = emptySnapshot()
