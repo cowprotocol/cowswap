@@ -26,18 +26,22 @@ export function formatOrderProgress(
   return filled ? `${filled} · ${timeLeft} left` : `Expires in ${timeLeft}`
 }
 
-/** `Part 2/4 in 10 min`, in seconds during the last minute, or `Part 1/4 · Creating…` until a started part is posted */
-export function formatTwapProgress({ isScheduled, part, partsCount, secondsLeft, isLastPart }: TwapProgress): string {
+/**
+ * `Part 2/4 in 10 min` until a scheduled part starts, `Part 2/4 · Creating…` until it is posted, then
+ * `Part 2/4 · 10 min left` until it expires. The last minute is in seconds
+ */
+export function formatTwapProgress({ status, part, partsCount, secondsLeft }: TwapProgress): string {
   const label = `Part ${part}/${partsCount}`
 
-  if (isScheduled && secondsLeft === 0) return `${label} · Creating…`
+  if (status === 'finished') return `${label} · Finished`
+  if (status === 'scheduled' && secondsLeft === 0) return `${label} · Creating…`
 
   const timeLeft =
     secondsLeft < SECONDS_PER_MINUTE
       ? `${secondsLeft} sec`
       : formatDuration(Math.floor(secondsLeft / SECONDS_PER_MINUTE))
 
-  return isLastPart && !isScheduled ? `${label} · ${timeLeft} left` : `${label} in ${timeLeft}`
+  return status === 'open' ? `${label} · ${timeLeft} left` : `${label} in ${timeLeft}`
 }
 
 /** `now` in unix seconds */
@@ -48,7 +52,7 @@ export function getOrderStatusLabel(
 ): string {
   if (isCancelling) return 'Cancelling…'
   if (status === OrderStatus.PRESIGNATURE_PENDING) return 'Awaiting signature'
-  if (twapProgress) return twapProgress.isScheduled ? 'Scheduled' : 'Open'
+  if (twapProgress) return twapProgress.status === 'scheduled' ? 'Scheduled' : 'Open'
 
   return validTo <= now ? 'Expired' : 'Open'
 }

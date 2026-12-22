@@ -2,7 +2,7 @@ import { OrderStatus } from '@cowprotocol/cow-sdk'
 
 import { formatOrderProgress, formatTwapProgress, getOrderStatusLabel } from './orderProgress'
 
-import type { TwapProgress } from './twapProgress'
+import type { TwapPartStatus, TwapProgress } from './twapProgress'
 
 const NOW = 1_800_000_000
 
@@ -33,12 +33,11 @@ describe('formatOrderProgress', () => {
 
 describe('formatTwapProgress', () => {
   const progress = (overrides: Partial<TwapProgress>): TwapProgress => ({
-    isScheduled: false,
+    status: 'scheduled',
     part: 2,
     partsCount: 4,
     targetTime: NOW,
     secondsLeft: 600,
-    isLastPart: false,
     ...overrides,
   })
 
@@ -54,28 +53,25 @@ describe('formatTwapProgress', () => {
   })
 
   it('shows a started part as being created until it is posted', () => {
-    expect(formatTwapProgress(progress({ isScheduled: true, part: 1, secondsLeft: 0 }))).toBe('Part 1/4 · Creating…')
+    expect(formatTwapProgress(progress({ secondsLeft: 0 }))).toBe('Part 2/4 · Creating…')
   })
 
-  it('shows the time left of the last part once it has started', () => {
-    expect(formatTwapProgress(progress({ part: 4, isLastPart: true, secondsLeft: 720 }))).toBe('Part 4/4 · 12 min left')
+  it('shows the time left of a posted part', () => {
+    expect(formatTwapProgress(progress({ status: 'open', secondsLeft: 720 }))).toBe('Part 2/4 · 12 min left')
   })
 
-  it('counts down to the start of a TWAP with a single part', () => {
-    const singlePart = { isScheduled: true, isLastPart: true, part: 1, partsCount: 1 }
-
-    expect(formatTwapProgress(progress({ ...singlePart, secondsLeft: 30 }))).toBe('Part 1/1 in 30 sec')
+  it('shows no time once the last part is finished', () => {
+    expect(formatTwapProgress(progress({ status: 'finished', part: 4 }))).toBe('Part 4/4 · Finished')
   })
 })
 
 describe('getOrderStatusLabel', () => {
-  const twapProgress = (isScheduled: boolean): TwapProgress => ({
-    isScheduled,
+  const twapProgress = (status: TwapPartStatus): TwapProgress => ({
+    status,
     part: 1,
     partsCount: 2,
     targetTime: NOW + 600,
     secondsLeft: 600,
-    isLastPart: false,
   })
 
   it('shows Open until validTo, then Expired', () => {
@@ -98,14 +94,14 @@ describe('getOrderStatusLabel', () => {
     expect(
       getOrderStatusLabel(
         { status: OrderStatus.OPEN, validTo: NOW - 60, isCancelling: false },
-        twapProgress(true),
+        twapProgress('scheduled'),
         NOW,
       ),
     ).toBe('Scheduled')
     expect(
       getOrderStatusLabel(
         { status: OrderStatus.OPEN, validTo: NOW - 60, isCancelling: false },
-        twapProgress(false),
+        twapProgress('open'),
         NOW,
       ),
     ).toBe('Open')
@@ -118,7 +114,7 @@ describe('getOrderStatusLabel', () => {
     expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.PRESIGNATURE_PENDING }, null, NOW)).toBe(
       'Cancelling…',
     )
-    expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.OPEN }, twapProgress(true), NOW)).toBe(
+    expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.OPEN }, twapProgress('scheduled'), NOW)).toBe(
       'Cancelling…',
     )
   })

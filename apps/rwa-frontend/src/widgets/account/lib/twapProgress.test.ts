@@ -1,54 +1,81 @@
-import { getTwapProgress } from './twapProgress'
+import { getTwapProgress, type TwapPartStatus, type TwapSchedule } from './twapProgress'
 
-const SCHEDULE = { startTime: 1_790_000_000, interval: 3600, partsCount: 10, isAwaitingFirstPart: false }
+const START = 1_790_000_000
+const HOUR = 3600
+const SCHEDULE: TwapSchedule = { startTime: START, interval: HOUR, partDuration: HOUR, partsCount: 3 }
+
+function withPart(index: number, status: TwapPartStatus): TwapSchedule {
+  return { ...SCHEDULE, loadedPart: { index, status } }
+}
 
 describe('getTwapProgress', () => {
   it('counts down to the first part before the TWAP starts', () => {
-    expect(getTwapProgress(SCHEDULE, SCHEDULE.startTime - 2 * 3600)).toEqual({
-      isScheduled: true,
+    expect(getTwapProgress(SCHEDULE, START - 2 * HOUR)).toEqual({
+      status: 'scheduled',
       part: 1,
-      partsCount: 10,
-      targetTime: SCHEDULE.startTime,
-      secondsLeft: 2 * 3600,
-      isLastPart: false,
+      partsCount: 3,
+      targetTime: START,
+      secondsLeft: 2 * HOUR,
     })
   })
 
-  it('stays scheduled after the start until the first part is in the order book', () => {
-    expect(getTwapProgress({ ...SCHEDULE, isAwaitingFirstPart: true }, SCHEDULE.startTime + 30)).toEqual({
-      isScheduled: true,
-      part: 1,
-      partsCount: 10,
-      targetTime: SCHEDULE.startTime,
+  it('keeps a started part scheduled until it is posted', () => {
+    expect(getTwapProgress(withPart(1, 'scheduled'), START + HOUR + 30)).toEqual({
+      status: 'scheduled',
+      part: 2,
+      partsCount: 3,
+      targetTime: START + HOUR,
       secondsLeft: 0,
-      isLastPart: false,
     })
   })
 
-  it('counts down to the next part', () => {
-    expect(getTwapProgress(SCHEDULE, SCHEDULE.startTime + 3 * 3600 - 24 * 60)).toEqual({
-      isScheduled: false,
-      part: 4,
-      partsCount: 10,
-      targetTime: SCHEDULE.startTime + 3 * 3600,
-      secondsLeft: 24 * 60,
-      isLastPart: false,
+  it('counts down to the expiry of a posted part', () => {
+    expect(getTwapProgress(withPart(1, 'open'), START + HOUR + 600)).toEqual({
+      status: 'open',
+      part: 2,
+      partsCount: 3,
+      targetTime: START + 2 * HOUR,
+      secondsLeft: HOUR - 600,
     })
   })
 
-  it('moves on to the next part at the moment a part starts', () => {
-    expect(getTwapProgress(SCHEDULE, SCHEDULE.startTime + 3600 - 5)).toMatchObject({ part: 2, secondsLeft: 5 })
-    expect(getTwapProgress(SCHEDULE, SCHEDULE.startTime + 3600)).toMatchObject({ part: 3, secondsLeft: 3600 })
+  it('schedules the next part once the running one is finished', () => {
+    expect(getTwapProgress(withPart(0, 'finished'), START + 60)).toEqual({
+      status: 'scheduled',
+      part: 2,
+      partsCount: 3,
+      targetTime: START + HOUR,
+      secondsLeft: HOUR - 60,
+    })
   })
 
-  it('counts down to the end of the last part', () => {
-    expect(getTwapProgress(SCHEDULE, SCHEDULE.startTime + 9 * 3600 + 48 * 60)).toEqual({
-      isScheduled: false,
-      part: 10,
-      partsCount: 10,
-      targetTime: SCHEDULE.startTime + 10 * 3600,
-      secondsLeft: 12 * 60,
-      isLastPart: true,
+  it('schedules the part that starts after the TWAP was loaded', () => {
+    expect(getTwapProgress(withPart(0, 'open'), START + HOUR)).toMatchObject({
+      status: 'scheduled',
+      part: 2,
+      secondsLeft: 0,
     })
+  })
+
+  it('schedules the next part when the running one expires before its interval ends', () => {
+    const schedule = { ...withPart(0, 'open'), partDuration: 600 }
+
+    expect(getTwapProgress(schedule, START + 599)).toMatchObject({ status: 'open', part: 1, secondsLeft: 1 })
+    expect(getTwapProgress(schedule, START + 600)).toMatchObject({
+      status: 'scheduled',
+      part: 2,
+      secondsLeft: HOUR - 600,
+    })
+  })
+
+  it('finishes with the last part', () => {
+    expect(getTwapProgress(withPart(2, 'finished'), START + 2 * HOUR + 600)).toEqual({
+      status: 'finished',
+      part: 3,
+      partsCount: 3,
+      targetTime: START + 3 * HOUR,
+      secondsLeft: HOUR - 600,
+    })
+    expect(getTwapProgress(withPart(2, 'open'), START + 3 * HOUR)).toMatchObject({ status: 'finished', part: 3 })
   })
 })

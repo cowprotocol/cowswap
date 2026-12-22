@@ -8,7 +8,7 @@ import {
 } from '@cowprotocol/cow-sdk'
 import type { TwapOrder } from '@cowprotocol/sdk-composable'
 
-import { collectTwapOrders, isAwaitingFirstTwapPart } from './twapOrders'
+import { collectTwapOrders, getLoadedTwapPart } from './twapOrders'
 
 import { collectPages } from '../lib/collectPages'
 import { getOrderType, type OrderType } from '../lib/orderType'
@@ -115,9 +115,9 @@ function getOrderDetails(order: EnrichedOrder): Omit<OpenOrder, keyof TradeLeg> 
 
 function getTwapDetails(
   { eventId, hash, owner, resolvedOwner, schedule, executedAmounts, createdAt }: TwapOrder,
-  isAwaitingFirstPart: boolean,
+  loadedPart: TwapSchedule['loadedPart'],
 ): Omit<OpenOrder, keyof TradeLeg> {
-  const { partSellAmount, numberOfParts, effectiveStartTime, timeBetweenParts } = schedule
+  const { partSellAmount, numberOfParts, effectiveStartTime, timeBetweenParts, durationOfPart } = schedule
 
   return {
     uid: eventId,
@@ -133,8 +133,9 @@ function getTwapDetails(
     twapSchedule: {
       startTime: effectiveStartTime,
       interval: timeBetweenParts,
+      partDuration: durationOfPart || timeBetweenParts,
       partsCount: numberOfParts,
-      isAwaitingFirstPart,
+      loadedPart,
     },
   }
 }
@@ -160,7 +161,7 @@ async function getTwapOpenOrders(
   })
 
   return Promise.all(
-    openTwaps.map(async ({ twap, leg }) => ({ ...leg, ...getTwapDetails(twap, await isAwaitingFirstTwapPart(twap)) })),
+    openTwaps.map(async ({ twap, leg }) => ({ ...leg, ...getTwapDetails(twap, await getLoadedTwapPart(twap)) })),
   )
 }
 

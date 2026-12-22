@@ -223,38 +223,33 @@ describe('getOpenOrders', () => {
       counterToken: { symbol: 'USDC' },
       filledFraction: 0.5,
       validTo: 1_790_001_200,
-      twapSchedule: { startTime: 1_790_000_000, interval: 600, partsCount: 2, isAwaitingFirstPart: false },
+      twapSchedule: { startTime: 1_790_000_000, interval: 600, partDuration: 600, partsCount: 2 },
       isSoftCancellable: false,
     })
   })
 
   it.each([
-    ['unconfirmed', true],
-    ['open', false],
-    ['fulfilled', false],
-  ])('tells whether a new TWAP awaits its first part when that part is %s', async (status, isAwaitingFirstPart) => {
-    const createdAt = Math.floor(Date.now() / 1000) - 30
+    ['unconfirmed', 'scheduled'],
+    ['open', 'open'],
+    ['fulfilled', 'finished'],
+    ['expired', 'finished'],
+    ['cancelled', 'finished'],
+  ])('loads the part whose interval is running when that part is %s', async (apiStatus, status) => {
+    const startTime = Math.floor(Date.now() / 1000) - 630
 
     getOrdersMock.mockResolvedValue([])
     getTwapOrdersMock.mockImplementation(
-      twapPage(1, [
-        twap({
-          chainId: 1,
-          createdAt,
-          schedule: { ...TWAP_SCHEDULE, effectiveStartTime: createdAt },
-          executedAmounts: { executedSellAmount: 0n },
-        }),
-      ]),
+      twapPage(1, [twap({ chainId: 1, schedule: { ...TWAP_SCHEDULE, effectiveStartTime: startTime } })]),
     )
-    getTwapPartOrdersMock.mockResolvedValue({ items: [{ status }], totalCount: 2 })
+    getTwapPartOrdersMock.mockResolvedValue({ items: [{ status: apiStatus }], totalCount: 2 })
 
     const [order] = await getOpenOrders({ owner: OWNER, tokens: [AAPLX_MAINNET] })
 
     expect(getTwapPartOrdersMock).toHaveBeenCalledWith(
       { eventId: 'event-1', chainId: 1 },
-      { direction: 'asc', limit: 1 },
+      { direction: 'asc', offset: 1, limit: 1 },
     )
-    expect(order.twapSchedule?.isAwaitingFirstPart).toBe(isAwaitingFirstPart)
+    expect(order.twapSchedule?.loadedPart).toEqual({ index: 1, status })
   })
 
   it('keeps the TWAP parts when the TWAPs fail to load', async () => {

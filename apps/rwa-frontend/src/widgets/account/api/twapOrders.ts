@@ -1,7 +1,8 @@
 import type { SupportedChainId } from '@cowprotocol/cow-sdk'
-import type { TwapOrder } from '@cowprotocol/sdk-composable'
+import type { TwapOrder, TwapPartOrderStatus } from '@cowprotocol/sdk-composable'
 
 import { collectPages } from '../lib/collectPages'
+import { getRunningPartIndex, type TwapPartStatus, type TwapSchedule } from '../lib/twapProgress'
 
 import { programmaticOrderApi } from '@/shared/api'
 
@@ -24,21 +25,33 @@ export function collectTwapOrders<R>(
   )
 }
 
-export async function isAwaitingFirstTwapPart({
+/** The part whose interval is running, `undefined` before the TWAP starts */
+export async function getLoadedTwapPart({
   eventId,
   chainId,
-  executedAmounts,
-  schedule: { effectiveStartTime, timeBetweenParts },
-}: TwapOrder): Promise<boolean> {
-  const isPastFirstPart = Date.now() / 1000 >= effectiveStartTime + timeBetweenParts
+  schedule: { effectiveStartTime, timeBetweenParts, numberOfParts },
+}: TwapOrder): Promise<TwapSchedule['loadedPart']> {
+  const index = getRunningPartIndex(
+    { startTime: effectiveStartTime, interval: timeBetweenParts, partsCount: numberOfParts },
+    Date.now() / 1000,
+  )
 
-  if (isPastFirstPart || executedAmounts.executedSellAmount > 0n) return false
+  if (index < 0) return undefined
 
   try {
-    const { items } = await programmaticOrderApi.getTwapPartOrders({ eventId, chainId }, { direction: 'asc', limit: 1 })
+    const { items } = await programmaticOrderApi.getTwapPartOrders(
+      { eventId, chainId },
+      { direction: 'asc', offset: index, limit: 1 },
+    )
 
-    return !items.length || items[0].status === 'unconfirmed'
+    return { index, status: getPartStatus(items[0]?.status) }
   } catch {
-    return false
+    return { index, status: 'open' }
   }
+}
+
+function getPartStatus(status: TwapPartOrderStatus | undefined): TwapPartStatus {
+  if (!status || status === 'unconfirmed') return 'scheduled'
+
+  return status === 'open' ? 'open' : 'finished'
 }
