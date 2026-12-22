@@ -19,8 +19,7 @@ import * as styledEl from './MultipleCancellationMenu.styled'
 
 import { useGetShowCancellationModal } from '../../hooks/useGetShowCancellationModal'
 import { ordersTableStateAtom } from '../../state/ordersTable.atoms'
-import { OrderTableItem } from '../../state/ordersTable.types'
-import { isParsedOrder } from '../../utils/orderTableGroupUtils'
+import { getCancelAllMenuRoute, getCancelSelectedMenuRoute } from '../../utils/getMenuCancellationRoute'
 
 interface MultipleCancellationMenuProps {
   pendingOrders: ParsedOrder[]
@@ -56,28 +55,28 @@ export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellation
     [getShowCancellationModal],
   )
 
-  // Solana batch cancellation bundles the orders into a single transaction, so "cancel all" is capped
-  // the same way manual selection is (see useOrderActions) to keep that transaction from overflowing.
   const cancelAllPendingOrders = useCallback(() => {
-    const ordersForCancelAll = isSolana ? cancellableOrders.slice(0, MAX_SOLANA_BATCH_CANCEL_ORDERS) : pendingOrders
-    const singleOrder = ordersForCancelAll.length === 1 ? ordersForCancelAll[0] : undefined
+    const { singleOrder, bulkOrders } = getCancelAllMenuRoute({
+      pendingOrders,
+      cancellableOrders,
+      isSolana,
+    })
 
     if (singleOrder && openSingleCancellation(singleOrder)) return
 
-    multipleCancellation(ordersForCancelAll)
+    multipleCancellation(bulkOrders)
   }, [cancellableOrders, isSolana, multipleCancellation, openSingleCancellation, pendingOrders])
 
   const cancelSelectedOrders = useCallback(() => {
-    const selectedOrder = ordersToCancel.length === 1 ? ordersToCancel[0] : undefined
+    const { singleOrder, bulkOrders } = getCancelSelectedMenuRoute({
+      ordersToCancel,
+      pendingOrders,
+      tableOrders,
+    })
 
-    if (selectedOrder) {
-      const parsedOrder =
-        pendingOrders.find((order) => order.id === selectedOrder.id) ?? findParsedOrder(tableOrders, selectedOrder.id)
+    if (singleOrder && openSingleCancellation(singleOrder)) return
 
-      if (parsedOrder && openSingleCancellation(parsedOrder)) return
-    }
-
-    multipleCancellation(ordersToCancel)
+    multipleCancellation(bulkOrders)
   }, [multipleCancellation, openSingleCancellation, ordersToCancel, pendingOrders, tableOrders])
 
   const clearSelection = useCallback(() => {
@@ -125,20 +124,4 @@ export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellation
       )}
     </styledEl.Wrapper>
   )
-}
-
-function findParsedOrder(items: OrderTableItem[], orderId: string): ParsedOrder | undefined {
-  for (const item of items) {
-    if (isParsedOrder(item)) {
-      if (item.id === orderId) return item
-      continue
-    }
-
-    if (item.parent.id === orderId) return item.parent
-
-    const childOrder = item.children.find((order) => order.id === orderId)
-    if (childOrder) return childOrder
-  }
-
-  return undefined
 }

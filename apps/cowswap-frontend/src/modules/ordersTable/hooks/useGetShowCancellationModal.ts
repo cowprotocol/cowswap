@@ -5,6 +5,7 @@ import { useCancelOrder, type UseCancelOrderReturn } from 'common/hooks/useCance
 import { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
 import { ordersTableStateAtom } from '../state/ordersTable.atoms'
+import { getOrderForCancellationModal } from '../utils/getOrderForCancellationModal'
 
 /**
  * Returns a getter that maps an order to the callback opening the single-order cancellation modal.
@@ -17,9 +18,7 @@ export function useGetShowCancellationModal(): (order: ParsedOrder) => UseCancel
 
   return useCallback(
     (order: ParsedOrder) => {
-      if (order.isEoaTwapOrder && order.composableCowInfo?.isVirtualPart) return null
-
-      const rawOrder = order.cancellationOrder ?? reduxOrders.find((item) => item.id === order.id)
+      const rawOrder = getOrderForCancellationModal(order, reduxOrders)
 
       return rawOrder ? cancelOrder(rawOrder) : null
     },
