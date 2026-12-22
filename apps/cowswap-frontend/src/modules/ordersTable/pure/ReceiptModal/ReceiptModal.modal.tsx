@@ -100,7 +100,7 @@ const TOOLTIPS_MSG: Record<string, MessageDescriptor> = {
   FILLED_TWAP: msg`How much of the order has been filled.`,
   SURPLUS: msg`The amount of extra tokens you get on top of your limit price.`,
   CREATED: msg`Your order was created on this date & time. It will remain open until it expires or is filled.`,
-  START_TIME_TWAP: msg`Your order becomes active on this date & time. It will remain open until it expires or is filled.`,
+  START_TIME_TWAP: msg`Your order activation date & time.`,
   RECEIVER: msg`The account address which will/did receive the bought amount.`,
   EXPIRY: msg`If your order has not been filled by this date & time, it will expire. Don't worry - expirations and order placement are free on CoW Swap!`,
 }
