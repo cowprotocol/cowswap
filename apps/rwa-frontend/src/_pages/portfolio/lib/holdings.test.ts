@@ -1,4 +1,4 @@
-import { buildHoldings, getPortfolioTotals, type HoldingPrices, isEmptyWallet } from './holdings'
+import { buildHoldings, getPortfolioTotals, holdingsUseTokenPrice, type HoldingPrices, isEmptyWallet } from './holdings'
 
 import { getTokenKey, type RwaAsset, type RwaToken } from '@/entities/asset'
 
@@ -213,6 +213,22 @@ describe('getPortfolioTotals', () => {
 
   it('has no value without prices', () => {
     expect(getPortfolioTotals([]).value).toBeNull()
+  })
+})
+
+describe('holdingsUseTokenPrice', () => {
+  it('is true when a held token has a token price and no share multiplier', () => {
+    const holdings = buildHoldings([AAPL], APPLE_POSITIONS, prices({ [getTokenKey(AAPLX)]: 210 }))
+
+    expect(holdingsUseTokenPrice(holdings, prices({ [getTokenKey(AAPLX)]: 210 }))).toBe(true)
+  })
+
+  it('is false when every held token has a share multiplier', () => {
+    const tokenPrices = { [getTokenKey(AAPLX)]: 210, [getTokenKey(AAPLX_BNB)]: 210 }
+    const shares = { [getTokenKey(AAPLX)]: 1, [getTokenKey(AAPLX_BNB)]: 1 }
+    const holdings = buildHoldings([AAPL], APPLE_POSITIONS, prices(tokenPrices, shares))
+
+    expect(holdingsUseTokenPrice(holdings, prices(tokenPrices, shares))).toBe(false)
   })
 })
 

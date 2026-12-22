@@ -6,7 +6,7 @@ import { useCallback, useMemo } from 'react'
 import { portfolioMarketsQueryAtomFamily } from './portfolioMarketsQueryAtom'
 
 import { getHeldTickersKey } from '../lib/heldTickers'
-import { buildHoldings, type Holding, type HoldingPrices } from '../lib/holdings'
+import { buildHoldings, holdingsUseTokenPrice, type Holding, type HoldingPrices } from '../lib/holdings'
 import { matchesPortfolioFilter, type PortfolioFilter } from '../lib/portfolioFilter'
 
 import { getTokenKey, type RwaAssetSummary, type RwaAssetWithMarket, type RwaTokenSummary } from '@/entities/asset'
@@ -50,7 +50,7 @@ export interface Portfolio {
   pricesUpdatedAt: string | null
   /** No market data and no error yet: every holding is unpriced until it loads */
   arePricesLoading: boolean
-  /** `/rwas/markets` failed, so the shown prices are missing or from the last successful load */
+  /** Market or retained token prices failed to refresh, so the shown values may be outdated */
   arePricesDegraded: boolean
   arePricesRefreshing: boolean
   refreshPrices(): void
@@ -68,7 +68,7 @@ interface PortfolioInput {
   heldTickersKey: string
   holdings: Holding[] | null
   markets: RwaAssetWithMarket[] | undefined
-  marketsData: { degraded: boolean; marketsDegraded: boolean } | undefined
+  marketsData: { degraded: boolean; marketsDegraded: boolean; tokenMarketsDegraded: boolean } | undefined
   marketsError: Error | null
   orders: Portfolio['orders']
   positions: Position[] | null
@@ -168,13 +168,17 @@ function getPricesStatus(
   markets: RwaAssetWithMarket[] | undefined,
   marketsError: Error | null,
   marketsDegraded: boolean | undefined,
+  tokenPricesDegraded: boolean,
   arePricesFetching: boolean,
 ): Pick<Portfolio, 'arePricesLoading' | 'arePricesDegraded' | 'arePricesRefreshing'> {
   const hasPricesResult = Boolean(markets || marketsError)
 
   return {
     arePricesLoading: heldTickersKey !== '' && !hasPricesResult,
-    arePricesDegraded: heldTickersKey !== '' && hasPricesResult && (Boolean(marketsError) || marketsDegraded === true),
+    arePricesDegraded:
+      heldTickersKey !== '' &&
+      hasPricesResult &&
+      (Boolean(marketsError) || marketsDegraded === true || tokenPricesDegraded),
     arePricesRefreshing: arePricesFetching && hasPricesResult,
   }
 }
@@ -219,6 +223,7 @@ function toPortfolio({
     markets,
     marketsError,
     marketsData?.marketsDegraded,
+    marketsData?.tokenMarketsDegraded === true && holdings !== null && holdingsUseTokenPrice(holdings, prices),
     arePricesFetching,
   )
 
