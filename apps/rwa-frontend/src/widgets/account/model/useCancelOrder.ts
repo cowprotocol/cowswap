@@ -36,38 +36,43 @@ export function useCancelOrder(): (order: OpenOrder, type: CancellationType) => 
           ? await cancelCowShedTwap({ config, chainId, twap: cowShedTwap })
           : await cancelOrder({ config, chainId, orderUid: uid, type })
 
-        if (txHash) {
-          if (!isHash(txHash)) throw new Error(`Unexpected transaction hash: ${txHash}`)
+        if (!txHash) {
+          setCancellation(uid, { status: 'pending', type: 'soft' })
+          trackEvent('order_cancel', { chainId, cancellationType: 'soft', result: 'cancelled' })
 
-          setCancellation(uid, { status: 'pending', type: 'hard', txHash })
-
-          let replacement: ReplacementReason | undefined
-
-          const receipt = await waitForTransactionReceipt(config, {
-            chainId,
-            hash: txHash,
-            onReplaced: ({ reason, transaction }) => {
-              replacement = reason
-
-              if (reason === 'repriced') {
-                setCancellation(uid, { status: 'pending', type: 'hard', txHash: transaction.hash })
-              }
-            },
-          })
-
-          if (replacement === 'cancelled') {
-            setCancellation(uid, null)
-            trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'rejected' })
-
-            return
-          }
-
-          if (replacement === 'replaced') throw new Error('The cancellation transaction was replaced')
-          if (receipt.status === 'reverted') throw new Error('The cancellation transaction reverted')
+          return
         }
 
-        setCancellation(uid, { status: 'cancelled', type })
-        trackEvent('order_cancel', { chainId, cancellationType: type, result: 'cancelled' })
+        if (!isHash(txHash)) throw new Error(`Unexpected transaction hash: ${txHash}`)
+
+        setCancellation(uid, { status: 'pending', type: 'hard', txHash })
+
+        let replacement: ReplacementReason | undefined
+
+        const receipt = await waitForTransactionReceipt(config, {
+          chainId,
+          hash: txHash,
+          onReplaced: ({ reason, transaction }) => {
+            replacement = reason
+
+            if (reason === 'repriced') {
+              setCancellation(uid, { status: 'pending', type: 'hard', txHash: transaction.hash })
+            }
+          },
+        })
+
+        if (replacement === 'cancelled') {
+          setCancellation(uid, null)
+          trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'rejected' })
+
+          return
+        }
+
+        if (replacement === 'replaced') throw new Error('The cancellation transaction was replaced')
+        if (receipt.status === 'reverted') throw new Error('The cancellation transaction reverted')
+
+        setCancellation(uid, { status: 'cancelled', type: 'hard' })
+        trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'cancelled' })
         await queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
       } catch (err: unknown) {
         const error = normalizeError(err)

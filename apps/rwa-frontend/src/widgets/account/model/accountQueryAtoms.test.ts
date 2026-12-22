@@ -32,6 +32,7 @@ describe('openOrdersQueryAtomFamily', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(store.get(queryAtom).data?.map(({ uid }) => uid)).toEqual(['limit', 'pending'])
+    expect(store.get(queryAtom).data?.map(({ isCancelling }) => !!isCancelling)).toEqual([false, true])
 
     unsubscribe()
     queryClient.clear()

@@ -112,7 +112,9 @@ function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
         </span>
       </td>
       <td className={styles.numeric}>
-        <StatusBadge tone="neutral">{getOrderStatusLabel(order, twapProgress, now)}</StatusBadge>
+        <StatusBadge tone={order.isCancelling ? 'negative' : 'neutral'}>
+          {getOrderStatusLabel(order, twapProgress, now)}
+        </StatusBadge>
         <span className={styles.secondary}>
           {twapProgress ? formatTwapProgress(twapProgress) : formatOrderProgress(order, now)}
         </span>

@@ -23,3 +23,22 @@ export function collectTwapOrders<R>(
     { pageSize: TWAP_ORDERS_PAGE_SIZE, maxPages: MAX_TWAP_ORDERS_PAGES },
   )
 }
+
+export async function isAwaitingFirstTwapPart({
+  eventId,
+  chainId,
+  executedAmounts,
+  schedule: { effectiveStartTime, timeBetweenParts },
+}: TwapOrder): Promise<boolean> {
+  const isPastFirstPart = Date.now() / 1000 >= effectiveStartTime + timeBetweenParts
+
+  if (isPastFirstPart || executedAmounts.executedSellAmount > 0n) return false
+
+  try {
+    const { items } = await programmaticOrderApi.getTwapPartOrders({ eventId, chainId }, { direction: 'asc', limit: 1 })
+
+    return !items.length || items[0].status === 'unconfirmed'
+  } catch {
+    return false
+  }
+}

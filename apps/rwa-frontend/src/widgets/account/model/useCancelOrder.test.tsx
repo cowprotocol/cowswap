@@ -46,7 +46,7 @@ function renderCancelOrder(): {
 describe('useCancelOrder', () => {
   afterEach(() => jest.resetAllMocks())
 
-  it('marks a soft-cancelled order and refetches the open orders', async () => {
+  it('keeps a soft-cancelled order cancelling until the next refresh of the open orders', async () => {
     cancelOrderMock.mockResolvedValue(null)
     const { result, invalidateQueries } = renderCancelOrder()
 
@@ -55,8 +55,8 @@ describe('useCancelOrder', () => {
     expect(cancelOrderMock).toHaveBeenCalledWith(
       expect.objectContaining({ chainId: 1, orderUid: '0xuid', type: 'soft' }),
     )
-    expect(result.current.state).toEqual({ status: 'cancelled', type: 'soft' })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['rwa', 'open-orders'] })
+    expect(result.current.state).toEqual({ status: 'pending', type: 'soft' })
+    expect(invalidateQueries).not.toHaveBeenCalled()
   })
 
   it('cancels a TWAP placed by an EOA through its CoW Shed', async () => {
@@ -76,7 +76,7 @@ describe('useCancelOrder', () => {
     let confirm: (receipt: { status: string }) => void = () => undefined
     cancelOrderMock.mockResolvedValue(TX_HASH)
     waitForReceiptMock.mockReturnValue(new Promise((resolve) => (confirm = resolve)))
-    const { result } = renderCancelOrder()
+    const { result, invalidateQueries } = renderCancelOrder()
 
     let cancelling: Promise<void> = Promise.resolve()
     await act(async () => {
@@ -92,6 +92,7 @@ describe('useCancelOrder', () => {
 
     expect(waitForReceiptMock).toHaveBeenCalledWith({}, expect.objectContaining({ chainId: 1, hash: TX_HASH }))
     expect(result.current.state).toEqual({ status: 'cancelled', type: 'hard' })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['rwa', 'open-orders'] })
   })
 
   it('reports a reverted cancellation transaction', async () => {

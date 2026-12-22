@@ -29,6 +29,8 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
   const forgetFailedCancellation = useSetAtom(forgetFailedOrderCancellationAtom)
 
   useEffect(() => {
+    forgetFailedCancellation(order.uid)
+
     return () => forgetFailedCancellation(order.uid)
   }, [forgetFailedCancellation, order.uid])
 
@@ -36,15 +38,16 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
     return <span className={styles.secondary}>Confirm in your wallet…</span>
   }
 
-  if (cancellation?.status === 'pending') {
-    const txUrl = getExplorerTxUrl(order.chainId, cancellation.txHash)
+  const txUrl =
+    cancellation?.status === 'pending' && cancellation.type === 'hard'
+      ? getExplorerTxUrl(order.chainId, cancellation.txHash)
+      : null
 
-    return txUrl ? (
+  if (txUrl) {
+    return (
       <a className={styles.link} href={txUrl} target="_blank" rel="noopener noreferrer">
-        Cancelling…&nbsp;↗
+        Transaction&nbsp;↗
       </a>
-    ) : (
-      <span className={styles.secondary}>Cancelling…</span>
     )
   }
 
@@ -86,6 +89,8 @@ function cancelItem(label: string, type: CancellationType, cancel: (type: Cancel
 }
 
 function getCancelItems(order: OpenOrder, cancel: (type: CancellationType) => void): RowMenuItem[] {
+  if (order.isCancelling) return []
+
   // The UID cancellations don't stop a TWAP. A Safe's TWAP is cancelled in the trade widget
   if (order.type === 'twap') return order.cowShedTwap ? [cancelItem('Cancel on-chain', 'hard', cancel)] : []
 

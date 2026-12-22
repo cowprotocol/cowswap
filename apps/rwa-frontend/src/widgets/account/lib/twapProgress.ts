@@ -1,5 +1,5 @@
 export interface TwapProgress {
-  /** No part has started yet */
+  /** No part has been posted to the order book yet */
   isScheduled: boolean
   /** 1-based: the next part, or the last one once it has started */
   part: number
@@ -15,11 +15,15 @@ export interface TwapSchedule {
   /** Seconds between parts */
   interval: number
   partsCount: number
+  isAwaitingFirstPart: boolean
 }
 
 /** `now` in unix seconds */
-export function getTwapProgress({ startTime, interval, partsCount }: TwapSchedule, now: number): TwapProgress {
-  if (now < startTime) {
+export function getTwapProgress(
+  { startTime, interval, partsCount, isAwaitingFirstPart }: TwapSchedule,
+  now: number,
+): TwapProgress {
+  if (now < startTime || isAwaitingFirstPart) {
     return {
       isScheduled: true,
       part: 1,

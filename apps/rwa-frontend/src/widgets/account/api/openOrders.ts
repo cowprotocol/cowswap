@@ -8,7 +8,7 @@ import {
 } from '@cowprotocol/cow-sdk'
 import type { TwapOrder } from '@cowprotocol/sdk-composable'
 
-import { collectTwapOrders } from './twapOrders'
+import { collectTwapOrders, isAwaitingFirstTwapPart } from './twapOrders'
 
 import { collectPages } from '../lib/collectPages'
 import { getOrderType, type OrderType } from '../lib/orderType'
@@ -23,6 +23,7 @@ import { orderBookApi } from '@/shared/api'
 const ORDERS_PAGE_SIZE = 1000
 const MAX_ORDERS_PAGES = 10
 const OPEN_STATUSES: readonly OrderStatus[] = [OrderStatus.OPEN, OrderStatus.PRESIGNATURE_PENDING]
+const CANCELLATION_BUFFER_MS = 60_000
 const OFF_CHAIN_SIGNING_SCHEMES: readonly SigningScheme[] = [SigningScheme.EIP712, SigningScheme.ETHSIGN]
 
 export interface OpenOrder extends TradeLeg {
@@ -37,6 +38,7 @@ export interface OpenOrder extends TradeLeg {
   creationDate: string
   /** Can be cancelled with a signed message, otherwise only with a transaction */
   isSoftCancellable: boolean
+  isCancelling: boolean
   type: OrderType
   /** Set for a TWAP placed by an EOA, which is cancelled through its CoW Shed */
   cowShedTwap?: CowShedTwap
@@ -63,7 +65,7 @@ function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: Rwa
   return collectPages(
     (offset, limit) => orderBookApi.getOrders({ owner, offset, limit }, { chainId }),
     (order) => {
-      if (!OPEN_STATUSES.includes(order.status)) return null
+      if (!OPEN_STATUSES.includes(order.status) && !isBeingCancelled(order)) return null
 
       const leg = toTradeLeg(chainId, tokens, order)
 
@@ -106,19 +108,15 @@ function getOrderDetails(order: EnrichedOrder): Omit<OpenOrder, keyof TradeLeg> 
     creationDate: order.creationDate,
     // ETH-flow orders are owned by the ETH-flow contract, which can't sign a cancellation
     isSoftCancellable: !order.onchainOrderData && OFF_CHAIN_SIGNING_SCHEMES.includes(order.signingScheme),
+    isCancelling: isBeingCancelled(order),
     type: getOrderType(order),
   }
 }
 
-function getTwapDetails({
-  eventId,
-  hash,
-  owner,
-  resolvedOwner,
-  schedule,
-  executedAmounts,
-  createdAt,
-}: TwapOrder): Omit<OpenOrder, keyof TradeLeg> {
+function getTwapDetails(
+  { eventId, hash, owner, resolvedOwner, schedule, executedAmounts, createdAt }: TwapOrder,
+  isAwaitingFirstPart: boolean,
+): Omit<OpenOrder, keyof TradeLeg> {
   const { partSellAmount, numberOfParts, effectiveStartTime, timeBetweenParts } = schedule
 
   return {
@@ -128,16 +126,26 @@ function getTwapDetails({
     validTo: effectiveStartTime + timeBetweenParts * numberOfParts,
     creationDate: new Date(createdAt * 1000).toISOString(),
     isSoftCancellable: false,
+    isCancelling: false,
     type: 'twap',
     // A Safe owns its TWAPs, an EOA's are owned by its CoW Shed
     cowShedTwap: areAddressesEqual(owner, resolvedOwner) ? undefined : { eventId, hash, cowShedAddress: owner },
-    twapSchedule: { startTime: effectiveStartTime, interval: timeBetweenParts, partsCount: numberOfParts },
+    twapSchedule: {
+      startTime: effectiveStartTime,
+      interval: timeBetweenParts,
+      partsCount: numberOfParts,
+      isAwaitingFirstPart,
+    },
   }
 }
 
 /** TWAPs placed by an EOA are owned by its CoW Shed proxy, so the order book can't find them by the EOA */
-function getTwapOpenOrders(chainId: SupportedChainId, owner: string, tokens: RwaTokenSummary[]): Promise<OpenOrder[]> {
-  return collectTwapOrders(chainId, owner, (twap) => {
+async function getTwapOpenOrders(
+  chainId: SupportedChainId,
+  owner: string,
+  tokens: RwaTokenSummary[],
+): Promise<OpenOrder[]> {
+  const openTwaps = await collectTwapOrders(chainId, owner, (twap) => {
     if (twap.status !== 'open') return null
 
     const { sellToken, buyToken, partSellAmount, minPartLimit } = twap.schedule
@@ -148,8 +156,20 @@ function getTwapOpenOrders(chainId: SupportedChainId, owner: string, tokens: Rwa
       buyAmount: minPartLimit.toString(),
     })
 
-    return leg ? { ...leg, ...getTwapDetails(twap) } : null
+    return leg ? { twap, leg } : null
   })
+
+  return Promise.all(
+    openTwaps.map(async ({ twap, leg }) => ({ ...leg, ...getTwapDetails(twap, await isAwaitingFirstTwapPart(twap)) })),
+  )
+}
+
+function isBeingCancelled(order: EnrichedOrder): boolean {
+  return (
+    order.status === OrderStatus.CANCELLED &&
+    getFilledFraction(order) < 1 &&
+    Date.now() - Date.parse(order.creationDate) <= CANCELLATION_BUFFER_MS
+  )
 }
 
 function toFraction(executed: bigint, total: bigint): number {

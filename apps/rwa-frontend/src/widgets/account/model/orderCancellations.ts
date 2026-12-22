@@ -1,14 +1,16 @@
 import { atom } from 'jotai'
 
 import type { CancellationType } from '../api/cancelOrder'
+import type { OpenOrder } from '../api/openOrders'
 
 export type OrderCancellation =
   | { status: 'signing'; type: CancellationType }
+  | { status: 'pending'; type: 'soft' }
   | { status: 'pending'; type: 'hard'; txHash: string }
-  | { status: 'cancelled'; type: CancellationType }
+  | { status: 'cancelled'; type: 'hard' }
   | { status: 'failed'; type: CancellationType; error: string }
 
-/** By order uid. A cancelled order is left out of the open orders, see `openOrdersQueryAtomFamily` */
+/** By order uid, applied to the open orders in `openOrdersQueryAtomFamily` */
 export const orderCancellationsAtom = atom<Record<string, OrderCancellation>>({})
 
 export const setOrderCancellationAtom = atom(null, (get, set, uid: string, cancellation: OrderCancellation | null) => {
@@ -16,6 +18,15 @@ export const setOrderCancellationAtom = atom(null, (get, set, uid: string, cance
 
   set(orderCancellationsAtom, cancellation ? { ...rest, [uid]: cancellation } : rest)
 })
+
+export function applyOrderCancellations(
+  orders: OpenOrder[],
+  cancellations: Record<string, OrderCancellation>,
+): OpenOrder[] {
+  return orders
+    .filter(({ uid }) => cancellations[uid]?.status !== 'cancelled')
+    .map((order) => (cancellations[order.uid]?.status === 'pending' ? { ...order, isCancelling: true } : order))
+}
 
 export const forgetFailedOrderCancellationAtom = atom(null, (get, set, uid: string) => {
   if (get(orderCancellationsAtom)[uid]?.status !== 'failed') return

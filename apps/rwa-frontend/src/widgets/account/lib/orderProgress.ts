@@ -26,10 +26,11 @@ export function formatOrderProgress(
 
 /** `now` in unix seconds */
 export function getOrderStatusLabel(
-  { status, validTo }: Pick<OpenOrder, 'status' | 'validTo'>,
+  { status, validTo, isCancelling }: Pick<OpenOrder, 'status' | 'validTo' | 'isCancelling'>,
   twapProgress: TwapProgress | null,
   now: number,
 ): string {
+  if (isCancelling) return 'Cancelling…'
   if (status === OrderStatus.PRESIGNATURE_PENDING) return 'Awaiting signature'
   if (twapProgress) return twapProgress.isScheduled ? 'Scheduled' : 'Open'
 

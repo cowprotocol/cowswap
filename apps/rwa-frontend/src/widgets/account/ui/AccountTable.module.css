@@ -160,6 +160,11 @@
   color: var(--color-positive);
 }
 
+.negativeBadge {
+  background: color-mix(in srgb, var(--color-negative) 15%, transparent);
+  color: var(--color-negative);
+}
+
 .link {
   color: var(--color-accent);
   text-decoration: none;

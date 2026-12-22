@@ -1,6 +1,6 @@
 import { createStore, Provider } from 'jotai'
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { OrderActionsCell } from './OrderActionsCell'
 
@@ -121,14 +121,29 @@ describe('OrderActionsCell', () => {
 
   it('drops a failed cancellation when the order leaves the screen', () => {
     const store = createStore()
-    store.set(setOrderCancellationAtom, ORDER_UID, { status: 'failed', type: 'hard', error: 'Not found' })
     const { unmount } = renderCancellation(store, order({}))
+
+    act(() => store.set(setOrderCancellationAtom, ORDER_UID, { status: 'failed', type: 'hard', error: 'Not found' }))
 
     expect(screen.getByText('Cancellation failed')).toBeTruthy()
 
     unmount()
 
     expect(store.get(orderCancellationsAtom)[ORDER_UID]).toBeUndefined()
+  })
+
+  it('drops a cancellation that failed while the order was off the screen', () => {
+    const store = createStore()
+    store.set(setOrderCancellationAtom, ORDER_UID, { status: 'failed', type: 'hard', error: 'Not found' })
+    renderCancellation(store, order({}))
+
+    expect(screen.queryByText('Cancellation failed')).toBeNull()
+  })
+
+  it('offers no cancellation for an order that is already cancelling', () => {
+    openMenu(order({ isCancelling: true }))
+
+    expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual(['View on explorer'])
   })
 
   it.each<[string, OrderCancellation]>([

@@ -8,12 +8,13 @@ import { orderBookApi, programmaticOrderApi, readTokensMetadata } from '@/shared
 
 jest.mock('@/shared/api', () => ({
   orderBookApi: { getOrders: jest.fn() },
-  programmaticOrderApi: { getTwapOrders: jest.fn() },
+  programmaticOrderApi: { getTwapOrders: jest.fn(), getTwapPartOrders: jest.fn() },
   readTokensMetadata: jest.fn(),
 }))
 
 const getOrdersMock = orderBookApi.getOrders as jest.Mock
 const getTwapOrdersMock = programmaticOrderApi.getTwapOrders as jest.Mock
+const getTwapPartOrdersMock = programmaticOrderApi.getTwapPartOrders as jest.Mock
 const readTokensMetadataMock = readTokensMetadata as jest.Mock
 
 function order(overrides: Record<string, unknown>): Record<string, unknown> {
@@ -101,6 +102,25 @@ describe('getOpenOrders', () => {
       counterToken: { symbol: 'USDC', decimals: 6 },
       filledFraction: 0.25,
     })
+  })
+
+  it('keeps an order cancelled within a minute of its creation as cancelling, unless it is filled', async () => {
+    const ago = (seconds: number): string => new Date(Date.now() - seconds * 1000).toISOString()
+    const cancelled = { status: OrderStatus.CANCELLED }
+
+    getOrdersMock.mockResolvedValue([
+      order({ uid: 'open', creationDate: ago(10) }),
+      order({ uid: 'recent', creationDate: ago(30), ...cancelled }),
+      order({ uid: 'old', creationDate: ago(90), ...cancelled }),
+      order({ uid: 'filled', creationDate: ago(30), executedBuyAmount: '2000000000000000000', ...cancelled }),
+    ])
+
+    const orders = await getOpenOrders({ owner: OWNER, tokens: [AAPLX_MAINNET] })
+
+    expect(orders.map(({ uid, isCancelling }) => [uid, isCancelling])).toEqual([
+      ['open', false],
+      ['recent', true],
+    ])
   })
 
   it('finds open orders beyond the first page', async () => {
@@ -203,9 +223,38 @@ describe('getOpenOrders', () => {
       counterToken: { symbol: 'USDC' },
       filledFraction: 0.5,
       validTo: 1_790_001_200,
-      twapSchedule: { startTime: 1_790_000_000, interval: 600, partsCount: 2 },
+      twapSchedule: { startTime: 1_790_000_000, interval: 600, partsCount: 2, isAwaitingFirstPart: false },
       isSoftCancellable: false,
     })
+  })
+
+  it.each([
+    ['unconfirmed', true],
+    ['open', false],
+    ['fulfilled', false],
+  ])('tells whether a new TWAP awaits its first part when that part is %s', async (status, isAwaitingFirstPart) => {
+    const createdAt = Math.floor(Date.now() / 1000) - 30
+
+    getOrdersMock.mockResolvedValue([])
+    getTwapOrdersMock.mockImplementation(
+      twapPage(1, [
+        twap({
+          chainId: 1,
+          createdAt,
+          schedule: { ...TWAP_SCHEDULE, effectiveStartTime: createdAt },
+          executedAmounts: { executedSellAmount: 0n },
+        }),
+      ]),
+    )
+    getTwapPartOrdersMock.mockResolvedValue({ items: [{ status }], totalCount: 2 })
+
+    const [order] = await getOpenOrders({ owner: OWNER, tokens: [AAPLX_MAINNET] })
+
+    expect(getTwapPartOrdersMock).toHaveBeenCalledWith(
+      { eventId: 'event-1', chainId: 1 },
+      { direction: 'asc', limit: 1 },
+    )
+    expect(order.twapSchedule?.isAwaitingFirstPart).toBe(isAwaitingFirstPart)
   })
 
   it('keeps the TWAP parts when the TWAPs fail to load', async () => {

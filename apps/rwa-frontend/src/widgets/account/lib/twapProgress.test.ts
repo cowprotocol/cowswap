@@ -1,6 +1,6 @@
 import { getTwapProgress } from './twapProgress'
 
-const SCHEDULE = { startTime: 1_790_000_000, interval: 3600, partsCount: 10 }
+const SCHEDULE = { startTime: 1_790_000_000, interval: 3600, partsCount: 10, isAwaitingFirstPart: false }
 
 describe('getTwapProgress', () => {
   it('counts down to the first part before the TWAP starts', () => {
@@ -9,6 +9,16 @@ describe('getTwapProgress', () => {
       part: 1,
       partsCount: 10,
       minutesLeft: 120,
+      isLastPart: false,
+    })
+  })
+
+  it('stays scheduled after the start until the first part is in the order book', () => {
+    expect(getTwapProgress({ ...SCHEDULE, isAwaitingFirstPart: true }, SCHEDULE.startTime + 30)).toEqual({
+      isScheduled: true,
+      part: 1,
+      partsCount: 10,
+      minutesLeft: 1,
       isLastPart: false,
     })
   })

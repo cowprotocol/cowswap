@@ -41,17 +41,47 @@ describe('getOrderStatusLabel', () => {
   })
 
   it('shows Open until validTo, then Expired', () => {
-    expect(getOrderStatusLabel({ status: OrderStatus.OPEN, validTo: NOW + 60 }, null, NOW)).toBe('Open')
-    expect(getOrderStatusLabel({ status: OrderStatus.OPEN, validTo: NOW }, null, NOW)).toBe('Expired')
+    expect(getOrderStatusLabel({ status: OrderStatus.OPEN, validTo: NOW + 60, isCancelling: false }, null, NOW)).toBe(
+      'Open',
+    )
+    expect(getOrderStatusLabel({ status: OrderStatus.OPEN, validTo: NOW, isCancelling: false }, null, NOW)).toBe(
+      'Expired',
+    )
   })
 
   it('keeps the presign and TWAP labels regardless of validTo', () => {
-    expect(getOrderStatusLabel({ status: OrderStatus.PRESIGNATURE_PENDING, validTo: NOW - 60 }, null, NOW)).toBe(
-      'Awaiting signature',
+    expect(
+      getOrderStatusLabel(
+        { status: OrderStatus.PRESIGNATURE_PENDING, validTo: NOW - 60, isCancelling: false },
+        null,
+        NOW,
+      ),
+    ).toBe('Awaiting signature')
+    expect(
+      getOrderStatusLabel(
+        { status: OrderStatus.OPEN, validTo: NOW - 60, isCancelling: false },
+        twapProgress(true),
+        NOW,
+      ),
+    ).toBe('Scheduled')
+    expect(
+      getOrderStatusLabel(
+        { status: OrderStatus.OPEN, validTo: NOW - 60, isCancelling: false },
+        twapProgress(false),
+        NOW,
+      ),
+    ).toBe('Open')
+  })
+
+  it('shows a cancelling order as such whatever its status', () => {
+    const cancelling = { validTo: NOW + 60, isCancelling: true }
+
+    expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.OPEN }, null, NOW)).toBe('Cancelling…')
+    expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.PRESIGNATURE_PENDING }, null, NOW)).toBe(
+      'Cancelling…',
     )
-    expect(getOrderStatusLabel({ status: OrderStatus.OPEN, validTo: NOW - 60 }, twapProgress(true), NOW)).toBe(
-      'Scheduled',
+    expect(getOrderStatusLabel({ ...cancelling, status: OrderStatus.OPEN }, twapProgress(true), NOW)).toBe(
+      'Cancelling…',
     )
-    expect(getOrderStatusLabel({ status: OrderStatus.OPEN, validTo: NOW - 60 }, twapProgress(false), NOW)).toBe('Open')
   })
 })
