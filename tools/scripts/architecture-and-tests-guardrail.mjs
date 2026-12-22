@@ -20,9 +20,9 @@
  *
  * Pull request and local runs also compare the tree to a comparison commit.
  * On a pull request that commit is the base branch tip. Locally it is `HEAD^`
- * when the scanned files match `HEAD`, and `HEAD` when those files have
- * uncommitted changes. During a local merge, and after a local merge commit, a
- * count that matches either parent is inherited. A count that matches the
+ * when the scanned counts match `HEAD`, and `HEAD` when those counts differ.
+ * During a local merge, and after a local merge commit, a count that matches
+ * either parent is inherited. A count that matches the
  * comparison commit and is above the baseline is inherited debt: the check
  * warns and stays green. A count above the comparison commit fails unless the
  * baseline already records that count. Locally the comparison commit can be
@@ -190,10 +190,10 @@ function isScannedSourcePath(relPath) {
 }
 
 function runPaydownUpdate(repoRoot, baselinePath) {
+  const baselineRelPath = path.relative(repoRoot, baselinePath)
+
   if (!fs.existsSync(baselinePath)) {
-    console.error(
-      `arch:baseline paydown skipped: missing ${path.relative(repoRoot, baselinePath)}.`,
-    )
+    console.error(`arch:baseline paydown skipped: missing ${baselineRelPath}.`)
     return 1
   }
 
@@ -208,9 +208,15 @@ function runPaydownUpdate(repoRoot, baselinePath) {
     return 0
   }
 
-  const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'))
+  const stagedBaseline = loadIndexBaseline(repoRoot, baselineRelPath)
+  if (!stagedBaseline) {
+    console.log('arch:baseline paydown skipped: could not read the staged baseline.')
+    return 0
+  }
+
+  const worktreeBaseline = loadWorktreeBaseline(baselinePath)
   const parentSnapshots = loadPaydownParentSnapshots(repoRoot)
-  const decision = paydownUpdateDecision(committed, baseline, parentSnapshots)
+  const decision = paydownUpdateDecision(committed, stagedBaseline, parentSnapshots)
 
   if (decision === 'fail') {
     console.error(
@@ -221,10 +227,38 @@ function runPaydownUpdate(repoRoot, baselinePath) {
 
   if (decision === 'skip') return 0
 
+  const worktreeMatchesIndex = worktreeBaseline !== null && snapshotsEqual(worktreeBaseline, stagedBaseline)
+  if (!worktreeMatchesIndex) {
+    if (worktreeBaseline !== null && snapshotsEqual(worktreeBaseline, committed)) {
+      runGit(repoRoot, ['add', '--', baselineRelPath])
+      console.log(`arch:baseline paydown staged ${baselineRelPath}`)
+      return 0
+    }
+    console.log('arch:baseline paydown skipped: the baseline has unstaged edits.')
+    return 0
+  }
+
   fs.writeFileSync(baselinePath, `${JSON.stringify(committed, null, 2)}\n`)
-  runGit(repoRoot, ['add', '--', path.relative(repoRoot, baselinePath)])
-  console.log(`arch:baseline paydown wrote and staged ${path.relative(repoRoot, baselinePath)}`)
+  runGit(repoRoot, ['add', '--', baselineRelPath])
+  console.log(`arch:baseline paydown wrote and staged ${baselineRelPath}`)
   return 0
+}
+
+function loadIndexBaseline(repoRoot, baselineRelPath) {
+  try {
+    const text = runGit(repoRoot, ['show', `:${baselineRelPath}`], { encoding: 'utf8' })
+    return sortSnapshot(JSON.parse(text))
+  } catch {
+    return null
+  }
+}
+
+function loadWorktreeBaseline(baselinePath) {
+  try {
+    return sortSnapshot(JSON.parse(fs.readFileSync(baselinePath, 'utf8')))
+  } catch {
+    return null
+  }
 }
 
 function scannedFilesHaveUnstagedEdits(repoRoot) {
