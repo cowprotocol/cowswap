@@ -58,7 +58,7 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
           {
             label: 'View on explorer',
             icon: <LinkIcon />,
-            onSelect: () => window.open(explorerUrl, '_blank', 'noopener,noreferrer'),
+            href: explorerUrl,
           },
         ]
       : []),

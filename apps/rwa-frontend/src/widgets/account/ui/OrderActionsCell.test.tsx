@@ -31,16 +31,12 @@ function order(overrides: Partial<OpenOrder>): OpenOrder {
 
 describe('OrderActionsCell', () => {
   it('opens the order on CoW Explorer', () => {
-    const open = jest.spyOn(window, 'open').mockReturnValue(null)
     openMenu(order({}))
 
-    fireEvent.click(screen.getByRole('menuitem', { name: /View on explorer/ }))
+    const link = screen.getByRole('menuitem', { name: 'View on explorer' })
 
-    expect(open).toHaveBeenCalledWith(
-      `https://explorer.cow.fi/base/orders/${ORDER_UID}`,
-      '_blank',
-      'noopener,noreferrer',
-    )
+    expect(link.getAttribute('href')).toBe(`https://explorer.cow.fi/base/orders/${ORDER_UID}`)
+    expect(link.getAttribute('target')).toBe('_blank')
   })
 
   it('warns that a solver may still fill a cancelled order', () => {
@@ -92,31 +88,23 @@ describe('OrderActionsCell', () => {
   })
 
   it('links a Safe TWAP, which is cancelled in the widget, without cancel actions', () => {
-    const open = jest.spyOn(window, 'open').mockReturnValue(null)
     openMenu(order({ type: 'twap', uid: TWAP_EVENT_ID }))
 
     expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual(['View on explorer'])
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'View on explorer' }))
+    const link = screen.getByRole('menuitem', { name: 'View on explorer' })
 
-    expect(open).toHaveBeenCalledWith(
-      `https://explorer.cow.fi/base/twap/${TWAP_EVENT_ID}`,
-      '_blank',
-      'noopener,noreferrer',
-    )
+    expect(link.getAttribute('href')).toBe(`https://explorer.cow.fi/base/twap/${TWAP_EVENT_ID}`)
+    expect(link.getAttribute('target')).toBe('_blank')
   })
 
   it('links a TWAP part, listed when the TWAPs fail to load, to its order', () => {
-    const open = jest.spyOn(window, 'open').mockReturnValue(null)
     openMenu(order({ type: 'twap', uid: ORDER_UID }))
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'View on explorer' }))
+    const link = screen.getByRole('menuitem', { name: 'View on explorer' })
 
-    expect(open).toHaveBeenCalledWith(
-      `https://explorer.cow.fi/base/orders/${ORDER_UID}`,
-      '_blank',
-      'noopener,noreferrer',
-    )
+    expect(link.getAttribute('href')).toBe(`https://explorer.cow.fi/base/orders/${ORDER_UID}`)
+    expect(link.getAttribute('target')).toBe('_blank')
   })
 
   it('drops a failed cancellation when the order leaves the screen', () => {

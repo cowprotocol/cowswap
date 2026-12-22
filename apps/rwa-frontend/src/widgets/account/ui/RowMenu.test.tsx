@@ -39,6 +39,28 @@ describe('RowMenu', () => {
     expect(screen.queryByRole('menu')).toBe(null)
   })
 
+  it('closes when a link item is followed by click or Space', () => {
+    const onLinkClick = jest.fn((event: Event) => event.preventDefault())
+    render(
+      <RowMenu label="Order actions" items={[{ label: 'View on explorer', icon: null, href: 'https://x.test/' }]} />,
+    )
+    document.addEventListener('click', onLinkClick)
+
+    for (const follow of [
+      (link: HTMLElement) => fireEvent.click(link),
+      (link: HTMLElement) => fireEvent.keyDown(link, { key: ' ' }),
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: 'Order actions' }))
+      onLinkClick.mockClear()
+      follow(screen.getByRole('menuitem', { name: 'View on explorer' }))
+
+      expect(onLinkClick).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('menu')).toBe(null)
+    }
+
+    document.removeEventListener('click', onLinkClick)
+  })
+
   it('moves focus with the arrow keys and closes on Escape', () => {
     renderMenu()
     const trigger = screen.getByRole('button', { name: 'Order actions' })

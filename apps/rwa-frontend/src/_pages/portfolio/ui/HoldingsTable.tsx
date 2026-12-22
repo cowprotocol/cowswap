@@ -251,7 +251,7 @@ function TokenRow({ holding: { asset }, tokenHolding, getLogoUrl, className }: T
                   {
                     label: 'View token on explorer',
                     icon: <LinkIcon />,
-                    onSelect: () => window.open(explorerUrl, '_blank', 'noopener,noreferrer'),
+                    href: explorerUrl,
                   },
                 ]
               : []),

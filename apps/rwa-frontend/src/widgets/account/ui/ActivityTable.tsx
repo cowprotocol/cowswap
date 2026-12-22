@@ -112,7 +112,7 @@ function ActivityRow({ item, logoUrl }: { item: Activity; logoUrl: string | null
               {
                 label: explorerUrl.label,
                 icon: <LinkIcon />,
-                onSelect: () => window.open(explorerUrl.url, '_blank', 'noopener,noreferrer'),
+                href: explorerUrl.url,
               },
             ]}
           />
