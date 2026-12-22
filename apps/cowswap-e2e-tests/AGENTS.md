@@ -555,7 +555,7 @@ never a logic bug in the test — check infrastructure contention first.
   resolves. Use `tokens.pick()` (no close wait), answer through `ChainFamilySwitchModal`, and
   `tokens.close()` if the flow leaves the picker up — declining does.
 - **MetaMask is a deliberate exception and needs no real wallet to test.** The desktop extension
-  switches seamlessly like any dual-family wallet ([CF-06], via `mockWalletBrand: 'metamask'` plus
+  switches seamlessly like any dual-family wallet ([CS-477]'s MetaMask test, via `mockWalletBrand: 'metamask'` plus
   `mockWalletNamespaces: 'both'`, which gives it the `rdns` and name the app matches on); its in-app
   browser and its WalletConnect sessions take the disconnect path instead. Only the extension is
   covered here: the other two turn on `isMobile` and on a WalletConnect session, and a mobile user
