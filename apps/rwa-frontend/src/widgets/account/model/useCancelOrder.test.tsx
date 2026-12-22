@@ -44,7 +44,10 @@ function renderCancelOrder(): {
 }
 
 describe('useCancelOrder', () => {
-  afterEach(() => jest.resetAllMocks())
+  afterEach(() => {
+    jest.resetAllMocks()
+    localStorage.clear()
+  })
 
   it('keeps a soft-cancelled order cancelling until the next refresh of the open orders', async () => {
     cancelOrderMock.mockResolvedValue(null)
@@ -69,7 +72,7 @@ describe('useCancelOrder', () => {
 
     expect(cancelCowShedTwap).toHaveBeenCalledWith(expect.objectContaining({ chainId: 1, twap }))
     expect(cancelOrderMock).not.toHaveBeenCalled()
-    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', txHash: TX_HASH })
+    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', chainId: 1, txHash: TX_HASH })
   })
 
   it('keeps a hard-cancelled order cancelling after its transaction is mined and refreshes the open orders', async () => {
@@ -83,7 +86,7 @@ describe('useCancelOrder', () => {
       cancelling = result.current.cancel(ORDER, 'hard')
     })
 
-    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', txHash: TX_HASH })
+    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', chainId: 1, txHash: TX_HASH })
 
     await act(async () => {
       confirm({ status: 'success' })
@@ -91,7 +94,7 @@ describe('useCancelOrder', () => {
     })
 
     expect(waitForReceiptMock).toHaveBeenCalledWith({}, expect.objectContaining({ chainId: 1, hash: TX_HASH }))
-    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', txHash: TX_HASH })
+    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', chainId: 1, txHash: TX_HASH })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['rwa', 'open-orders'] })
   })
 
@@ -127,14 +130,14 @@ describe('useCancelOrder', () => {
     })
     act(() => replace())
 
-    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', txHash: REPRICED_HASH })
+    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', chainId: 1, txHash: REPRICED_HASH })
 
     await act(async () => {
       confirm({ status: 'success' })
       await cancelling
     })
 
-    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', txHash: REPRICED_HASH })
+    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', chainId: 1, txHash: REPRICED_HASH })
   })
 
   it('keeps the order actionable when the user cancels the transaction in the wallet', async () => {

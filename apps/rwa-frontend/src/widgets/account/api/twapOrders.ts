@@ -26,15 +26,11 @@ export function collectTwapOrders<R>(
 }
 
 /** The part whose interval is running, `undefined` before the TWAP starts */
-export async function getLoadedTwapPart({
-  eventId,
-  chainId,
-  schedule: { effectiveStartTime, timeBetweenParts, numberOfParts },
-}: TwapOrder): Promise<TwapSchedule['loadedPart']> {
-  const index = getRunningPartIndex(
-    { startTime: effectiveStartTime, interval: timeBetweenParts, partsCount: numberOfParts },
-    Date.now() / 1000,
-  )
+export async function getLoadedTwapPart(
+  { eventId, chainId }: Pick<TwapOrder, 'eventId' | 'chainId'>,
+  schedule: TwapSchedule,
+): Promise<TwapSchedule['loadedPart']> {
+  const index = getRunningPartIndex(schedule, Date.now() / 1000)
 
   if (index < 0) return undefined
 

@@ -61,6 +61,21 @@ export async function getOpenOrders({ owner, tokens }: OpenOrdersQuery): Promise
   return orders.sort((a, b) => b.creationDate.localeCompare(a.creationDate))
 }
 
+/** Reloads only the current part of the TWAPs in `uids` */
+export function refreshTwapParts(orders: OpenOrder[], uids: string[]): Promise<OpenOrder[]> {
+  return Promise.all(
+    orders.map(async (order) => {
+      const { uid, chainId, twapSchedule } = order
+
+      if (!twapSchedule || !uids.includes(uid)) return order
+
+      const loadedPart = await getLoadedTwapPart({ eventId: uid, chainId }, twapSchedule)
+
+      return { ...order, twapSchedule: { ...twapSchedule, loadedPart } }
+    }),
+  )
+}
+
 function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: RwaTokenSummary[]): Promise<OpenOrder[]> {
   return collectPages(
     (offset, limit) => orderBookApi.getOrders({ owner, offset, limit }, { chainId }),
@@ -115,9 +130,9 @@ function getOrderDetails(order: EnrichedOrder): Omit<OpenOrder, keyof TradeLeg> 
 
 function getTwapDetails(
   { eventId, hash, owner, resolvedOwner, schedule, executedAmounts, createdAt }: TwapOrder,
-  loadedPart: TwapSchedule['loadedPart'],
+  twapSchedule: TwapSchedule,
 ): Omit<OpenOrder, keyof TradeLeg> {
-  const { partSellAmount, numberOfParts, effectiveStartTime, timeBetweenParts, durationOfPart } = schedule
+  const { partSellAmount, numberOfParts, effectiveStartTime, timeBetweenParts } = schedule
 
   return {
     uid: eventId,
@@ -130,13 +145,7 @@ function getTwapDetails(
     type: 'twap',
     // A Safe owns its TWAPs, an EOA's are owned by its CoW Shed
     cowShedTwap: areAddressesEqual(owner, resolvedOwner) ? undefined : { eventId, hash, cowShedAddress: owner },
-    twapSchedule: {
-      startTime: effectiveStartTime,
-      interval: timeBetweenParts,
-      partDuration: durationOfPart || timeBetweenParts,
-      partsCount: numberOfParts,
-      loadedPart,
-    },
+    twapSchedule,
   }
 }
 
@@ -161,7 +170,12 @@ async function getTwapOpenOrders(
   })
 
   return Promise.all(
-    openTwaps.map(async ({ twap, leg }) => ({ ...leg, ...getTwapDetails(twap, await getLoadedTwapPart(twap)) })),
+    openTwaps.map(async ({ twap, leg }) => {
+      const schedule = toTwapSchedule(twap)
+      const loadedPart = await getLoadedTwapPart(twap, schedule)
+
+      return { ...leg, ...getTwapDetails(twap, { ...schedule, loadedPart }) }
+    }),
   )
 }
 
@@ -178,4 +192,15 @@ function toFraction(executed: bigint, total: bigint): number {
 
   // Basis points keep the bigint division exact enough for a percentage
   return Number((executed * 10_000n) / total) / 10_000
+}
+
+function toTwapSchedule({ schedule }: TwapOrder): TwapSchedule {
+  const { effectiveStartTime, timeBetweenParts, durationOfPart, numberOfParts } = schedule
+
+  return {
+    startTime: effectiveStartTime,
+    interval: timeBetweenParts,
+    partDuration: durationOfPart || timeBetweenParts,
+    partsCount: numberOfParts,
+  }
 }

@@ -4,7 +4,7 @@ import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { BaseError, isHash, type ReplacementReason, UserRejectedRequestError } from 'viem'
+import { BaseError, isHash, UserRejectedRequestError } from 'viem'
 import { useConfig } from 'wagmi'
 import { waitForTransactionReceipt } from 'wagmi/actions'
 
@@ -14,6 +14,7 @@ import { type OrderCancellation, orderCancellationsAtom, setOrderCancellationAto
 
 import { cancelCowShedTwap } from '../api/cancelCowShedTwap'
 import { cancelOrder, type CancellationType } from '../api/cancelOrder'
+import { CANCELLATION_ERRORS, waitForCancellation } from '../api/waitForCancellation'
 
 import type { OpenOrder } from '../api/openOrders'
 
@@ -45,31 +46,24 @@ export function useCancelOrder(): (order: OpenOrder, type: CancellationType) => 
 
         if (!isHash(txHash)) throw new Error(`Unexpected transaction hash: ${txHash}`)
 
-        setCancellation(uid, { status: 'pending', type: 'hard', txHash })
+        const setPendingHash = (hash: string): void =>
+          setCancellation(uid, { status: 'pending', type: 'hard', chainId, txHash: hash })
 
-        let replacement: ReplacementReason | undefined
+        setPendingHash(txHash)
 
-        const receipt = await waitForTransactionReceipt(config, {
-          chainId,
-          hash: txHash,
-          onReplaced: ({ reason, transaction }) => {
-            replacement = reason
+        const result = await waitForCancellation(
+          (onReplaced) => waitForTransactionReceipt(config, { chainId, hash: txHash, onReplaced }),
+          setPendingHash,
+        )
 
-            if (reason === 'repriced') {
-              setCancellation(uid, { status: 'pending', type: 'hard', txHash: transaction.hash })
-            }
-          },
-        })
-
-        if (replacement === 'cancelled') {
+        if (result === 'rejected') {
           setCancellation(uid, null)
           trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'rejected' })
 
           return
         }
 
-        if (replacement === 'replaced') throw new Error('The cancellation transaction was replaced')
-        if (receipt.status === 'reverted') throw new Error('The cancellation transaction reverted')
+        if (result !== 'mined') throw new Error(CANCELLATION_ERRORS[result])
 
         trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'cancelled' })
         await queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })

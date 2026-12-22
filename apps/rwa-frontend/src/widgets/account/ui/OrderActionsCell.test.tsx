@@ -15,7 +15,10 @@ jest.mock('../model/useCancelOrder', () => ({
   useCancelOrder: () => mockCancel,
 }))
 
-afterEach(() => mockCancel.mockReset())
+afterEach(() => {
+  mockCancel.mockReset()
+  localStorage.clear()
+})
 
 const ORDER_UID = '0xorder'
 const TWAP_EVENT_ID = '1'.repeat(70)
@@ -135,7 +138,7 @@ describe('OrderActionsCell', () => {
   })
 
   it.each<[string, OrderCancellation]>([
-    ['pending', { status: 'pending', type: 'hard', txHash: `0x${'ab'.repeat(32)}` }],
+    ['pending', { status: 'pending', type: 'hard', chainId: 8453, txHash: `0x${'ab'.repeat(32)}` }],
   ])('keeps a %s cancellation when the order leaves the screen', (_label, cancellation) => {
     const store = createStore()
     store.set(setOrderCancellationAtom, ORDER_UID, cancellation)
