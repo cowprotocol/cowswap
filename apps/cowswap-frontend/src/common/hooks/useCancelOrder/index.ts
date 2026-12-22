@@ -3,7 +3,7 @@ import { useResetAtom } from 'jotai/utils'
 import { useCallback } from 'react'
 
 import { calculateGasMargin } from '@cowprotocol/common-utils'
-import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import { Command } from '@cowprotocol/types'
 import { useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
@@ -23,7 +23,8 @@ import { isOrderCancellable } from 'common/utils/isOrderCancellable'
 import { isOrderOffChainCancellable } from 'common/utils/isOrderOffChainCancellable'
 import useNativeCurrency from 'lib/hooks/useNativeCurrency'
 
-import { resolveCancellationFailure } from './resolveCancellationFailure'
+import { isCancellationRequestCurrent } from './isCancellationRequestCurrent'
+import { runOrderCancellation } from './runOrderCancellation'
 import {
   CancellationModalContext,
   cancellationModalContextAtom,
@@ -91,7 +92,7 @@ export function useCancelOrder(): (order: Order) => UseCancelOrderReturn {
           chainId,
           cancelFn,
           setContext,
-          isStillPending: () => store.get(cancellationModalContextAtom).isPendingSignature,
+          isCurrentRequest: () => isCancellationRequestCurrent(store.get(cancellationModalContextAtom), order.id),
           removeOrdersToCancel,
           onDismiss,
         })
@@ -159,35 +160,4 @@ function estimateOnChainTxCost(
 
     setContext({ txCost })
   })
-}
-
-async function runOrderCancellation({
-  order,
-  chainId,
-  cancelFn,
-  setContext,
-  isStillPending,
-  removeOrdersToCancel,
-  onDismiss,
-}: {
-  order: Order
-  chainId: SupportedChainId | null | undefined
-  cancelFn: (order: Order) => Promise<void>
-  setContext: (state: Partial<CancellationModalContext>) => void
-  isStillPending: () => boolean
-  removeOrdersToCancel: (orderIds: string[]) => void
-  onDismiss: () => void
-}): Promise<void> {
-  try {
-    setContext({ isPendingSignature: true, error: null })
-    await cancelFn(order)
-    removeOrdersToCancel([order.id])
-    onDismiss()
-  } catch (err: unknown) {
-    const failure = resolveCancellationFailure(isStillPending(), err, chainId)
-
-    if (!failure) return
-
-    setContext(failure)
-  }
 }

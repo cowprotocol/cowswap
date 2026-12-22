@@ -12,7 +12,7 @@ export type CancellationFailureUpdate = {
 
 /**
  * Decides what the cancellation modal should show after `triggerCancellation` throws.
- * Returns null when the user already dismissed the modal, so a late failure cannot reopen it.
+ * Returns null when this request no longer owns the pending modal, so a late failure cannot reopen it or overwrite a newer one.
  */
 export function resolveCancellationFailure(
   isPendingSignature: boolean,
