@@ -418,8 +418,22 @@ async function loadTokenMarkets(tokens: RwaToken[]): Promise<TokenMarketsLoadRes
     const error = normalizeError(err)
     console.error('[rwa] Failed to load token markets', error)
 
-    return { byId: lastTokenMarkets, degraded: true }
+    return { byId: pickRequestedTokenMarkets(tokens, lastTokenMarkets), degraded: true }
   }
+}
+
+/** Markets for `tokens` only. Tokens without a CoinGecko id, or with no entry in `markets`, are left out */
+function pickRequestedTokenMarkets(
+  tokens: RwaToken[],
+  markets: Record<string, RwaTokenMarketData>,
+): Record<string, RwaTokenMarketData> {
+  return Object.fromEntries(
+    tokens.flatMap(({ coingeckoId }) => {
+      const market = coingeckoId ? markets[coingeckoId] : undefined
+
+      return coingeckoId && market ? [[coingeckoId, market] as const] : []
+    }),
+  )
 }
 
 /** Market data with the asset's own token data, kept without the RWA market so holdings can still be valued */

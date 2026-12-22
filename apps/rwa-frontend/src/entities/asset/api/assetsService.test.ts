@@ -404,6 +404,18 @@ describe('getAsset', () => {
     expect(asset?.market).toMatchObject({ price: 180, tokens: NVDA_TOKEN_MARKETS })
   })
 
+  it('keeps only the requested token markets when a later refresh fails', async () => {
+    const appleTokenMarket = { price: 251, marketCap: 10, volume24h: 1, logoUrl: null }
+    getTokenMarketsMock.mockResolvedValueOnce({ 'apple-xstock': appleTokenMarket })
+    await getAsset('AAPL')
+    getTokenMarketsMock.mockRejectedValue(new Error('CoinGecko responded with 429'))
+
+    const asset = await getAsset('NVDA')
+
+    expect(asset?.degraded).toBe(true)
+    expect(asset?.market?.tokens).toEqual({})
+  })
+
   it('degrades the asset when RWA markets fail', async () => {
     getRwaMarketsMock.mockRejectedValue(new Error('CoinGecko responded with 429'))
 
