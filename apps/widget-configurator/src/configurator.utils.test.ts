@@ -240,7 +240,7 @@ describe('Solana availability', () => {
     expect(state.partnerFeeRecipient).toEqual(
       expect.objectContaining({
         [SupportedChainId.MAINNET]: MAINNET_PARTNER_FEE_RECIPIENT,
-        [SupportedChainId.SOLANA]: 'AwardVwXauUJK8KNdsPij6i5qBoiZjtDPpXfTNkUrGVx',
+        [SupportedChainId.SOLANA]: '587C1h79Cht1q689DrUtWajBFPFLNh81azqYZCuB2GxD',
       }),
     )
   })
