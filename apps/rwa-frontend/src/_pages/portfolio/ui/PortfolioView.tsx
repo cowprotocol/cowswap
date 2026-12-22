@@ -139,6 +139,7 @@ function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): Re
         getLogoUrl={portfolio.getLogoUrl}
         isWalletEmpty={isWalletEmpty}
         isFiltered={isFiltered}
+        arePricesLoading={portfolio.arePricesLoading}
       />
       <div className={styles.panelNote}>
         {filteredHoldings.length > 0 && (
