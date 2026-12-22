@@ -4,7 +4,7 @@ import { atomWithStorage } from 'jotai/utils'
 import { atomWithIdbStorage, getJotaiMergerStorage } from '@cowprotocol/core'
 import { mapSupportedNetworks } from '@cowprotocol/cow-sdk'
 
-import { DEFAULT_TOKENS_LISTS, LP_TOKEN_LISTS } from '../../const/tokensLists'
+import { DEFAULT_TOKENS_LISTS, isRwaTokenListSource, LP_TOKEN_LISTS } from '../../const/tokensLists'
 import { ListsSourcesByNetwork, ListState, TokenListsByChainState, TokenListsState } from '../../types'
 import { getSourceAsKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
@@ -59,14 +59,15 @@ export const virtualListsStateAtom = atom<TokenListsState>({})
  * URL behind in storage and the list is rendered twice.
  *
  * `getSourceAsKey` ignores the git ref, so the leftovers are detectable: when several stored sources
- * are the same list, only the URL the app currently ships is surfaced.
+ * are the same list, prefer the currently shipped URL unless a deletion marker must take precedence.
+ * RWA metadata is the exception: keep it available for classification even if a legacy marker exists.
  *
  * Applied on read so the UI is never wrong, and again in `upsertListsAtom` so storage converges. It
  * must not be done by writing IndexedDB directly: `listsStatesByChainAtom` loads with `getOnInit` and
  * is re-persisted wholesale on upsert, so a write behind jotai's back is clobbered by the in-memory
  * copy that was read before it.
  */
-export function dropRepinnedDuplicates<T>(
+export function dropRepinnedDuplicates<T extends ListState | 'deleted'>(
   lists: Record<string, T>,
   shipped: readonly { source: string }[],
 ): Record<string, T> {
@@ -77,9 +78,19 @@ export function dropRepinnedDuplicates<T>(
     const key = getSourceAsKey(source)
     const kept = sourceByKey.get(key)
 
-    if (kept === undefined || (!shippedSources.has(kept) && shippedSources.has(source))) {
+    if (kept === undefined) {
       sourceByKey.set(key, source)
+      continue
     }
+
+    const isDeleted = lists[source] === 'deleted'
+    if (isDeleted !== (lists[kept] === 'deleted')) {
+      const preferDeleted = !isRwaTokenListSource(source)
+      if (isDeleted === preferDeleted) sourceByKey.set(key, source)
+      continue
+    }
+
+    if (!shippedSources.has(kept) && shippedSources.has(source)) sourceByKey.set(key, source)
   }
 
   if (sourceByKey.size === Object.keys(lists).length) {
@@ -96,8 +107,9 @@ export const listsStatesMapAtom = atom(async (get) => {
   const allTokenListsInfo = await get(listsStatesByChainAtom)
   const listsState = allTokenListsInfo[chainId] || {}
 
-  const storedLists = Object.keys(listsState).reduce<TokenListsState>((acc, key) => {
-    const val = listsState[key]
+  const deduplicatedLists = dropRepinnedDuplicates(listsState, get(allListsSourcesAtom))
+  const storedLists = Object.keys(deduplicatedLists).reduce<TokenListsState>((acc, key) => {
+    const val = deduplicatedLists[key]
 
     if (val !== 'deleted') {
       acc[key] = val
@@ -107,7 +119,7 @@ export const listsStatesMapAtom = atom(async (get) => {
   }, {})
 
   const currentNetworkLists = {
-    ...dropRepinnedDuplicates(storedLists, get(allListsSourcesAtom)),
+    ...storedLists,
     ...virtualListsState,
   }
 

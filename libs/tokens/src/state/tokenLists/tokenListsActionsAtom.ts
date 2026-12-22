@@ -12,17 +12,29 @@ import {
 
 import { isRwaTokenListSource } from '../../const/tokensLists'
 import { ListState } from '../../types'
+import { getSourceAsKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 
 export const upsertListsAtom = atom(
   null,
   async (get, set, chainId: SupportedChainId, listsStates: ListState[], restoreDeleted = false) => {
     const globalState = await get(listsStatesByChainAtom)
-    const chainState = globalState[chainId]
+    const chainState = globalState[chainId] || {}
+    const previousByKey = new Map(
+      Object.entries(dropRepinnedDuplicates(chainState, listsStates)).map(([source, state]) => [
+        getSourceAsKey(source),
+        state,
+      ]),
+    )
 
-    const update = listsStates.reduce<{ [listId: string]: ListState }>((acc, list) => {
-      const listState = chainState?.[list.source]
-      if (listState === 'deleted' && !restoreDeleted) return acc
+    const update = listsStates.reduce<Record<string, ListState | 'deleted'>>((acc, list) => {
+      const listState =
+        chainState[list.source] === 'deleted' ? 'deleted' : previousByKey.get(getSourceAsKey(list.source))
+      if (listState === 'deleted' && !restoreDeleted) {
+        // Legacy RWA removals must recover token metadata for the consent fallback without enabling the list.
+        acc[list.source] = isRwaTokenListSource(list.source) ? { ...list, isEnabled: false } : 'deleted'
+        return acc
+      }
       const defaultEnabledState = listState === 'deleted' ? true : listState?.isEnabled
 
       acc[list.source] = {
@@ -33,11 +45,20 @@ export const upsertListsAtom = atom(
       return acc
     }, {})
 
-    // `listsStates` is what the app currently ships for this chain, so this is the one moment we can
-    // tell a re-pinned leftover from a live list and drop it from storage for good.
+    const restoredKeys = new Set(
+      Object.entries(update)
+        .filter(([, state]) => state !== 'deleted')
+        .map(([source]) => getSourceAsKey(source)),
+    )
+    const retainedState = Object.fromEntries(
+      Object.entries(chainState).filter(
+        ([source, state]) => state !== 'deleted' || !restoredKeys.has(getSourceAsKey(source)),
+      ),
+    )
+
     set(listsStatesByChainAtom, {
       ...globalState,
-      [chainId]: dropRepinnedDuplicates({ ...chainState, ...update }, listsStates),
+      [chainId]: dropRepinnedDuplicates({ ...retainedState, ...update }, listsStates),
     })
   },
 )

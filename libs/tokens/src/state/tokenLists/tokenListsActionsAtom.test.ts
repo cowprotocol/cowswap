@@ -1,12 +1,14 @@
 import { createStore } from 'jotai'
 
-import { mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { getTokenId, mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
 
+import { rwaTokensAtom } from './rwaTokensAtom'
 import { addListAtom, removeListAtom, upsertListsAtom } from './tokenListsActionsAtom'
 import { listsStatesByChainAtom, listsStatesMapAtom } from './tokenListsStateAtom'
 
 import { DEFAULT_TOKENS_LISTS } from '../../const/tokensLists'
 import { ListState } from '../../types'
+import { getMissingRwaLists } from '../../updaters/RwaTokensListsUpdater/getMissingRwaLists'
 import { environmentAtom } from '../environmentAtom'
 
 const CHAIN_ID = SupportedChainId.MAINNET
@@ -82,5 +84,103 @@ describe('removed token list refresh', () => {
     await store.set(addListAtom, list)
 
     expect((await store.get(listsStatesMapAtom))[DEFAULT_LIST_SOURCE]).toMatchObject({ isEnabled: true })
+  })
+
+  it('recovers legacy deleted RWA metadata without enabling the list', async () => {
+    const store = createStore()
+    const list = listState(RWA_LIST_SOURCE)
+    const token = list.list.tokens[0]
+    store.set(environmentAtom, { chainId: SupportedChainId.BASE })
+    store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [CHAIN_ID]: { [RWA_LIST_SOURCE]: 'deleted', [OTHER_LIST_SOURCE]: 'deleted' },
+    })
+
+    expect(getMissingRwaLists(await store.get(listsStatesByChainAtom))).toContainEqual(
+      expect.objectContaining({ chainId: CHAIN_ID, list: expect.objectContaining({ source: RWA_LIST_SOURCE }) }),
+    )
+
+    await store.set(upsertListsAtom, CHAIN_ID, [list, listState(OTHER_LIST_SOURCE)])
+
+    const state = await store.get(listsStatesByChainAtom)
+    expect(state[CHAIN_ID]?.[RWA_LIST_SOURCE]).toEqual({ ...list, isEnabled: false })
+    expect(state[CHAIN_ID]?.[OTHER_LIST_SOURCE]).toBe('deleted')
+    expect(getMissingRwaLists(state).some(({ list }) => list.source === RWA_LIST_SOURCE)).toBe(false)
+    expect((await store.get(rwaTokensAtom)).get(getTokenId(token))).toEqual(token)
+
+    await store.set(upsertListsAtom, CHAIN_ID, [{ ...list, isEnabled: undefined }])
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[RWA_LIST_SOURCE]).toMatchObject({ isEnabled: false })
+  })
+
+  it('keeps already-stored RWA metadata when an equivalent legacy deletion marker exists', async () => {
+    const store = createStore()
+    const list = { ...listState(RWA_LIST_SOURCE), isEnabled: false }
+    const token = list.list.tokens[0]
+    const legacy = RWA_LIST_SOURCE.toUpperCase()
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+    store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [CHAIN_ID]: { [legacy]: 'deleted', [RWA_LIST_SOURCE]: list },
+    })
+
+    await store.set(upsertListsAtom, CHAIN_ID, [listState(OTHER_LIST_SOURCE)])
+
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[legacy]).toBeUndefined()
+    expect((await store.get(listsStatesMapAtom))[RWA_LIST_SOURCE]).toEqual(list)
+    expect((await store.get(rwaTokensAtom)).get(getTokenId(token))).toEqual(token)
+  })
+
+  it('preserves a removed list through successive re-pins until an explicit add', async () => {
+    const store = createStore()
+    const root = 'https://raw.githubusercontent.com/acme/tokenlist'
+    const original = listState(`${root}/${'a'.repeat(40)}/list.json`)
+    const repinned = listState(`${root}/${'b'.repeat(40)}/list.json`)
+    const latest = listState(`${root}/${'c'.repeat(40)}/list.json`)
+    const otherList = listState(`${root}/${'c'.repeat(40)}/other.json`)
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+    store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [CHAIN_ID]: { [original.source]: original, [otherList.source]: otherList },
+    })
+
+    await store.set(removeListAtom, original.source)
+    await store.set(upsertListsAtom, CHAIN_ID, [repinned, otherList])
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({
+      [repinned.source]: 'deleted',
+      [otherList.source]: otherList,
+    })
+
+    await store.set(upsertListsAtom, CHAIN_ID, [latest, otherList])
+    expect(await store.get(listsStatesMapAtom)).toEqual({ [otherList.source]: otherList })
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[latest.source]).toBe('deleted')
+
+    await store.set(addListAtom, repinned)
+    await store.set(upsertListsAtom, CHAIN_ID, [latest, otherList])
+
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({
+      [latest.source]: latest,
+      [otherList.source]: otherList,
+    })
+    expect((await store.get(listsStatesMapAtom))[latest.source]).toMatchObject({ isEnabled: true })
+  })
+
+  it('keeps a deletion marker over a stale live alias even during an unrelated refresh', async () => {
+    const store = createStore()
+    const root = 'https://raw.githubusercontent.com/acme/tokenlist'
+    const old = listState(`${root}/main/list.json`)
+    const removed = listState(`${root}/${'a'.repeat(40)}/list.json`)
+    const other = listState(OTHER_LIST_SOURCE)
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+    store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [CHAIN_ID]: { [old.source]: old, [removed.source]: 'deleted' },
+    })
+
+    expect(await store.get(listsStatesMapAtom)).toEqual({})
+    await store.set(upsertListsAtom, CHAIN_ID, [other])
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({
+      [removed.source]: 'deleted',
+      [other.source]: other,
+    })
   })
 })
