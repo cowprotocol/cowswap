@@ -164,13 +164,14 @@ beforeEach(() => {
   ALL_MOCKS.forEach((mock) => mock.mockReset())
   resetLastKnownMarkets()
   jest.spyOn(console, 'error').mockImplementation(() => undefined)
-  getRwaMarketsMock.mockResolvedValue(
-    new Map([
+  getRwaMarketsMock.mockResolvedValue({
+    byId: new Map([
       ['nvidia', NVDA_MARKET],
       ['apple', AAPL_MARKET],
     ]),
-  )
-  getTokenMarketsMock.mockResolvedValue(NVDA_TOKEN_MARKETS)
+    stale: false,
+  })
+  getTokenMarketsMock.mockResolvedValue({ byId: NVDA_TOKEN_MARKETS, stale: false })
   getHourlyDexVolumeMock.mockResolvedValue([{ time: 1, value: 1 }])
   loadSharesPerTokenMock.mockResolvedValue({ byKey: SHARES_PER_TOKEN, degraded: false })
   loadTradingPauseMock.mockResolvedValue(null)
@@ -211,12 +212,13 @@ describe('listAssets', () => {
   })
 
   it('sorts by the 24h change of the RWA markets sparkline, not of a bad RWA markets tick', async () => {
-    getRwaMarketsMock.mockResolvedValue(
-      new Map([
+    getRwaMarketsMock.mockResolvedValue({
+      byId: new Map([
         ['nvidia', { ...NVDA_MARKET, change24h: -70 }],
         ['apple', AAPL_MARKET],
       ]),
-    )
+      stale: false,
+    })
 
     const page = await listAssets({ page: 1, pageSize: 10, sort: 'change24h', order: 'desc' })
 
@@ -296,7 +298,10 @@ describe('listAssets', () => {
 
   it('gives every asset the markets of its own tokens only', async () => {
     const appleTokenMarket = { price: 251, marketCap: 10, volume24h: 1, logoUrl: null }
-    getTokenMarketsMock.mockResolvedValue({ ...NVDA_TOKEN_MARKETS, 'apple-xstock': appleTokenMarket })
+    getTokenMarketsMock.mockResolvedValue({
+      byId: { ...NVDA_TOKEN_MARKETS, 'apple-xstock': appleTokenMarket },
+      stale: false,
+    })
 
     const page = await listAssets({ page: 1, pageSize: 10, sort: 'ticker', order: 'asc', tickers: ['AAPL', 'NVDA'] })
 
@@ -335,6 +340,34 @@ describe('listAssets', () => {
 
     expect(page.degraded).toBe(true)
     expect(page.marketsDegraded).toBe(true)
+    expect(page.tokenMarketsDegraded).toBe(true)
+    expect(page.items[0]?.market).toMatchObject({ price: 180, tokens: NVDA_TOKEN_MARKETS })
+  })
+
+  it('keeps a stale RWA snapshot and marks markets degraded', async () => {
+    getRwaMarketsMock.mockResolvedValue({
+      byId: new Map([
+        ['nvidia', NVDA_MARKET],
+        ['apple', AAPL_MARKET],
+      ]),
+      stale: true,
+    })
+
+    const page = await listAssets({ page: 1, pageSize: 10, sort: 'ticker', order: 'asc', tickers: ['NVDA'] })
+
+    expect(page.degraded).toBe(true)
+    expect(page.marketsDegraded).toBe(true)
+    expect(page.tokenMarketsDegraded).toBe(false)
+    expect(page.items[0]?.market).toMatchObject({ price: 180, tokens: NVDA_TOKEN_MARKETS })
+  })
+
+  it('keeps stale token markets and marks token markets degraded', async () => {
+    getTokenMarketsMock.mockResolvedValue({ byId: NVDA_TOKEN_MARKETS, stale: true })
+
+    const page = await listAssets({ page: 1, pageSize: 10, sort: 'ticker', order: 'asc', tickers: ['NVDA'] })
+
+    expect(page.degraded).toBe(true)
+    expect(page.marketsDegraded).toBe(false)
     expect(page.tokenMarketsDegraded).toBe(true)
     expect(page.items[0]?.market).toMatchObject({ price: 180, tokens: NVDA_TOKEN_MARKETS })
   })
@@ -412,7 +445,7 @@ describe('getAsset', () => {
 
   it('keeps only the requested token markets when a later refresh fails', async () => {
     const appleTokenMarket = { price: 251, marketCap: 10, volume24h: 1, logoUrl: null }
-    getTokenMarketsMock.mockResolvedValueOnce({ 'apple-xstock': appleTokenMarket })
+    getTokenMarketsMock.mockResolvedValueOnce({ byId: { 'apple-xstock': appleTokenMarket }, stale: false })
     await getAsset('AAPL')
     getTokenMarketsMock.mockRejectedValue(new Error('CoinGecko responded with 429'))
 
@@ -728,6 +761,21 @@ describe('getMarketOverview', () => {
     expect(overview.degraded).toBe(true)
     expect(overview.totals.marketCap).not.toBeNull()
     expect(overview.mostTraded.length).toBeGreaterThan(0)
+  })
+
+  it('keeps a stale overview snapshot and marks it degraded', async () => {
+    getRwaMarketsMock.mockResolvedValue({
+      byId: new Map([
+        ['nvidia', NVDA_MARKET],
+        ['apple', AAPL_MARKET],
+      ]),
+      stale: true,
+    })
+
+    const overview = await getMarketOverview()
+
+    expect(overview.degraded).toBe(true)
+    expect(overview.totals.marketCap).toBe(4000)
   })
 
   it('nulls only the failed DEX volume series without degrading', async () => {

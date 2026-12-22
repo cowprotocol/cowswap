@@ -17,6 +17,7 @@ export {
   fetchRwaMarkets,
 } from './coingecko/coingeckoClient'
 export { withRetryBackoff } from './coingecko/retryBackoff'
+export { MAX_ENTRY_AGE_REVALIDATIONS } from './cachedJson'
 export { readVaultAssetsPerShare } from './erc4626/vaultRates'
 export { readUiMultipliers } from './erc8056/uiMultipliers'
 export { fetchNewsFeed } from './news-feed/newsFeedClient'

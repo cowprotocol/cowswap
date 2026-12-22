@@ -361,11 +361,11 @@ async function loadNetworkStats(chainId: number, tokens: RwaToken[]): Promise<Rw
 // Always requested in full, so every route hits the same cached upstream requests
 async function loadRwaMarkets(): Promise<RwaMarketsLoadResult> {
   try {
-    const byId = await marketDataProvider.getRwaMarkets(getAllAssets().length)
+    const { byId, stale } = await marketDataProvider.getRwaMarkets(getAllAssets().length)
 
     lastRwaMarkets = byId
 
-    return { byId, degraded: false }
+    return { byId, degraded: stale }
   } catch (err: unknown) {
     const error = normalizeError(err)
     console.error('[rwa] Failed to load RWA markets', error)
@@ -410,11 +410,11 @@ async function loadSeries(
 
 async function loadTokenMarkets(tokens: RwaToken[]): Promise<TokenMarketsLoadResult> {
   try {
-    const byId = await marketDataProvider.getTokenMarkets(tokens)
+    const { byId, stale } = await marketDataProvider.getTokenMarkets(tokens)
 
     lastTokenMarkets = { ...lastTokenMarkets, ...byId }
 
-    return { byId, degraded: false }
+    return { byId, degraded: stale }
   } catch (err: unknown) {
     const error = normalizeError(err)
     console.error('[rwa] Failed to load token markets', error)
