@@ -88,6 +88,9 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
         error={portfolio.balancesError}
         failedChainIds={portfolio.failedChainIds}
         arePricesLoading={portfolio.arePricesLoading}
+        arePricesDegraded={portfolio.arePricesDegraded}
+        arePricesRefreshing={portfolio.arePricesRefreshing}
+        onRefreshPrices={portfolio.refreshPrices}
       />
       <AccountTabs
         tabs={tabs}

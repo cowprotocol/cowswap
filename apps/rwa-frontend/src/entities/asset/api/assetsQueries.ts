@@ -168,7 +168,11 @@ export async function fetchAssetsByTickers(tickers: string[]): Promise<RwaAssets
     ),
   )
 
-  return { items: pages.flatMap((page) => page.items), degraded: pages.some((page) => page.degraded) }
+  return {
+    items: pages.flatMap((page) => page.items),
+    degraded: pages.some((page) => page.degraded),
+    marketsDegraded: pages.some((page) => page.marketsDegraded),
+  }
 }
 
 /** `/api/v1/market-overview` caches the overview for the same interval */

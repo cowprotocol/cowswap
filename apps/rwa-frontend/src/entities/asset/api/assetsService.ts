@@ -57,6 +57,9 @@ const MARKET_OVERVIEW_LIST_LIMIT = 3
 
 const NO_SHARES_PER_TOKEN: SharesPerTokenLoadResult = { byKey: {}, degraded: false }
 
+let lastRwaMarkets: Map<string, RwaAggregateMarket> | null = null
+let lastTokenMarkets: Record<string, RwaTokenMarketData> = {}
+
 export interface ListAssetsParams extends RwaAssetsFilter {
   page: number
   pageSize: number
@@ -72,6 +75,11 @@ interface ListedMarket {
 interface RwaMarketsLoadResult {
   /** Keyed by `RwaAsset.coingeckoId` */
   byId: Map<string, RwaAggregateMarket>
+  degraded: boolean
+}
+
+interface TokenMarketsLoadResult {
+  byId: Record<string, RwaTokenMarketData>
   degraded: boolean
 }
 
@@ -98,9 +106,9 @@ export async function getAsset(ticker: string): Promise<RwaAssetResponse | null>
 
   return {
     ...asset,
-    market: toMarketData(byId.get(asset.coingeckoId), tokenMarkets ?? {}, sharesPerToken.byKey),
+    market: toMarketData(byId.get(asset.coingeckoId), tokenMarkets.byId, sharesPerToken.byKey),
     tradingPause,
-    degraded: degraded || tokenMarkets === null || sharesPerToken.degraded,
+    degraded: degraded || tokenMarkets.degraded || sharesPerToken.degraded,
   }
 }
 
@@ -257,14 +265,14 @@ export async function listAssets({ page, pageSize, sort, order, ...filter }: Lis
   const filteredTokens = filtered.flatMap((asset) => asset.tokens)
   const [{ byId, degraded: marketsDegraded }, tokenMarkets, sharesPerToken] = await Promise.all([
     loadRwaMarkets(),
-    withTokens ? loadTokenMarkets(filteredTokens) : {},
+    withTokens ? loadTokenMarkets(filteredTokens) : { byId: {}, degraded: false },
     withTokens ? loadSharesPerToken(filteredTokens) : NO_SHARES_PER_TOKEN,
   ])
-  const degraded = marketsDegraded || tokenMarkets === null || sharesPerToken.degraded
+  const degraded = marketsDegraded || tokenMarkets.degraded || sharesPerToken.degraded
   const listed = filtered.map((asset): RwaAssetListItem => {
     return {
       ...asset,
-      market: toListedMarketData(asset, byId.get(asset.coingeckoId), tokenMarkets ?? {}, sharesPerToken.byKey),
+      market: toListedMarketData(asset, byId.get(asset.coingeckoId), tokenMarkets.byId, sharesPerToken.byKey),
       series: null,
     }
   })
@@ -283,7 +291,13 @@ export async function listAssets({ page, pageSize, sort, order, ...filter }: Lis
       (a, b) => a - b,
     ),
     degraded,
+    marketsDegraded,
   }
+}
+
+export function resetLastKnownMarkets(): void {
+  lastRwaMarkets = null
+  lastTokenMarkets = {}
 }
 
 /**
@@ -346,10 +360,16 @@ async function loadNetworkStats(chainId: number, tokens: RwaToken[]): Promise<Rw
 // Always requested in full, so every route hits the same cached upstream requests
 async function loadRwaMarkets(): Promise<RwaMarketsLoadResult> {
   try {
-    return { byId: await marketDataProvider.getRwaMarkets(getAllAssets().length), degraded: false }
+    const byId = await marketDataProvider.getRwaMarkets(getAllAssets().length)
+
+    lastRwaMarkets = byId
+
+    return { byId, degraded: false }
   } catch (err: unknown) {
     const error = normalizeError(err)
     console.error('[rwa] Failed to load RWA markets', error)
+
+    if (lastRwaMarkets) return { byId: lastRwaMarkets, degraded: true }
 
     return { byId: new Map(), degraded: true }
   }
@@ -387,15 +407,18 @@ async function loadSeries(
   }
 }
 
-/** `null` when the provider failed */
-async function loadTokenMarkets(tokens: RwaToken[]): Promise<Record<string, RwaTokenMarketData> | null> {
+async function loadTokenMarkets(tokens: RwaToken[]): Promise<TokenMarketsLoadResult> {
   try {
-    return await marketDataProvider.getTokenMarkets(tokens)
+    const byId = await marketDataProvider.getTokenMarkets(tokens)
+
+    lastTokenMarkets = { ...lastTokenMarkets, ...byId }
+
+    return { byId, degraded: false }
   } catch (err: unknown) {
     const error = normalizeError(err)
     console.error('[rwa] Failed to load token markets', error)
 
-    return null
+    return { byId: lastTokenMarkets, degraded: true }
   }
 }
 

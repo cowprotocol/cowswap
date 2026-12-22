@@ -10,6 +10,8 @@ import { InfoIcon } from '@/shared/ui/icons'
 import { Tooltip } from '@/shared/ui/tooltip'
 
 const VALUATION_HINT = 'Estimated from token market prices. Actual sale proceeds may differ.'
+const DEGRADED_PRICES_HINT =
+  'Live market prices could not be refreshed. These values are from the last successful load. Click to retry.'
 
 interface PortfolioSummaryProps {
   /** `null` while loading */
@@ -18,6 +20,9 @@ interface PortfolioSummaryProps {
   /** Chains whose balances are missing from `holdings` */
   failedChainIds: number[]
   arePricesLoading: boolean
+  arePricesDegraded: boolean
+  arePricesRefreshing: boolean
+  onRefreshPrices(): void
 }
 
 export function PortfolioSummary({
@@ -25,10 +30,14 @@ export function PortfolioSummary({
   error,
   failedChainIds,
   arePricesLoading,
+  arePricesDegraded,
+  arePricesRefreshing,
+  onRefreshPrices,
 }: PortfolioSummaryProps): ReactNode {
   const totals = holdings && getPortfolioTotals(holdings)
   const exclusions = totals && getTotalExclusions(arePricesLoading ? null : totals.unpricedAssets, failedChainIds)
   const isValueLoading = !totals || (arePricesLoading && totals.assets > 0)
+  const showDegradedPrices = Boolean(totals?.assets) && !arePricesLoading && arePricesDegraded
 
   return (
     <header className={styles.header}>
@@ -58,6 +67,20 @@ export function PortfolioSummary({
           <p className={styles.warning} role="status">
             {exclusions}
           </p>
+        )}
+        {showDegradedPrices && (
+          <Tooltip className={styles.warningHint} content={DEGRADED_PRICES_HINT}>
+            <button
+              type="button"
+              className={styles.warningButton}
+              onClick={onRefreshPrices}
+              disabled={arePricesRefreshing}
+              aria-label={arePricesRefreshing ? 'Retrying prices' : 'Prices may be outdated. Retry loading prices'}
+            >
+              {arePricesRefreshing ? 'Retrying prices…' : 'Prices may be outdated'}
+              <InfoIcon />
+            </button>
+          </Tooltip>
         )}
       </section>
     </header>

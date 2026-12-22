@@ -97,6 +97,7 @@ const ASSETS_PAGE: RwaAssetsPage = {
   issuers: ['Ondo', 'xStocks'],
   chainIds: [1],
   degraded: false,
+  marketsDegraded: false,
 }
 
 const DEGRADED_ASSETS_PAGE: RwaAssetsPage = {
@@ -105,6 +106,7 @@ const DEGRADED_ASSETS_PAGE: RwaAssetsPage = {
   total: 0,
   totalPages: 0,
   degraded: true,
+  marketsDegraded: true,
 }
 
 interface RenderHomePageOptions {

@@ -9,6 +9,7 @@ import {
   getAssetTokenStats,
   getMarketOverview,
   listAssets,
+  resetLastKnownMarkets,
 } from './assetsService'
 import { coingeckoProvider } from './marketData'
 import { loadSharesPerToken, loadTradingPause } from './sharesMultipliers'
@@ -161,6 +162,7 @@ function tickers(items: { ticker: string }[]): string[] {
 
 beforeEach(() => {
   ALL_MOCKS.forEach((mock) => mock.mockReset())
+  resetLastKnownMarkets()
   jest.spyOn(console, 'error').mockImplementation(() => undefined)
   getRwaMarketsMock.mockResolvedValue(
     new Map([
@@ -183,6 +185,7 @@ describe('listAssets', () => {
     const page = await listAssets({ page: 1, pageSize: 2, sort: 'volume24h', order: 'desc' })
 
     expect(page.degraded).toBe(false)
+    expect(page.marketsDegraded).toBe(false)
     expect(page.total).toBe(3)
     expect(tickers(page.items)).toEqual(['NVDA', 'AAPL'])
     expect(page.items[0]).toMatchObject({
@@ -249,6 +252,7 @@ describe('listAssets', () => {
     const page = await listAssets({ page: 1, pageSize: 10, sort: 'volume24h', order: 'desc' })
 
     expect(page.degraded).toBe(true)
+    expect(page.marketsDegraded).toBe(true)
     expect(tickers(page.items)).toEqual(['AAPL', 'NVDA', 'SPY'])
     expect(page.items.every((item) => item.market === null)).toBe(true)
   })
@@ -259,6 +263,7 @@ describe('listAssets', () => {
     expect(getTokenMarketsMock).toHaveBeenCalledWith(nvda().tokens)
     expect(page.items[0]?.market?.tokens).toEqual(NVDA_TOKEN_MARKETS)
     expect(page.degraded).toBe(false)
+    expect(page.marketsDegraded).toBe(false)
   })
 
   it('gives every asset the shares per token of its own tokens when filtered by tickers', async () => {
@@ -282,6 +287,7 @@ describe('listAssets', () => {
     const page = await listAssets({ page: 1, pageSize: 10, sort: 'ticker', order: 'asc', tickers: ['NVDA'] })
 
     expect(page.degraded).toBe(true)
+    expect(page.marketsDegraded).toBe(false)
   })
 
   it('gives every asset the markets of its own tokens only', async () => {
@@ -311,7 +317,20 @@ describe('listAssets', () => {
     const page = await listAssets({ page: 1, pageSize: 10, sort: 'ticker', order: 'asc', tickers: ['NVDA'] })
 
     expect(page.degraded).toBe(true)
+    expect(page.marketsDegraded).toBe(false)
     expect(page.items[0]?.market).toMatchObject({ price: 180, tokens: {} })
+  })
+
+  it('keeps the last RWA markets when a later refresh fails', async () => {
+    await listAssets({ page: 1, pageSize: 10, sort: 'ticker', order: 'asc', tickers: ['NVDA'] })
+    getRwaMarketsMock.mockRejectedValue(new Error('CoinGecko responded with 429'))
+    getTokenMarketsMock.mockRejectedValue(new Error('CoinGecko responded with 429'))
+
+    const page = await listAssets({ page: 1, pageSize: 10, sort: 'ticker', order: 'asc', tickers: ['NVDA'] })
+
+    expect(page.degraded).toBe(true)
+    expect(page.marketsDegraded).toBe(true)
+    expect(page.items[0]?.market).toMatchObject({ price: 180, tokens: NVDA_TOKEN_MARKETS })
   })
 })
 
@@ -373,6 +392,16 @@ describe('getAsset', () => {
 
     expect(asset?.degraded).toBe(true)
     expect(asset?.market).toMatchObject({ price: 180, tokens: {} })
+  })
+
+  it('keeps the last token markets when a later refresh fails', async () => {
+    await getAsset('NVDA')
+    getTokenMarketsMock.mockRejectedValue(new Error('CoinGecko responded with 429'))
+
+    const asset = await getAsset('NVDA')
+
+    expect(asset?.degraded).toBe(true)
+    expect(asset?.market).toMatchObject({ price: 180, tokens: NVDA_TOKEN_MARKETS })
   })
 
   it('degrades the asset when RWA markets fail', async () => {
