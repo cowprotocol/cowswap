@@ -230,6 +230,14 @@ describe('holdingsUseTokenPrice', () => {
 
     expect(holdingsUseTokenPrice(holdings, prices(tokenPrices, shares))).toBe(false)
   })
+
+  it('is true when a held token has a token price and the asset price is missing', () => {
+    const tokenPrices = { [getTokenKey(SPYX)]: 210 }
+    const shares = { [getTokenKey(SPYX)]: 1 }
+    const holdings = buildHoldings([SPY], [{ token: SPYX, balance: ONE }], prices(tokenPrices, shares))
+
+    expect(holdingsUseTokenPrice(holdings, prices(tokenPrices, shares))).toBe(true)
+  })
 })
 
 describe('isEmptyWallet', () => {

@@ -86,12 +86,14 @@ export function getPortfolioTotals(holdings: Holding[]): PortfolioTotals {
   }
 }
 
-/** `true` when a held token is valued from its token price because the share multiplier is unknown */
+/** `true` when a held token is valued from its token price because the share multiplier or the asset price is unknown */
 export function holdingsUseTokenPrice(holdings: Holding[], prices: HoldingPrices): boolean {
   return holdings.some((holding) =>
-    holding.tokens.some(
-      ({ token }) => prices.getSharesPerToken(token) === null && prices.getTokenPrice(token) !== null,
-    ),
+    holding.tokens.some(({ token }) => {
+      if (prices.getTokenPrice(token) === null) return false
+
+      return prices.getSharesPerToken(token) === null || prices.getAssetPrice(holding.asset) === null
+    }),
   )
 }
 
