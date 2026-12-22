@@ -136,7 +136,6 @@ describe('OrderActionsCell', () => {
 
   it.each<[string, OrderCancellation]>([
     ['pending', { status: 'pending', type: 'hard', txHash: `0x${'ab'.repeat(32)}` }],
-    ['cancelled', { status: 'cancelled', type: 'hard' }],
   ])('keeps a %s cancellation when the order leaves the screen', (_label, cancellation) => {
     const store = createStore()
     store.set(setOrderCancellationAtom, ORDER_UID, cancellation)

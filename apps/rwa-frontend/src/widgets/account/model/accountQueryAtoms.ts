@@ -46,7 +46,6 @@ export const openOrdersQueryAtomFamily = atomFamily(
       return {
         queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(owner), scope],
         queryFn: () => getOpenOrders({ owner, tokens }),
-        // The TWAP indexer notices a cancellation up to 100 blocks late: ComposableCoW.remove() emits no event
         select: (orders: OpenOrder[]) => applyOrderCancellations(orders, cancellations),
         refetchInterval: ({ state }: Query<OpenOrder[], Error>) =>
           isAwaitingOpenOrder(awaited, { owner, scope }, state.data)

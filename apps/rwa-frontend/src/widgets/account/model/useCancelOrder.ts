@@ -71,7 +71,6 @@ export function useCancelOrder(): (order: OpenOrder, type: CancellationType) => 
         if (replacement === 'replaced') throw new Error('The cancellation transaction was replaced')
         if (receipt.status === 'reverted') throw new Error('The cancellation transaction reverted')
 
-        setCancellation(uid, { status: 'cancelled', type: 'hard' })
         trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'cancelled' })
         await queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
       } catch (err: unknown) {
