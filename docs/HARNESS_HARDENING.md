@@ -31,7 +31,7 @@ Business logic stays in pure functions and Jotai atoms. The rules live in root `
   - updater components: PascalCase `*Updater` / `*Updaters` declarations (including composition shells and inner components). New work uses `atom.onMount` + `observe` from `jotai-effect` (preferred) or `atomEffect`
   - per-module counts of files named `index.*` or `styled.*` (not `Foo.styled.ts`)
   - deprecated tooltip/modal imports: named `InfoTooltip` / `Tooltip` / `CowModal`, or any value import from `common/pure/Modal`
-- The ratchet compares the current tree to the baseline in `tools/baselines/architecture-and-tests-baseline.json`. On a pull request it also compares to the base branch tip. On a local run it compares to `HEAD^` when the scanned files match `HEAD`, and to `HEAD` when those files have uncommitted changes. A count that matches that comparison commit and is above the baseline, or missing from it, is inherited debt: `arch:check` warns and stays green. A count above the comparison commit fails unless the baseline already records that count. A count below the baseline fails until `pnpm arch:baseline:update` records the new count. On a push to `develop` or `main`, the check compares to the baseline only. Locally, the comparison commit can be the author's own earlier commit. The Agent Harness checkout fetches the parent commit (`fetch-depth: 2`) so the pull-request compare works in CI. Step-by-step scenarios: [Architecture check walkthrough](#architecture-check-walkthrough).
+- The ratchet compares the current tree to the baseline in `tools/baselines/architecture-and-tests-baseline.json`. On a pull request it also compares to the base branch tip. On a local run it compares to `HEAD^` when the scanned files match `HEAD`, and to `HEAD` when those files have uncommitted changes. During a local merge, and after a local merge commit, a count that matches either parent is inherited debt. A count that matches that comparison commit and is above the baseline, or missing from it, is inherited debt: `arch:check` warns and stays green. A count above the comparison commit fails unless the baseline already records that count. A count below the baseline fails until `pnpm arch:baseline:update` records the new count. On a push to `develop` or `main`, the check compares to the baseline only. Locally, the comparison commit can be the author's own earlier commit. The Agent Harness checkout fetches the parent commit (`fetch-depth: 2`) so the pull-request compare works in CI. Step-by-step scenarios: [Architecture check walkthrough](#architecture-check-walkthrough).
 - Commands: `pnpm arch:check`, `pnpm arch:baseline:update`. `pnpm agents:check` runs the check.
 - `render` / `renderHook` imports from `@testing-library/react` in cowswap-frontend unit tests are ESLint warnings.
 - Deadline waits stay prose in `docs/STATE_MANAGEMENT.md`: use `setTimeout` via `runCountdown` / `useRemainingSeconds` instead of `setInterval` when the wake-up time is known.
@@ -70,6 +70,11 @@ The baseline refreshes on its own only for a local paydown commit. The pre-commi
    2. If the scanned files match the last commit, the check compares with the commit before it.
    3. If the scanned files have uncommitted edits, the check compares with the last commit.
    4. The comparison commit can be your own earlier commit. A warning means the count already matches that commit. The warning does not refresh the baseline. Refresh the baseline only when that commit is the base branch. If this branch added the count, remove the debt.
+7. A local merge of `develop` after `develop` moved.
+   1. `develop` gained debt and the baseline was not refreshed.
+   2. Merge `develop` into the feature branch. The feature branch itself added no debt.
+   3. The merge result matches `develop`. The check warns and stays green. The pre-commit step does not treat that inherited debt as new local growth.
+   4. After the merge commit, the local check compares with both parents. A count that matches either parent is inherited. The pull-request check still compares with the tip of `develop`.
 
 Still pending:
 

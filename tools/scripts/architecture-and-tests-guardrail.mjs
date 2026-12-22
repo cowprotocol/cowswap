@@ -21,10 +21,12 @@
  * Pull request and local runs also compare the tree to a comparison commit.
  * On a pull request that commit is the base branch tip. Locally it is `HEAD^`
  * when the scanned files match `HEAD`, and `HEAD` when those files have
- * uncommitted changes. A count that matches the comparison commit and is above
- * the baseline is inherited debt: the check warns and stays green. A count
- * above the comparison commit fails unless the baseline already records that
- * count. Locally the comparison commit can be the author's own earlier commit.
+ * uncommitted changes. During a local merge, and after a local merge commit, a
+ * count that matches either parent is inherited. A count that matches the
+ * comparison commit and is above the baseline is inherited debt: the check
+ * warns and stays green. A count above the comparison commit fails unless the
+ * baseline already records that count. Locally the comparison commit can be
+ * the author's own earlier commit.
  *
  * On a push (`GITHUB_EVENT_NAME=push`) the check compares the tree to the
  * baseline only.
@@ -87,7 +89,7 @@ const comparison = process.env.GITHUB_EVENT_NAME === 'push' ? null : loadParentS
 const { errors, warnings } = diffBaseline(
   current,
   baseline,
-  comparison?.snapshot ?? null,
+  comparison?.snapshots ?? null,
   comparison?.rev ?? null,
 )
 
@@ -207,8 +209,8 @@ function runPaydownUpdate(repoRoot, baselinePath) {
   }
 
   const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'))
-  const headSnapshot = loadGitSnapshot(repoRoot, 'HEAD')
-  const decision = paydownUpdateDecision(committed, baseline, headSnapshot)
+  const parentSnapshots = loadPaydownParentSnapshots(repoRoot)
+  const decision = paydownUpdateDecision(committed, baseline, parentSnapshots)
 
   if (decision === 'fail') {
     console.error(
@@ -280,27 +282,71 @@ function regularIndexPaths(listed) {
 }
 
 function loadParentSnapshot(repoRoot, current) {
-  const rev = resolveComparisonRev(repoRoot, current)
-  if (!rev) return null
+  const revs = resolveComparisonRevs(repoRoot, current)
+  if (!revs) return null
 
-  const snapshot = loadGitSnapshot(repoRoot, rev)
-  if (!snapshot) return null
-  return { snapshot, rev }
+  const snapshots = revs.map((rev) => loadGitSnapshot(repoRoot, rev))
+  if (snapshots.some((snapshot) => !snapshot)) return null
+  return { snapshots, rev: revs.length > 1 ? 'a merge parent' : revs[0] }
 }
 
-function resolveComparisonRev(repoRoot, current) {
+function loadPaydownParentSnapshots(repoRoot) {
+  const mergeRevs = inProgressMergeRevs(repoRoot)
+  const revs = mergeRevs ?? ['HEAD']
+  const snapshots = revs.map((rev) => loadGitSnapshot(repoRoot, rev))
+  if (snapshots.some((snapshot) => !snapshot)) return null
+  return snapshots
+}
+
+function resolveComparisonRevs(repoRoot, current) {
   try {
     runGit(repoRoot, ['rev-parse', '--is-inside-work-tree'], { stdio: 'ignore' })
+    // Pull-request CI checks out a merge ref whose second parent is the PR head.
+    // Comparing that parent would treat debt added on the PR as inherited.
+    const localMergeParents = process.env.GITHUB_EVENT_NAME !== 'pull_request'
+    if (localMergeParents) {
+      const mergeRevs = inProgressMergeRevs(repoRoot)
+      if (mergeRevs) return mergeRevs
+    }
+
     const headSnapshot = loadGitSnapshot(repoRoot, 'HEAD')
     if (!headSnapshot) return null
-    // Clean scanned tree: compare with the commit before last. Uncommitted scanned edits: compare with last commit.
-    const rev = snapshotsEqual(current, headSnapshot) ? 'HEAD^' : 'HEAD'
-    runGit(repoRoot, ['rev-parse', '--verify', '--quiet', `${rev}^{commit}`], { stdio: 'ignore' })
-    return rev
+    if (!snapshotsEqual(current, headSnapshot)) {
+      runGit(repoRoot, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], { stdio: 'ignore' })
+      return ['HEAD']
+    }
+
+    if (localMergeParents) {
+      const parents = commitParents(repoRoot, 'HEAD')
+      if (parents.length > 1) return parents
+    }
+    runGit(repoRoot, ['rev-parse', '--verify', '--quiet', 'HEAD^'], { stdio: 'ignore' })
+    return ['HEAD^']
   } catch {
     // Missing git history falls back to a baseline-only compare.
     return null
   }
+}
+
+function inProgressMergeRevs(repoRoot) {
+  try {
+    const mergeHeadPath = runGit(repoRoot, ['rev-parse', '--git-path', 'MERGE_HEAD'], { encoding: 'utf8' }).trim()
+    if (!fs.existsSync(path.resolve(repoRoot, mergeHeadPath))) return null
+    const mergeHeads = fs
+      .readFileSync(path.resolve(repoRoot, mergeHeadPath), 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+    if (mergeHeads.length === 0) return null
+    return ['HEAD', ...mergeHeads]
+  } catch {
+    return null
+  }
+}
+
+function commitParents(repoRoot, rev) {
+  const listed = runGit(repoRoot, ['rev-list', '--parents', '-n', '1', rev], { encoding: 'utf8' }).trim()
+  return listed.split(/\s+/).slice(1)
 }
 
 function loadGitSnapshot(repoRoot, rev) {

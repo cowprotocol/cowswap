@@ -748,6 +748,32 @@ describe('diffBaseline', () => {
     assert.deepEqual(accepted.warnings, [])
   })
 
+  it('treats a count that matches either merge parent as inherited', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 5
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+    const featureParent = emptySnapshot()
+    featureParent.legacyStateImportBindings[STATE_FILE] = 4
+    const developParent = emptySnapshot()
+    developParent.legacyStateImportBindings[STATE_FILE] = 5
+
+    const merged = diffBaseline(current, baseline, [featureParent, developParent], 'a merge parent')
+    assert.deepEqual(merged.errors, [])
+    assert.equal(merged.warnings.length, 1)
+    assert.match(merged.warnings[0], /on a merge parent/)
+
+    const onlyFeature = diffBaseline(current, baseline, featureParent)
+    assert.equal(onlyFeature.errors.length, 1)
+    assert.match(onlyFeature.errors[0], /grew from 4 to 5/)
+
+    const beyondBoth = emptySnapshot()
+    beyondBoth.legacyStateImportBindings[STATE_FILE] = 6
+    const grew = diffBaseline(beyondBoth, baseline, [featureParent, developParent])
+    assert.equal(grew.errors.length, 1)
+    assert.match(grew.errors[0], /grew from 4 to 6/)
+  })
+
   it('fails a paydown that is already on the comparison commit until the baseline records it', () => {
     const current = emptySnapshot()
     current.legacyStateImportBindings[STATE_FILE] = 4
@@ -812,5 +838,19 @@ describe('paydownUpdateDecision', () => {
     assert.equal(paydownUpdateDecision(current, baseline, parent), 'skip')
     assert.equal(paydownUpdateDecision(current, baseline), 'fail')
     assert.equal(paydownUpdateDecision(baseline, baseline, parent), 'skip')
+  })
+
+  it('treats merge debt that matches either parent as inherited', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 5
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+    const featureParent = emptySnapshot()
+    featureParent.legacyStateImportBindings[STATE_FILE] = 4
+    const developParent = emptySnapshot()
+    developParent.legacyStateImportBindings[STATE_FILE] = 5
+
+    assert.equal(paydownUpdateDecision(current, baseline, [featureParent, developParent]), 'skip')
+    assert.equal(paydownUpdateDecision(current, baseline, featureParent), 'fail')
   })
 })
