@@ -1,5 +1,4 @@
-import { OrderClass } from '@cowprotocol/cow-sdk'
-import { UiOrderType } from '@cowprotocol/types'
+import { OrderClass, UiOrderType } from '@cowprotocol/types'
 
 import { getOrderTypeForLifecycleEvent, LifecycleOrderTypeSource } from './getOrderTypeForLifecycleEvent'
 

@@ -3,6 +3,8 @@ import { useMemo } from 'react'
 
 import { isInjectedWidget } from '@cowprotocol/common-utils'
 
+import { useInjectedWidgetParams } from 'entities/injectedWidget'
+
 import { useBuildTradeDerivedState } from 'modules/trade'
 import { useTradeSlippage } from 'modules/tradeSlippage'
 
@@ -24,6 +26,7 @@ export function useSwapDerivedState(): SwapDerivedState {
 export function useSwapDerivedStateToFill(): SwapDerivedState {
   const isProviderNetworkUnsupported = useIsProviderNetworkUnsupported()
   const isProviderNetworkDeprecated = useIsProviderNetworkDeprecated()
+  const { lockChainId } = useInjectedWidgetParams()
   const rawState = useAtomValue(swapRawStateAtom)
   const derivedState = useBuildTradeDerivedState(swapRawStateAtom, true)
   const isUnlocked =
@@ -32,7 +35,7 @@ export function useSwapDerivedStateToFill(): SwapDerivedState {
   const slippage = useTradeSlippage()
 
   return useMemo(() => {
-    return isProviderNetworkUnsupported
+    return isProviderNetworkUnsupported && !lockChainId
       ? { ...DEFAULT_SWAP_DERIVED_STATE, isUnlocked }
       : {
           ...derivedState,
@@ -40,5 +43,5 @@ export function useSwapDerivedStateToFill(): SwapDerivedState {
           tradeType: TradeType.SWAP,
           isUnlocked,
         }
-  }, [derivedState, slippage, isProviderNetworkUnsupported, isUnlocked])
+  }, [derivedState, slippage, isProviderNetworkUnsupported, lockChainId, isUnlocked])
 }

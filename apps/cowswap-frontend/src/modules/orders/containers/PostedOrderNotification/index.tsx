@@ -5,6 +5,7 @@ import { ToastMessageType } from '@cowprotocol/events'
 import { ExternalLink } from '@cowprotocol/ui'
 
 import { OnPostedOrderPayload } from '../../events/events'
+import { OrderLinkWrapper } from '../../pure/commonStyled'
 import { OrderNotificationInfo } from '../../types'
 import { OrderNotification } from '../OrderNotification'
 
@@ -26,9 +27,9 @@ export function PostedOrderNotification({ title, messageType, payload }: PostedO
       skipExplorerLink={payload.explorerUrl !== undefined}
       bottomContent={
         payload.explorerUrl ? (
-          <p>
+          <OrderLinkWrapper>
             <ExternalLink href={payload.explorerUrl}>{getCoWExplorerLinkTitle()} ↗</ExternalLink>
-          </p>
+          </OrderLinkWrapper>
         ) : undefined
       }
     />

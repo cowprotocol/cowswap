@@ -388,6 +388,16 @@ function assertSameIframeOrigin(params: CowSwapWidgetParams, iframeOrigin: strin
   }
 }
 
+function assertValidChainLock({ lockChainId, standaloneMode, chainId }: CowSwapWidgetParams): void {
+  if (lockChainId && standaloneMode !== false) {
+    throw new Error('`lockChainId: true` requires `standaloneMode: false`')
+  }
+
+  if (lockChainId && chainId === undefined) {
+    throw new Error('`lockChainId: true` requires `chainId`')
+  }
+}
+
 function assertValidRpcUrls({ rpcUrls = {}, standaloneMode }: CowSwapWidgetParams): void {
   const entries = Object.entries(rpcUrls).filter(([, url]) => url !== undefined)
   if (entries.length === 0) return
@@ -536,6 +546,8 @@ function resolveWidgetParams(params: CowSwapWidgetParams, hasSolanaProvider: boo
   if (currentParams.disableWindowOpen && currentParams.standaloneMode !== false) {
     throw new Error('`disableWindowOpen: true` requires `standaloneMode: false`')
   }
+
+  assertValidChainLock(currentParams)
 
   if (currentParams.enableSolana && currentParams.standaloneMode === false && !hasSolanaProvider) {
     logWidget('Solana is offered in dapp mode but cannot be traded until a `solanaProvider` is passed.')

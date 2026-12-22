@@ -1,5 +1,6 @@
 import { COW_TOKEN_TO_CHAIN, USDC } from '@cowprotocol/common-const'
-import { OrderClass, OrderKind, SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderKind, SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderClass } from '@cowprotocol/types'
 
 import { Order, OrderStatus } from 'legacy/state/orders/actions'
 

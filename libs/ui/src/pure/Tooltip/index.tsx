@@ -210,6 +210,7 @@ export function renderTooltip(tooltip: ReactNode | ((params?: any) => ReactNode)
  *
  * IMPORTANT: Don't use it if you need to show the tooltip when you hover on one element. For that use `HoverTooltip`
  * @see HoverTooltip as an alternative if you need to show the tooltip on hover
+ * @deprecated Use `NewTooltip` from `@cowprotocol/ui` instead.
  */
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type

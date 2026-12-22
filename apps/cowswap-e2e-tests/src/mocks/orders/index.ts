@@ -229,7 +229,7 @@ function buildOpenOrder(body: OrderCreation, uid: string, owner: string): Order 
     executedFeeToken: body.sellToken,
     invalidated: false,
     status: 'open',
-    class: 'market',
+    class: 'limit',
     settlementContract: '0xf553d092b50bdcbdded1a99af2ca29fbe5e2cb13',
     isLiquidityOrder: false,
     fullAppData: body.appData,
@@ -264,7 +264,7 @@ function buildOrderStatus(type: 'executing' | 'traded', body: OrderCreation): { 
   }
 }
 
-/** A fake "open" order seeded directly, without ever posting one through the UI. */
+/** A fake "open" market order seeded directly, without ever posting one through the UI. */
 function buildSeededOrder(opts: {
   orderId: string
   owner: string
@@ -288,10 +288,10 @@ function buildSeededOrder(opts: {
     executedFeeToken: sellToken,
     invalidated: false,
     status: 'open',
-    class: 'market',
+    class: 'limit',
     settlementContract: '0xf553d092b50bdcbdded1a99af2ca29fbe5e2cb13',
     isLiquidityOrder: false,
-    fullAppData: '{}',
+    fullAppData: JSON.stringify({ metadata: { orderClass: { orderClass: 'market' } } }),
     sellToken,
     buyToken,
     receiver: owner,

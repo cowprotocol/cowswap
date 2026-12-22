@@ -1,6 +1,7 @@
 import { USDC_MAINNET, WETH_MAINNET } from '@cowprotocol/common-const'
-import { OrderClass, OrderKind, SigningScheme } from '@cowprotocol/cow-sdk'
+import { OrderKind, SigningScheme } from '@cowprotocol/cow-sdk'
 import { Price, Token } from '@cowprotocol/currency'
+import { OrderClass } from '@cowprotocol/types'
 
 import BigNumber from 'bignumber.js'
 import JSBI from 'jsbi'

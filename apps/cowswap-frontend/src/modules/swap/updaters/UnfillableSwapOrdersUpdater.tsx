@@ -1,6 +1,6 @@
 import { ReactNode } from 'react'
 
-import { OrderClass } from '@cowprotocol/sdk-order-book'
+import { OrderClass } from '@cowprotocol/types'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useOnlyPendingOrders } from 'legacy/state/orders/hooks'

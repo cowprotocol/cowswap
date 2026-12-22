@@ -1,5 +1,6 @@
 import { captureError, ERROR_TYPES, isInsufficientFundsProviderError } from '@cowprotocol/common-utils'
-import { OrderBookApiError, OrderClass, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderBookApiError, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderClass } from '@cowprotocol/types'
 
 import { SolanaAppDataMismatchError } from './assertSignedAppData'
 import { reportSolanaOrderError, ReportSolanaOrderErrorParams } from './reportSolanaOrderError'

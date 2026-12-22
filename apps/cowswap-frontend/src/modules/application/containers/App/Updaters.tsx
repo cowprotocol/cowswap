@@ -71,6 +71,7 @@ import { WalletSessionDurationUpdater } from 'common/updaters/WalletSessionDurat
 import { WidgetTokensUpdater } from 'common/updaters/WidgetTokensUpdater'
 
 import { FaviconAnimationUpdater } from './FaviconAnimationUpdater'
+import { getTokenListChainId } from './getTokenListChainId.utils'
 
 const JotaiDevTools =
   process.env.NODE_ENV === 'development'
@@ -84,9 +85,10 @@ export function Updaters(): ReactNode {
   const { isYieldEnabled } = useFeatureFlags()
   const tradeTypeInfo = useTradeTypeInfo()
   const isYieldWidget = tradeTypeInfo?.tradeType === TradeType.YIELD
-  const { chainId: sourceChainId } = useSourceChainId()
+  const { chainId: sourceChainId, source } = useSourceChainId()
   const bridgeNetworkInfo = useBridgeSupportedNetworks()
-  const { standaloneMode } = useInjectedWidgetParams()
+  const { standaloneMode, lockChainId, chainId: widgetChainId } = useInjectedWidgetParams()
+  const tokenListChainId = getTokenListChainId({ sourceChainId, source, lockChainId, widgetChainId })
   const balancesAccount = useBalancesAccountForChain(sourceChainId)
 
   return (
@@ -133,7 +135,7 @@ export function Updaters(): ReactNode {
       <TradeOrdersPermitUpdater />
 
       <TokensListsUpdater
-        chainId={sourceChainId}
+        chainId={tokenListChainId}
         enableLpTokensByDefault={isYieldWidget}
         isYieldEnabled={isYieldEnabled}
         bridgeNetworkInfo={bridgeNetworkInfo?.data}

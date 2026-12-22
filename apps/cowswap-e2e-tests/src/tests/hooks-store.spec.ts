@@ -4,7 +4,6 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { test, expect } from '../fixtures'
 import { generateOrderId } from '../mocks/orders'
-import { mockBridgeSupportedTokens } from '../support/mockBridgeSupportedTokens'
 import { mockEnsReverseLookup } from '../support/mockEnsReverseLookup'
 import { mockFixedRateQuote } from '../support/mockFixedRateQuote'
 import { mockHookLogo } from '../support/mockHookLogo'
@@ -13,13 +12,13 @@ import { mockTokenLogos } from '../support/mockTokenLogos'
 
 const USDC = '0xbe72E441BF55620febc26715db68d3494213D8Cb'
 const WETH = '0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14'
-const WXDAI = '0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d'
 const CHAIN_ID = SupportedChainId.SEPOLIA
-const GNOSIS_CHAIN_ID = SupportedChainId.GNOSIS_CHAIN
 // The real (not this suite's usual fake Sepolia test token) Mainnet addresses — see [CS-136]'s
 // Part 2 for why Mainnet, not Sepolia, has to be the sell chain there.
 const MAINNET_CHAIN_ID = SupportedChainId.MAINNET
 const MAINNET_WETH = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'
+const BASE_CHAIN_ID = SupportedChainId.BASE
+const BASE_USDC = '0x833589fCD6eDb6E08f4C7C32D4f71b54bdA02913'
 
 test.describe('Hooks store', () => {
   // Desktop Chrome is 1280px wide. These tests open the collapsed trade-mode menu, which
@@ -88,17 +87,11 @@ test.describe('Hooks store', () => {
   })
 
   test('[CS-136] Hooks: cross-chain swaps are not available', async ({ swapPage, wallet, mocks, context }) => {
-    // Resolving WXDAI@Gnosis as a currency relies on the real, live Gnosis token list — same as
-    // every other test in this suite resolves its Sepolia WETH/USDC via the real, unmocked
-    // per-chain token list (there's no `mocks.tokenLists` fixture in this app; token lists aren't
-    // mocked anywhere here). The one endpoint that DOES need stubbing is the bridge provider's own
-    // "is this a valid destination token" check, which otherwise hits a real, unmocked
-    // `bff.barn.cow.fi` endpoint (confirmed by tracing actual network requests — see
-    // `mockBridgeSupportedTokens`'s own doc comment). No live Gnosis RPC call is involved either
-    // way, since the test never submits a trade, only inspects picker/URL/nav state.
-    await mockBridgeSupportedTokens(context, [
-      { address: WXDAI, symbol: 'WXDAI', name: 'Wrapped XDAI', decimals: 18, chainId: GNOSIS_CHAIN_ID },
-    ])
+    // Resolving USDC@Base as a currency relies on the real, live Base token list — same as every
+    // other test in this suite resolves its Sepolia WETH/USDC via the real, unmocked per-chain token
+    // list (there's no `mocks.tokenLists` fixture in this app; token lists aren't mocked anywhere
+    // here). The bridge provider's own "is this a valid destination token" check is answered by the
+    // shared Near Intents mock (`mocks/bridge/nearIntents.ts`), whose tokens fixture lists it.
     // The default quote fixture's WETH/USDC rate is a real recorded snapshot (~546.99 USDC per
     // WETH), not an arbitrary placeholder — leave it as-is rather than overriding it with an
     // artificial rate. `mocks.usdPrices` defaults every token to $1 though, which doesn't match
@@ -143,7 +136,8 @@ test.describe('Hooks store', () => {
     // rule cosmetically: every non-Sepolia chain row, Gnosis included, renders permanently disabled
     // when Sepolia is the source — see `chainsState.ts`'s `sourceSupported` check). So this part
     // sells the real Mainnet WETH (not this suite's usual fake Sepolia test token) to the real
-    // Gnosis WXDAI instead, both chains the app actually allows for bridging.
+    // Base USDC instead: its bridge leg (Mainnet USDC → Base USDC) is the one route the Near Intents
+    // fixture was captured for (see `cross-chain-swaps.spec.ts`).
     mocks.balances.set(wallet.address, MAINNET_CHAIN_ID, { [MAINNET_WETH]: parseUnits('10', 18) })
     // Real Mainnet USDC has 6 decimals, unlike this suite's 18-decimal Sepolia "USDC" test token —
     // `mockFixedRateQuote`'s plain `sellAmount * numerator / denominator` is decimals-agnostic (see
@@ -176,11 +170,13 @@ test.describe('Hooks store', () => {
     // for that fetch's `isLoading` before deciding a pair is invalid, this double-navigation and
     // its comment can be deleted.
     const gotoBridgingPair = async (): Promise<void> => {
-      await swapPage.page.goto(`/#/${MAINNET_CHAIN_ID}/swap/${MAINNET_WETH}/${WXDAI}?targetChainId=${GNOSIS_CHAIN_ID}`)
+      await swapPage.page.goto(
+        `/#/${MAINNET_CHAIN_ID}/swap/${MAINNET_WETH}/${BASE_USDC}?targetChainId=${BASE_CHAIN_ID}`,
+      )
     }
     await gotoBridgingPair()
     await gotoBridgingPair()
-    await expect(swapPage.buyTokenSelect).toHaveAttribute('aria-label', 'Selected token: WXDAI')
+    await expect(swapPage.buyTokenSelect).toHaveAttribute('aria-label', 'Selected token: USDC')
 
     // Make this a genuinely active bridge trade (quote loaded for the new pair), not just tokens
     // picked with an empty form — the reset-on-navigate behavior below should hold for a real,
@@ -205,7 +201,7 @@ test.describe('Hooks store', () => {
     )
     await swapPage.page.reload()
     await swapPage.unlockIfNeeded()
-    await expect(swapPage.buyTokenSelect).toHaveAttribute('aria-label', 'Selected token: WXDAI')
+    await expect(swapPage.buyTokenSelect).toHaveAttribute('aria-label', 'Selected token: USDC')
 
     // Same viewport quirk as [CS-129]: the trade-mode tabs are collapsed behind this dropdown.
     const hooksLink = swapPage.page.locator('a[href*="/swap/hooks"]')
