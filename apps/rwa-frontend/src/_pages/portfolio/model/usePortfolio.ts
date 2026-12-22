@@ -8,6 +8,7 @@ import { portfolioMarketsQueryAtomFamily } from './portfolioMarketsQueryAtom'
 import { getHeldTickersKey } from '../lib/heldTickers'
 import { buildHoldings, holdingsUseTokenPrice, type Holding, type HoldingPrices } from '../lib/holdings'
 import { matchesPortfolioFilter, type PortfolioFilter } from '../lib/portfolioFilter'
+import { getPricesRetryAt } from '../lib/pricesRetryAt'
 
 import { getTokenKey, type RwaAssetSummary, type RwaAssetWithMarket, type RwaTokenSummary } from '@/entities/asset'
 import {
@@ -50,9 +51,11 @@ export interface Portfolio {
   pricesUpdatedAt: string | null
   /** No market data and no error yet: every holding is unpriced until it loads */
   arePricesLoading: boolean
-  /** Market or retained token prices failed to refresh, so the shown values may be outdated */
+  /** Market or retained token prices failed to refresh */
   arePricesDegraded: boolean
   arePricesRefreshing: boolean
+  /** Epoch ms, when a retry can refresh the degraded prices. `null` when a retry can run now */
+  pricesRetryAt: number | null
   refreshPrices(): void
 }
 
@@ -68,7 +71,15 @@ interface PortfolioInput {
   heldTickersKey: string
   holdings: Holding[] | null
   markets: RwaAssetWithMarket[] | undefined
-  marketsData: { degraded: boolean; marketsDegraded: boolean; tokenMarketsDegraded: boolean } | undefined
+  marketsData:
+    | {
+        degraded: boolean
+        marketsDegraded: boolean
+        tokenMarketsDegraded: boolean
+        marketsRetryAt: string | null
+        tokenMarketsRetryAt: string | null
+      }
+    | undefined
   marketsError: Error | null
   orders: Portfolio['orders']
   positions: Position[] | null
@@ -218,12 +229,14 @@ function toPortfolio({
   const matchesFilter = (token: RwaTokenSummary): boolean => !!getAsset(token) && matchesPortfolioFilter(filter, token)
   const filterLegs = <T extends TradeLeg>(legs: T[] | undefined): T[] | undefined =>
     legs?.filter((leg) => matchesFilter(leg.assetToken))
+  const tokenPricesDegraded =
+    marketsData?.tokenMarketsDegraded === true && holdings !== null && holdingsUseTokenPrice(holdings, prices)
   const pricesStatus = getPricesStatus(
     heldTickersKey,
     markets,
     marketsError,
     marketsData?.marketsDegraded,
-    marketsData?.tokenMarketsDegraded === true && holdings !== null && holdingsUseTokenPrice(holdings, prices),
+    tokenPricesDegraded,
     arePricesFetching,
   )
 
@@ -246,6 +259,7 @@ function toPortfolio({
     getTokenLogoUrl: (token) => getAsset(token)?.logoUrl ?? null,
     pricesUpdatedAt: markets?.find((item) => item.market?.updatedAt)?.market?.updatedAt ?? null,
     ...pricesStatus,
+    pricesRetryAt: getPricesRetryAt(marketsError, marketsData, tokenPricesDegraded),
     refreshPrices,
   }
 }

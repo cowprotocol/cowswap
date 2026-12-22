@@ -99,6 +99,8 @@ const ASSETS_PAGE: RwaAssetsPage = {
   degraded: false,
   marketsDegraded: false,
   tokenMarketsDegraded: false,
+  marketsRetryAt: null,
+  tokenMarketsRetryAt: null,
 }
 
 const DEGRADED_ASSETS_PAGE: RwaAssetsPage = {

@@ -29,6 +29,8 @@ jest.mock('./marketData', () => ({
     getNetworkStats: jest.fn(),
     getHourlyDexVolume: jest.fn(),
   },
+  RWA_MARKETS_RETRY_KEY: 'coingecko /rwas/markets',
+  getTokenMarketsRequestUrls: () => [],
 }))
 
 jest.mock('./sharesMultipliers', () => ({
@@ -188,6 +190,8 @@ describe('listAssets', () => {
     expect(page.degraded).toBe(false)
     expect(page.marketsDegraded).toBe(false)
     expect(page.tokenMarketsDegraded).toBe(false)
+    expect(page.marketsRetryAt).toBeNull()
+    expect(page.tokenMarketsRetryAt).toBeNull()
     expect(page.total).toBe(3)
     expect(tickers(page.items)).toEqual(['NVDA', 'AAPL'])
     expect(page.items[0]).toMatchObject({

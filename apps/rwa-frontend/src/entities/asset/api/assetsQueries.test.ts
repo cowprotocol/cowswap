@@ -53,6 +53,8 @@ describe('fetchAssetsByTickers', () => {
       degraded: false,
       marketsDegraded: false,
       tokenMarketsDegraded: false,
+      marketsRetryAt: null,
+      tokenMarketsRetryAt: null,
     })
     expect(rwaFetcherMock).not.toHaveBeenCalled()
   })

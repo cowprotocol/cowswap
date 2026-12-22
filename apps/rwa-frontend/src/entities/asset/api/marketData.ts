@@ -31,9 +31,12 @@ import {
   fetchOnchainTokens,
   fetchRwaMarketChart,
   fetchRwaMarkets,
+  getCoinsMarketsRequestUrls,
   MAX_ENTRY_AGE_REVALIDATIONS,
   withRetryBackoff,
 } from '@/shared/api/index.server'
+
+export const RWA_MARKETS_RETRY_KEY = 'coingecko /rwas/markets'
 
 export interface MarketDataProvider {
   /** `coingeckoId` is a `RwaToken.coingeckoId`, empty when the coin has no prices in `range` */
@@ -113,6 +116,10 @@ export const CHART_REVALIDATE_SECONDS: Record<RwaChartRange, number> = {
   '1M': 3600,
   '1Y': 3600,
   ALL: 3600,
+}
+
+export function getTokenMarketsRequestUrls(tokens: RwaToken[]): string[] {
+  return getCoinsMarketsRequestUrls(getTokenCoingeckoIds(tokens), getRegistryCoingeckoIds())
 }
 
 export const coingeckoProvider: MarketDataProvider = {
@@ -268,7 +275,7 @@ export function toChartPoints(prices: [number, number][]): RwaChartPoint[] {
 }
 
 function fetchRwaMarketsSnapshot(expectedCount: number): Promise<[string, RwaAggregateMarket][]> {
-  return withRetryBackoff('coingecko /rwas/markets', async () => {
+  return withRetryBackoff(RWA_MARKETS_RETRY_KEY, async () => {
     const markets = await fetchRwaMarkets(expectedCount)
 
     return markets.map((market): [string, RwaAggregateMarket] => [market.id, toAggregateMarket(market)])

@@ -28,6 +28,8 @@ const ASSETS_PAGE: RwaAssetsPage = {
   degraded: false,
   marketsDegraded: false,
   tokenMarketsDegraded: false,
+  marketsRetryAt: null,
+  tokenMarketsRetryAt: null,
 }
 
 const NARROWEST = 320

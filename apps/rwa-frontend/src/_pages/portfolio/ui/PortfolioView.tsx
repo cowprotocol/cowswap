@@ -90,6 +90,8 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
         arePricesLoading={portfolio.arePricesLoading}
         arePricesDegraded={portfolio.arePricesDegraded}
         arePricesRefreshing={portfolio.arePricesRefreshing}
+        pricesUpdatedAt={portfolio.pricesUpdatedAt}
+        pricesRetryAt={portfolio.pricesRetryAt}
         onRefreshPrices={portfolio.refreshPrices}
       />
       <AccountTabs
@@ -142,15 +144,9 @@ function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): Re
         arePricesLoading={portfolio.arePricesLoading}
       />
       <div className={styles.panelNote}>
-        {filteredHoldings.length > 0 && (
+        {filteredHoldings.length > 0 && pricesUpdatedAt && (
           <p>
-            Confirmed balances
-            {pricesUpdatedAt && (
-              <>
-                {' · Prices updated '}
-                <time dateTime={pricesUpdatedAt}>{formatLocalTime(Date.parse(pricesUpdatedAt))}</time>
-              </>
-            )}
+            Prices updated <time dateTime={pricesUpdatedAt}>{formatLocalTime(Date.parse(pricesUpdatedAt))}</time>
           </p>
         )}
         <BalancesStatus

@@ -3,7 +3,12 @@ import 'server-only'
 import { normalizeError } from '@cowprotocol/common-utils/errors'
 import type { SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { coingeckoProvider, type MarketDataProvider } from './marketData'
+import {
+  coingeckoProvider,
+  getTokenMarketsRequestUrls,
+  type MarketDataProvider,
+  RWA_MARKETS_RETRY_KEY,
+} from './marketData'
 import { ondoStockDataProvider } from './ondoStockData'
 import { getTokenQuotes, QUOTE_AMOUNT_USD } from './quotes'
 import { loadSharesPerToken, loadTradingPause, type SharesPerTokenLoadResult } from './sharesMultipliers'
@@ -48,6 +53,8 @@ import type {
   RwaTokenMarketData,
   RwaTokenNetworkStats,
 } from '../model/types'
+
+import { getLatestRetryAt, getRetryAt } from '@/shared/api/index.server'
 
 const marketDataProvider: MarketDataProvider = coingeckoProvider
 /** FinancialData.net is the planned fallback for assets without an Ondo token */
@@ -293,6 +300,10 @@ export async function listAssets({ page, pageSize, sort, order, ...filter }: Lis
     degraded,
     marketsDegraded,
     tokenMarketsDegraded: tokenMarkets.degraded,
+    marketsRetryAt: marketsDegraded ? toRetryAtIso(getRetryAt(RWA_MARKETS_RETRY_KEY)) : null,
+    tokenMarketsRetryAt: tokenMarkets.degraded
+      ? toRetryAtIso(getLatestRetryAt(getTokenMarketsRequestUrls(filteredTokens)))
+      : null,
   }
 }
 
@@ -493,6 +504,10 @@ function toMarketData(
     tokens,
     sharesPerToken,
   }
+}
+
+function toRetryAtIso(retryAt: number | null): string | null {
+  return retryAt === null ? null : new Date(retryAt).toISOString()
 }
 
 async function withSeries(

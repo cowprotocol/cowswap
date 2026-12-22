@@ -110,13 +110,9 @@ export async function fetchCoinsMarkets(
   revalidateSeconds: number,
   batchIds: string[] = ids,
 ): Promise<{ markets: CoingeckoMarket[]; stale: boolean }> {
-  const { baseUrl } = getConfig()
   const results = await Promise.all(
-    getBatchesOf(ids, batchIds, MARKETS_BATCH_SIZE).map((batch) =>
-      fetchJsonWithMeta<CoingeckoMarket[]>(
-        `${baseUrl}/coins/markets?vs_currency=usd&per_page=${MARKETS_BATCH_SIZE}&ids=${batch.join(',')}`,
-        revalidateSeconds,
-      ),
+    getCoinsMarketsRequestUrls(ids, batchIds).map((url) =>
+      fetchJsonWithMeta<CoingeckoMarket[]>(url, revalidateSeconds),
     ),
   )
 
@@ -231,6 +227,14 @@ export async function fetchRwaMarkets(expectedCount: number): Promise<CoingeckoR
   }
 
   return pages.flat()
+}
+
+export function getCoinsMarketsRequestUrls(ids: string[], batchIds: string[] = ids): string[] {
+  const { baseUrl } = getConfig()
+
+  return getBatchesOf(ids, batchIds, MARKETS_BATCH_SIZE).map(
+    (batch) => `${baseUrl}/coins/markets?vs_currency=usd&per_page=${MARKETS_BATCH_SIZE}&ids=${batch.join(',')}`,
+  )
 }
 
 class UpstreamError extends Error {

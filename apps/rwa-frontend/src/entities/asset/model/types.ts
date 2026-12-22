@@ -234,6 +234,10 @@ export interface RwaAssetsByTickers extends DegradableResponse {
   marketsDegraded: boolean
   /** `/coins/markets` failed, so token prices are missing or from the last successful load */
   tokenMarketsDegraded: boolean
+  /** ISO 8601, when `/rwas/markets` can be retried. `null` when it can be retried now */
+  marketsRetryAt: string | null
+  /** ISO 8601, when `/coins/markets` can be retried. `null` when it can be retried now */
+  tokenMarketsRetryAt: string | null
 }
 
 export interface RwaAssetsPage extends RwaAssetsByTickers {

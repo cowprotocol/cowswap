@@ -19,6 +19,20 @@ export class RetryBackoffError extends Error {
   }
 }
 
+/** Latest `getRetryAt` among `keys`, or `null` when every key can be retried now */
+export function getLatestRetryAt(keys: string[]): number | null {
+  const retryAts = keys.flatMap((key) => getRetryAt(key) ?? [])
+
+  return retryAts.length ? Math.max(...retryAts) : null
+}
+
+/** Epoch ms of the next allowed attempt, or `null` when `key` can be retried now */
+export function getRetryAt(key: string): number | null {
+  const retryAt = failuresByKey.get(key)?.retryAt
+
+  return retryAt !== undefined && Date.now() < retryAt ? retryAt : null
+}
+
 /** 60s after the 1st failure, doubled after each next one, up to an hour */
 export function getRetryDelayMs(failures: number): number {
   return Math.min(FIRST_RETRY_DELAY_MS * 2 ** (failures - 1), MAX_RETRY_DELAY_MS)
