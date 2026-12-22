@@ -68,6 +68,15 @@ describe('getTwapProgress', () => {
     })
   })
 
+  it('never goes back before the loaded part when now lags behind it', () => {
+    expect(getTwapProgress(withPart(1, 'open'), START + HOUR - 20)).toMatchObject({
+      status: 'open',
+      part: 2,
+      targetTime: START + 2 * HOUR,
+    })
+    expect(getTwapProgress(withPart(1, 'finished'), START + HOUR - 20)).toMatchObject({ status: 'scheduled', part: 3 })
+  })
+
   it('finishes with the last part', () => {
     expect(getTwapProgress(withPart(2, 'finished'), START + 2 * HOUR + 600)).toEqual({
       status: 'finished',

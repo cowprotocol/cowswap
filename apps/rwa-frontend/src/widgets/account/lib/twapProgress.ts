@@ -33,10 +33,10 @@ export function getRunningPartIndex(
   return Math.min(Math.floor((now - startTime) / interval), partsCount - 1)
 }
 
-/** `now` in unix seconds */
+/** `now` in unix seconds, may lag behind the time `loadedPart` was loaded at */
 export function getTwapProgress(schedule: TwapSchedule, now: number): TwapProgress {
   const { startTime, interval, partDuration, partsCount, loadedPart } = schedule
-  const runningIndex = Math.max(0, getRunningPartIndex(schedule, now))
+  const runningIndex = Math.max(0, loadedPart?.index ?? 0, getRunningPartIndex(schedule, now))
   const runningStart = startTime + runningIndex * interval
   const runningExpiry = runningStart + partDuration
   const runningStatus = loadedPart?.index === runningIndex ? loadedPart.status : 'scheduled'
