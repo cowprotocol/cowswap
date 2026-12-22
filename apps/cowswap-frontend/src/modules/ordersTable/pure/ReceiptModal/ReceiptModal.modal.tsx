@@ -306,7 +306,7 @@ function ReceiptModalContent({
         </styledEl.Field>
 
         <styledEl.Field>
-          {twapOrder && (twapOrder.order.t0 || twapOrder.executedDate) ? (
+          {twapOrder && order.status !== OrderStatus.PRESIGNATURE_PENDING ? (
             <FieldLabel label={t`Start time`} tooltip={i18n._(TOOLTIPS_MSG.START_TIME_TWAP)} />
           ) : (
             <FieldLabel label={t`Created`} tooltip={i18n._(TOOLTIPS_MSG.CREATED)} />
