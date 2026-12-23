@@ -13,6 +13,7 @@ import {
   userAddedListsSourcesAtom,
 } from '../../state/tokenLists/tokenListsStateAtom'
 import { ListState } from '../../types'
+import { getListStorageKey } from '../../utils/getSourceAsKey'
 
 import { WidgetTokensListsUpdater } from '.'
 
@@ -113,11 +114,12 @@ describe('WidgetTokensListsUpdater removal persistence', () => {
     await act(async () => {
       mount(reopenedStore)
     })
-    await waitFor(() =>
-      expect(reopenedStore.get(userAddedListsSourcesAtom)[CHAIN_ID]).toContainEqual(
-        expect.objectContaining({ source: SOURCE, widgetAppCode: 'widget-test', isRemoved: true }),
-      ),
+    await waitFor(async () =>
+      expect(
+        (await reopenedStore.get(listsStatesByChainAtom))[CHAIN_ID]?.[getListStorageKey(SOURCE, 'widget-test')],
+      ).toBe('deleted'),
     )
+    expect(reopenedStore.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([])
     expect((await reopenedStore.get(listsStatesMapAtom))[SOURCE]).toBeUndefined()
     expect(onAddList).not.toHaveBeenCalled()
     expect(onTokenListAddingError).not.toHaveBeenCalled()
