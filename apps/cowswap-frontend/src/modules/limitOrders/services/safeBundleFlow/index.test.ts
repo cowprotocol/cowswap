@@ -24,8 +24,8 @@ jest.mock('modules/injectedWidget', () => ({
   WidgetHookDeclineError: class WidgetHookDeclineError extends Error {},
 }))
 
-jest.mock('modules/limitOrders/utils/calculateLimitOrdersDeadline', () => ({
-  calculateLimitOrdersDeadline: () => 1700000000,
+jest.mock('modules/limitOrders/utils/calculateBundleDeadline.utils', () => ({
+  calculateBundleDeadline: () => 1700000000,
 }))
 
 jest.mock('modules/operations/bundle/buildApproveTx', () => ({

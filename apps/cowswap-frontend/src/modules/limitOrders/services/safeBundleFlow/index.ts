@@ -20,7 +20,7 @@ import { removePermitHookFromAppData } from 'modules/appData'
 import { fireOnBeforeApprovalHook } from 'modules/injectedWidget'
 import { LOW_RATE_THRESHOLD_PERCENT } from 'modules/limitOrders/const/trade'
 import { PriceImpactDeclineError, SafeBundleFlowContext } from 'modules/limitOrders/services/types'
-import { calculateLimitOrdersDeadline } from 'modules/limitOrders/utils/calculateLimitOrdersDeadline'
+import { calculateBundleDeadline } from 'modules/limitOrders/utils/calculateBundleDeadline.utils'
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
 import { buildZeroApproveTx } from 'modules/operations/bundle/buildZeroApproveTx'
 import { emitPostedOrderEvent } from 'modules/orders'
@@ -81,7 +81,7 @@ export async function safeBundleFlow(
 
   const { chainId, postOrderParams, spender, dispatch } = params
 
-  const validTo = calculateLimitOrdersDeadline(settingsState, params.quoteState)
+  const validTo = calculateBundleDeadline(settingsState, params.quoteState)
 
   let orderUid: string | undefined
   let walletSubmissionStarted = false
