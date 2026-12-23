@@ -14,8 +14,8 @@ import type { LimitOrdersSettingsState } from '../state/limitOrdersSettingsAtom'
 type OrderPair = Pick<SerializedOrder, 'owner' | 'sellToken' | 'buyToken'>
 
 /**
- * Bundled orders are posted before the wallet confirms them. A custom deadline is a fixed timestamp,
- * so retrying after a rejection would rebuild the same UID and the API would refuse it as a duplicate.
+ * Bundled orders are posted before the wallet confirms them, so retrying after a rejection with the same deadline
+ * would rebuild the same UID and the API would refuse it as a duplicate.
  * Each deadline that is already taken moves the retry one second earlier.
  */
 export function calculateBundleDeadline(
@@ -23,14 +23,10 @@ export function calculateBundleDeadline(
   quoteState: TradeQuoteState,
   usedDeadlines: Set<Timestamp>,
 ): Timestamp {
-  const deadline = calculateLimitOrdersDeadline(settingsState, quoteState)
-
-  if (deadline !== settingsState.customDeadlineTimestamp) return deadline
-
-  let validTo = deadline
+  let validTo = calculateLimitOrdersDeadline(settingsState, quoteState)
   while (usedDeadlines.has(validTo)) validTo -= 1
 
-  return validTo * 1000 > Date.now() ? validTo : deadline
+  return validTo
 }
 
 export function getUsedDeadlines(ordersState: OrdersStateNetwork | undefined, pair: OrderPair): Set<Timestamp> {

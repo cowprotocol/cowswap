@@ -308,7 +308,7 @@ describe('useHandleOrderPlacement', () => {
         postOrderParams: { ...tradeContextMock.postOrderParams, isSafeWallet: false },
       }
       mockUseTradeFlowContext.mockReturnValue(context)
-      mockUseSafeBundleFlowContext.mockReturnValue(context as never)
+      mockUseSafeBundleFlowContext.mockReturnValue({ ...context, getValidTo: () => 1700000000 } as never)
       const { result } = renderHook(
         () => useHandleOrderPlacement(priceImpactMock, defaultLimitOrdersSettings, tradeConfirmActions),
         { wrapper },
@@ -430,7 +430,7 @@ describe('useHandleOrderPlacement', () => {
       // Arrange
       // TODO: Replace any with proper type definitions
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const safeBundleContext = { postOrderParams: { partiallyFillable: false } } as any
+      const safeBundleContext = { getValidTo: () => 1700000000, postOrderParams: { partiallyFillable: false } } as any
       mockUseSafeBundleFlowContext.mockImplementation(() => safeBundleContext)
       mockUseIsSafeApprovalBundle.mockImplementation(() => true) // Trigger safe bundle flow
 
@@ -451,7 +451,7 @@ describe('useHandleOrderPlacement', () => {
         await result.current.callback()
       })
 
-      expect(mockSafeBundleFlow).toHaveBeenCalledWith(safeBundleContext, expect.anything())
+      expect(mockSafeBundleFlow).toHaveBeenCalledWith(safeBundleContext, 1700000000, expect.anything())
     })
 
     it('When order fails, then partiallyFillableOverride should NOT be reset', async () => {

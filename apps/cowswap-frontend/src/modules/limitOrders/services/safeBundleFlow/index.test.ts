@@ -59,6 +59,8 @@ jest.mock('tradingSdk/tradingSdk', () => ({
   },
 }))
 
+const VALID_TO = 1700000000
+
 describe('limit orders safeBundleFlow - Send analytics payload', () => {
   const sellToken = new Token(1, '0x1111111111111111111111111111111111111111', 18, 'SELL', 'Sell Token')
   const buyToken = new Token(1, '0x2222222222222222222222222222222222222222', 18, 'BUY', 'Buy Token')
@@ -91,7 +93,6 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
       quoteState: {},
       amountToApprove,
       bundleConnectorId: 'wallet',
-      getValidTo: () => 1700000000,
       postOrderParams: {
         class: 'limit',
         kind: 'sell',
@@ -121,7 +122,7 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     amountToApprove?: bigint,
     isSafeWallet = true,
   ): Promise<string> {
-    return safeBundleFlow(buildParams(quoteId, allowsOffchainSigning, amountToApprove, isSafeWallet), {
+    return safeBundleFlow(buildParams(quoteId, allowsOffchainSigning, amountToApprove, isSafeWallet), VALID_TO, {
       priceImpact: { priceImpact: undefined } as never,
       settingsState: {} as never,
       confirmPriceImpactWithoutFee: jest.fn().mockResolvedValue(true),
@@ -144,11 +145,11 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     )
   })
 
-  it('posts the order with the deadline from the context', async () => {
+  it('posts the order with the given deadline', async () => {
     await run(123, false)
 
     expect(tradingSdk.postLimitOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ validTo: 1700000000 }),
+      expect.objectContaining({ validTo: VALID_TO }),
       expect.anything(),
     )
   })

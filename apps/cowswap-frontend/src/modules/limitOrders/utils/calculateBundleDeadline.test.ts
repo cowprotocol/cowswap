@@ -8,6 +8,7 @@ import { defaultLimitOrdersSettings } from '../state/limitOrdersSettingsAtom'
 
 const NOW_SECONDS = 1713264840
 const CUSTOM_DEADLINE = NOW_SECONDS + 3 * 60 * 60
+const RELATIVE_DEADLINE = NOW_SECONDS + 60 * 60
 
 const quoteState = {
   localQuoteTimestamp: NOW_SECONDS,
@@ -51,16 +52,17 @@ describe('calculateBundleDeadline', () => {
     expect(calculate(CUSTOM_DEADLINE, [CUSTOM_DEADLINE])).toBe(first)
   })
 
-  it('never returns a deadline in the past', () => {
+  it('never returns a used deadline, even when no future second is left', () => {
     const deadline = NOW_SECONDS + 1
 
-    expect(calculate(deadline, [deadline])).toBe(deadline)
+    expect(calculate(deadline, [deadline])).toBe(NOW_SECONDS)
   })
 
-  it('does not change a relative deadline', () => {
-    const relativeDeadline = NOW_SECONDS + 60 * 60
-
-    expect(calculate(null, [relativeDeadline])).toBe(relativeDeadline)
+  it.each([
+    ['keeps an unused relative deadline', [], RELATIVE_DEADLINE],
+    ['moves a used relative deadline one second earlier', [RELATIVE_DEADLINE], RELATIVE_DEADLINE - 1],
+  ])('%s', (_name, usedDeadlines, expected) => {
+    expect(calculate(null, usedDeadlines)).toBe(expected)
   })
 })
 

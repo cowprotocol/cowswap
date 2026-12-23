@@ -20,7 +20,7 @@ import { useTradeFlowParams } from './useTradeFlowParams'
 
 import { safeBundleFlow } from '../services/safeBundleFlow'
 import { tradeFlow } from '../services/tradeFlow'
-import { SafeBundleFlowContext, TradeFlowContext } from '../services/types'
+import { TradeFlowContext } from '../services/types'
 import { LimitOrdersSettingsState } from '../state/limitOrdersSettingsAtom'
 import { calculateLimitOrdersDeadline } from '../utils/calculateLimitOrdersDeadline'
 import { getApprovalAmount } from '../utils/getApprovalAmount.utils'
@@ -39,15 +39,18 @@ export function useLimitOrdersTradeCallback(
   const safeBundleFlowContext = useSafeBundleFlowContext(tradeContext, settingsState)
   const isBundleAvailable = useIsSafeApprovalBundle(getApprovalAmount(tradeContext), { allowUpgrade: false })
   const shouldUseSafeBundle = getIsApprovalBundleOrder({ tradeContext, isSolana, isBundleAvailable })
+  const bundleContext = shouldUseSafeBundle ? safeBundleFlowContext : null
   const analytics = useTradeFlowAnalytics()
   const solanaFlowOptions = useSolanaFlowOptions()
 
   return useCallback(async (): Promise<string | true | undefined> => {
+    const bundle = bundleContext && { context: bundleContext, validTo: bundleContext.getValidTo() }
+
     const widgetHookPayloadParams = getTradeWidgetHookPayloadParams(
       solanaContext,
       tradeContext,
       settingsState,
-      shouldUseSafeBundle ? safeBundleFlowContext : null,
+      bundle?.validTo,
     )
 
     if (!widgetHookPayloadParams) return undefined
@@ -66,8 +69,8 @@ export function useLimitOrdersTradeCallback(
     }
 
     // Safe bundle flow
-    if (shouldUseSafeBundle && safeBundleFlowContext) {
-      return safeBundleFlow(safeBundleFlowContext, tradeFlowParams)
+    if (bundle) {
+      return safeBundleFlow(bundle.context, bundle.validTo, tradeFlowParams)
     }
 
     // Regular limit order flow
@@ -83,27 +86,23 @@ export function useLimitOrdersTradeCallback(
     solanaContext,
     analytics,
     solanaFlowOptions,
-    shouldUseSafeBundle,
     tradeContext,
-    safeBundleFlowContext,
+    bundleContext,
   ])
 }
 
-function getHookValidTo(
+function getRegularOrderValidTo(
   { quoteState }: TradeFlowContext,
   settingsState: LimitOrdersSettingsState,
-  bundleContext: SafeBundleFlowContext | null,
 ): number | undefined {
-  if (!quoteState) return undefined
-
-  return bundleContext ? bundleContext.getValidTo() : calculateLimitOrdersDeadline(settingsState, quoteState)
+  return quoteState ? calculateLimitOrdersDeadline(settingsState, quoteState) : undefined
 }
 
 function getTradeWidgetHookPayloadParams(
   solanaContext: SolanaTradeFlowContext | null,
   tradeContext: TradeFlowContext | null,
   settingsState: LimitOrdersSettingsState,
-  bundleContext: SafeBundleFlowContext | null,
+  bundleValidTo: number | undefined,
 ): BuildTradeWidgetHookPayloadParams | undefined {
   if (solanaContext) {
     return {
@@ -125,7 +124,7 @@ function getTradeWidgetHookPayloadParams(
       recipient: tradeContext.postOrderParams.recipient,
       orderKind: tradeContext.postOrderParams.kind,
       chainId: tradeContext.chainId,
-      validTo: getHookValidTo(tradeContext, settingsState, bundleContext),
+      validTo: bundleValidTo ?? getRegularOrderValidTo(tradeContext, settingsState),
     }
   }
 

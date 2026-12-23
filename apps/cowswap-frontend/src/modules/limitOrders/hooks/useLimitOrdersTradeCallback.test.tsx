@@ -286,7 +286,7 @@ describe('useLimitOrdersTradeCallback', () => {
 
       await result.current()
 
-      expect(mockSafeBundleFlow).toHaveBeenCalledWith(safeBundleContextMock, tradeFlowParamsMock)
+      expect(mockSafeBundleFlow).toHaveBeenCalledWith(safeBundleContextMock, 1699999999, tradeFlowParamsMock)
       expect(mockTradeFlow).not.toHaveBeenCalled()
     })
 
@@ -307,7 +307,7 @@ describe('useLimitOrdersTradeCallback', () => {
         allowUpgrade: false,
       })
       if (status === 'supported') {
-        expect(mockSafeBundleFlow).toHaveBeenCalledWith(context, tradeFlowParamsMock)
+        expect(mockSafeBundleFlow).toHaveBeenCalledWith(context, 1699999999, tradeFlowParamsMock)
         expect(mockTradeFlow).not.toHaveBeenCalled()
       } else {
         expect(mockTradeFlow).toHaveBeenCalledWith(tradeContext, tradeFlowParamsMock)
@@ -315,13 +315,21 @@ describe('useLimitOrdersTradeCallback', () => {
       }
     })
 
-    it('tells the widget host the deadline the bundled order will use', async () => {
+    it('places the bundled order with the deadline the widget host approved', async () => {
+      let deadline = 1699999999
+      const context = { getValidTo: () => deadline } as never
       mockUseIsSafeApprovalBundle.mockReturnValue(true)
-      mockUseSafeBundleFlowContext.mockReturnValue({ getValidTo: () => 1699999999 } as never)
+      mockUseSafeBundleFlowContext.mockReturnValue(context)
+      mockCallWidgetHook.mockImplementation(async () => {
+        deadline -= 1
+        return true
+      })
 
       const { result } = renderTradeCallback()
 
       await result.current()
+
+      expect(mockSafeBundleFlow).toHaveBeenCalledWith(context, 1699999999, tradeFlowParamsMock)
 
       expect(mockCallWidgetHook).toHaveBeenCalledWith(
         expect.anything(),
@@ -408,6 +416,7 @@ describe('useLimitOrdersTradeCallback', () => {
     rerender()
     expect(result.current).toBe(firstCallback)
 
+    mockUseIsSafeApprovalBundle.mockReturnValue(true)
     mockUseSafeBundleFlowContext.mockReturnValue({
       getValidTo: () => 1699999999,
       postOrderParams: { isSafeWallet: true },

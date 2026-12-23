@@ -38,6 +38,7 @@ const LOG_PREFIX = 'LIMIT ORDER SAFE BUNDLE FLOW'
 // eslint-disable-next-line max-lines-per-function
 export async function safeBundleFlow(
   params: SafeBundleFlowContext,
+  validTo: number,
   { priceImpact, confirmPriceImpactWithoutFee, analytics, beforeTrade, config }: TradeFlowParams,
 ): Promise<string> {
   logTradeFlow(LOG_PREFIX, 'STEP 1: confirm price impact')
@@ -79,8 +80,6 @@ export async function safeBundleFlow(
   beforeTrade?.()
 
   const { chainId, postOrderParams, spender, dispatch } = params
-
-  const validTo = params.getValidTo()
 
   let orderUid: string | undefined
   let walletSubmissionStarted = false
