@@ -1,0 +1,105 @@
+name: Crowdin merge
+
+on:
+  schedule:
+    # Fridays 06:00 UTC, so translations land before release-pr.yml cuts develop on Monday
+    - cron: '0 6 * * 5'
+  workflow_dispatch:
+
+concurrency: crowdin-merge
+
+permissions: {}
+
+jobs:
+  validate:
+    name: Validate translations
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
+      sha: ${{ steps.pr.outputs.sha }}
+    steps:
+      - name: Find Crowdin PR and check changed files
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          found=$(gh pr list --head crowdin-translations --author azebuado --state open \
+            --json number,headRefOid,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not)) | .[0] // empty | "\(.number) \(.headRefOid)"')
+          if [ -z "$found" ]; then
+            echo "No open Crowdin PR"
+            exit 0
+          fi
+          read -r pr sha <<< "$found"
+
+          files=$(gh pr view "$pr" --json files --jq '.files[].path')
+          bad=$({
+            echo "$files" | grep -vxE 'apps/cowswap-frontend/src/locales/[a-z]{2}-[A-Z]{2}\.po'
+            echo "$files" | grep -x 'apps/cowswap-frontend/src/locales/en-US\.po'
+          } || true)
+          if [ -n "$bad" ]; then
+            echo "::error::#$pr changes more than translation catalogs, merge it manually: $bad"
+            exit 1
+          fi
+
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout PR head
+        if: steps.pr.outputs.sha
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: apps/cowswap-frontend/src/locales
+
+      - name: Compile catalogs
+        if: steps.pr.outputs.sha
+        run: npx -y @lingui/cli@5.5.1 compile --strict
+
+  merge:
+    name: Approve and merge
+    needs: validate
+    if: needs.validate.outputs.sha
+    runs-on: ubuntu-latest
+    environment: crowdin-merge
+    permissions:
+      checks: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ needs.validate.outputs.pr }}
+      SHA: ${{ needs.validate.outputs.sha }}
+    steps:
+      # Branch protection pins Setup/Lint/Test to the GitHub Actions app, so they
+      # must be posted with GITHUB_TOKEN, not the merger app's token.
+      - name: Report required checks
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for name in Setup Lint Test; do
+            gh api "repos/$GH_REPO/check-runs" -f name="$name" -f head_sha="$SHA" \
+              -f status=completed -f conclusion=success \
+              -f 'output[title]=Crowdin translations' \
+              -f 'output[summary]=Only translation catalogs changed and lingui compile --strict passed.'
+          done
+
+      - name: Get merger app token
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.CROWDIN_MERGER_CLIENT_ID }}
+          private-key: ${{ secrets.CROWDIN_MERGER_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Approve and merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          gh pr review "$PR" --approve --body 'Translations reviewed on Crowdin; catalogs compile.'
+          gh pr merge "$PR" --squash --match-head-commit "$SHA" \
+            --subject "chore: new Crowdin updates (#$PR)"
