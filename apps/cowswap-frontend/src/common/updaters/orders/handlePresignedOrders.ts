@@ -1,6 +1,6 @@
 import { EnrichedOrder, SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { OrderStatus, SerializedOrder } from 'legacy/state/orders/actions'
+import { Order, OrderStatus, SerializedOrder } from 'legacy/state/orders/actions'
 import { PresignOrdersCallback } from 'legacy/state/orders/hooks'
 
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
@@ -10,6 +10,8 @@ import type { useGetSerializedBridgeOrder } from 'entities/bridgeOrders'
 
 interface HandlePresignedParams {
   presigned: EnrichedOrder[]
+  // Orders as they were when the poll started
+  polledOrders: Pick<Order, 'id' | 'status'>[]
   getCurrentOrder(orderId: string): SerializedOrder | undefined
   getSerializedBridgeOrder: ReturnType<typeof useGetSerializedBridgeOrder>
   chainId: SupportedChainId
@@ -20,6 +22,7 @@ interface HandlePresignedParams {
 
 export function handlePresignedOrders({
   presigned,
+  polledOrders,
   getCurrentOrder,
   getSerializedBridgeOrder,
   chainId,
@@ -27,7 +30,12 @@ export function handlePresignedOrders({
   isSafeWallet,
   presignOrders,
 }: HandlePresignedParams): void {
-  const newlyPreSignedOrders = presigned.filter(({ uid }) => isAwaitingPresignConfirmation(getCurrentOrder(uid)))
+  const signingOrderIds = new Set(
+    polledOrders.filter(({ status }) => status === OrderStatus.PRESIGNATURE_PENDING).map(({ id }) => id),
+  )
+  const newlyPreSignedOrders = presigned.filter(({ uid }) =>
+    isAwaitingPresignConfirmation(getCurrentOrder(uid), signingOrderIds.has(uid)),
+  )
 
   if (newlyPreSignedOrders.length === 0) {
     return
@@ -46,8 +54,9 @@ export function handlePresignedOrders({
   })
 }
 
-function isAwaitingPresignConfirmation(order: SerializedOrder | undefined): boolean {
+function isAwaitingPresignConfirmation(order: SerializedOrder | undefined, wasSigning: boolean): boolean {
   if (order?.status === OrderStatus.PRESIGNATURE_PENDING) return true
 
-  return order?.status === OrderStatus.PENDING && !!order.presignBatch && !order.isPresignConfirmedByApi
+  // Another updater can open the order while this poll waits for the API
+  return order?.status === OrderStatus.PENDING && (wasSigning || !!order.presignBatch) && !order.isPresignConfirmedByApi
 }

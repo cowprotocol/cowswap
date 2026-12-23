@@ -424,6 +424,7 @@ async function _updateOrders({
 
   handlePresignedOrders({
     presigned: getOrdersFromTransitionData(presigned),
+    polledOrders: pending,
     getCurrentOrder,
     getSerializedBridgeOrder,
     chainId,
