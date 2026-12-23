@@ -5,13 +5,15 @@ import { QueryClient } from '@tanstack/react-query'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { openOrdersQueryAtomFamily } from './accountQueryAtoms'
-import { orderCancellationsAtom, setOrderCancellationAtom } from './orderCancellations'
+import { applyOrderCancellations, orderCancellationsAtom, setOrderCancellationAtom } from './orderCancellations'
 import { readStoredCancellations } from './storedCancellations'
 
 import { isOrderClosed } from '../api/isOrderClosed'
 import { getOpenOrders } from '../api/openOrders'
 import { waitForCancellation } from '../api/waitForCancellation'
 import { AAPLX_MAINNET, OWNER } from '../lib/fixtures'
+
+import type { OpenOrder } from '../api/openOrders'
 
 jest.mock('../api/openOrders', () => ({ getOpenOrders: jest.fn() }))
 jest.mock('../api/isOrderClosed', () => ({ isOrderClosed: jest.fn() }))
@@ -60,6 +62,31 @@ describe('openOrdersQueryAtomFamily', () => {
   })
 })
 
+describe('applyOrderCancellations', () => {
+  const pending = {
+    status: 'pending',
+    type: 'hard',
+    chainId: 1,
+    txHash: '0x01',
+    owner: OWNER,
+    sentAt: 0,
+  } as const
+  const twap = { uid: 'twap', type: 'twap' } as OpenOrder
+  const limit = { uid: 'limit', type: 'limit' } as OpenOrder
+
+  it('drops a TWAP once its cancellation is mined and keeps other orders cancelling', () => {
+    const mined = { ...pending, isMined: true }
+
+    expect(applyOrderCancellations([twap, limit], { twap: pending, limit: pending })).toEqual([
+      { ...twap, isCancelling: true },
+      { ...limit, isCancelling: true },
+    ])
+    expect(applyOrderCancellations([twap, limit], { twap: mined, limit: mined })).toEqual([
+      { ...limit, isCancelling: true },
+    ])
+  })
+})
+
 describe('orderCancellationsAtom', () => {
   const TX_HASH = `0x${'ab'.repeat(32)}` as const
   const SENT = { chainId: 1, txHash: TX_HASH, owner: OWNER, sentAt: Date.now() }
@@ -93,6 +120,21 @@ describe('orderCancellationsAtom', () => {
 
     expect(store.get(orderCancellationsAtom).limit).toMatchObject({ status: 'failed' })
     expect(readStoredCancellations()).toEqual({})
+
+    unsubscribe()
+  })
+
+  it('stays stored after it is mined, so a reload does not show the order as open again', async () => {
+    ;(isOrderClosed as jest.Mock).mockResolvedValue(false)
+    waitMock.mockReset().mockResolvedValue('mined')
+    createStore().set(setOrderCancellationAtom, 'twap', { ...SENT, status: 'pending', type: 'hard' })
+
+    const store = createStore()
+    const unsubscribe = store.sub(orderCancellationsAtom, () => undefined)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(store.get(orderCancellationsAtom).twap).toMatchObject({ status: 'pending', isMined: true })
+    expect(readStoredCancellations()).toEqual({ twap: SENT })
 
     unsubscribe()
   })

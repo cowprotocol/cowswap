@@ -11,7 +11,7 @@ import type { OpenOrder } from '../api/openOrders'
 export type OrderCancellation =
   | { status: 'signing'; type: CancellationType }
   | { status: 'pending'; type: 'soft' }
-  | ({ status: 'pending'; type: 'hard' } & SentCancellation)
+  | ({ status: 'pending'; type: 'hard'; isMined?: boolean } & SentCancellation)
   | { status: 'replaced'; type: 'hard' }
   | { status: 'failed'; type: CancellationType; error: string }
 
@@ -60,9 +60,9 @@ export function applyOrderCancellations(
   orders: OpenOrder[],
   cancellations: Record<string, OrderCancellation>,
 ): OpenOrder[] {
-  return orders.map((order) =>
-    cancellations[order.uid]?.status === 'pending' ? { ...order, isCancelling: true } : order,
-  )
+  return orders
+    .filter(({ uid, type }) => type !== 'twap' || !isCancellationMined(cancellations[uid]))
+    .map((order) => (cancellations[order.uid]?.status === 'pending' ? { ...order, isCancelling: true } : order))
 }
 
 export const forgetFailedOrderCancellationAtom = atom(null, (get, set, uid: string) => {
@@ -77,6 +77,10 @@ async function forgetClosedOrder(uid: string, { chainId, txHash }: SentCancellat
   if (await isOrderClosed(uid, chainId)) writeStoredCancellation(uid, null, txHash)
 }
 
+function isCancellationMined(cancellation: OrderCancellation | undefined): boolean {
+  return cancellation?.status === 'pending' && cancellation.type === 'hard' && !!cancellation.isMined
+}
+
 async function resumeCancellation(
   uid: string,
   cancellation: SentCancellation,
@@ -85,6 +89,7 @@ async function resumeCancellation(
   try {
     const result = await waitForCancellation(cancellation)
 
+    if (result === 'mined') update(uid, { status: 'pending', type: 'hard', ...cancellation, isMined: true })
     if (result === 'replaced') update(uid, { status: 'replaced', type: 'hard' })
     if (result === 'reverted') update(uid, { status: 'failed', type: 'hard', error: REVERTED_CANCELLATION_ERROR })
   } catch {

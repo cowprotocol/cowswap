@@ -65,6 +65,7 @@ export function useCancelOrder(): (order: OpenOrder, type: CancellationType) => 
 
         if (result === 'reverted') throw new Error(REVERTED_CANCELLATION_ERROR)
 
+        setCancellation(uid, { status: 'pending', type: 'hard', ...cancellation, isMined: true })
         trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'cancelled' })
         await queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
       } catch (err: unknown) {

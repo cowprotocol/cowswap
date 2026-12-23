@@ -130,7 +130,7 @@ describe('useCancelOrder', () => {
     expect(getPublicClientMock).toHaveBeenCalledWith(1)
     expect(clientMock.getTransactionReceipt).toHaveBeenCalledWith({ hash: TX_HASH })
     expect(unwatchMock).toHaveBeenCalled()
-    expect(result.current.state).toMatchObject(PENDING)
+    expect(result.current.state).toMatchObject({ ...PENDING, isMined: true })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['rwa', 'open-orders'] })
   })
 
