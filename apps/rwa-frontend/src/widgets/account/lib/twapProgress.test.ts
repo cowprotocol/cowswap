@@ -1,4 +1,4 @@
-import { getTwapProgress, type TwapPartStatus, type TwapSchedule } from './twapProgress'
+import { getTwapProgress, type TwapPartStatus, type TwapSchedule, withLoadedPart } from './twapProgress'
 
 const START = 1_790_000_000
 const HOUR = 3600
@@ -86,5 +86,19 @@ describe('getTwapProgress', () => {
       secondsLeft: HOUR - 600,
     })
     expect(getTwapProgress(withPart(2, 'open'), START + 3 * HOUR)).toMatchObject({ status: 'finished', part: 3 })
+  })
+})
+
+describe('withLoadedPart', () => {
+  it('shows the running part as open until it is loaded', () => {
+    expect(withLoadedPart(SCHEDULE, undefined, START + HOUR + 60)).toEqual(withPart(1, 'open'))
+    expect(withLoadedPart(SCHEDULE, { index: 1, status: 'scheduled' }, START + HOUR + 60)).toEqual(
+      withPart(1, 'scheduled'),
+    )
+  })
+
+  it('has no part to show before the TWAP starts', () => {
+    expect(withLoadedPart(SCHEDULE, undefined, START - 60)).toEqual(SCHEDULE)
+    expect(withLoadedPart(SCHEDULE, null, START - 60).loadedPart).toBe(undefined)
   })
 })

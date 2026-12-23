@@ -31,6 +31,7 @@ export const orderCancellationsAtom = atom(
         [uid]: { status: 'pending', type: 'hard', ...cancellation },
       }))
       void resumeCancellation(uid, cancellation, updateCancellation)
+      void forgetClosedOrder(uid, cancellation)
     }
   },
 )
@@ -72,17 +73,15 @@ export const forgetFailedOrderCancellationAtom = atom(null, (get, set, uid: stri
   set(setOrderCancellationAtom, uid, null)
 })
 
+async function forgetClosedOrder(uid: string, { chainId, txHash }: SentCancellation): Promise<void> {
+  if (await isOrderClosed(uid, chainId)) writeStoredCancellation(uid, null, txHash)
+}
+
 async function resumeCancellation(
   uid: string,
   cancellation: SentCancellation,
   update: (uid: string, cancellation: OrderCancellation | null) => void,
 ): Promise<void> {
-  if (await isOrderClosed(uid, cancellation.chainId)) {
-    writeStoredCancellation(uid, null, cancellation.txHash)
-
-    return
-  }
-
   try {
     const result = await waitForCancellation(cancellation)
 

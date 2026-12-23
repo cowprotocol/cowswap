@@ -1,3 +1,8 @@
+export interface LoadedTwapPart {
+  index: number
+  status: TwapPartStatus
+}
+
 export type TwapPartStatus = 'scheduled' | 'open' | 'finished'
 
 export interface TwapProgress {
@@ -15,7 +20,7 @@ export interface TwapSchedule {
   interval: number
   partDuration: number
   partsCount: number
-  loadedPart?: { index: number; status: TwapPartStatus }
+  loadedPart?: LoadedTwapPart
 }
 
 export function getRunningPartIndex(
@@ -57,6 +62,18 @@ export function getTwapProgress(schedule: TwapSchedule, now: number): TwapProgre
 /** Whole minutes in `seconds`, rounded up and at least 1 */
 export function toMinutesLeft(seconds: number): number {
   return Math.max(1, Math.ceil(seconds / 60))
+}
+
+export function withLoadedPart(
+  schedule: TwapSchedule,
+  loadedPart: LoadedTwapPart | null | undefined,
+  now: number,
+): TwapSchedule {
+  if (loadedPart !== undefined) return { ...schedule, loadedPart: loadedPart ?? undefined }
+
+  const index = getRunningPartIndex(schedule, now)
+
+  return index < 0 ? schedule : { ...schedule, loadedPart: { index, status: 'open' } }
 }
 
 function getTimeLeft(targetTime: number, now: number): Pick<TwapProgress, 'targetTime' | 'secondsLeft'> {

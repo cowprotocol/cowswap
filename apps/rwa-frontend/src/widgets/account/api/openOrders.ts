@@ -8,7 +8,7 @@ import {
 } from '@cowprotocol/cow-sdk'
 import type { TwapOrder } from '@cowprotocol/sdk-composable'
 
-import { collectTwapOrders, getLoadedTwapPart } from './twapOrders'
+import { collectTwapOrders } from './twapOrders'
 
 import { collectPages } from '../lib/collectPages'
 import { getOrderType, type OrderType } from '../lib/orderType'
@@ -50,30 +50,15 @@ export interface OpenOrdersQuery {
   owner: string
   /** Only the orders involving these tokens are returned */
   tokens: RwaTokenSummary[]
-  previousOrders?: OpenOrder[]
 }
 
 /** Newest first */
-export async function getOpenOrders({ owner, tokens, previousOrders = [] }: OpenOrdersQuery): Promise<OpenOrder[]> {
+export async function getOpenOrders({ owner, tokens }: OpenOrdersQuery): Promise<OpenOrder[]> {
   const orders = await settleChains(getSupportedChainIds(tokens), (chainId) =>
-    getChainOpenOrders(chainId, owner, tokens, previousOrders),
+    getChainOpenOrders(chainId, owner, tokens),
   )
 
   return orders.sort((a, b) => b.creationDate.localeCompare(a.creationDate))
-}
-
-export function refreshTwapParts(orders: OpenOrder[], uids: string[]): Promise<OpenOrder[]> {
-  return Promise.all(
-    orders.map(async (order) => {
-      const { uid, chainId, twapSchedule } = order
-
-      if (!twapSchedule || !uids.includes(uid)) return order
-
-      const loadedPart = await getLoadedTwapPart({ eventId: uid, chainId }, twapSchedule, twapSchedule.loadedPart)
-
-      return { ...order, twapSchedule: { ...twapSchedule, loadedPart } }
-    }),
-  )
 }
 
 function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: RwaTokenSummary[]): Promise<OpenOrder[]> {
@@ -94,11 +79,10 @@ async function getChainOpenOrders(
   chainId: SupportedChainId,
   owner: string,
   tokens: RwaTokenSummary[],
-  previousOrders: OpenOrder[],
 ): Promise<OpenOrder[]> {
   const [bookOrders, twapOrders] = await Promise.all([
     getBookOpenOrders(chainId, owner, tokens),
-    getTwapOpenOrders(chainId, owner, tokens, previousOrders).catch(() => null),
+    getTwapOpenOrders(chainId, owner, tokens).catch(() => null),
   ])
   // A TWAP shows as one row instead of its parts, unless the TWAPs couldn't be loaded
   const openOrders = twapOrders ? [...bookOrders.filter((order) => order.type !== 'twap'), ...twapOrders] : bookOrders
@@ -129,10 +113,15 @@ function getOrderDetails(order: EnrichedOrder): Omit<OpenOrder, keyof TradeLeg> 
   }
 }
 
-function getTwapDetails(
-  { eventId, hash, owner, resolvedOwner, schedule, executedAmounts, createdAt }: TwapOrder,
-  twapSchedule: TwapSchedule,
-): Omit<OpenOrder, keyof TradeLeg> {
+function getTwapDetails({
+  eventId,
+  hash,
+  owner,
+  resolvedOwner,
+  schedule,
+  executedAmounts,
+  createdAt,
+}: TwapOrder): Omit<OpenOrder, keyof TradeLeg> {
   const { partSellAmount, numberOfParts, effectiveStartTime, timeBetweenParts } = schedule
 
   return {
@@ -146,18 +135,13 @@ function getTwapDetails(
     type: 'twap',
     // A Safe owns its TWAPs, an EOA's are owned by its CoW Shed
     cowShedTwap: areAddressesEqual(owner, resolvedOwner) ? undefined : { eventId, hash, cowShedAddress: owner },
-    twapSchedule,
+    twapSchedule: toTwapSchedule(schedule),
   }
 }
 
 /** TWAPs placed by an EOA are owned by its CoW Shed proxy, so the order book can't find them by the EOA */
-async function getTwapOpenOrders(
-  chainId: SupportedChainId,
-  owner: string,
-  tokens: RwaTokenSummary[],
-  previousOrders: OpenOrder[],
-): Promise<OpenOrder[]> {
-  const openTwaps = await collectTwapOrders(chainId, owner, (twap) => {
+function getTwapOpenOrders(chainId: SupportedChainId, owner: string, tokens: RwaTokenSummary[]): Promise<OpenOrder[]> {
+  return collectTwapOrders(chainId, owner, (twap) => {
     if (twap.status !== 'open') return null
 
     const { sellToken, buyToken, partSellAmount, minPartLimit } = twap.schedule
@@ -168,18 +152,8 @@ async function getTwapOpenOrders(
       buyAmount: minPartLimit.toString(),
     })
 
-    return leg ? { twap, leg } : null
+    return leg ? { ...leg, ...getTwapDetails(twap) } : null
   })
-
-  return Promise.all(
-    openTwaps.map(async ({ twap, leg }) => {
-      const schedule = toTwapSchedule(twap)
-      const previousOrder = previousOrders.find(({ uid, chainId: id }) => uid === twap.eventId && id === chainId)
-      const loadedPart = await getLoadedTwapPart(twap, schedule, previousOrder?.twapSchedule?.loadedPart)
-
-      return { ...leg, ...getTwapDetails(twap, { ...schedule, loadedPart }) }
-    }),
-  )
 }
 
 function isBeingCancelled(order: EnrichedOrder): boolean {
@@ -197,9 +171,12 @@ function toFraction(executed: bigint, total: bigint): number {
   return Number((executed * 10_000n) / total) / 10_000
 }
 
-function toTwapSchedule({ schedule }: TwapOrder): TwapSchedule {
-  const { effectiveStartTime, timeBetweenParts, durationOfPart, numberOfParts } = schedule
-
+function toTwapSchedule({
+  effectiveStartTime,
+  timeBetweenParts,
+  durationOfPart,
+  numberOfParts,
+}: TwapOrder['schedule']): TwapSchedule {
   return {
     startTime: effectiveStartTime,
     interval: timeBetweenParts,

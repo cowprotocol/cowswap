@@ -1,6 +1,6 @@
 import { getAddressKey, OrderKind, OrderStatus, SigningScheme } from '@cowprotocol/cow-sdk'
 
-import { getOpenOrders, refreshTwapParts } from './openOrders'
+import { getOpenOrders } from './openOrders'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
 
@@ -8,13 +8,12 @@ import { orderBookApi, programmaticOrderApi, readTokensMetadata } from '@/shared
 
 jest.mock('@/shared/api', () => ({
   orderBookApi: { getOrders: jest.fn() },
-  programmaticOrderApi: { getTwapOrders: jest.fn(), getTwapPartOrders: jest.fn() },
+  programmaticOrderApi: { getTwapOrders: jest.fn() },
   readTokensMetadata: jest.fn(),
 }))
 
 const getOrdersMock = orderBookApi.getOrders as jest.Mock
 const getTwapOrdersMock = programmaticOrderApi.getTwapOrders as jest.Mock
-const getTwapPartOrdersMock = programmaticOrderApi.getTwapPartOrders as jest.Mock
 const readTokensMetadataMock = readTokensMetadata as jest.Mock
 
 function order(overrides: Record<string, unknown>): Record<string, unknown> {
@@ -226,57 +225,6 @@ describe('getOpenOrders', () => {
       twapSchedule: { startTime: 1_790_000_000, interval: 600, partDuration: 600, partsCount: 2 },
       isSoftCancellable: false,
     })
-  })
-
-  it.each([
-    ['unconfirmed', 'scheduled'],
-    ['open', 'open'],
-    ['fulfilled', 'finished'],
-    ['expired', 'finished'],
-    ['cancelled', 'finished'],
-  ])('loads the part whose interval is running when that part is %s', async (apiStatus, status) => {
-    const startTime = Math.floor(Date.now() / 1000) - 630
-
-    getOrdersMock.mockResolvedValue([])
-    getTwapOrdersMock.mockImplementation(
-      twapPage(1, [twap({ chainId: 1, schedule: { ...TWAP_SCHEDULE, effectiveStartTime: startTime } })]),
-    )
-    getTwapPartOrdersMock.mockResolvedValue({ items: [{ status: apiStatus }], totalCount: 2 })
-
-    const [order] = await getOpenOrders({ owner: OWNER, tokens: [AAPLX_MAINNET] })
-
-    expect(getTwapPartOrdersMock).toHaveBeenCalledWith(
-      { eventId: 'event-1', chainId: 1 },
-      { direction: 'asc', offset: 1, limit: 1 },
-    )
-    expect(order.twapSchedule?.loadedPart).toEqual({ index: 1, status })
-  })
-
-  it('keeps the last known part when the part fails to load', async () => {
-    getOrdersMock.mockResolvedValue([])
-    getTwapOrdersMock.mockImplementation(
-      twapPage(1, [
-        twap({
-          chainId: 1,
-          schedule: { ...TWAP_SCHEDULE, effectiveStartTime: Math.floor(Date.now() / 1000) - 10 },
-        }),
-      ]),
-    )
-    getTwapPartOrdersMock.mockResolvedValueOnce({ items: [{ status: 'unconfirmed' }], totalCount: 1 })
-
-    const query = { owner: OWNER, tokens: [AAPLX_MAINNET] }
-    const previousOrders = await getOpenOrders(query)
-
-    getTwapPartOrdersMock.mockRejectedValue(new Error('Rate limited'))
-
-    const scheduled = { index: 0, status: 'scheduled' }
-    const [refreshed] = await refreshTwapParts(previousOrders, [previousOrders[0].uid])
-    const [reloaded] = await getOpenOrders({ ...query, previousOrders })
-    const [firstLoaded] = await getOpenOrders(query)
-
-    expect(refreshed.twapSchedule?.loadedPart).toEqual(scheduled)
-    expect(reloaded.twapSchedule?.loadedPart).toEqual(scheduled)
-    expect(firstLoaded.twapSchedule?.loadedPart).toEqual({ index: 0, status: 'open' })
   })
 
   it('keeps the TWAP parts when the TWAPs fail to load', async () => {

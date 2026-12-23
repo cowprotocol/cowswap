@@ -1,5 +1,6 @@
 'use client'
 
+import { useAtomValue } from 'jotai'
 import type { ReactNode } from 'react'
 
 import { useRemainingSeconds } from '@cowprotocol/common-hooks/useRemainingSeconds'
@@ -19,7 +20,8 @@ import {
 } from '../lib/formatTradeLeg'
 import { formatOrderProgress, formatTwapProgress, getOrderStatusLabel } from '../lib/orderProgress'
 import { ORDER_TYPE_LABELS } from '../lib/orderType'
-import { getTwapProgress } from '../lib/twapProgress'
+import { getTwapProgress, type TwapProgress, withLoadedPart } from '../lib/twapProgress'
+import { noTwapPartAtom, twapPartQueryAtomFamily } from '../model/twapPartQueryAtoms'
 import { useOrderCancellation } from '../model/useCancelOrder'
 import { useNow } from '../model/useNow'
 
@@ -82,18 +84,12 @@ export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOr
 }
 
 function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
-  const { twapSchedule } = order
   const cancellation = useOrderCancellation(order.uid)
   const cancellationUrl =
     cancellation?.status === 'pending' && cancellation.type === 'hard'
       ? getExplorerTxUrl(order.chainId, cancellation.txHash)
       : null
-  const twapEndTime = twapSchedule ? twapSchedule.startTime + twapSchedule.partsCount * twapSchedule.interval : null
-  const twapSecondsLeft = useRemainingSeconds(twapEndTime === null ? null : twapEndTime * 1000)
-  const twapProgress =
-    twapSchedule && twapEndTime !== null && twapSecondsLeft !== undefined
-      ? getTwapProgress(twapSchedule, twapEndTime - twapSecondsLeft)
-      : null
+  const twapProgress = useTwapProgress(order)
 
   return (
     <tr>
@@ -139,4 +135,18 @@ function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
       </td>
     </tr>
   )
+}
+
+function useTwapProgress({ uid, chainId, twapSchedule: schedule }: OpenOrder): TwapProgress | null {
+  const { data: loadedPart } = useAtomValue(
+    schedule ? twapPartQueryAtomFamily({ uid, chainId, schedule }) : noTwapPartAtom,
+  )
+  const endTime = schedule ? schedule.startTime + schedule.partsCount * schedule.interval : null
+  const secondsLeft = useRemainingSeconds(endTime === null ? null : endTime * 1000)
+
+  if (!schedule || endTime === null || secondsLeft === undefined) return null
+
+  const now = endTime - secondsLeft
+
+  return getTwapProgress(withLoadedPart(schedule, loadedPart, now), now)
 }

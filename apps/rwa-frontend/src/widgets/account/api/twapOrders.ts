@@ -2,7 +2,7 @@ import type { SupportedChainId } from '@cowprotocol/cow-sdk'
 import type { TwapOrder, TwapPartOrderStatus } from '@cowprotocol/sdk-composable'
 
 import { collectPages } from '../lib/collectPages'
-import { getRunningPartIndex, type TwapPartStatus, type TwapSchedule } from '../lib/twapProgress'
+import { getRunningPartIndex, type LoadedTwapPart, type TwapPartStatus, type TwapSchedule } from '../lib/twapProgress'
 
 import { programmaticOrderApi } from '@/shared/api'
 
@@ -28,22 +28,17 @@ export function collectTwapOrders<R>(
 export async function getLoadedTwapPart(
   { eventId, chainId }: Pick<TwapOrder, 'eventId' | 'chainId'>,
   schedule: TwapSchedule,
-  lastKnownPart: TwapSchedule['loadedPart'],
-): Promise<TwapSchedule['loadedPart']> {
+): Promise<LoadedTwapPart | null> {
   const index = getRunningPartIndex(schedule, Date.now() / 1000)
 
-  if (index < 0) return undefined
+  if (index < 0) return null
 
-  try {
-    const { items } = await programmaticOrderApi.getTwapPartOrders(
-      { eventId, chainId },
-      { direction: 'asc', offset: index, limit: 1 },
-    )
+  const { items } = await programmaticOrderApi.getTwapPartOrders(
+    { eventId, chainId },
+    { direction: 'asc', offset: index, limit: 1 },
+  )
 
-    return { index, status: getPartStatus(items[0]?.status) }
-  } catch {
-    return lastKnownPart ?? { index, status: 'open' }
-  }
+  return { index, status: getPartStatus(items[0]?.status) }
 }
 
 function getPartStatus(status: TwapPartOrderStatus | undefined): TwapPartStatus {
