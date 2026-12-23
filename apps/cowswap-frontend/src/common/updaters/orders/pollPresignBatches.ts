@@ -28,18 +28,22 @@ export async function pollPresignBatches(
       inFlightBatchIds.add(batch.id)
 
       try {
-        const result = await withTimeout(getCallsStatus(config, { id: batch.id, connector }), {
+        const request = getCallsStatus(config, { id: batch.id, connector }).then((result) => {
+          if (result.id !== batch.id || result.chainId !== chainId) return
+
+          if (!isSameConnection(config, connector.uid, chainId, address)) return
+
+          const status = getTerminalStatus(result)
+          if (status) {
+            dispatch(resolvePresignBatch({ chainId, orderId: order.id, batchId: batch.id, status }))
+          }
+        })
+
+        // The timeout only allows a retry in case the wallet never answers. A late answer is still applied.
+        await withTimeout(request, {
           timeout: POLL_TIMEOUT,
           timeoutMessage: 'Presign batch status request timed out',
         })
-        if (result.id !== batch.id || result.chainId !== chainId) return
-
-        if (!isSameConnection(config, connector.uid, chainId, address)) return
-
-        const status = getTerminalStatus(result)
-        if (status) {
-          dispatch(resolvePresignBatch({ chainId, orderId: order.id, batchId: batch.id, status }))
-        }
       } catch (err: unknown) {
         // A disconnected wallet or failed RPC is not evidence that the batch failed.
         console.debug('[PendingOrdersUpdater] Could not fetch presign batch status', normalizeError(err))
@@ -52,7 +56,7 @@ export async function pollPresignBatches(
 
 function getPendingBatch(order: Order, connectorId: string, address: string): Order['presignBatch'] {
   const batch = order.presignBatch
-  if (order.status !== OrderStatus.PRESIGNATURE_PENDING || !batch || batch.status) return
+  if (order.status !== OrderStatus.PRESIGNATURE_PENDING || !batch) return
   if (batch.connectorId !== connectorId || !areAddressesEqual(order.owner, address)) return
   return batch
 }

@@ -339,6 +339,24 @@ describe('EIP-5792 presign batches', () => {
     expect(refreshed[CHAIN_ID]?.presignaturePending[order.id]).toBeUndefined()
   })
 
+  it.each([
+    ['success', 'pending'],
+    ['failure', 'failed'],
+  ] as const)('repairs an order restored to signing with a saved %s outcome', (status, bucket) => {
+    const { order } = setup()
+    const restored = { ...order, presignBatch: { id: 'batch-id', connectorId: 'wallet', status } }
+    const state = reducer(
+      undefined,
+      addPendingOrder({ chainId: CHAIN_ID, id: order.id, order: restored, isSafeWallet: false }),
+    )
+    const result = reducer(
+      state,
+      resolvePresignBatch({ chainId: CHAIN_ID, orderId: order.id, batchId: 'batch-id', status }),
+    )
+    expect(result[CHAIN_ID]?.presignaturePending[order.id]).toBeUndefined()
+    expect(result[CHAIN_ID]?.[bucket][order.id]).toBeDefined()
+  })
+
   it('ignores a mismatched batch ID and cannot revive an expired order', () => {
     const { state, order } = setup()
     const mismatch = reducer(

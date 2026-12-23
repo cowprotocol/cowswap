@@ -334,7 +334,7 @@ export default createReducer(initialState, (builder) =>
       const { chainId, orderId, batchId, status } = action.payload
       const orderObject = state[chainId].presignaturePending[orderId]
       const batch = orderObject?.order.presignBatch
-      if (!orderObject || !batch || batch.id !== batchId || batch.status) return
+      if (!orderObject || !batch || batch.id !== batchId) return
 
       batch.status = status
       if (status === 'failure') {

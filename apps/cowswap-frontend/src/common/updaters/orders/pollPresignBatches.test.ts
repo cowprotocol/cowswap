@@ -110,6 +110,31 @@ describe('pollPresignBatches', () => {
     expect(getCallsStatus).toHaveBeenCalledTimes(2)
   })
 
+  it('retries after a timeout and still applies a late answer', async () => {
+    jest.useFakeTimers()
+    let respond: (status: CallsStatus) => void = () => undefined
+    jest.mocked(getCallsStatus).mockReturnValueOnce(new Promise((resolve) => (respond = resolve)))
+
+    const timedOutPoll = pollPresignBatches(config, chainId, [order], dispatch)
+    await jest.advanceTimersByTimeAsync(10_000)
+    await timedOutPoll
+    expect(dispatch).not.toHaveBeenCalled()
+
+    respond(successfulStatus)
+    await jest.advanceTimersByTimeAsync(0)
+    expect(dispatch).toHaveBeenCalledTimes(1)
+
+    await pollPresignBatches(config, chainId, [order], dispatch)
+    expect(getCallsStatus).toHaveBeenCalledTimes(2)
+    jest.useRealTimers()
+  })
+
+  it('polls an order that is still signing even if its batch already has a saved outcome', async () => {
+    const restoredOrder = { ...order, presignBatch: { ...order.presignBatch, status: 'success' as const } }
+    await pollPresignBatches(config, chainId, [restoredOrder], dispatch)
+    expect(dispatch).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps an order pending when the RPC fails', async () => {
     jest.mocked(getCallsStatus).mockRejectedValue(new Error('RPC unavailable'))
     await pollPresignBatches(config, chainId, [order], dispatch)
