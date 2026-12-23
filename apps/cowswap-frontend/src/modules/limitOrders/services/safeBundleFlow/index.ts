@@ -1,5 +1,3 @@
-import { maxUint256 } from 'viem'
-
 import {
   captureError,
   getOrderSentryTags,
@@ -19,6 +17,7 @@ import { partialOrderUpdate } from 'legacy/state/orders/utils'
 import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/trade'
 
 import { removePermitHookFromAppData } from 'modules/appData'
+import { fireOnBeforeApprovalHook } from 'modules/injectedWidget'
 import { LOW_RATE_THRESHOLD_PERCENT } from 'modules/limitOrders/const/trade'
 import { PriceImpactDeclineError, SafeBundleFlowContext } from 'modules/limitOrders/services/types'
 import { calculateLimitOrdersDeadline } from 'modules/limitOrders/utils/calculateLimitOrdersDeadline'
@@ -53,6 +52,14 @@ export async function safeBundleFlow(
     params.postOrderParams
 
   const tracking = getBundleTracking(isSafeWallet, params.bundleConnectorId)
+  const amountToApprove = params.amountToApprove ?? BigInt(inputAmount.quotient.toString())
+
+  await fireOnBeforeApprovalHook({
+    sellCurrency: sellToken,
+    sellAmount: amountToApprove,
+    walletAddress: account,
+    spenderAddress: params.spender,
+  })
 
   params.postOrderParams.appData = await removePermitHookFromAppData(params.postOrderParams.appData, params.typedHooks)
 
@@ -72,7 +79,7 @@ export async function safeBundleFlow(
   })
   beforeTrade?.()
 
-  const { chainId, postOrderParams, spender, dispatch, amountToApprove } = params
+  const { chainId, postOrderParams, spender, dispatch } = params
 
   const validTo = calculateLimitOrdersDeadline(settingsState, params.quoteState)
 
@@ -86,7 +93,7 @@ export async function safeBundleFlow(
     const approveTx = await buildApproveTx({
       tokenAddress: sellToken.address,
       spender,
-      amountToApprove: amountToApprove ?? maxUint256,
+      amountToApprove,
     })
 
     logTradeFlow(LOG_PREFIX, 'STEP 3: post order')
@@ -150,7 +157,7 @@ export async function safeBundleFlow(
     const presignTx = await tradingSdk.getPreSignTransaction({ orderUid: orderId })
 
     logTradeFlow(LOG_PREFIX, 'STEP 6: send approval and presign bundle')
-    const safeTransactionData = await buildBundleTransactions(params, config, approveTx, presignTx)
+    const safeTransactionData = await buildBundleTransactions(params, config, amountToApprove, approveTx, presignTx)
 
     walletSubmissionStarted = true
     const bundleId = await sendTrackedBundle(params, safeTransactionData, orderId)
@@ -207,13 +214,13 @@ export async function safeBundleFlow(
 async function buildBundleTransactions(
   params: SafeBundleFlowContext,
   config: TradeFlowParams['config'],
+  amountToApprove: bigint,
   approveTx: Awaited<ReturnType<typeof buildApproveTx>>,
   presignTx: Awaited<ReturnType<typeof tradingSdk.getPreSignTransaction>>,
 ): Promise<MetaTransactionData[]> {
   const {
     postOrderParams: { sellToken },
     spender,
-    amountToApprove,
   } = params
   if (!approveTx.to || !approveTx.data) throw new Error('Invalid approval transaction')
   const safeTransactionData: MetaTransactionData[] = [
@@ -224,7 +231,7 @@ async function buildBundleTransactions(
   const shouldZeroApprove = await shouldZeroApproveFn({
     tokenAddress: sellToken.address,
     spender,
-    amountToApprove: amountToApprove ?? maxUint256,
+    amountToApprove,
     forceApprove: true,
     config,
   })

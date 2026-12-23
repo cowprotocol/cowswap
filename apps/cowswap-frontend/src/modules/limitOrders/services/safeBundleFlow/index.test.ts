@@ -1,5 +1,3 @@
-import { maxUint256 } from 'viem'
-
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { BatchNotSubmittedError } from '@cowprotocol/wallet'
 
@@ -8,6 +6,7 @@ import { tradingSdk } from 'tradingSdk/tradingSdk'
 import { OrderStatus, rejectHiddenPresignOrder } from 'legacy/state/orders/actions'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 
+import { fireOnBeforeApprovalHook, WidgetHookDeclineError } from 'modules/injectedWidget'
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
 import { addPendingOrderStep } from 'modules/trade/utils/addPendingOrderStep'
 import { shouldZeroApprove } from 'modules/zeroApproval'
@@ -18,6 +17,11 @@ import { safeBundleFlow } from './index'
 
 jest.mock('modules/appData', () => ({
   removePermitHookFromAppData: jest.fn().mockResolvedValue({ fullAppData: '{}', doc: {} }),
+}))
+
+jest.mock('modules/injectedWidget', () => ({
+  fireOnBeforeApprovalHook: jest.fn().mockResolvedValue(undefined),
+  WidgetHookDeclineError: class WidgetHookDeclineError extends Error {},
 }))
 
 jest.mock('modules/limitOrders/utils/calculateLimitOrdersDeadline', () => ({
@@ -149,10 +153,10 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     expect(buildApproveTx).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: 555n }))
   })
 
-  it('falls back to an unlimited approve when amountToApprove is not provided', async () => {
+  it('approves only the sell amount when amountToApprove is not provided', async () => {
     await run(123, false, undefined)
 
-    expect(buildApproveTx).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: maxUint256 }))
+    expect(buildApproveTx).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: 1000000000000000000n }))
   })
 
   it('checks zero-approval against the same amount used for the real approve tx', async () => {
@@ -161,12 +165,39 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     expect(shouldZeroApprove).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: 555n }))
   })
 
-  it('checks zero-approval against an unlimited amount when amountToApprove is not provided', async () => {
+  it('checks zero-approval against the sell amount when amountToApprove is not provided', async () => {
     await run(123, false, undefined)
 
-    expect(buildApproveTx).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: maxUint256 }))
-    expect(shouldZeroApprove).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: maxUint256 }))
+    expect(buildApproveTx).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: 1000000000000000000n }))
+    expect(shouldZeroApprove).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: 1000000000000000000n }))
   })
+
+  it.each([false, true])('asks the widget host about the approval before posting for Safe=%s', async (isSafeWallet) => {
+    await run(123, false, 555n, isSafeWallet)
+
+    expect(fireOnBeforeApprovalHook).toHaveBeenCalledWith({
+      sellCurrency: sellToken,
+      sellAmount: 555n,
+      walletAddress: '0xaccount',
+      spenderAddress: '0xspender',
+    })
+  })
+
+  it.each([false, true])(
+    'places nothing when the widget host declines the approval for Safe=%s',
+    async (isSafeWallet) => {
+      jest.mocked(fireOnBeforeApprovalHook).mockRejectedValueOnce(new WidgetHookDeclineError())
+
+      await expect(run(123, false, 555n, isSafeWallet)).rejects.toBeInstanceOf(WidgetHookDeclineError)
+
+      expect(tradingSdk.postLimitOrder).not.toHaveBeenCalled()
+      expect(addPendingOrderStep).not.toHaveBeenCalled()
+      expect(sendBatchTransactions).not.toHaveBeenCalled()
+      expect(analytics.approveAndPresign).not.toHaveBeenCalled()
+      expect(analytics.error).not.toHaveBeenCalled()
+    },
+  )
+
   it('stores a non-Safe bundle separately and starts in signing even for an offchain-signing wallet', async () => {
     await run(123, true, undefined, false)
     expect(sendBatchTransactions).toHaveBeenCalledWith(expect.any(Array), true)
