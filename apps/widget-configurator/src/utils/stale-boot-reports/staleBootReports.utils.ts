@@ -8,8 +8,12 @@ export interface BootReportCheck {
   chainId: SupportedChainId
   /** The chain in the params the host last handed the widget. */
   hostChainId: SupportedChainId | undefined
-  /** The host's chain before its latest change: what a widget rebuilt from lagging params boots on. */
-  bootChainId: SupportedChainId | undefined
+  /**
+   * Chains the host left between the previous READY and this one. A widget rebuilt from lagging
+   * params can only boot on one of these; the host changes chain more than once around a wallet
+   * connect (the picked chain, then the wallet's own), so one previous value is not enough.
+   */
+  bootChainIds: readonly SupportedChainId[]
   now: number
   /** Unix ms until which boot reports may be stale; `0` once the widget has caught up. */
   staleUntil: number
@@ -24,20 +28,28 @@ export interface BootReportDecision {
  * A wallet change rebuilds the widget from the params `CowSwapWidget` held at that moment, which
  * trail the host's by a transition. Until the params `widget-lib` resends on READY land, the widget
  * keeps reporting the chain it booted on, and following that takes the user back to the chain they
- * just left. Only that chain is held back, so a move to any other one still goes through, and only
- * for a bounded time, so a widget that never adopts the host's chain is not ignored for good.
+ * just left. Only those chains are held back, so a move to any other one still goes through, and
+ * only for a bounded time, so a widget that never adopts the host's chain is not ignored for good.
  */
 export function checkBootReport({
   chainId,
   hostChainId,
-  bootChainId,
+  bootChainIds,
   now,
   staleUntil,
 }: BootReportCheck): BootReportDecision {
   if (hostChainId === undefined || now >= staleUntil) return { isStale: false, staleUntil }
   if (chainId === hostChainId) return { isStale: false, staleUntil: 0 }
 
-  const isBootChain = bootChainId === undefined || chainId === bootChainId
+  return { isStale: bootChainIds.includes(chainId), staleUntil }
+}
 
-  return { isStale: isBootChain, staleUntil }
+/** The host's chain changed: remember the one it left, once. */
+export function recordLeftHostChain(
+  leftChainIds: readonly SupportedChainId[],
+  leftChainId: SupportedChainId | undefined,
+): SupportedChainId[] {
+  if (leftChainId === undefined || leftChainIds.includes(leftChainId)) return [...leftChainIds]
+
+  return [...leftChainIds, leftChainId]
 }

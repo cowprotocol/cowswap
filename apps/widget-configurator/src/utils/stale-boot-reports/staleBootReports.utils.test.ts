@@ -1,21 +1,34 @@
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { checkBootReport } from './staleBootReports.utils'
+import { checkBootReport, recordLeftHostChain } from './staleBootReports.utils'
 
 const NOW = 1_000_000
 const OPEN = NOW + 1
 
 describe('checkBootReport', () => {
-  it('holds back a report from the chain the widget booted on', () => {
+  it('holds back a report from a chain the host left before READY', () => {
     expect(
       checkBootReport({
         chainId: SupportedChainId.SOLANA,
         hostChainId: SupportedChainId.MAINNET,
-        bootChainId: SupportedChainId.SOLANA,
+        bootChainIds: [SupportedChainId.SOLANA],
         now: NOW,
         staleUntil: OPEN,
       }),
     ).toEqual({ isStale: true, staleUntil: OPEN })
+  })
+
+  it('holds back every chain left, not only the last one', () => {
+    // Solana -> Ethereum (the user's pick) -> Arbitrum (the wallet's chain once EVM connects)
+    expect(
+      checkBootReport({
+        chainId: SupportedChainId.SOLANA,
+        hostChainId: SupportedChainId.ARBITRUM_ONE,
+        bootChainIds: [SupportedChainId.SOLANA, SupportedChainId.MAINNET],
+        now: NOW,
+        staleUntil: OPEN,
+      }).isStale,
+    ).toBe(true)
   })
 
   it('closes the window once the widget reports the host chain', () => {
@@ -23,35 +36,23 @@ describe('checkBootReport', () => {
       checkBootReport({
         chainId: SupportedChainId.MAINNET,
         hostChainId: SupportedChainId.MAINNET,
-        bootChainId: SupportedChainId.SOLANA,
+        bootChainIds: [SupportedChainId.SOLANA],
         now: NOW,
         staleUntil: OPEN,
       }),
     ).toEqual({ isStale: false, staleUntil: 0 })
   })
 
-  it('lets a move to a third chain through, keeping the window for boot reports still to come', () => {
+  it('lets a move to a chain the host never left through, keeping the window open', () => {
     expect(
       checkBootReport({
         chainId: SupportedChainId.GNOSIS_CHAIN,
         hostChainId: SupportedChainId.MAINNET,
-        bootChainId: SupportedChainId.SOLANA,
+        bootChainIds: [SupportedChainId.SOLANA],
         now: NOW,
         staleUntil: OPEN,
       }),
     ).toEqual({ isStale: false, staleUntil: OPEN })
-  })
-
-  it('holds back any other chain when the boot chain is unknown', () => {
-    expect(
-      checkBootReport({
-        chainId: SupportedChainId.GNOSIS_CHAIN,
-        hostChainId: SupportedChainId.MAINNET,
-        bootChainId: undefined,
-        now: NOW,
-        staleUntil: OPEN,
-      }).isStale,
-    ).toBe(true)
   })
 
   it('follows every report once the window has run out', () => {
@@ -59,7 +60,7 @@ describe('checkBootReport', () => {
       checkBootReport({
         chainId: SupportedChainId.SOLANA,
         hostChainId: SupportedChainId.MAINNET,
-        bootChainId: SupportedChainId.SOLANA,
+        bootChainIds: [SupportedChainId.SOLANA],
         now: OPEN,
         staleUntil: OPEN,
       }),
@@ -71,10 +72,27 @@ describe('checkBootReport', () => {
       checkBootReport({
         chainId: SupportedChainId.SOLANA,
         hostChainId: undefined,
-        bootChainId: undefined,
+        bootChainIds: [SupportedChainId.SOLANA],
         now: NOW,
         staleUntil: OPEN,
       }).isStale,
     ).toBe(false)
+  })
+})
+
+describe('recordLeftHostChain', () => {
+  it('adds the chain the host left', () => {
+    expect(recordLeftHostChain([SupportedChainId.SOLANA], SupportedChainId.MAINNET)).toEqual([
+      SupportedChainId.SOLANA,
+      SupportedChainId.MAINNET,
+    ])
+  })
+
+  it('keeps each chain once', () => {
+    expect(recordLeftHostChain([SupportedChainId.SOLANA], SupportedChainId.SOLANA)).toEqual([SupportedChainId.SOLANA])
+  })
+
+  it('ignores the opening undefined', () => {
+    expect(recordLeftHostChain([], undefined)).toEqual([])
   })
 })

@@ -63,11 +63,17 @@ describe('useConnectHostWalletForWidgetChain', () => {
   })
 
   describe('right after the widget is (re)built', () => {
-    it('ignores every report from the chain it booted on until it catches up with the host', () => {
+    it('ignores every report from a chain the host left until the widget catches up', () => {
       setHostWallet({ evm: true, solana: true })
-      const { result } = renderHook(() => useConnectHostWalletForWidgetChain('dapp', SupportedChainId.MAINNET))
+      const { result, rerender } = renderHook(
+        ({ hostChainId }: { hostChainId: SupportedChainId }) => useConnectHostWalletForWidgetChain('dapp', hostChainId),
+        { initialProps: { hostChainId: SupportedChainId.SOLANA } },
+      )
 
+      // The user's pick, then the wallet's own chain once EVM connects.
+      rerender({ hostChainId: SupportedChainId.MAINNET })
       act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+      rerender({ hostChainId: SupportedChainId.ARBITRUM_ONE })
       act(() => result.current.onWidgetReady())
       setActiveNamespace.mockClear()
 
