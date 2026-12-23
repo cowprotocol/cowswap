@@ -24,6 +24,8 @@ import { ListSourceConfig, ListState, StoredListState, TokenListsByChainState } 
 import { getListStorageKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 
+const TOKEN_LISTS_CONTENT_LIMIT = 10_000
+
 const listWriteQueueAtom = atom<Promise<unknown>>(Promise.resolve())
 
 const listRefreshRequestsAtom = atom<Partial<Record<SupportedChainId, symbol>>>({})
@@ -201,6 +203,18 @@ function skipAutomaticImport(matching: ListSourceConfig[], exact?: StoredListSta
   return isRemovedList(exact) || (!!exact && matching.length > 0)
 }
 
+function validateListVolume(chainState: TokenListsByChainState[SupportedChainId]): void {
+  const totalCount = Object.values(chainState || {}).reduce(
+    (count, state) => count + (state === 'deleted' ? 0 : state.list.tokens.length),
+    0,
+  )
+  if (totalCount > TOKEN_LISTS_CONTENT_LIMIT) {
+    throw new Error(
+      `Cannot add token list.\nToken lists content limit exceeded: ${TOKEN_LISTS_CONTENT_LIMIT}.\nProjected tokens count: ${totalCount}.`,
+    )
+  }
+}
+
 export const addListAtom = atom(null, (get, set, state: ListState, restoreDeleted: boolean = true) => {
   const { chainId, widgetAppCode } = get(environmentAtom)
   if (!restoreDeleted && !widgetAppCode?.trim()) return Promise.resolve(false)
@@ -213,10 +227,11 @@ export const addListAtom = atom(null, (get, set, state: ListState, restoreDelete
     const exact = dropRepinnedDuplicates(previous[chainId] || {}, [])[storageKey]
     if (!restoreDeleted && skipAutomaticImport(matching, exact)) return false
 
-    const list = { ...state, widgetAppCode, isEnabled: restoreDeleted || !exact ? true : undefined }
+    const list = { ...state, widgetAppCode, isEnabled: true }
     const next = upsertLists(previous, chainId, [list], restoreDeleted)
     const added = next[chainId]?.[storageKey]
     if (!added || added === 'deleted') return false
+    validateListVolume(next[chainId])
 
     await persistLists(
       set,

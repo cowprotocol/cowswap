@@ -3,10 +3,10 @@ import { createStore } from 'jotai'
 import { getTokenId, mapSupportedNetworks, SupportedChainId, TokenId } from '@cowprotocol/cow-sdk'
 
 import { RwaToken, rwaTokensAtom } from './rwaTokensAtom'
-import { listsStatesByChainAtom } from './tokenListsStateAtom'
+import { listsStatesByChainAtom, userAddedListsSourcesAtom } from './tokenListsStateAtom'
 
 import { DEFAULT_TOKENS_LISTS } from '../../const/tokensLists'
-import { ListState, StoredListState, TokenListsByChainState } from '../../types'
+import { ListSourceConfig, ListState, StoredListState, TokenListsByChainState } from '../../types'
 import { getListStorageKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 
@@ -98,6 +98,65 @@ describe('rwaTokensAtom', () => {
         [SupportedChainId.MAINNET]: { [scoped]: widget },
       }),
     ).toEqual([getTokenId({ chainId: SupportedChainId.MAINNET, address: MAINNET_RWA_ADDRESS })])
+  })
+
+  it.each([true, false])('includes tokens from an active widget registration (enabled=%s)', async (enabled) => {
+    const store = createStore()
+    const source = rwaListSource(SupportedChainId.MAINNET)
+    const globalToken = token(SupportedChainId.MAINNET, MAINNET_RWA_ADDRESS)
+    const widgetToken = token(SupportedChainId.MAINNET, OTHER_ADDRESS)
+    const widget = {
+      ...createListState(source, [{ ...globalToken, name: 'Stale name' }, widgetToken]),
+      widgetAppCode: 'widget-a',
+      isEnabled: enabled,
+    }
+    const registration: ListSourceConfig = { source, widgetAppCode: 'widget-a' }
+    store.set(environmentAtom, { chainId: SupportedChainId.BASE, widgetAppCode: 'widget-a' })
+    store.set(userAddedListsSourcesAtom, { ...mapSupportedNetworks([]), [SupportedChainId.MAINNET]: [registration] })
+    await store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [SupportedChainId.MAINNET]: {
+        [getListStorageKey(source, 'widget-a')]: widget,
+        [source]: { ...createListState(source, [globalToken]), isEnabled: false },
+      },
+    })
+
+    const tokens = await store.get(rwaTokensAtom)
+    expect(tokens.get(getTokenId(widgetToken))).toEqual(widgetToken)
+    expect(tokens.get(getTokenId(globalToken))).toEqual(globalToken)
+
+    // The same widget snapshot is not authoritative for a different app or a removed registration.
+    store.set(environmentAtom, { chainId: SupportedChainId.BASE, widgetAppCode: 'widget-b' })
+    expect((await store.get(rwaTokensAtom)).has(getTokenId(widgetToken))).toBe(false)
+    store.set(environmentAtom, { chainId: SupportedChainId.BASE, widgetAppCode: 'widget-a' })
+    await store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [SupportedChainId.MAINNET]: {
+        [getListStorageKey(source, 'widget-a')]: { ...widget, isEnabled: false, isRemoved: true },
+        [source]: createListState(source, [globalToken]),
+      },
+    })
+    expect((await store.get(rwaTokensAtom)).has(getTokenId(widgetToken))).toBe(false)
+  })
+
+  it('protects enabled legacy widget lists even if their registration is not available', async () => {
+    const store = createStore()
+    const source = rwaListSource(SupportedChainId.MAINNET)
+    const widgetToken = token(SupportedChainId.MAINNET, OTHER_ADDRESS)
+    store.set(environmentAtom, { chainId: SupportedChainId.MAINNET, widgetAppCode: 'widget-a' })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [SupportedChainId.MAINNET]: {
+        [getListStorageKey(source, 'widget-a')]: {
+          ...createListState(source, [widgetToken]),
+          widgetAppCode: 'widget-a',
+          isEnabled: true,
+        },
+        [source]: createListState(source, []),
+      },
+    })
+    expect((await store.get(rwaTokensAtom)).get(getTokenId(widgetToken))).toEqual(widgetToken)
   })
 
   it('ignores non-RWA lists and deleted RWA lists', async () => {

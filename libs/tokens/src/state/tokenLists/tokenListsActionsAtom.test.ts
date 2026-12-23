@@ -297,6 +297,31 @@ describe('widget list removal ownership', () => {
     expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ isEnabled: true })
   })
 
+  it('enables a reconfigured RWA list but never overrides a registered disabled list or explicit removal', async () => {
+    const store = createStore()
+    const list = listState(RWA_LIST_SOURCE)
+    const owner = 'widget-a'
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: owner })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    expect(await store.set(addListAtom, list, false)).toBe(true)
+    await store.set(removeListAtom, list.source, owner, true)
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[getListStorageKey(list.source, owner)]).toMatchObject({
+      isEnabled: false,
+    })
+    expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([])
+
+    expect(await store.set(addListAtom, list, false)).toBe(true)
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ isEnabled: true })
+    await store.set(toggleListAtom, list.source)
+    expect(await store.set(addListAtom, list, false)).toBe(false)
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ isEnabled: false })
+
+    await store.set(removeListAtom, list.source, owner)
+    expect(await store.set(addListAtom, list, false)).toBe(false)
+    expect((await store.get(listsStatesMapAtom))[list.source]).toBeUndefined()
+  })
+
   it('keeps a removed widget list removed on automatic import but allows an explicit add', async () => {
     const store = createStore()
     store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
@@ -545,5 +570,61 @@ describe('per-chain refresh identity', () => {
     await queued
     expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({})
     expect(store.get(lastUpdateTimeAtom)[CHAIN_ID]).toBe(time)
+  })
+})
+
+describe('projected token list content limit', () => {
+  function listWithTokens(source: string, count: number): ListState {
+    const state = listState(source)
+    return { ...state, list: { ...state.list, tokens: Array.from({ length: count }, () => state.list.tokens[0]) } }
+  }
+
+  async function setupAtLimit(): Promise<ReturnType<typeof createStore>> {
+    const store = createStore()
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    await store.set(addListAtom, listWithTokens(OTHER_LIST_SOURCE, 9_999))
+    await store.set(addListAtom, listState(RWA_LIST_SOURCE))
+    await store.set(removeListAtom, RWA_LIST_SOURCE)
+    return store
+  }
+
+  it('restores retained RWA metadata at the exact limit but rejects a larger replacement', async () => {
+    const store = await setupAtLimit()
+    const list = listState(RWA_LIST_SOURCE)
+    const before = await store.get(listsStatesByChainAtom)
+    const registrations = store.get(userAddedListsSourcesAtom)
+
+    await expect(store.set(addListAtom, listWithTokens(RWA_LIST_SOURCE, 2))).rejects.toThrow(
+      'Token lists content limit exceeded',
+    )
+    expect(await store.get(listsStatesByChainAtom)).toEqual(before)
+    expect(store.get(userAddedListsSourcesAtom)).toEqual(registrations)
+    expect(await store.set(addListAtom, list)).toBe(true)
+    expect((await store.get(listsStatesMapAtom))[RWA_LIST_SOURCE]).toMatchObject({ isEnabled: true })
+  })
+
+  it('does not subtract another widget’s copy of the same source', async () => {
+    const store = await setupAtLimit()
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-b' })
+    await expect(store.set(addListAtom, listState(RWA_LIST_SOURCE))).rejects.toThrow(
+      'Token lists content limit exceeded',
+    )
+    expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]?.some((list) => list.widgetAppCode === 'widget-b')).toBe(
+      false,
+    )
+  })
+
+  it('checks concurrent additions against the latest queued state', async () => {
+    const store = createStore()
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    await store.set(addListAtom, listWithTokens(OTHER_LIST_SOURCE, 9_999))
+    const first = store.set(addListAtom, listState('https://example.com/first.json'))
+    const second = store.set(addListAtom, listState('https://example.com/second.json'))
+    await expect(first).resolves.toBe(true)
+    await expect(second).rejects.toThrow('Token lists content limit exceeded')
   })
 })
