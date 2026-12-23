@@ -9,6 +9,8 @@ import { Order, OrderStatus, resolvePresignBatch } from 'legacy/state/orders/act
 
 const POLL_TIMEOUT = 10_000
 
+const inFlightBatchIds = new Set<string>()
+
 export async function pollPresignBatches(
   config: Config,
   chainId: SupportedChainId,
@@ -21,7 +23,9 @@ export async function pollPresignBatches(
   await Promise.all(
     orders.map(async (order) => {
       const batch = getPendingBatch(order, connector.id, address)
-      if (!batch) return
+      if (!batch || inFlightBatchIds.has(batch.id)) return
+
+      inFlightBatchIds.add(batch.id)
 
       try {
         const result = await withTimeout(getCallsStatus(config, { id: batch.id, connector }), {
@@ -39,6 +43,8 @@ export async function pollPresignBatches(
       } catch (err: unknown) {
         // A disconnected wallet or failed RPC is not evidence that the batch failed.
         console.debug('[PendingOrdersUpdater] Could not fetch presign batch status', normalizeError(err))
+      } finally {
+        inFlightBatchIds.delete(batch.id)
       }
     }),
   )

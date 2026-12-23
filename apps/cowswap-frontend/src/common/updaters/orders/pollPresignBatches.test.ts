@@ -96,6 +96,20 @@ describe('pollPresignBatches', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
+  it('does not repeat a status request that is still in flight', async () => {
+    let respond: (status: CallsStatus) => void = () => undefined
+    jest.mocked(getCallsStatus).mockReturnValueOnce(new Promise((resolve) => (respond = resolve)))
+
+    const firstPoll = pollPresignBatches(config, chainId, [order], dispatch)
+    await pollPresignBatches(config, chainId, [order], dispatch)
+    expect(getCallsStatus).toHaveBeenCalledTimes(1)
+
+    respond(successfulStatus)
+    await firstPoll
+    await pollPresignBatches(config, chainId, [order], dispatch)
+    expect(getCallsStatus).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps an order pending when the RPC fails', async () => {
     jest.mocked(getCallsStatus).mockRejectedValue(new Error('RPC unavailable'))
     await pollPresignBatches(config, chainId, [order], dispatch)

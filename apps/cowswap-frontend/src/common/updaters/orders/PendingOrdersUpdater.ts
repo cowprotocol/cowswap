@@ -492,7 +492,8 @@ async function _updateOrders({
   }
 
   const resolvedIds = new Set([...fulfilled, ...expired, ...cancelled, ...presigned].map(({ order }) => order.uid))
-  await pollPresignBatches(
+  // Not awaited: a slow wallet must not hold the updater lock and delay order-book updates.
+  void pollPresignBatches(
     config,
     chainId,
     pending.filter(({ id }) => !resolvedIds.has(id)),
