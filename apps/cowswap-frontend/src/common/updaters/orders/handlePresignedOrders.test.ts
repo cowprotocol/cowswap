@@ -10,7 +10,10 @@ jest.mock('modules/orders', () => ({ emitPresignedOrderEvent: jest.fn() }))
 
 const chainId = SupportedChainId.MAINNET
 const apiOrder = { uid: '0xorder' } as EnrichedOrder
-const presignBatch = { id: 'batch-id', connectorId: 'wallet', status: 'success' } as const
+const bundle = {
+  isNonSafePresignBundle: true,
+  presignBatch: { id: 'batch-id', connectorId: 'wallet', status: 'success' },
+} as const
 const presignOrders = jest.fn()
 
 function handle(
@@ -36,9 +39,10 @@ describe('handlePresignedOrders', () => {
 
   it.each([
     ['an order waiting for its presignature', { status: OrderStatus.PRESIGNATURE_PENDING }, undefined],
+    ['a wallet-confirmed bundle on its first API confirmation', { status: OrderStatus.PENDING, ...bundle }, undefined],
     [
-      'a wallet-confirmed bundle on its first API confirmation',
-      { status: OrderStatus.PENDING, presignBatch },
+      'a bundle without a saved batch ID that another updater opened before the poll',
+      { status: OrderStatus.PENDING, isNonSafePresignBundle: true },
       undefined,
     ],
     [
@@ -54,11 +58,11 @@ describe('handlePresignedOrders', () => {
   })
 
   it.each([
-    ['fulfilled', { status: OrderStatus.FULFILLED, presignBatch }],
-    ['cancelled', { status: OrderStatus.CANCELLED, presignBatch }],
-    ['expired', { status: OrderStatus.EXPIRED, presignBatch }],
-    ['failed', { status: OrderStatus.FAILED, presignBatch }],
-    ['already confirmed', { status: OrderStatus.PENDING, presignBatch, isPresignConfirmedByApi: true }],
+    ['fulfilled', { status: OrderStatus.FULFILLED, ...bundle }],
+    ['cancelled', { status: OrderStatus.CANCELLED, ...bundle }],
+    ['expired', { status: OrderStatus.EXPIRED, ...bundle }],
+    ['failed', { status: OrderStatus.FAILED, ...bundle }],
+    ['already confirmed', { status: OrderStatus.PENDING, ...bundle, isPresignConfirmedByApi: true }],
     ['not a bundle', { status: OrderStatus.PENDING }],
     ['a Safe order open since before the poll', { status: OrderStatus.PENDING, presignGnosisSafeTxHash: '0xsafe' }],
     ['no longer stored', undefined],

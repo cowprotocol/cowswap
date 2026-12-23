@@ -57,6 +57,10 @@ export function handlePresignedOrders({
 function isAwaitingPresignConfirmation(order: SerializedOrder | undefined, wasSigning: boolean): boolean {
   if (order?.status === OrderStatus.PRESIGNATURE_PENDING) return true
 
-  // Another updater can open the order while this poll waits for the API
-  return order?.status === OrderStatus.PENDING && (wasSigning || !!order.presignBatch) && !order.isPresignConfirmedByApi
+  // Another updater can open the order before this one sees the presignature
+  return (
+    order?.status === OrderStatus.PENDING &&
+    (wasSigning || !!order.isNonSafePresignBundle) &&
+    !order.isPresignConfirmedByApi
+  )
 }
