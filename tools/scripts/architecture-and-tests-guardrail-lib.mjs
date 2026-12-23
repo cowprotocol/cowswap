@@ -3,8 +3,9 @@
  *
  * Each counter below is compared to `tools/baselines/architecture-and-tests-baseline.json`.
  * Growth above the comparison commit fails unless the baseline already records
- * that count. A lower count or a file that disappears also fails until
- * `pnpm arch:baseline:update` runs in the same PR.
+ * that count. The owner can record an intentional increase with
+ * `pnpm arch:baseline:update`. A lower count or a file that disappears also
+ * fails until that update runs in the same PR.
  * A count that already matches the comparison commit, and is higher than the
  * baseline or missing from it, is inherited debt: the check warns and does not
  * fail. That keeps a stale snapshot from failing a commit that did not raise
@@ -1107,11 +1108,15 @@ function compareMap(errors, warnings, current, baseline, parents, messageFor, co
 function inheritedGrowthWarning(file, count, previous, comparisonRev) {
   const recorded = previous === undefined ? 'no baseline entry' : `baseline ${previous}`
   const compared = comparisonRev || 'the comparison commit'
-  return `${file} is ${count} on this tree and on ${compared} (${recorded}). Refresh the baseline only when ${compared} is the base branch. If this branch added the count, remove the debt.`
+  return `${file} is ${count} on this tree and on ${compared} (${recorded}). Refresh the baseline only when ${compared} is the base branch. If this branch added the count, remove the debt or record the increase with \`pnpm arch:baseline:update\`.`
 }
 
 function baselineUpdateHint() {
   return 'Run `pnpm arch:baseline:update` in the same PR that paid down the debt.'
+}
+
+function baselineIncreaseHint() {
+  return 'If this increase is intentional, run `pnpm arch:baseline:update` and commit the updated baseline in the same PR.'
 }
 
 function legacyStateMessage(kind, file, count, previous) {
@@ -1125,7 +1130,7 @@ function legacyStateMessage(kind, file, count, previous) {
     kind === 'new'
       ? `New legacy/state import in ${file} (${count} bindings).`
       : `legacy/state imports in ${file} grew from ${previous} to ${count} bindings.`
-  return `${change} Do not add Redux store dependencies. Read or write a Jotai atom, or extend an existing pure helper.`
+  return `${change} Do not add Redux store dependencies. Read or write a Jotai atom, or extend an existing pure helper. ${baselineIncreaseHint()}`
 }
 
 function hookOrchestrationMessage(kind, file, count, previous) {
@@ -1139,7 +1144,7 @@ function hookOrchestrationMessage(kind, file, count, previous) {
     kind === 'new'
       ? `${file} orchestrates ${count} domain hooks inside useMemo/useCallback/useEffect.`
       : `${file} domain-hook orchestration grew from ${previous} to ${count}.`
-  return `${change} Move the derivation into a Jotai atom under state/ or a pure function under utils/.`
+  return `${change} Move the derivation into a Jotai atom under state/ or a pure function under utils/. ${baselineIncreaseHint()}`
 }
 
 function highMockMessage(kind, file, count, previous) {
@@ -1153,7 +1158,7 @@ function highMockMessage(kind, file, count, previous) {
     kind === 'new'
       ? `${file} has ${count} jest.mock() calls plus render/renderHook.`
       : `${file} jest.mock() calls grew from ${previous} to ${count} alongside render/renderHook.`
-  return `${change} Test the pure function or atom with createStore() in a .test.ts file. render/renderHook is for a complex stateful container or a browser-only hook.`
+  return `${change} Test the pure function or atom with createStore() in a .test.ts file. render/renderHook is for a complex stateful container or a browser-only hook. ${baselineIncreaseHint()}`
 }
 
 function atomAliasMessage(kind, file, count, previous) {
@@ -1167,7 +1172,7 @@ function atomAliasMessage(kind, file, count, previous) {
     kind === 'new'
       ? `${file} adds ${count} hook${count === 1 ? '' : 's'} that only forward useAtomValue, useSetAtom, or useAtom.`
       : `${file} atom-alias hooks grew from ${previous} to ${count}.`
-  return `${change} Call useAtomValue, useSetAtom, or useAtom on the atom at the component.`
+  return `${change} Call useAtomValue, useSetAtom, or useAtom on the atom at the component. ${baselineIncreaseHint()}`
 }
 
 function updaterComponentsMessage(kind, file, count, previous) {
@@ -1181,7 +1186,7 @@ function updaterComponentsMessage(kind, file, count, previous) {
     kind === 'new'
       ? `${file} adds ${count} updater component${count === 1 ? '' : 's'}.`
       : `${file} updater components grew from ${previous} to ${count}.`
-  return `${change} Prefer atom-only logic in state/. A useEffect that writes state after render is the extra pass React tells you to remove when no external system is involved (https://react.dev/learn/you-might-not-need-an-effect). Setting an atom from useEffect should be avoided when the inputs can be atoms, because the Effect runs late; it stays valid only to bridge props or state from a library that cannot be an atom (https://github.com/pmndrs/jotai/discussions/1650). Use atom.onMount plus observe from jotai-effect (preferred) while the atom has listeners. A store-lifetime subscription is observe(effect, store). atomEffect is the mounted-atom form: it runs only while that atom has a subscriber, and cleanup runs when the last subscriber leaves (https://jotai.org/docs/extensions/effect).`
+  return `${change} Prefer atom-only logic in state/. A useEffect that writes state after render is the extra pass React tells you to remove when no external system is involved (https://react.dev/learn/you-might-not-need-an-effect). Setting an atom from useEffect should be avoided when the inputs can be atoms, because the Effect runs late; it stays valid only to bridge props or state from a library that cannot be an atom (https://github.com/pmndrs/jotai/discussions/1650). Use atom.onMount plus observe from jotai-effect (preferred) while the atom has listeners. A store-lifetime subscription is observe(effect, store). atomEffect is the mounted-atom form: it runs only while that atom has a subscriber, and cleanup runs when the last subscriber leaves (https://jotai.org/docs/extensions/effect). ${baselineIncreaseHint()}`
 }
 
 function moduleIndexOrStyledMessage(kind, moduleKey, count, previous) {
@@ -1195,7 +1200,7 @@ function moduleIndexOrStyledMessage(kind, moduleKey, count, previous) {
     kind === 'new'
       ? `Module ${moduleKey} has ${count} index.* / styled.* file${count === 1 ? '' : 's'} (new to baseline).`
       : `Module ${moduleKey} index.* / styled.* files grew from ${previous} to ${count}.`
-  return `${change} Prefer an explicit suffix (*.container.tsx, *.pure.tsx, Component.styled.ts) over a generic index or styled filename.`
+  return `${change} Prefer an explicit suffix (*.container.tsx, *.pure.tsx, Component.styled.ts) over a generic index or styled filename. ${baselineIncreaseHint()}`
 }
 
 function deprecatedTooltipModalMessage(kind, file, count, previous) {
@@ -1209,7 +1214,7 @@ function deprecatedTooltipModalMessage(kind, file, count, previous) {
     kind === 'new'
       ? `New deprecated tooltip/modal import in ${file} (${count} bindings).`
       : `Deprecated tooltip/modal imports in ${file} grew from ${previous} to ${count} bindings.`
-  return `${change} Use NewTooltip or Dialog from @cowprotocol/ui instead of InfoTooltip, Tooltip, CowModal, or common/pure/Modal.`
+  return `${change} Use NewTooltip or Dialog from @cowprotocol/ui instead of InfoTooltip, Tooltip, CowModal, or common/pure/Modal. ${baselineIncreaseHint()}`
 }
 
 function normalizeParentSnapshots(parent) {

@@ -493,10 +493,12 @@ describe('analyzeFile atom alias hooks', () => {
     const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
+    assert.match(increased[0], /arch:baseline:update/)
 
     const fresh = baselineErrors(current, emptySnapshot())
     assert.equal(fresh.length, 1)
     assert.match(fresh[0], /useAtomValue, useSetAtom, or useAtom/)
+    assert.match(fresh[0], /arch:baseline:update/)
   })
 })
 
@@ -559,10 +561,12 @@ describe('analyzeFile updater components', () => {
     assert.match(increased[0], /react\.dev\/learn\/you-might-not-need-an-effect/)
     assert.match(increased[0], /discussions\/1650/)
     assert.match(increased[0], /bridge props or state from a library that cannot be an atom/)
+    assert.match(increased[0], /arch:baseline:update/)
 
     const fresh = baselineErrors(current, emptySnapshot())
     assert.equal(fresh.length, 1)
     assert.match(fresh[0], /adds 2 updater components/)
+    assert.match(fresh[0], /arch:baseline:update/)
   })
 })
 
@@ -606,6 +610,7 @@ describe('moduleIndexOrStyledFiles', () => {
     assert.match(increased[0], /Module modules\/swap/)
     assert.match(increased[0], /grew from 1 to 2/)
     assert.match(increased[0], /explicit suffix/)
+    assert.match(increased[0], /arch:baseline:update/)
   })
 })
 
@@ -638,6 +643,7 @@ describe('analyzeFile deprecated tooltip/modal imports', () => {
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
     assert.match(increased[0], /NewTooltip or Dialog/)
+    assert.match(increased[0], /arch:baseline:update/)
   })
 })
 
@@ -678,6 +684,7 @@ describe('diffBaseline', () => {
     const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
+    assert.match(increased[0], /arch:baseline:update/)
 
     baseline.legacyStateImportBindings[STATE_FILE] = 2
     baseline.hookOrchestration[HOOK_FILE] = 5
@@ -700,7 +707,9 @@ describe('diffBaseline', () => {
     const fresh = baselineErrors(current, emptySnapshot())
     assert.equal(fresh.length, 2)
     assert.match(fresh[0], /Jotai atom/)
+    assert.match(fresh[0], /arch:baseline:update/)
     assert.match(fresh[1], /pure function/)
+    assert.match(fresh[1], /arch:baseline:update/)
   })
 
   it('warns when the count is inherited from the comparison commit', () => {
@@ -716,8 +725,8 @@ describe('diffBaseline', () => {
     assert.equal(inherited.warnings.length, 1)
     assert.match(inherited.warnings[0], /on HEAD\^/)
     assert.match(inherited.warnings[0], /Refresh the baseline only when HEAD\^ is the base branch/)
-    assert.match(inherited.warnings[0], /If this branch added the count, remove the debt/)
-    assert.doesNotMatch(inherited.warnings[0], /arch:baseline:update/)
+    assert.match(inherited.warnings[0], /If this branch added the count, remove the debt or record the increase/)
+    assert.match(inherited.warnings[0], /arch:baseline:update/)
 
     const unnamed = diffBaseline(current, baseline, parent)
     assert.equal(unnamed.warnings.length, 1)
@@ -741,6 +750,7 @@ describe('diffBaseline', () => {
     const grew = diffBaseline(current, stale, parent)
     assert.equal(grew.errors.length, 1)
     assert.match(grew.errors[0], /grew from 4 to 6/)
+    assert.match(grew.errors[0], /arch:baseline:update/)
     assert.deepEqual(grew.warnings, [])
 
     const accepted = diffBaseline(current, current, parent)

@@ -53,7 +53,7 @@ source_of_truth_scope: naming, file structure, exports/imports, and React module
 ## Unit testing
 
 - Test `utils/` and `services/` directly, and test `state/` atoms with `createStore()` from `jotai`, in `*.test.ts`.
-- `*.test.tsx` and `render` / `renderHook` need a justification: a complex stateful container or a browser-API lifecycle hook. `pnpm arch:check` fails above 3 `jest.mock()` calls when `render` or `renderHook` is also used and the file is new or the mock count grew.
+- `*.test.tsx` and `render` / `renderHook` need a justification: a complex stateful container or a browser-API lifecycle hook. `pnpm arch:check` fails above 3 `jest.mock()` calls when `render` or `renderHook` is also used and the file is new or the mock count grew, unless the owner records the new count with `pnpm arch:baseline:update`.
 - Keep unit tests proportional to the business-logic change. UI coverage belongs in Cosmos fixtures and Playwright.
 
 ## TypeScript Rules
