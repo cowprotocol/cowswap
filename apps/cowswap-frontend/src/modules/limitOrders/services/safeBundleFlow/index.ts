@@ -186,9 +186,7 @@ export async function safeBundleFlow(
   } catch (err: unknown) {
     const error = normalizeError(err)
 
-    if (!isSafeWallet && orderUid && !walletSubmissionStarted) {
-      dispatch(rejectHiddenPresignOrder({ chainId, orderId: orderUid }))
-    }
+    rejectUnsubmittedNonSafeOrder(params, orderUid, walletSubmissionStarted)
 
     logTradeFlow(LOG_PREFIX, 'STEP 8: ERROR: ', error)
     const swapErrorMessage = getSwapErrorMessage(error, chainId)
@@ -254,6 +252,16 @@ function getBundleTracking(
   if (isSafeWallet) return (id) => ({ presignGnosisSafeTxHash: id, presignBatch: undefined })
   if (!connectorId) throw new Error('Missing wallet connector for approval bundle')
   return (id) => ({ presignBatch: { id, connectorId }, presignGnosisSafeTxHash: undefined })
+}
+
+function rejectUnsubmittedNonSafeOrder(
+  params: SafeBundleFlowContext,
+  orderUid: string | undefined,
+  walletSubmissionStarted: boolean,
+): void {
+  if (!params.postOrderParams.isSafeWallet && orderUid && !walletSubmissionStarted) {
+    params.dispatch(rejectHiddenPresignOrder({ chainId: params.chainId, orderId: orderUid }))
+  }
 }
 
 async function sendTrackedBundle(
