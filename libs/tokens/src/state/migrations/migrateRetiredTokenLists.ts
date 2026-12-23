@@ -2,12 +2,13 @@ import { localForageJotai } from '@cowprotocol/core'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { ListState, TokenListsByChainState } from '../../types'
-import { getSourceAsKey } from '../../utils/getSourceAsKey'
+import { getListStorageKey, getSourceAsKey } from '../../utils/getSourceAsKey'
 
 interface RetiredListsStep {
   oldKey: string
   newKey: string
   retiredSources: string[]
+  scopeWidgetLists?: boolean
 }
 
 /**
@@ -41,6 +42,12 @@ const STEPS: RetiredListsStep[] = [
       'https://raw.githubusercontent.com/reserve-protocol/dtf-interface/main/packages/dtf-catalog/tokenlists/index-dtf/restricted/bnb.tokenlist.json',
       'https://files.cow.fi/token-lists/Rwa.1000000001.json',
     ],
+  },
+  {
+    oldKey: 'allTokenListsInfoAtom:v9',
+    newKey: 'allTokenListsInfoAtom:v10',
+    retiredSources: [],
+    scopeWidgetLists: true,
   },
 ]
 
@@ -89,7 +96,42 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-async function runStep({ oldKey, newKey, retiredSources }: RetiredListsStep, laterKeys: string[]): Promise<void> {
+function migrateChainStates(
+  stored: Partial<TokenListsByChainState>,
+  retiredSources: string[],
+  scopeWidgetLists?: boolean,
+): Partial<TokenListsByChainState> {
+  const retiredKeys = new Set(retiredSources.map(getSourceAsKey))
+  const migrated: Partial<TokenListsByChainState> = {}
+
+  for (const chainIdStr of Object.keys(stored)) {
+    const chainId = Number(chainIdStr) as SupportedChainId
+    const chainState = stored[chainId]
+
+    if (!chainState) continue
+
+    const newChainState: { [source: string]: ListState | 'deleted' } = {}
+
+    for (const [source, listState] of Object.entries(chainState)) {
+      if (!retiredKeys.has(getSourceAsKey(source))) {
+        const key =
+          scopeWidgetLists && listState !== 'deleted' && typeof listState.widgetAppCode === 'string'
+            ? getListStorageKey(source, listState.widgetAppCode)
+            : source
+        newChainState[key] = listState
+      }
+    }
+
+    migrated[chainId] = newChainState
+  }
+
+  return migrated
+}
+
+async function runStep(
+  { oldKey, newKey, retiredSources, scopeWidgetLists }: RetiredListsStep,
+  laterKeys: string[],
+): Promise<void> {
   try {
     for (const key of laterKeys) {
       if (await localForageJotai.getItem(key)) {
@@ -110,25 +152,7 @@ async function runStep({ oldKey, newKey, retiredSources }: RetiredListsStep, lat
       return
     }
 
-    const retiredKeys = new Set(retiredSources.map(getSourceAsKey))
-    const migrated: Partial<TokenListsByChainState> = {}
-
-    for (const chainIdStr of Object.keys(stored)) {
-      const chainId = Number(chainIdStr) as SupportedChainId
-      const chainState = stored[chainId]
-
-      if (!chainState) continue
-
-      const newChainState: { [source: string]: ListState | 'deleted' } = {}
-
-      for (const [source, listState] of Object.entries(chainState)) {
-        if (!retiredKeys.has(getSourceAsKey(source))) {
-          newChainState[source] = listState
-        }
-      }
-
-      migrated[chainId] = newChainState
-    }
+    const migrated = migrateChainStates(stored, retiredSources, scopeWidgetLists)
 
     await localForageJotai.setItem(newKey, JSON.stringify(migrated))
     await localForageJotai.removeItem(oldKey)

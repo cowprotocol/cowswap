@@ -3,6 +3,7 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { migrateRetiredTokenLists } from './migrateRetiredTokenLists'
 
 import { ListState } from '../../types'
+import { getListStorageKey } from '../../utils/getSourceAsKey'
 
 const mockStorage = new Map<string, string>()
 
@@ -21,7 +22,8 @@ jest.mock('@cowprotocol/core', () => ({
 
 const V7_KEY = 'allTokenListsInfoAtom:v7'
 const V8_KEY = 'allTokenListsInfoAtom:v8'
-const LATEST_KEY = 'allTokenListsInfoAtom:v9'
+const V9_KEY = 'allTokenListsInfoAtom:v9'
+const LATEST_KEY = 'allTokenListsInfoAtom:v10'
 
 const RETIRED_SOURCE = 'https://files.cow.fi/token-lists/NearSolana.json'
 const RENAMED_SOURCE = 'https://files.cow.fi/token-lists/SolanaDefault.json'
@@ -181,6 +183,24 @@ describe('migrateRetiredTokenLists', () => {
       await Promise.all([migrateRetiredTokenLists(), migrateRetiredTokenLists()])
 
       expect(setItem.mock.calls.filter(([key]) => key === LATEST_KEY)).toHaveLength(1)
+    })
+  })
+
+  it('migrates widget entries to owner-specific keys without losing preferences', async () => {
+    const widget = { ...listState(LIVE_SOURCE), widgetAppCode: 'widget-a', isEnabled: false }
+    mockStorage.set(
+      V9_KEY,
+      JSON.stringify({
+        [SupportedChainId.SOLANA]: {
+          [LIVE_SOURCE]: widget,
+          [LIVE_RWA_SOURCE]: 'deleted',
+        },
+      }),
+    )
+    await migrateRetiredTokenLists()
+    expect(readMigrated()[SupportedChainId.SOLANA]).toEqual({
+      [getListStorageKey(LIVE_SOURCE, 'widget-a')]: widget,
+      [LIVE_RWA_SOURCE]: 'deleted',
     })
   })
 
