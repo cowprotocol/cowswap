@@ -1,14 +1,20 @@
 'use client'
 
-import { type Atom, atom, useAtomValue } from 'jotai'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type Atom, atom, useAtom, useAtomValue } from 'jotai'
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { balancesRefreshAtom, chainsBalancesQueryAtomFamily } from './balanceSnapshotAtoms'
+import { chainsBalancesQueryAtomFamily, type FilledOrder, filledOrdersAtom } from './balanceSnapshotAtoms'
 import { watchChainBalances } from './watchChainBalances'
 import { holdWatcherConnection, splitWatchedChains } from './watcherConnections'
 
+import { getLastTradeBlock } from '../api/tradeBlock'
 import { type ChainBalancesResult, combineChainBalances, type Position } from '../lib/chainBalances'
-import { type MergedBalances, mergeReadBalances, mergeStreamedBalances } from '../lib/mergeBalances'
+import {
+  mergeConfirmedBalances,
+  type MergedBalances,
+  mergeReadBalances,
+  mergeStreamedBalances,
+} from '../lib/mergeBalances'
 import { getSupportedChainIds } from '../lib/tradeLeg'
 
 import { type RwaTokenSummary, tokenListQueryAtom } from '@/entities/asset'
@@ -20,11 +26,16 @@ export interface AccountBalances<T extends RwaTokenSummary = RwaTokenSummary> {
   error: Error | null
   /** Chains whose balances are missing from `positions` */
   failedChainIds: number[]
-  /** `refresh` is running */
+  /** Balances are being read over RPC */
   isFetching: boolean
+  /** Milliseconds, start of the last finished RPC read, `0` without one */
+  readAt: number
   /** Reads the balances over RPC, the stream can be late after a trade */
   refresh(): void
 }
+
+type BalanceReads = Pick<AccountBalances, 'isFetching' | 'readAt' | 'refresh'>
+type ChainsBalances = Partial<Record<number, MergedBalances>>
 
 const NO_CHAIN_RESULTS: Atom<ChainBalancesResult[]> = atom([])
 
@@ -42,34 +53,11 @@ export function useAccountBalances<T extends RwaTokenSummary>(
   const snapshotResults = useAtomValue(
     owner && snapshot.length ? chainsBalancesQueryAtomFamily({ owner, chainIds: snapshot }) : NO_CHAIN_RESULTS,
   )
-  const [balances, setBalances] = useState<Partial<Record<number, MergedBalances>>>({})
+  const [balances, setBalances] = useState<ChainsBalances>({})
   const [errors, setErrors] = useState<Partial<Record<number, Error>>>({})
-  const [refreshesCount, setRefreshesCount] = useState(0)
-  const ownerRef = useRef(owner)
-  const refreshRequest = useAtomValue(balancesRefreshAtom)
-
-  const refresh = useCallback(() => {
-    if (!owner) return
-
-    const readChain = async (chainId: number): Promise<void> => {
-      const addresses = tokens.filter((token) => token.chainId === chainId).map((token) => token.address)
-      const read = await readTokenBalances(chainId, owner, addresses)
-
-      if (ownerRef.current !== owner) return
-
-      setBalances((current) => ({ ...current, [chainId]: mergeReadBalances(current[chainId], read) }))
-    }
-
-    setRefreshesCount((count) => count + 1)
-    void Promise.allSettled(chainIds.map(readChain)).then(() => setRefreshesCount((count) => count - 1))
-  }, [chainIds, owner, tokens])
+  const reads = useBalanceReads(owner, tokens, chainIds, setBalances)
 
   useEffect(() => {
-    if (refreshRequest) refresh()
-  }, [refresh, refreshRequest])
-
-  useEffect(() => {
-    ownerRef.current = owner
     setBalances({})
     setErrors({})
 
@@ -115,10 +103,70 @@ export function useAccountBalances<T extends RwaTokenSummary>(
       positions,
       error: tokenListError ?? (positions ? error : null),
       failedChainIds,
-      isFetching: refreshesCount > 0,
-      refresh,
+      ...reads,
     }
-  }, [balances, errors, refresh, refreshesCount, snapshot, snapshotResults, streamed, tokenListError, tokens])
+  }, [balances, errors, reads, snapshot, snapshotResults, streamed, tokenListError, tokens])
+}
+
+/** Reads the balances over RPC on `refresh` and after a filled order */
+function useBalanceReads(
+  owner: string | undefined,
+  tokens: RwaTokenSummary[],
+  chainIds: number[],
+  setBalances: Dispatch<SetStateAction<ChainsBalances>>,
+): BalanceReads {
+  const [readsCount, setReadsCount] = useState(0)
+  const [readAt, setReadAt] = useState(0)
+  const ownerRef = useRef(owner)
+  const [filledOrders, setFilledOrders] = useAtom(filledOrdersAtom)
+
+  useEffect(() => {
+    ownerRef.current = owner
+  }, [owner])
+
+  const readChain = useCallback(
+    async (chainId: number, minBlock?: bigint): Promise<void> => {
+      if (!owner) return
+
+      const addresses = tokens.filter((token) => token.chainId === chainId).map((token) => token.address)
+      const read = await readTokenBalances(chainId, owner, addresses, minBlock)
+
+      if (ownerRef.current !== owner) return
+
+      const merge = minBlock === undefined ? mergeReadBalances : mergeConfirmedBalances
+      setBalances((current) => ({ ...current, [chainId]: merge(current[chainId], read) }))
+    },
+    [owner, setBalances, tokens],
+  )
+
+  const trackReads = useCallback((reads: Promise<void>[]) => {
+    const startedAt = Date.now()
+
+    setReadsCount((count) => count + 1)
+    void Promise.allSettled(reads).then(() => {
+      setReadsCount((count) => count - 1)
+      setReadAt((current) => Math.max(current, startedAt))
+    })
+  }, [])
+
+  const refresh = useCallback(
+    () => trackReads(chainIds.map((chainId) => readChain(chainId))),
+    [chainIds, readChain, trackReads],
+  )
+
+  useEffect(() => {
+    if (!filledOrders.length) return
+
+    const readFilledOrder = ({ uid, chainId }: FilledOrder): Promise<void> =>
+      getLastTradeBlock(chainId, uid)
+        .then((block) => readChain(chainId, block))
+        .catch(() => readChain(chainId))
+
+    setFilledOrders([])
+    trackReads(filledOrders.map(readFilledOrder))
+  }, [filledOrders, readChain, setFilledOrders, trackReads])
+
+  return useMemo(() => ({ isFetching: readsCount > 0, readAt, refresh }), [readAt, readsCount, refresh])
 }
 
 function withoutKey<T>(record: Partial<Record<number, T>>, key: number): Partial<Record<number, T>> {

@@ -1,12 +1,16 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect } from 'react'
 
 import type { Portfolio } from '../model/usePortfolio'
 
 import { ActivityTable, isWaitingForTabData } from '@/widgets/account'
 
-export function PortfolioActivity({ portfolio }: { portfolio: Portfolio }): ReactNode {
+interface PortfolioActivityProps {
+  portfolio: Portfolio
+  openedAt: number
+}
+
+export function PortfolioActivity({ portfolio, openedAt }: PortfolioActivityProps): ReactNode {
   const { activity, refreshActivity, getTokenLogoUrl } = portfolio
-  const [openedAt] = useState(() => Date.now())
 
   useEffect(refreshActivity, [refreshActivity])
 

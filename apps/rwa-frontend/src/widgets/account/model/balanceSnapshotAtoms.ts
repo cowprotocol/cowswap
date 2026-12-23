@@ -1,6 +1,6 @@
 import { atom } from 'jotai'
 
-import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, getAddressKey, type SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { atomFamily } from 'jotai-family'
 import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
@@ -9,6 +9,11 @@ import { loadChainBalanceSnapshot } from './loadChainBalances'
 
 import { tokenListQueryOptions } from '@/entities/asset'
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
+
+export interface FilledOrder {
+  uid: string
+  chainId: SupportedChainId
+}
 
 interface ChainBalancesParams {
   owner: string
@@ -20,8 +25,8 @@ interface ChainsBalancesParams {
   chainIds: number[]
 }
 
-/** Incremented to read the balances of the open asset again */
-export const balancesRefreshAtom = atom(0)
+/** Filled orders of the open asset whose balances are not read yet */
+export const filledOrdersAtom = atom<FilledOrder[]>([])
 
 export function getBalancesQueryKey(owner: string): readonly unknown[] {
   return [RWA_QUERY_KEY_ROOT, 'balances', getAddressKey(owner)]

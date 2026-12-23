@@ -1,7 +1,7 @@
 'use client'
 
 import { useAtomValue } from 'jotai'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 
 import styles from './AccountTable.module.css'
 
@@ -20,8 +20,11 @@ interface PositionsTabProps {
   isLoading: boolean
 }
 
-export function PositionsTab({ asset, balances: { positions, error }, isLoading }: PositionsTabProps): ReactNode {
+export function PositionsTab({ asset, balances, isLoading }: PositionsTabProps): ReactNode {
+  const { positions, error, refresh } = balances
   const market = useAtomValue(assetQueryAtomFamily(asset.ticker)).data?.market
+
+  useEffect(refresh, [refresh])
 
   if (isLoading || !positions) {
     return error && !isLoading ? (

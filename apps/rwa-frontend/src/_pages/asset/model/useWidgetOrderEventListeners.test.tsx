@@ -15,7 +15,12 @@ import { useWidgetOrderEventListeners } from './useWidgetOrderEventListeners'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
-import { awaitedActivityOrderAtom, awaitedOpenOrderAtom, balancesRefreshAtom } from '@/widgets/account'
+import {
+  awaitedActivityOrderAtom,
+  awaitedOpenOrderAtom,
+  filledOrdersAtom,
+  ordersChangedAtAtom,
+} from '@/widgets/account'
 
 jest.mock('@/features/connect-wallet', () => ({ ConnectButton: () => null }))
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
@@ -72,6 +77,19 @@ describe('useWidgetOrderEventListeners', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
   })
 
+  it.each([
+    [CowWidgetEvents.ON_POSTED_ORDER, { orderUid: ORDER_UID }],
+    [CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID)],
+    [CowWidgetEvents.ON_CANCELLED_ORDER, outcome(ORDER_UID)],
+    [CowWidgetEvents.ON_EXPIRED_ORDER, outcome(ORDER_UID)],
+  ])('marks the loaded account data as out of date on %s', (event, payload) => {
+    const { store, emit } = renderListeners()
+
+    emit(event, payload)
+
+    expect(store.get(ordersChangedAtAtom)).toBeGreaterThan(0)
+  })
+
   it('keeps the tab after a Safe posts an order', () => {
     const { store, invalidateQueries, emit } = renderListeners()
     store.set(assetAccountTabAtomFamily(TICKER), 'activity')
@@ -113,7 +131,7 @@ describe('useWidgetOrderEventListeners', () => {
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
-    expect(store.get(balancesRefreshAtom)).toBe(1)
+    expect(store.get(filledOrdersAtom)).toEqual([{ uid: ORDER_UID, chainId: 1 }])
   })
 
   it.each([
@@ -125,7 +143,7 @@ describe('useWidgetOrderEventListeners', () => {
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, payload)
 
     expect(store.get(awaitedActivityOrderAtom)).toBeNull()
-    expect(store.get(balancesRefreshAtom)).toBe(0)
+    expect(store.get(filledOrdersAtom)).toEqual([])
   })
 
   it.each([CowWidgetEvents.ON_CANCELLED_ORDER, CowWidgetEvents.ON_EXPIRED_ORDER])(

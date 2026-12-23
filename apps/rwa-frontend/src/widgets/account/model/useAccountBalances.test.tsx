@@ -8,11 +8,12 @@ import { getAddressKey } from '@cowprotocol/cow-sdk'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
-import { balancesRefreshAtom } from './balanceSnapshotAtoms'
+import { filledOrdersAtom } from './balanceSnapshotAtoms'
 import { loadChainBalanceSnapshot } from './loadChainBalances'
 import { useAccountBalances } from './useAccountBalances'
 import { type ChainBalancesCallbacks, watchChainBalances } from './watchChainBalances'
 
+import { getLastTradeBlock } from '../api/tradeBlock'
 import { AAPLX_MAINNET, OWNER } from '../lib/fixtures'
 
 import type { RwaToken, RwaTokenList } from '@/entities/asset'
@@ -20,6 +21,7 @@ import type { RwaToken, RwaTokenList } from '@/entities/asset'
 import { readTokenBalances } from '@/shared/api'
 
 jest.mock('@/shared/api', () => ({ ...jest.requireActual('@/shared/api'), readTokenBalances: jest.fn() }))
+jest.mock('../api/tradeBlock', () => ({ getLastTradeBlock: jest.fn() }))
 jest.mock('./loadChainBalances', () => ({ loadChainBalanceSnapshot: jest.fn() }))
 jest.mock('./watchChainBalances', () => ({ watchChainBalances: jest.fn() }))
 
@@ -78,7 +80,7 @@ describe('useAccountBalances', () => {
     const { result } = renderHook(() => useAccountBalances(OWNER, TOKENS), { wrapper })
     await waitFor(() => expect(result.current.positions).toHaveLength(CHAIN_IDS.length))
 
-    act(() => store.set(balancesRefreshAtom, 1))
+    act(() => result.current.refresh())
     expect(result.current.isFetching).toBe(true)
 
     resolveRead({ [TOKEN_KEY]: '7' })
@@ -126,4 +128,41 @@ describe('useAccountBalances', () => {
       expect(result.current.positions?.[0].balance).toBe('1')
     },
   )
+
+  it.each([
+    ['at the block of its trade', '1', 123n],
+    ['without the block when the trade is not found', '9', undefined],
+  ])('reads the balance of a filled order %s', async (_, expected, block) => {
+    const tokens = TOKENS.slice(0, 1)
+    jest.mocked(getLastTradeBlock).mockImplementation(async () => {
+      if (block === undefined) throw new Error('No trades')
+
+      return block
+    })
+    jest
+      .mocked(readTokenBalances)
+      .mockReset()
+      .mockResolvedValue({ [TOKEN_KEY]: '1' })
+    watchChainBalancesMock.mockImplementation(
+      (_chainId: number, _owner: string, _list: RwaTokenList, callbacks: ChainBalancesCallbacks) => {
+        callbacks.onBalances({ [TOKEN_KEY]: '1' })
+        callbacks.onBalances({ [TOKEN_KEY]: '9' })
+
+        return jest.fn()
+      },
+    )
+    const store = createStore()
+    store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
+    const { result } = renderHook(() => useAccountBalances(OWNER, tokens), { wrapper })
+    await waitFor(() => expect(result.current.positions).toHaveLength(1))
+
+    act(() => store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 1 }]))
+    await waitFor(() => expect(result.current.readAt).toBeGreaterThan(0))
+
+    expect(readTokenBalances).toHaveBeenCalledTimes(1)
+    expect(readTokenBalances).toHaveBeenCalledWith(1, OWNER, [AAPLX_MAINNET.address], block)
+    expect(result.current.positions?.[0].balance).toBe(expected)
+    expect(store.get(filledOrdersAtom)).toEqual([])
+  })
 })

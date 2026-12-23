@@ -1,7 +1,7 @@
 'use client'
 
 import { atom, useAtom, useAtomValue } from 'jotai'
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -43,6 +43,12 @@ interface AssetAccountProps {
   relatedAssets: RwaRelatedAsset[]
 }
 
+interface AssetActivityProps {
+  asset: RwaAsset
+  params: AccountQueryParams
+  openedAt: number
+}
+
 interface AssetOpenOrdersProps {
   asset: RwaAsset
   params: AccountQueryParams
@@ -57,7 +63,8 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
   const balances = useAccountBalances(address, asset.tokens)
   const orders = useOpenOrders(address, asset)
   const openedAt = useAtomValue(useMemo(() => createTabOpenedAtAtom(tabAtom), [tabAtom]))
-  const arePositionsLoading = !!address && (balances.isFetching || (!balances.positions && !balances.error))
+  const arePositionsLoading =
+    !!address && ((balances.isFetching && balances.readAt < openedAt) || (!balances.positions && !balances.error))
   const areOrdersLoading = isWaitingForTabData(orders, openedAt)
   const tabs: AccountTab<AssetAccountTab>[] = [
     { id: 'overview', title: 'Overview' },
@@ -77,14 +84,7 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
   ]
 
   return (
-    <AccountTabs
-      tabs={tabs}
-      activeTab={activeTab}
-      onChange={(tab) => {
-        if (tab === 'positions') balances.refresh()
-        setActiveTab(tab)
-      }}
-    >
+    <AccountTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab}>
       {activeTab === 'overview' ? (
         <>
           <StockTokens asset={asset} />
@@ -105,16 +105,19 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
           isLoading={areOrdersLoading}
         />
       ) : (
-        <AssetActivity asset={asset} params={{ owner: address, scope: asset.ticker, tokens: asset.tokens }} />
+        <AssetActivity
+          asset={asset}
+          params={{ owner: address, scope: asset.ticker, tokens: asset.tokens }}
+          openedAt={openedAt}
+        />
       )}
     </AccountTabs>
   )
 }
 
-function AssetActivity({ asset, params }: { asset: RwaAsset; params: AccountQueryParams }): ReactNode {
+function AssetActivity({ asset, params, openedAt }: AssetActivityProps): ReactNode {
   const activity = useAtomValue(activityQueryAtomFamily(params))
   const { refetch } = activity
-  const [openedAt] = useState(() => Date.now())
 
   useEffect(() => void refetch({ cancelRefetch: false }), [refetch])
 

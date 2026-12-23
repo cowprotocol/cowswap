@@ -139,7 +139,7 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
         ) : activeTab === 'orders' ? (
           <PortfolioOpenOrders portfolio={portfolio} isLoading={areOrdersLoading} />
         ) : (
-          <PortfolioActivity portfolio={portfolio} />
+          <PortfolioActivity portfolio={portfolio} openedAt={openedAt} />
         )}
       </AccountTabs>
     </>
