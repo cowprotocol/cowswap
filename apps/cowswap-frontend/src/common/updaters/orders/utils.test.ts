@@ -8,7 +8,7 @@ import {
 import { Token } from '@cowprotocol/currency'
 import { OrderClass, UiOrderType } from '@cowprotocol/types'
 
-import { Order, OrderStatus } from 'legacy/state/orders/actions'
+import { Order, OrderStatus, type SerializedOrder } from 'legacy/state/orders/actions'
 import { UNWATCHED_CREATING_ORDER_TIMEOUT } from 'legacy/state/orders/consts'
 
 import { getOrdersByUids } from 'api/cowProtocol'
@@ -18,6 +18,7 @@ import {
   fetchAndClassifyOrders,
   getIsAbandonedCreatingOrder,
   getFulfilledOrderUidsForSurplusQueue,
+  getIsNeverSignedHiddenOrder,
   getOrdersFromTransitionData,
   getOrderTypesByUid,
   getUltimateOrderTradeAmounts,
@@ -331,5 +332,16 @@ describe('order updater utils', () => {
 
       expect(getIsAbandonedCreatingOrder(order, notFound)).toBe(false)
     })
+  })
+})
+
+describe('getIsNeverSignedHiddenOrder', () => {
+  it.each([
+    ['a hidden order that was never signed', { isHidden: true }, true],
+    ['a hidden order that was signed', { isHidden: true, isPresignConfirmedByApi: true }, false],
+    ['a visible order', { isHidden: false }, false],
+    ['an order that is not stored', undefined, false],
+  ])('checks %s', (_name, order, expected) => {
+    expect(getIsNeverSignedHiddenOrder(order as SerializedOrder | undefined)).toBe(expected)
   })
 })

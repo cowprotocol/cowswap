@@ -60,6 +60,7 @@ import {
   fetchAndClassifyOrders,
   getFulfilledOrderUidsForSurplusQueue,
   getIsAbandonedCreatingOrder,
+  getIsNeverSignedHiddenOrder,
   getOrdersFromTransitionData,
   getOrderTypesByUid,
   OrderTransitionData,
@@ -443,6 +444,8 @@ async function _updateOrders({
     })
 
     expired.forEach(({ order, orderType }) => {
+      if (getIsNeverSignedHiddenOrder(getCurrentOrder(order.uid))) return
+
       emitExpiredOrderEvent({ order, orderType, chainId })
     })
   }
