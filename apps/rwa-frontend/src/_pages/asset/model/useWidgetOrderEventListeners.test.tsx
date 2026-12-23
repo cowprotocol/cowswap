@@ -15,7 +15,7 @@ import { useWidgetOrderEventListeners } from './useWidgetOrderEventListeners'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
-import { awaitedActivityOrderAtom, awaitedOpenOrderAtom } from '@/widgets/account'
+import { awaitedActivityOrderAtom, awaitedOpenOrderAtom, balancesRefreshAtom } from '@/widgets/account'
 
 jest.mock('@/features/connect-wallet', () => ({ ConnectButton: () => null }))
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
@@ -108,15 +108,24 @@ describe('useWidgetOrderEventListeners', () => {
     })
   })
 
+  it('reads the balances again after a fill of the asset', () => {
+    const { store, emit } = renderListeners()
+
+    emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
+
+    expect(store.get(balancesRefreshAtom)).toBe(1)
+  })
+
   it.each([
     ['another asset', outcome(ORDER_UID, '0x00000000000000000000000000000000000000cC')],
     ['a bridged buy', { chainId: 8453, order: { uid: ORDER_UID, sellToken: USDC, buyToken: USDC } }],
-  ])('does not await activity for a fill of %s', (_, payload) => {
+  ])('does not await activity or read balances for a fill of %s', (_, payload) => {
     const { store, emit } = renderListeners()
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, payload)
 
     expect(store.get(awaitedActivityOrderAtom)).toBeNull()
+    expect(store.get(balancesRefreshAtom)).toBe(0)
   })
 
   it.each([CowWidgetEvents.ON_CANCELLED_ORDER, CowWidgetEvents.ON_EXPIRED_ORDER])(

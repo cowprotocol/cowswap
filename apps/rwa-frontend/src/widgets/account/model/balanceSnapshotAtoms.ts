@@ -20,13 +20,14 @@ interface ChainsBalancesParams {
   chainIds: number[]
 }
 
-const BALANCES_STALE_TIME_MS = 60_000
+/** Incremented to read the balances of the open asset again */
+export const balancesRefreshAtom = atom(0)
 
 export function getBalancesQueryKey(owner: string): readonly unknown[] {
   return [RWA_QUERY_KEY_ROOT, 'balances', getAddressKey(owner)]
 }
 
-/** Loaded on mount once stale, never polled: `refetchQueries` with `getBalancesQueryKey` refreshes them */
+/** Loaded on every mount, never polled: `refetchQueries` with `getBalancesQueryKey` refreshes them */
 export const chainBalancesQueryAtomFamily = atomFamily(
   ({ owner, chainId }: ChainBalancesParams) =>
     atomWithQuery((get) => {
@@ -41,7 +42,7 @@ export const chainBalancesQueryAtomFamily = atomFamily(
 
           return loadChainBalanceSnapshot(chainId, owner, tokenList, signal)
         },
-        staleTime: BALANCES_STALE_TIME_MS,
+        staleTime: 0,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
       }

@@ -3,8 +3,6 @@
 import { useAtomValue } from 'jotai'
 import { useCallback, useMemo } from 'react'
 
-import { queryClientAtom } from 'jotai-tanstack-query'
-
 import { portfolioMarketsQueryAtomFamily } from './portfolioMarketsQueryAtom'
 
 import { getHeldTickersKey } from '../lib/heldTickers'
@@ -17,11 +15,8 @@ import {
   type AccountQueryParams,
   type Activity,
   activityQueryAtomFamily,
-  addNewerItems,
-  getCachedAccountItems,
   type OpenOrder,
   openOrdersQueryAtomFamily,
-  orderCancellationsAtom,
   type Position,
   type TradeLeg,
   useAccountBalanceSnapshots,
@@ -127,8 +122,12 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
   const { data: marketsData, error: marketsError, isFetching: arePricesFetching, refetch: refetchPrices } = marketsQuery
   const markets = marketsData?.items
   const refreshPrices = useCallback(() => void refetchPrices(), [refetchPrices])
-  const { orders, refreshOrders } = useNewestOrders(params)
-  const { activity, refreshActivity } = useNewestActivity(params)
+  const orders = useAtomValue(openOrdersQueryAtomFamily(params))
+  const { refetch: refetchOrders } = orders
+  const refreshOrders = useCallback(() => void refetchOrders({ cancelRefetch: false }), [refetchOrders])
+  const activity = useAtomValue(activityQueryAtomFamily(params))
+  const { refetch: refetchActivity } = activity
+  const refreshActivity = useCallback(() => void refetchActivity({ cancelRefetch: false }), [refetchActivity])
 
   const prices = useMemo(() => getHoldingPrices(markets), [markets])
   const holdings = useMemo(() => positions && buildHoldings(assets, positions, prices), [assets, positions, prices])
@@ -275,9 +274,9 @@ function toPortfolio({
     failedChainIds,
     balancesProgress,
     refreshBalances,
-    orders: { ...orders, data: filterLegs(orders.data) },
+    orders: toTabData(orders, filterLegs),
     refreshOrders,
-    activity: { ...activity, data: filterLegs(activity.data) },
+    activity: toTabData(activity, filterLegs),
     refreshActivity,
     getLogoUrl: (asset) => asset.logoUrl ?? null,
     getTokenLogoUrl: (token) => getAsset(token)?.logoUrl ?? null,
@@ -288,53 +287,9 @@ function toPortfolio({
   }
 }
 
-function useNewestActivity(params: AccountQueryParams): { activity: TabData<Activity>; refreshActivity(): void } {
-  const queryClient = useAtomValue(queryClientAtom)
-  const { data, dataUpdatedAt, error, isFetching, refetch } = useAtomValue(activityQueryAtomFamily(params))
-  const refreshActivity = useCallback(() => void refetch(), [refetch])
-
-  const activity = useMemo(
-    () => ({
-      data:
-        data &&
-        addNewerItems(
-          { items: data, updatedAt: dataUpdatedAt },
-          getCachedAccountItems<Activity>(queryClient, 'activity', params.owner),
-          ({ id }) => id,
-          (a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0),
-        ),
-      dataUpdatedAt,
-      error,
-      isFetching,
-    }),
-    [data, dataUpdatedAt, error, isFetching, params.owner, queryClient],
-  )
-
-  return { activity, refreshActivity }
-}
-
-function useNewestOrders(params: AccountQueryParams): { orders: TabData<OpenOrder>; refreshOrders(): void } {
-  const queryClient = useAtomValue(queryClientAtom)
-  const cancellations = useAtomValue(orderCancellationsAtom)
-  const { data, dataUpdatedAt, error, isFetching, refetch } = useAtomValue(openOrdersQueryAtomFamily(params))
-  const refreshOrders = useCallback(() => void refetch(), [refetch])
-
-  const orders = useMemo(
-    () => ({
-      data:
-        data &&
-        addNewerItems(
-          { items: data, updatedAt: dataUpdatedAt },
-          getCachedAccountItems<OpenOrder>(queryClient, 'open-orders', params.owner),
-          ({ uid }) => uid,
-          (a, b) => b.creationDate.localeCompare(a.creationDate),
-        ).filter(({ uid }) => cancellations[uid]?.status !== 'cancelled'),
-      dataUpdatedAt,
-      error,
-      isFetching,
-    }),
-    [cancellations, data, dataUpdatedAt, error, isFetching, params.owner, queryClient],
-  )
-
-  return { orders, refreshOrders }
+function toTabData<T>(
+  { data, dataUpdatedAt, error, isFetching }: TabData<T>,
+  filter: (items: T[] | undefined) => T[] | undefined,
+): TabData<T> {
+  return { data: filter(data), dataUpdatedAt, error, isFetching }
 }

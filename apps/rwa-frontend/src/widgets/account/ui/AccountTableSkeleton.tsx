@@ -13,13 +13,3 @@ export function AccountTableSkeleton({ label }: { label: string }): ReactNode {
     </div>
   )
 }
-
-export function AccountTableSkeletonRow({ label, columns }: { label: string; columns: number }): ReactNode {
-  return (
-    <tr>
-      <td colSpan={columns}>
-        <div className={styles.skeletonRow} role="status" aria-label={label} />
-      </td>
-    </tr>
-  )
-}

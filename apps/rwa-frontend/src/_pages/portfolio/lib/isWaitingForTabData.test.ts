@@ -11,8 +11,14 @@ describe('isWaitingForTabData', () => {
     expect(isWaitingForTabData(tabState(), OPENED_AT)).toBe(true)
   })
 
-  it('shows known orders while they are refreshed', () => {
-    expect(isWaitingForTabData(tabState({ data: ['order'] }), OPENED_AT)).toBe(false)
+  it('waits while a known list from before the tab was opened is refreshed', () => {
+    expect(isWaitingForTabData(tabState({ data: ['order'] }), OPENED_AT)).toBe(true)
+  })
+
+  it('shows the known list after a failed refresh', () => {
+    const failed = tabState({ data: ['order'], isFetching: false, error: new Error('failed') })
+
+    expect(isWaitingForTabData(failed, OPENED_AT)).toBe(false)
   })
 
   it('does not wait during later refreshes of an empty list', () => {

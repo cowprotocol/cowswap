@@ -19,11 +19,11 @@ interface PositionsTabProps {
   balances: AccountBalances<RwaToken>
 }
 
-export function PositionsTab({ asset, balances: { positions, error } }: PositionsTabProps): ReactNode {
+export function PositionsTab({ asset, balances: { positions, error, isFetching } }: PositionsTabProps): ReactNode {
   const market = useAtomValue(assetQueryAtomFamily(asset.ticker)).data?.market
 
-  if (!positions) {
-    return error ? (
+  if (!positions || isFetching) {
+    return error && !isFetching ? (
       <StatusMessage>Failed to load balances: {error.message}</StatusMessage>
     ) : (
       <AccountTableSkeleton label="Loading positions" />

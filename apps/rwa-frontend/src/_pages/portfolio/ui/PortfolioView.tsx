@@ -100,6 +100,7 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
         tabs={tabs}
         activeTab={activeTab}
         onChange={(tab) => {
+          if (tab === 'positions') portfolio.refreshBalances()
           if (tab === 'orders') portfolio.refreshOrders()
           if (tab === 'activity') portfolio.refreshActivity()
           setActiveTab(tab)
@@ -120,6 +121,8 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
 
 function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): ReactNode {
   const { filteredHoldings, balancesError, balancesProgress, pricesUpdatedAt } = portfolio
+  const [openedAt] = useState(() => Date.now())
+  const isOpening = balancesProgress.isLoading && (balancesProgress.updatedAt ?? 0) < openedAt
 
   if (!filteredHoldings) {
     return balancesError ? (
@@ -132,7 +135,7 @@ function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): Re
   return (
     <>
       {balancesError && <p className={styles.note}>Some balances are unavailable: {balancesError.message}</p>}
-      {isWalletEmpty && balancesProgress.isLoading ? (
+      {isOpening ? (
         <AccountTableSkeleton label="Loading positions" />
       ) : (
         <HoldingsTable
@@ -144,7 +147,7 @@ function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): Re
         />
       )}
       <div className={styles.panelNote}>
-        {filteredHoldings.length > 0 && pricesUpdatedAt && (
+        {!isOpening && filteredHoldings.length > 0 && pricesUpdatedAt && (
           <p>
             Prices updated <time dateTime={pricesUpdatedAt}>{formatLocalTime(Date.parse(pricesUpdatedAt))}</time>
           </p>

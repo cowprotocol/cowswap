@@ -1,7 +1,7 @@
 'use client'
 
 import { atom, useAtom, useAtomValue } from 'jotai'
-import { type ReactNode, useMemo } from 'react'
+import { type ReactNode, useEffect, useMemo } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -54,7 +54,14 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
   ]
 
   return (
-    <AccountTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab}>
+    <AccountTabs
+      tabs={tabs}
+      activeTab={activeTab}
+      onChange={(tab) => {
+        if (tab === 'positions') balances.refresh()
+        setActiveTab(tab)
+      }}
+    >
       {activeTab === 'overview' ? (
         <>
           <StockTokens asset={asset} />
@@ -78,7 +85,9 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
 }
 
 function AssetActivity({ asset, params }: { asset: RwaAsset; params: AccountQueryParams }): ReactNode {
-  const { data, error } = useAtomValue(activityQueryAtomFamily(params))
+  const { data, error, refetch } = useAtomValue(activityQueryAtomFamily(params))
+
+  useEffect(() => void refetch({ cancelRefetch: false }), [refetch])
 
   return (
     <ActivityTable

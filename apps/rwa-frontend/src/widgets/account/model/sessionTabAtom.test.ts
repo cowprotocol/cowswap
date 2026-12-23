@@ -5,12 +5,31 @@ import { sessionTabAtom } from './sessionTabAtom'
 const KEY = 'testTab'
 const TABS = ['first', 'second'] as const
 
-function openPage(): { getTab(): string; setTab(tab: 'first' | 'second'): void } {
+interface OpenedPage {
+  getTab(): string
+  setTab(tab: 'first' | 'second'): void
+  leave(): void
+  comeBack(): void
+}
+
+function openPage(navigationType: 'navigate' | 'reload' = 'navigate'): OpenedPage {
+  Object.defineProperty(performance, 'getEntriesByType', {
+    configurable: true,
+    value: () => [{ type: navigationType }],
+  })
   const store = createStore()
   const tabAtom = sessionTabAtom(KEY, TABS, 'first')
-  store.sub(tabAtom, () => undefined)
+  const mount = (): (() => void) => store.sub(tabAtom, () => undefined)
+  let unmount = mount()
 
-  return { getTab: () => store.get(tabAtom), setTab: (tab) => store.set(tabAtom, tab) }
+  return {
+    getTab: () => store.get(tabAtom),
+    setTab: (tab) => store.set(tabAtom, tab),
+    leave: () => unmount(),
+    comeBack: () => {
+      unmount = mount()
+    },
+  }
 }
 
 beforeEach(() => sessionStorage.clear())
@@ -23,12 +42,41 @@ describe('sessionTabAtom', () => {
   it('keeps the selected tab after a reload', () => {
     openPage().setTab('second')
 
-    expect(openPage().getTab()).toBe('second')
+    expect(openPage('reload').getTab()).toBe('second')
+  })
+
+  it('opens the default tab after the page was left', async () => {
+    const page = openPage()
+    page.setTab('second')
+
+    page.leave()
+    await Promise.resolve()
+    page.comeBack()
+
+    expect(page.getTab()).toBe('first')
+  })
+
+  it('forgets the tab when the site was left', () => {
+    openPage().setTab('second')
+
+    expect(openPage().getTab()).toBe('first')
+    expect(openPage('reload').getTab()).toBe('first')
+  })
+
+  it('keeps the tab when the page is mounted again at once', async () => {
+    const page = openPage()
+    page.setTab('second')
+
+    page.leave()
+    page.comeBack()
+    await Promise.resolve()
+
+    expect(page.getTab()).toBe('second')
   })
 
   it('opens the default tab when the stored one is unknown', () => {
     sessionStorage.setItem(KEY, JSON.stringify('removed'))
 
-    expect(openPage().getTab()).toBe('first')
+    expect(openPage('reload').getTab()).toBe('first')
   })
 })

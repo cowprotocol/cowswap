@@ -14,7 +14,6 @@ export function PortfolioOpenOrders({ portfolio }: { portfolio: Portfolio }): Re
     <OpenOrdersTable
       orders={isWaitingForTabData(orders, openedAt) ? undefined : orders.data}
       error={orders.isFetching ? null : orders.error}
-      isRefreshing={orders.isFetching && orders.dataUpdatedAt < openedAt}
       emptyText="No open orders"
       getLogoUrl={getTokenLogoUrl}
     />

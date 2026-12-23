@@ -1,4 +1,4 @@
-import type { Query, QueryClient } from '@tanstack/react-query'
+import type { Query } from '@tanstack/react-query'
 
 import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 
@@ -16,7 +16,6 @@ import { orderCancellationsAtom } from './orderCancellations'
 import { type Activity, activityProvider } from '../api/activity'
 import { getOpenOrders, type OpenOrder } from '../api/openOrders'
 
-import type { ItemsSnapshot } from '../lib/addNewerItems'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
@@ -33,17 +32,6 @@ const AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS = 2_000
 const ACTIVITY_REFRESH_INTERVAL_MS = 60_000
 const AWAITED_ACTIVITY_REFRESH_INTERVAL_MS = 2_000
 const ACTIVITY_LIMIT = 50
-
-export function getCachedAccountItems<T>(
-  queryClient: QueryClient,
-  kind: 'open-orders' | 'activity',
-  owner: string,
-): ItemsSnapshot<T>[] {
-  return queryClient
-    .getQueryCache()
-    .findAll({ queryKey: [RWA_QUERY_KEY_ROOT, kind, getAddressKey(owner)] })
-    .map(({ state }) => ({ items: (state.data as T[] | undefined) ?? [], updatedAt: state.dataUpdatedAt }))
-}
 
 function areParamsEqual(a: AccountQueryParams, b: AccountQueryParams): boolean {
   return areAddressesEqual(a.owner, b.owner) && a.scope === b.scope
@@ -82,7 +70,6 @@ export const activityQueryAtomFamily = atomFamily(
           isAwaitingActivityOrder(awaited, { owner, scope }, state.data)
             ? AWAITED_ACTIVITY_REFRESH_INTERVAL_MS
             : ACTIVITY_REFRESH_INTERVAL_MS,
-        staleTime: 0,
       }
     }),
   areParamsEqual,

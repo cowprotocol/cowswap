@@ -6,9 +6,14 @@ export function sessionTabAtom<T extends string>(
   tabs: readonly T[],
   defaultTab: T,
 ): WritableAtom<T, [T], void> {
-  const storedTabAtom = atomWithStorage<string>(storageKey, defaultTab, createJSONStorage<string>(getSessionStorage))
+  const storage = getSessionStorage()
+  const storedTabAtom = atomWithStorage<string>(
+    storageKey,
+    defaultTab,
+    createJSONStorage<string>(() => storage),
+  )
 
-  return atom(
+  const tabAtom = atom(
     (get): T => {
       const stored = get(storedTabAtom)
 
@@ -16,6 +21,22 @@ export function sessionTabAtom<T extends string>(
     },
     (_get, set, tab: T) => set(storedTabAtom, tab),
   )
+
+  let isPageOpen = false
+
+  tabAtom.onMount = (setTab) => {
+    isPageOpen = true
+
+    return () => {
+      isPageOpen = false
+      // StrictMode unmounts and mounts again at once, which is not leaving the page
+      queueMicrotask(() => {
+        if (!isPageOpen) setTab(defaultTab)
+      })
+    }
+  }
+
+  return tabAtom
 }
 
 function accessStorage<T>(access: (storage: Storage) => T, fallback: T): T {
@@ -29,9 +50,23 @@ function accessStorage<T>(access: (storage: Storage) => T, fallback: T): T {
 }
 
 function getSessionStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  let isFirstRead = true
+
   return {
-    getItem: (key) => accessStorage((storage) => storage.getItem(key), null),
+    getItem: (key) =>
+      accessStorage((storage) => {
+        if (isFirstRead && !isPageReloaded()) storage.removeItem(key)
+        isFirstRead = false
+
+        return storage.getItem(key)
+      }, null),
     setItem: (key, value) => accessStorage((storage) => storage.setItem(key, value), undefined),
     removeItem: (key) => accessStorage((storage) => storage.removeItem(key), undefined),
   }
+}
+
+function isPageReloaded(): boolean {
+  const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+
+  return navigation?.type === 'reload'
 }

@@ -5,9 +5,10 @@ import { QueryClient } from '@tanstack/query-core'
 
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
+import { balancesRefreshAtom } from './balanceSnapshotAtoms'
 import { loadChainBalanceSnapshot } from './loadChainBalances'
 import { useAccountBalances } from './useAccountBalances'
 import { type ChainBalancesCallbacks, watchChainBalances } from './watchChainBalances'
@@ -16,6 +17,9 @@ import { AAPLX_MAINNET, OWNER } from '../lib/fixtures'
 
 import type { RwaToken, RwaTokenList } from '@/entities/asset'
 
+import { readTokenBalances } from '@/shared/api'
+
+jest.mock('@/shared/api', () => ({ ...jest.requireActual('@/shared/api'), readTokenBalances: jest.fn() }))
 jest.mock('./loadChainBalances', () => ({ loadChainBalanceSnapshot: jest.fn() }))
 jest.mock('./watchChainBalances', () => ({ watchChainBalances: jest.fn() }))
 
@@ -62,5 +66,23 @@ describe('useAccountBalances', () => {
       CHAIN_IDS.map((chainId) => [chainId, chainId === 42161 || chainId === 43114 ? '2' : '1']),
     )
     expect(result.current.failedChainIds).toEqual([])
+  })
+
+  it('shows the balances read over RPC when the streams are late', async () => {
+    let resolveRead: (balances: Record<string, string>) => void = () => undefined
+    const read = new Promise<Record<string, string>>((resolve) => (resolveRead = resolve))
+    jest.mocked(readTokenBalances).mockReturnValue(read)
+    const store = createStore()
+    store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
+    const { result } = renderHook(() => useAccountBalances(OWNER, TOKENS), { wrapper })
+    await waitFor(() => expect(result.current.positions).toHaveLength(CHAIN_IDS.length))
+
+    act(() => store.set(balancesRefreshAtom, 1))
+    expect(result.current.isFetching).toBe(true)
+
+    resolveRead({ [TOKEN_KEY]: '7' })
+    await waitFor(() => expect(result.current.isFetching).toBe(false))
+    expect(result.current.positions?.map(({ balance }) => balance)).toEqual(CHAIN_IDS.map(() => '7'))
   })
 })

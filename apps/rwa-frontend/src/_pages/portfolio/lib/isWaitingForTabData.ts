@@ -9,7 +9,7 @@ export function isWaitingForTabData(
   { data, dataUpdatedAt, error, isFetching }: TabDataState,
   tabOpenedAt: number,
 ): boolean {
-  if (data?.length || dataUpdatedAt >= tabOpenedAt) return false
+  if (dataUpdatedAt >= tabOpenedAt) return false
 
-  return isFetching || error !== null
+  return isFetching || (error !== null && !data?.length)
 }

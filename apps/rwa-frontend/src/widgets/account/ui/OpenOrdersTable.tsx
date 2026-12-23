@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 
 import styles from './AccountTable.module.css'
-import { AccountTableSkeleton, AccountTableSkeletonRow } from './AccountTableSkeleton'
+import { AccountTableSkeleton } from './AccountTableSkeleton'
 import { OrderActionsCell } from './OrderActionsCell'
 import { StatusBadge } from './StatusBadge'
 import { TokenCell } from './TokenCell'
@@ -39,20 +39,13 @@ interface OpenOrdersTableProps {
   /** `undefined` while loading */
   orders: OpenOrder[] | undefined
   error: Error | null
-  isRefreshing?: boolean
   emptyText: string
   getLogoUrl(token: RwaTokenSummary): string | null
 }
 
 const NOW_REFRESH_INTERVAL_MS = 30_000
 
-export function OpenOrdersTable({
-  orders,
-  error,
-  isRefreshing,
-  emptyText,
-  getLogoUrl,
-}: OpenOrdersTableProps): ReactNode {
+export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOrdersTableProps): ReactNode {
   const now = useNow(NOW_REFRESH_INTERVAL_MS)
 
   if (!orders) {
@@ -81,7 +74,6 @@ export function OpenOrdersTable({
           </tr>
         </thead>
         <tbody>
-          {isRefreshing && <AccountTableSkeletonRow label="Refreshing orders" columns={6} />}
           {orders.map((order) => (
             <OpenOrderRow key={order.uid} order={order} logoUrl={getLogoUrl(order.assetToken)} now={now} />
           ))}
