@@ -25,8 +25,31 @@ describe('runOrderCancellation', () => {
       onDismiss,
     })
 
+    expect(setContext).toHaveBeenCalledWith({
+      isPendingSignature: true,
+      error: null,
+      attemptId: expect.any(Number),
+    })
     expect(removeOrdersToCancel).toHaveBeenCalledWith(['order-a'])
     expect(onDismiss).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks whether the stored attempt id still owns the modal', async () => {
+    const cancelFn = jest.fn().mockResolvedValue(undefined)
+    const setContext = jest.fn()
+    const isCurrentRequest = jest.fn(() => true)
+
+    await runOrderCancellation({
+      order,
+      chainId: SupportedChainId.MAINNET,
+      cancelFn,
+      setContext,
+      isCurrentRequest,
+      removeOrdersToCancel: jest.fn(),
+      onDismiss: jest.fn(),
+    })
+
+    expect(isCurrentRequest).toHaveBeenCalledWith(setContext.mock.calls[0][0].attemptId)
   })
 
   it('still removes the cancelled order when a newer modal is open, without dismissing it', async () => {
@@ -98,7 +121,11 @@ describe('runOrderCancellation', () => {
     })
 
     expect(setContext).toHaveBeenCalledTimes(1)
-    expect(setContext).toHaveBeenCalledWith({ isPendingSignature: true, error: null })
+    expect(setContext).toHaveBeenCalledWith({
+      isPendingSignature: true,
+      error: null,
+      attemptId: expect.any(Number),
+    })
     expect(onDismiss).not.toHaveBeenCalled()
     expect(removeOrdersToCancel).not.toHaveBeenCalled()
   })

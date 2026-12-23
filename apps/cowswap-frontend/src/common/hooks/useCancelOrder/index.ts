@@ -3,7 +3,7 @@ import { useResetAtom } from 'jotai/utils'
 import { useCallback } from 'react'
 
 import { calculateGasMargin } from '@cowprotocol/common-utils'
-import { isSolanaChain } from '@cowprotocol/cow-sdk'
+import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Command } from '@cowprotocol/types'
 import { useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
@@ -80,23 +80,19 @@ export function useCancelOrder(): (order: Order) => UseCancelOrderReturn {
         resetContext()
       }
 
-      const triggerCancellation = async (type: CancellationType): Promise<void> => {
-        const cancelFn = isSolanaChain(chainId)
-          ? solanaCancelOrder
-          : type === 'offChain'
-            ? offChainOrderCancel
-            : sendOnChainCancellation
-
-        await runOrderCancellation({
+      const triggerCancellation = (type: CancellationType): Promise<void> =>
+        triggerOrderCancellation({
+          type,
           order,
           chainId,
-          cancelFn,
+          store,
           setContext,
-          isCurrentRequest: () => isCancellationRequestCurrent(store.get(cancellationModalContextAtom), order.id),
+          solanaCancelOrder,
+          offChainOrderCancel,
+          sendOnChainCancellation,
           removeOrdersToCancel,
           onDismiss,
         })
-      }
 
       // The callback returned that triggers the modal
       return () => {
@@ -159,5 +155,46 @@ function estimateOnChainTxCost(
     const txCost = calculateGasMargin(estimatedGas) * gasPrice
 
     setContext({ txCost })
+  })
+}
+
+async function triggerOrderCancellation({
+  type,
+  order,
+  chainId,
+  store,
+  setContext,
+  solanaCancelOrder,
+  offChainOrderCancel,
+  sendOnChainCancellation,
+  removeOrdersToCancel,
+  onDismiss,
+}: {
+  type: CancellationType
+  order: Order
+  chainId: SupportedChainId
+  store: ReturnType<typeof useStore>
+  setContext: (state: Partial<CancellationModalContext>) => void
+  solanaCancelOrder: (order: Order) => Promise<void>
+  offChainOrderCancel: (order: Order) => Promise<void>
+  sendOnChainCancellation: (order: Order) => Promise<void>
+  removeOrdersToCancel: (orderIds: string[]) => void
+  onDismiss: () => void
+}): Promise<void> {
+  const cancelFn = isSolanaChain(chainId)
+    ? solanaCancelOrder
+    : type === 'offChain'
+      ? offChainOrderCancel
+      : sendOnChainCancellation
+
+  await runOrderCancellation({
+    order,
+    chainId,
+    cancelFn,
+    setContext,
+    isCurrentRequest: (attemptId) =>
+      isCancellationRequestCurrent(store.get(cancellationModalContextAtom), order.id, attemptId),
+    removeOrdersToCancel,
+    onDismiss,
   })
 }
