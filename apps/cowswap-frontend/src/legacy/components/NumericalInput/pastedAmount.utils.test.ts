@@ -20,11 +20,22 @@ describe('normalizePastedAmount', () => {
     expect(normalizePastedAmount('1.5')).toBe('1.5')
     expect(normalizePastedAmount('1,5')).toBe('1.5')
     expect(normalizePastedAmount('.5')).toBe('.5')
+    expect(normalizePastedAmount('1.000')).toBe('1.000')
+    expect(normalizePastedAmount('0,125')).toBe('0.125')
+    expect(normalizePastedAmount('1234,567')).toBe('1234.567')
+    expect(normalizePastedAmount('1,00')).toBe('1.00')
+  })
+
+  it('treats a single comma before three digits as grouping', () => {
+    expect(normalizePastedAmount('10,000')).toBe('10000')
+    expect(normalizePastedAmount('1,234')).toBe('1234')
+    expect(normalizePastedAmount('100,000')).toBe('100000')
+    expect(normalizePastedAmount('$1,000 USDC')).toBe('1000')
   })
 
   it('drops spaces, currency symbols and a trailing separator', () => {
     expect(normalizePastedAmount(' 1 000,25 € ')).toBe('1000.25')
-    expect(normalizePastedAmount('$1,000.')).toBe('1.000')
+    expect(normalizePastedAmount('$1,000.')).toBe('1000')
     expect(normalizePastedAmount('42 USDC')).toBe('42')
   })
 

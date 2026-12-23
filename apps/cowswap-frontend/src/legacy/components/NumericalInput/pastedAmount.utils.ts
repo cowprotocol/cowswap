@@ -13,8 +13,9 @@ export function normalizePastedAmount(pastedText: string): string {
   const isRepeated = body.indexOf(separator) !== decimalIndex
   const hasOtherSeparator = body.includes(separator === '.' ? ',' : '.')
 
-  // A repeated separator with no other one can only be grouping
-  const isInteger = isRepeated && !hasOtherSeparator
+  // A repeated separator, or one comma before three digits as in 10,000, is grouping.
+  // A lone dot stays the decimal point, so 1.000 ETH is never read 1000x larger
+  const isInteger = !hasOtherSeparator && (isRepeated || /^[1-9]\d{0,2},\d{3}$/.test(body))
   const integer = isInteger ? body : body.slice(0, decimalIndex)
   const digits = integer.replace(SEPARATORS, '')
 
