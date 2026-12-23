@@ -2,10 +2,10 @@ import { useAtomValue } from 'jotai'
 
 import { getTokenId, Nullish } from '@cowprotocol/cow-sdk'
 
-import { rwaTokensAtom } from '../../state/tokenLists/rwaTokensAtom'
+import { rwaConsentTokenIdsAtom } from '../../state/tokenLists/rwaTokensAtom'
 
 export function useIsRwaToken(token: Nullish<{ chainId: number; address: string }>): boolean {
-  const rwaTokens = useAtomValue(rwaTokensAtom)
+  const rwaTokenIds = useAtomValue(rwaConsentTokenIdsAtom)
 
-  return !!token && rwaTokens.has(getTokenId({ chainId: token.chainId, address: token.address }))
+  return !!token && rwaTokenIds.has(getTokenId({ chainId: token.chainId, address: token.address }))
 }
