@@ -1,17 +1,14 @@
 import { useSetAtom } from 'jotai'
 import { useCallback } from 'react'
 
-import { WidgetHookEvents } from '@cowprotocol/widget-lib'
-
 import { updateOrdersToCancelAtom } from 'entities/ordersToCancel/ordersToCancel.atom'
 
 import { useOpenModal } from 'legacy/state/application/hooks'
 import { ApplicationModal } from 'legacy/state/application/reducer'
 
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { buildOrdersWidgetHookPayload, callWidgetHook } from 'modules/injectedWidget'
-
 import { CancellableOrder } from 'common/utils/isOrderCancellable'
+
+import { confirmBeforeOrdersCancel } from './confirmBeforeOrdersCancel'
 
 export function useMultipleOrdersCancellation(): (orders: CancellableOrder[]) => void {
   const setOrdersToCancel = useSetAtom(updateOrdersToCancelAtom)
@@ -20,10 +17,7 @@ export function useMultipleOrdersCancellation(): (orders: CancellableOrder[]) =>
   return useCallback(
     (orders: CancellableOrder[]) => {
       void (async () => {
-        const isWidgetHookPassed = await callWidgetHook(
-          WidgetHookEvents.ON_BEFORE_ORDERS_CANCEL,
-          buildOrdersWidgetHookPayload(orders),
-        ).catch(() => false)
+        const isWidgetHookPassed = await confirmBeforeOrdersCancel(orders)
 
         if (!isWidgetHookPassed) {
           return
