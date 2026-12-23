@@ -62,6 +62,45 @@ describe('useConnectHostWalletForWidgetChain', () => {
     expect(openModal).not.toHaveBeenCalled()
   })
 
+  describe('right after the widget is (re)built', () => {
+    it('ignores every report from a chain the host left until the widget catches up', () => {
+      setHostWallet({ evm: true, solana: true })
+      const { result, rerender } = renderHook(
+        ({ hostChainId }: { hostChainId: SupportedChainId }) => useConnectHostWalletForWidgetChain('dapp', hostChainId),
+        { initialProps: { hostChainId: SupportedChainId.SOLANA } },
+      )
+
+      // The user's pick, then the wallet's own chain once EVM connects.
+      rerender({ hostChainId: SupportedChainId.MAINNET })
+      act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+      rerender({ hostChainId: SupportedChainId.ARBITRUM_ONE })
+      act(() => result.current.onWidgetReady())
+      setActiveNamespace.mockClear()
+
+      act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+      act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+
+      expect(result.current.widgetTradeState?.chainId).toBe(SupportedChainId.MAINNET)
+      expect(setActiveNamespace).not.toHaveBeenCalled()
+    })
+
+    it('follows a move to a third chain while still holding back the chain the host just left', () => {
+      const { result, rerender } = renderHook(
+        ({ hostChainId }: { hostChainId: SupportedChainId }) => useConnectHostWalletForWidgetChain('dapp', hostChainId),
+        { initialProps: { hostChainId: SupportedChainId.SOLANA } },
+      )
+
+      rerender({ hostChainId: SupportedChainId.MAINNET })
+      act(() => result.current.onWidgetReady())
+
+      act(() => result.current.onTradeParams(tradeParams(SupportedChainId.GNOSIS_CHAIN)))
+      expect(result.current.widgetTradeState?.chainId).toBe(SupportedChainId.GNOSIS_CHAIN)
+
+      act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+      expect(result.current.widgetTradeState?.chainId).toBe(SupportedChainId.GNOSIS_CHAIN)
+    })
+  })
+
   it('disconnects a Solana-only wallet when the widget moves to an EVM chain', async () => {
     connectSameWallet.mockResolvedValue(false)
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -13,6 +13,11 @@ import { useAppKitAccount } from '@reown/appkit/react'
 import { ChainController } from '@reown/appkit-controllers'
 
 import { WidgetMode } from '../configurator.types'
+import {
+  BOOT_REPORTS_GRACE_MS,
+  checkBootReport,
+  recordLeftHostChain,
+} from '../utils/stale-boot-reports/staleBootReports.utils'
 import { reownAppKit } from '../wagmiConfig'
 
 /** What the widget last reported it is trading, so the host's own controls can mirror it. */
@@ -38,8 +43,13 @@ type ChainNamespace = Parameters<typeof connectSameWalletForNamespace>[0]
  * Hung off `ON_CHANGE_TRADE_PARAMS` rather than anything private to the configurator, because this
  * is the pattern a partner integration needs too.
  */
-export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | undefined): {
+export function useConnectHostWalletForWidgetChain(
+  widgetMode: WidgetMode | undefined,
+  /** The chain in the params the host last handed the widget. */
+  hostChainId?: SupportedChainId,
+): {
   onTradeParams: (payload: OnTradeParamsPayload) => void
+  onWidgetReady: () => void
   widgetTradeState: WidgetTradeState | undefined
 } {
   const { isConnected: isEvmConnected } = useConnection()
@@ -53,6 +63,7 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
   // The family the widget last reported, so a report can be told from a move.
   const reportedNamespace = useRef<ChainNamespace | null>(null)
   const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
+  const { onWidgetReady, isStaleBootReport } = useStaleBootReports(hostChainId)
 
   // Leaving dapp mode stops new reports, but not an attempt already waiting on the wallet — and its
   // fallback is a disconnect, which must not land on a page that has stopped lending anything.
@@ -72,7 +83,7 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
     attemptedNamespace.current = null
   }, [isEvmConnected, solanaAddress])
 
-  const onTradeParams = useCallback(
+  const followTradeParams = useCallback(
     ({ chainId, sellToken, buyToken, orderType }: OnTradeParamsPayload) => {
       if (widgetMode !== 'dapp' || !chainId) return
 
@@ -115,7 +126,16 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
     [widgetMode, isEvmConnected, solanaAddress],
   )
 
-  return { onTradeParams, widgetTradeState }
+  const onTradeParams = useCallback(
+    (payload: OnTradeParamsPayload) => {
+      if (payload.chainId && isStaleBootReport(payload.chainId)) return
+
+      followTradeParams(payload)
+    },
+    [followTradeParams, isStaleBootReport],
+  )
+
+  return { onTradeParams, onWidgetReady, widgetTradeState }
 }
 
 async function connectHostWalletForNamespace(
@@ -199,4 +219,46 @@ function toWidgetTradeState(
     buyTokenChainId: keptBuyToken?.chainId,
     tradeType: TRADE_TYPE_BY_ORDER_TYPE[orderType],
   }
+}
+
+/** Lifecycle around `checkBootReport`: which chains the host left, and when the widget last booted. */
+function useStaleBootReports(hostChainId: SupportedChainId | undefined): {
+  onWidgetReady: () => void
+  isStaleBootReport: (chainId: SupportedChainId) => boolean
+} {
+  const staleUntil = useRef(0)
+  const hostChainIdRef = useRef(hostChainId)
+  const leftHostChainIds = useRef<SupportedChainId[]>([])
+  const bootChainIds = useRef<SupportedChainId[]>([])
+
+  // Layout, not passive: a passive effect can run after the widget's next message, and a boot report
+  // matching the chain the host just left would then close the stale window early.
+  useLayoutEffect(() => {
+    if (hostChainIdRef.current === hostChainId) return
+
+    leftHostChainIds.current = recordLeftHostChain(leftHostChainIds.current, hostChainIdRef.current)
+    hostChainIdRef.current = hostChainId
+  }, [hostChainId])
+
+  const onWidgetReady = useCallback(() => {
+    bootChainIds.current = leftHostChainIds.current
+    leftHostChainIds.current = []
+    staleUntil.current = Date.now() + BOOT_REPORTS_GRACE_MS
+  }, [])
+
+  const isStaleBootReport = useCallback((chainId: SupportedChainId) => {
+    const decision = checkBootReport({
+      chainId,
+      hostChainId: hostChainIdRef.current,
+      bootChainIds: bootChainIds.current,
+      now: Date.now(),
+      staleUntil: staleUntil.current,
+    })
+
+    staleUntil.current = decision.staleUntil
+
+    return decision.isStale
+  }, [])
+
+  return { onWidgetReady, isStaleBootReport }
 }
