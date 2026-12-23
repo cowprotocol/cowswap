@@ -31,6 +31,7 @@ import { shouldZeroApprove } from 'modules/zeroApproval'
 
 import { TransactionNotBroadcastError } from 'common/hooks/useGetReceipt'
 import { estimateGasWithFallback } from 'common/utils/estimateGasWithFallback'
+import { isStateGasChain } from 'common/utils/stateGasChains.utils'
 
 import { buildEoaTwapTrustedExecuteTx } from './buildEoaTwapTrustedExecuteTx'
 import { waitForEoaTwapTxReceipt } from './waitForEoaTwapTxReceipt.utils'
@@ -50,6 +51,7 @@ import type { ComposableCowPollerSchedule } from '../../../composable-cow-poller
 import type { EoaTwapFlowUpdater } from '../../../hooks/useEoaTwapSigningStep'
 
 const DEFAULT_GAS_LIMIT = 2_000_000n
+const STATE_GAS_DEFAULT_GAS_LIMIT = 4_500_000n
 
 /** After this delay, swap the SubmitTwap UI step to SubmitTwapSlow if the receipt is still pending. */
 const SUBMIT_TWAP_SLOW_MS = 10_000
@@ -368,7 +370,7 @@ export async function placeEoaTwapOrder({
   } satisfies SendTransactionParameters
   const gas = await estimateGasWithFallback(
     () => estimateGas(walletClient, transaction).then(calculateGasMargin),
-    DEFAULT_GAS_LIMIT,
+    isStateGasChain(chainId) ? STATE_GAS_DEFAULT_GAS_LIMIT : DEFAULT_GAS_LIMIT,
   )
   const setupTxHash = await walletClient.sendTransaction({ ...transaction, gas })
 

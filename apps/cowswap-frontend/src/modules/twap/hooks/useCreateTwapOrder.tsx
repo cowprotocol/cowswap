@@ -281,6 +281,7 @@ export function useCreateTwapOrder() {
           }) as Hex
 
           updatedAppData = await injectPollFundsPreHookIntoAppData(appDataInfo, {
+            chainId,
             pollerAddress: eoaPoller,
             scheduleId,
           })
