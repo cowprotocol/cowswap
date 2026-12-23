@@ -86,6 +86,17 @@ export function getPortfolioTotals(holdings: Holding[]): PortfolioTotals {
   }
 }
 
+/** `true` when a held token is valued from its token price because the share multiplier or the asset price is unknown */
+export function holdingsUseTokenPrice(holdings: Holding[], prices: HoldingPrices): boolean {
+  return holdings.some((holding) =>
+    holding.tokens.some(({ token }) => {
+      if (prices.getTokenPrice(token) === null) return false
+
+      return prices.getSharesPerToken(token) === null || prices.getAssetPrice(holding.asset) === null
+    }),
+  )
+}
+
 /** No holdings on any network, `false` while loading or when a network failed and may hold some */
 export function isEmptyWallet(holdings: Holding[] | null, failedChainIds: number[]): boolean {
   return holdings?.length === 0 && failedChainIds.length === 0

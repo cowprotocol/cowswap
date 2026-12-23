@@ -58,7 +58,7 @@ Hooks and components must not reimplement a derivation a derived atom can expres
 Machine checks:
 
 - Core `no-restricted-imports` in [`eslint.config.js`](../eslint.config.js) blocks `react` and `react-redux` under `state/` and `utils/` for `.ts`/`.tsx` only. Value imports of `legacy/state` (including relative paths) are banned there with `no-restricted-syntax`; `import type` is allowed. Both skip `*.test.ts(x)`, `src/legacy/**`, and the allowlist in that config.
-- `pnpm arch:check` (`tools/scripts/architecture-and-tests-guardrail.mjs`) ratchets legacy Redux value imports, multi-hook orchestration, atom-alias hooks, mock-heavy `render` / `renderHook` tests, updater components, per-module `index.*` / `styled.*` files, and deprecated tooltip/modal imports. Growth fails the check; a drop or cleared file requires `pnpm arch:baseline:update` in the same PR. How the check behaves on a PR, a merge, a push, and a local run: [`HARNESS_HARDENING.md`](./HARNESS_HARDENING.md#architecture-check-walkthrough).
+- `pnpm arch:check` (`tools/scripts/architecture-and-tests-guardrail.mjs`) ratchets legacy Redux value imports, multi-hook orchestration, atom-alias hooks, mock-heavy `render` / `renderHook` tests, updater components, per-module `index.*` / `styled.*` files, and deprecated tooltip/modal imports. Growth fails the check unless the owner records the new count with `pnpm arch:baseline:update` in the same PR; a drop or cleared file also requires that update. How the check behaves on a PR, a merge, a push, and a local run: [`HARNESS_HARDENING.md`](./HARNESS_HARDENING.md#architecture-check-walkthrough).
 
 ## Mechanical Enforcement
 

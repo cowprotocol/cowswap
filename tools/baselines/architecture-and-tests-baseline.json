@@ -338,6 +338,7 @@
     "apps/cowswap-frontend/src/common/hooks/useCancelOrder/useSendOnChainCancellation.test.tsx": 6,
     "apps/cowswap-frontend/src/common/hooks/useCancelOrder/useSolanaCancelMultipleOrders.test.ts": 7,
     "apps/cowswap-frontend/src/common/hooks/useCancelOrder/useSolanaCancelOrder.test.ts": 7,
+    "apps/cowswap-frontend/src/common/hooks/useCrossChainFamilySwitch.test.ts": 4,
     "apps/cowswap-frontend/src/common/hooks/useOnSelectNetwork.test.tsx": 5,
     "apps/cowswap-frontend/src/common/pure/AddressInputPanel/AddressInputPanel.test.tsx": 11,
     "apps/cowswap-frontend/src/common/pure/AddressInputPanel/QrScanModal.test.tsx": 5,

@@ -56,6 +56,8 @@ describe('persistQueryCache', () => {
     await flushPromises()
 
     expect(mockDropInstance).toHaveBeenCalledWith({ name: 'rwa', storeName: 'queryCache:v1' })
+    expect(mockDropInstance).toHaveBeenCalledWith({ name: 'rwa', storeName: 'queryCache:v14' })
+    expect(mockDropInstance).not.toHaveBeenCalledWith({ name: 'rwa', storeName: 'queryCache:v15' })
   })
 
   it('persists successful app queries', async () => {

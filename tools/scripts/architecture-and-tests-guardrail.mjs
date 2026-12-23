@@ -15,8 +15,9 @@
  * - deprecated tooltip/modal imports
  *
  * Why a ratchet (not a hard ban): existing debt stays until paid down; new or
- * grown debt fails CI. A drop or cleared file also fails until this script is
- * re-run with `--update` in the same PR, so the baseline tracks real progress.
+ * grown debt fails CI unless the owner records the new count with `--update`
+ * in the same PR. A drop or cleared file also fails until that update, so the
+ * baseline tracks real progress.
  *
  * Pull request and local runs also compare the tree to a comparison commit.
  * On a pull request that commit is the base branch tip. Locally it is `HEAD^`
@@ -225,7 +226,7 @@ function runPaydownUpdate(repoRoot, baselinePath) {
 
   if (decision === 'fail') {
     console.error(
-      'arch:baseline paydown refused: a count grew, a counted file is new, or a paydown is mixed with inherited debt. The baseline was left unchanged.',
+      'arch:baseline paydown refused: a count grew, a counted file is new, or a paydown is mixed with inherited debt. The baseline was left unchanged. Remove the new debt, or run `pnpm arch:baseline:update` if the increase is intentional.',
     )
     return 1
   }
