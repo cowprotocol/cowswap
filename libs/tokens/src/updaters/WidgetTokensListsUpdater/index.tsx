@@ -68,7 +68,7 @@ export function WidgetTokensListsUpdater(props: CustomTokensListsUpdaterProps): 
 
   // Take only lists that are not already in the default token lists
   const listsToImport = useMemo(() => {
-    if (!allWidgetLists.length) return undefined
+    if (!appCode?.trim() || !allWidgetLists.length) return undefined
 
     return allWidgetLists.filter((list) => {
       const listUrl = list.toLowerCase()
@@ -101,7 +101,7 @@ export function WidgetTokensListsUpdater(props: CustomTokensListsUpdaterProps): 
    * Add new lists
    */
   useEffect(() => {
-    if (!fetchedLists?.length) return
+    if (!appCode?.trim() || !fetchedLists?.length) return
 
     console.debug('Custom lists added: ', fetchedLists)
     fetchedLists.forEach((list) => {
@@ -111,13 +111,13 @@ export function WidgetTokensListsUpdater(props: CustomTokensListsUpdaterProps): 
         onTokenListAddingError(error)
       })
     })
-  }, [fetchedLists, addList, allWidgetLists, onTokenListAddingError])
+  }, [fetchedLists, addList, allWidgetLists, onTokenListAddingError, appCode])
 
   /**
    * Since token lists are stored in the local storage, we need to remove previously added widget-specific lists
    */
   useEffect(() => {
-    if (!appCode || !allWidgetLists.length) return
+    if (!appCode?.trim() || !allWidgetLists.length) return
 
     const enabledUrls = new Set(allWidgetLists.map((list) => list.toLowerCase()))
 

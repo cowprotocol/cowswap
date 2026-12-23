@@ -6,7 +6,7 @@ import { mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { act, render, waitFor } from '@testing-library/react'
 
 import { environmentAtom } from '../../state/environmentAtom'
-import { removeListAtom } from '../../state/tokenLists/tokenListsActionsAtom'
+import { addListAtom, removeListAtom } from '../../state/tokenLists/tokenListsActionsAtom'
 import {
   listsStatesByChainAtom,
   listsStatesMapAtom,
@@ -41,6 +41,39 @@ jest.mock('../WidgetVirtualListUpdater', () => ({
 }))
 
 describe('WidgetTokensListsUpdater removal persistence', () => {
+  it.each([undefined, '', '   '])('does not import another widget list without a named owner (%s)', async (appCode) => {
+    const store = createStore()
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-test' })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    await store.set(addListAtom, mockFetchedList)
+    const onAddList = jest.fn()
+    const onTokenListAddingError = jest.fn()
+    await act(async () => {
+      render(
+        <Provider store={store}>
+          <Suspense fallback={null}>
+            <WidgetTokensListsUpdater
+              appCode={appCode}
+              tokenLists={[SOURCE]}
+              onAddList={onAddList}
+              onRemoveList={jest.fn()}
+              onTokenListAddingError={onTokenListAddingError}
+            />
+          </Suspense>
+        </Provider>,
+      )
+    })
+    await waitFor(() => expect(store.get(environmentAtom).selectedLists).toEqual([SOURCE]))
+    expect(store.get(environmentAtom).widgetAppCode).toBe(appCode)
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[SOURCE]).toBeUndefined()
+    expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([
+      expect.objectContaining({ source: SOURCE, widgetAppCode: 'widget-test' }),
+    ])
+    expect(onAddList).not.toHaveBeenCalled()
+    expect(onTokenListAddingError).not.toHaveBeenCalled()
+  })
+
   it('does not restore a removed configured list on remount', async () => {
     const store = createStore()
     store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-test' })
