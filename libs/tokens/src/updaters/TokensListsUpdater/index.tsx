@@ -1,11 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai'
-import { atomWithStorage } from 'jotai/utils'
 import { ReactNode, useEffect } from 'react'
 
-import { atomWithPartialUpdate } from '@cowprotocol/common-utils'
-import { getJotaiMergerStorage } from '@cowprotocol/core'
-import { ChainInfo, mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
-import { PersistentStateByChain } from '@cowprotocol/types'
+import { ChainInfo, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import useSWR, { SWRConfiguration } from 'swr'
 
@@ -13,22 +9,16 @@ import { getFulfilledResults, getIsTimeToUpdate, TOKENS_LISTS_UPDATER_INTERVAL }
 
 import { fetchTokenList } from '../../services/fetchTokenList'
 import { environmentAtom, updateEnvironmentAtom } from '../../state/environmentAtom'
-import { upsertListsAtom } from '../../state/tokenLists/tokenListsActionsAtom'
+import {
+  beginListRefreshAtom,
+  lastUpdateTimeAtom,
+  updateLastUpdateTimeAtom,
+  upsertListsAtom,
+} from '../../state/tokenLists/tokenListsActionsAtom'
 import { allListsSourcesAtom, tokenListsUpdatingAtom } from '../../state/tokenLists/tokenListsStateAtom'
 import { ListState } from '../../types'
 
 const LAST_UPDATE_TIME_DEFAULT = 0
-
-const { atom: lastUpdateTimeAtom, updateAtom: updateLastUpdateTimeAtom } = atomWithPartialUpdate(
-  atomWithStorage<PersistentStateByChain<number>>(
-    'tokens:lastUpdateTimeAtom:v7',
-    mapSupportedNetworks(LAST_UPDATE_TIME_DEFAULT),
-    getJotaiMergerStorage(),
-    {
-      getOnInit: true,
-    },
-  ),
-)
 
 const swrOptions: SWRConfiguration = {
   refreshInterval: TOKENS_LISTS_UPDATER_INTERVAL,
@@ -57,6 +47,7 @@ export function TokensListsUpdater({
 
   const setTokenListsUpdating = useSetAtom(tokenListsUpdatingAtom)
   const upsertLists = useSetAtom(upsertListsAtom)
+  const beginListRefresh = useSetAtom(beginListRefreshAtom)
 
   useEffect(() => {
     setEnvironment({
@@ -68,18 +59,18 @@ export function TokensListsUpdater({
   }, [setEnvironment, currentChainId, enableLpTokensByDefault, isYieldEnabled, bridgeNetworkInfo])
 
   useEffect(() => {
-    updateLastUpdateTime({ [chainId]: 0 })
+    updateLastUpdateTime(chainId, 0)
   }, [chainId, updateLastUpdateTime])
 
   // Fetch tokens lists once in 6 hours
   const { isLoading } = useSWR<ListState[] | null>(
-    ['TokensListsUpdater', allTokensLists, chainId, lastUpdateTimeState],
+    ['TokensListsUpdater', allTokensLists, chainId, lastUpdateTimeState[chainId]],
     async () => {
       if (!getIsTimeToUpdate(lastUpdateTimeState[chainId] || LAST_UPDATE_TIME_DEFAULT)) return null
 
+      const request = beginListRefresh(chainId)
       const lists = getFulfilledResults(await Promise.allSettled(allTokensLists.map(fetchTokenList)))
-      await upsertLists(chainId, lists, false, { sources: allTokensLists })
-      updateLastUpdateTime({ [chainId]: Date.now() })
+      await upsertLists(chainId, lists, false, { sources: allTokensLists, request })
       return lists
     },
     swrOptions,
