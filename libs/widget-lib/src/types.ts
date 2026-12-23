@@ -83,7 +83,8 @@ export interface PartnerFee {
   bps: FlexibleConfig<number>
 
   /**
-   * The Ethereum address of the partner to receive the fee.
+   * The address of the partner to receive the fee: an EVM address, or a base58 public key under the
+   * Solana chain id.
    */
   recipient: FlexibleConfig<string>
 }
