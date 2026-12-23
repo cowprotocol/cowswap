@@ -8,6 +8,7 @@ import { useConnection } from 'wagmi'
 import { BalancesStatus } from './BalancesStatus'
 import { HoldingsTable } from './HoldingsTable'
 import styles from './Portfolio.module.css'
+import { PortfolioActivity } from './PortfolioActivity'
 import { PortfolioFilters } from './PortfolioFilters'
 import { PortfolioOpenOrders } from './PortfolioOpenOrders'
 import { PortfolioSummary } from './PortfolioSummary'
@@ -23,7 +24,7 @@ import { ConnectButton } from '@/features/connect-wallet'
 import { trackEvent } from '@/shared/lib/analytics'
 import { formatLocalTime } from '@/shared/lib/format'
 import { StatusMessage } from '@/shared/ui/status-message'
-import { type AccountTab, AccountTabs, ActivityTable } from '@/widgets/account'
+import { AccountTableSkeleton, type AccountTab, AccountTabs } from '@/widgets/account'
 
 interface PortfolioContentProps {
   owner: string
@@ -100,6 +101,7 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
         activeTab={activeTab}
         onChange={(tab) => {
           if (tab === 'orders') portfolio.refreshOrders()
+          if (tab === 'activity') portfolio.refreshActivity()
           setActiveTab(tab)
         }}
         toolbar={isAccountEmpty ? undefined : <PortfolioFilters assets={assets} filter={filter} onChange={setFilter} />}
@@ -109,12 +111,7 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
         ) : activeTab === 'orders' ? (
           <PortfolioOpenOrders portfolio={portfolio} />
         ) : (
-          <ActivityTable
-            activity={activity.data}
-            error={activity.error}
-            emptyText="No activity yet"
-            getLogoUrl={portfolio.getTokenLogoUrl}
-          />
+          <PortfolioActivity portfolio={portfolio} />
         )}
       </AccountTabs>
     </>
@@ -122,26 +119,30 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
 }
 
 function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): ReactNode {
-  const { filteredHoldings, balancesError, pricesUpdatedAt } = portfolio
+  const { filteredHoldings, balancesError, balancesProgress, pricesUpdatedAt } = portfolio
 
   if (!filteredHoldings) {
-    return (
-      <StatusMessage>
-        {balancesError ? `Failed to load balances: ${balancesError.message}` : 'Loading balances…'}
-      </StatusMessage>
+    return balancesError ? (
+      <StatusMessage>Failed to load balances: {balancesError.message}</StatusMessage>
+    ) : (
+      <AccountTableSkeleton label="Loading positions" />
     )
   }
 
   return (
     <>
       {balancesError && <p className={styles.note}>Some balances are unavailable: {balancesError.message}</p>}
-      <HoldingsTable
-        holdings={filteredHoldings}
-        getLogoUrl={portfolio.getLogoUrl}
-        isWalletEmpty={isWalletEmpty}
-        isFiltered={isFiltered}
-        arePricesLoading={portfolio.arePricesLoading}
-      />
+      {isWalletEmpty && balancesProgress.isLoading ? (
+        <AccountTableSkeleton label="Loading positions" />
+      ) : (
+        <HoldingsTable
+          holdings={filteredHoldings}
+          getLogoUrl={portfolio.getLogoUrl}
+          isWalletEmpty={isWalletEmpty}
+          isFiltered={isFiltered}
+          arePricesLoading={portfolio.arePricesLoading}
+        />
+      )}
       <div className={styles.panelNote}>
         {filteredHoldings.length > 0 && pricesUpdatedAt && (
           <p>
@@ -149,7 +150,7 @@ function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): Re
           </p>
         )}
         <BalancesStatus
-          progress={portfolio.balancesProgress}
+          progress={balancesProgress}
           onRefresh={() => {
             portfolio.refreshBalances()
             trackEvent('portfolio_refresh', {})

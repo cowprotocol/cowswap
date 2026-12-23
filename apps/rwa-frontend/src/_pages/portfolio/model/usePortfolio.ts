@@ -3,6 +3,8 @@
 import { useAtomValue } from 'jotai'
 import { useCallback, useMemo } from 'react'
 
+import { queryClientAtom } from 'jotai-tanstack-query'
+
 import { portfolioMarketsQueryAtomFamily } from './portfolioMarketsQueryAtom'
 
 import { getHeldTickersKey } from '../lib/heldTickers'
@@ -15,8 +17,11 @@ import {
   type AccountQueryParams,
   type Activity,
   activityQueryAtomFamily,
+  addNewerItems,
+  getCachedAccountItems,
   type OpenOrder,
   openOrdersQueryAtomFamily,
+  orderCancellationsAtom,
   type Position,
   type TradeLeg,
   useAccountBalanceSnapshots,
@@ -43,9 +48,10 @@ export interface Portfolio {
   failedChainIds: number[]
   balancesProgress: BalancesProgress
   refreshBalances(): void
-  orders: { data: OpenOrder[] | undefined; dataUpdatedAt: number; error: Error | null; isFetching: boolean }
+  orders: TabData<OpenOrder>
   refreshOrders(): void
-  activity: { data: Activity[] | undefined; error: Error | null }
+  activity: TabData<Activity>
+  refreshActivity(): void
   getLogoUrl(asset: RwaAssetSummary, token?: RwaTokenSummary): string | null
   getTokenLogoUrl(token: RwaTokenSummary): string | null
   /** ISO 8601, `null` while market data is loading */
@@ -58,6 +64,13 @@ export interface Portfolio {
   /** Epoch ms, when a retry can refresh the degraded prices. `null` when a retry can run now */
   pricesRetryAt: number | null
   refreshPrices(): void
+}
+
+export interface TabData<T> {
+  data: T[] | undefined
+  dataUpdatedAt: number
+  error: Error | null
+  isFetching: boolean
 }
 
 interface PortfolioInput {
@@ -85,6 +98,7 @@ interface PortfolioInput {
   orders: Portfolio['orders']
   positions: Position[] | null
   prices: HoldingPrices
+  refreshActivity(): void
   refreshBalances(): void
   refreshOrders(): void
   refreshPrices(): void
@@ -113,10 +127,8 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
   const { data: marketsData, error: marketsError, isFetching: arePricesFetching, refetch: refetchPrices } = marketsQuery
   const markets = marketsData?.items
   const refreshPrices = useCallback(() => void refetchPrices(), [refetchPrices])
-  const orders = useAtomValue(openOrdersQueryAtomFamily(params))
-  const { refetch: refetchOrders } = orders
-  const refreshOrders = useCallback(() => void refetchOrders(), [refetchOrders])
-  const activity = useAtomValue(activityQueryAtomFamily(params))
+  const { orders, refreshOrders } = useNewestOrders(params)
+  const { activity, refreshActivity } = useNewestActivity(params)
 
   const prices = useMemo(() => getHoldingPrices(markets), [markets])
   const holdings = useMemo(() => positions && buildHoldings(assets, positions, prices), [assets, positions, prices])
@@ -140,6 +152,7 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
         orders,
         positions,
         prices,
+        refreshActivity,
         refreshBalances,
         refreshOrders,
         refreshPrices,
@@ -161,6 +174,7 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
       orders,
       positions,
       prices,
+      refreshActivity,
       refreshBalances,
       refreshOrders,
       refreshPrices,
@@ -228,6 +242,7 @@ function toPortfolio({
   orders,
   positions,
   prices,
+  refreshActivity,
   refreshBalances,
   refreshOrders,
   refreshPrices,
@@ -260,14 +275,10 @@ function toPortfolio({
     failedChainIds,
     balancesProgress,
     refreshBalances,
-    orders: {
-      data: filterLegs(orders.data),
-      dataUpdatedAt: orders.dataUpdatedAt,
-      error: orders.error,
-      isFetching: orders.isFetching,
-    },
+    orders: { ...orders, data: filterLegs(orders.data) },
     refreshOrders,
-    activity: { data: filterLegs(activity.data), error: activity.error },
+    activity: { ...activity, data: filterLegs(activity.data) },
+    refreshActivity,
     getLogoUrl: (asset) => asset.logoUrl ?? null,
     getTokenLogoUrl: (token) => getAsset(token)?.logoUrl ?? null,
     pricesUpdatedAt: markets?.find((item) => item.market?.updatedAt)?.market?.updatedAt ?? null,
@@ -275,4 +286,55 @@ function toPortfolio({
     pricesRetryAt: getPricesRetryAt(marketsError, marketsData, tokenPricesDegraded),
     refreshPrices,
   }
+}
+
+function useNewestActivity(params: AccountQueryParams): { activity: TabData<Activity>; refreshActivity(): void } {
+  const queryClient = useAtomValue(queryClientAtom)
+  const { data, dataUpdatedAt, error, isFetching, refetch } = useAtomValue(activityQueryAtomFamily(params))
+  const refreshActivity = useCallback(() => void refetch(), [refetch])
+
+  const activity = useMemo(
+    () => ({
+      data:
+        data &&
+        addNewerItems(
+          { items: data, updatedAt: dataUpdatedAt },
+          getCachedAccountItems<Activity>(queryClient, 'activity', params.owner),
+          ({ id }) => id,
+          (a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0),
+        ),
+      dataUpdatedAt,
+      error,
+      isFetching,
+    }),
+    [data, dataUpdatedAt, error, isFetching, params.owner, queryClient],
+  )
+
+  return { activity, refreshActivity }
+}
+
+function useNewestOrders(params: AccountQueryParams): { orders: TabData<OpenOrder>; refreshOrders(): void } {
+  const queryClient = useAtomValue(queryClientAtom)
+  const cancellations = useAtomValue(orderCancellationsAtom)
+  const { data, dataUpdatedAt, error, isFetching, refetch } = useAtomValue(openOrdersQueryAtomFamily(params))
+  const refreshOrders = useCallback(() => void refetch(), [refetch])
+
+  const orders = useMemo(
+    () => ({
+      data:
+        data &&
+        addNewerItems(
+          { items: data, updatedAt: dataUpdatedAt },
+          getCachedAccountItems<OpenOrder>(queryClient, 'open-orders', params.owner),
+          ({ uid }) => uid,
+          (a, b) => b.creationDate.localeCompare(a.creationDate),
+        ).filter(({ uid }) => cancellations[uid]?.status !== 'cancelled'),
+      dataUpdatedAt,
+      error,
+      isFetching,
+    }),
+    [cancellations, data, dataUpdatedAt, error, isFetching, params.owner, queryClient],
+  )
+
+  return { orders, refreshOrders }
 }

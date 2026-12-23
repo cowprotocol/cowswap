@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 
 import styles from './AccountTable.module.css'
+import { AccountTableSkeleton, AccountTableSkeletonRow } from './AccountTableSkeleton'
 import { ChainLabel } from './ChainLabel'
 import { RowMenu } from './RowMenu'
 import { StatusBadge } from './StatusBadge'
@@ -29,13 +30,18 @@ interface ActivityTableProps {
   /** `undefined` while loading */
   activity: Activity[] | undefined
   error: Error | null
+  isRefreshing?: boolean
   emptyText: string
   getLogoUrl(token: RwaTokenSummary): string | null
 }
 
-export function ActivityTable({ activity, error, emptyText, getLogoUrl }: ActivityTableProps): ReactNode {
+export function ActivityTable({ activity, error, isRefreshing, emptyText, getLogoUrl }: ActivityTableProps): ReactNode {
   if (!activity) {
-    return <StatusMessage>{error ? `Failed to load activity: ${error.message}` : 'Loading activity…'}</StatusMessage>
+    return error ? (
+      <StatusMessage>Failed to load activity: {error.message}</StatusMessage>
+    ) : (
+      <AccountTableSkeleton label="Loading activity" />
+    )
   }
 
   if (!activity.length) return <StatusMessage>{emptyText}</StatusMessage>
@@ -57,6 +63,7 @@ export function ActivityTable({ activity, error, emptyText, getLogoUrl }: Activi
           </tr>
         </thead>
         <tbody>
+          {isRefreshing && <AccountTableSkeletonRow label="Refreshing activity" columns={5} />}
           {activity.map((item) => (
             <ActivityRow key={item.id} item={item} logoUrl={getLogoUrl(item.assetToken)} />
           ))}

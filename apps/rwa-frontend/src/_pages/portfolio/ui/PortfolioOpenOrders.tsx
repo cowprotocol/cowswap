@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react'
 
-import { isWaitingForOpenOrders } from '../lib/isWaitingForOpenOrders'
+import { isWaitingForTabData } from '../lib/isWaitingForTabData'
 
 import type { Portfolio } from '../model/usePortfolio'
 
@@ -12,8 +12,9 @@ export function PortfolioOpenOrders({ portfolio }: { portfolio: Portfolio }): Re
 
   return (
     <OpenOrdersTable
-      orders={isWaitingForOpenOrders(orders, openedAt) ? undefined : orders.data}
+      orders={isWaitingForTabData(orders, openedAt) ? undefined : orders.data}
       error={orders.isFetching ? null : orders.error}
+      isRefreshing={orders.isFetching && orders.dataUpdatedAt < openedAt}
       emptyText="No open orders"
       getLogoUrl={getTokenLogoUrl}
     />

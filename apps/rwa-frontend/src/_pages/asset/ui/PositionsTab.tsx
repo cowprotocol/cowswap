@@ -7,13 +7,12 @@ import styles from './AccountTable.module.css'
 
 import { getPositionValue } from '../lib/positionValue'
 
-import type { AccountBalances } from '@/widgets/account'
-
 import { assetQueryAtomFamily, DividendNotes, type RwaAsset, type RwaToken } from '@/entities/asset'
 import { getChainLabel } from '@/shared/lib/chain'
 import { formatExactTokenAmount, formatTokenAmount } from '@/shared/lib/format'
 import { RoundedUsd, RoundedValue } from '@/shared/ui/rounded-value'
 import { StatusMessage } from '@/shared/ui/status-message'
+import { type AccountBalances, AccountTableSkeleton } from '@/widgets/account'
 
 interface PositionsTabProps {
   asset: RwaAsset
@@ -24,7 +23,11 @@ export function PositionsTab({ asset, balances: { positions, error } }: Position
   const market = useAtomValue(assetQueryAtomFamily(asset.ticker)).data?.market
 
   if (!positions) {
-    return <StatusMessage>{error ? `Failed to load balances: ${error.message}` : 'Loading balances…'}</StatusMessage>
+    return error ? (
+      <StatusMessage>Failed to load balances: {error.message}</StatusMessage>
+    ) : (
+      <AccountTableSkeleton label="Loading positions" />
+    )
   }
 
   return (

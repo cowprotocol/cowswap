@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 
 import styles from './AccountTable.module.css'
+import { AccountTableSkeleton, AccountTableSkeletonRow } from './AccountTableSkeleton'
 import { OrderActionsCell } from './OrderActionsCell'
 import { StatusBadge } from './StatusBadge'
 import { TokenCell } from './TokenCell'
@@ -38,18 +39,28 @@ interface OpenOrdersTableProps {
   /** `undefined` while loading */
   orders: OpenOrder[] | undefined
   error: Error | null
+  isRefreshing?: boolean
   emptyText: string
   getLogoUrl(token: RwaTokenSummary): string | null
 }
 
 const NOW_REFRESH_INTERVAL_MS = 30_000
-const SKELETON_ROWS = 3
 
-export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOrdersTableProps): ReactNode {
+export function OpenOrdersTable({
+  orders,
+  error,
+  isRefreshing,
+  emptyText,
+  getLogoUrl,
+}: OpenOrdersTableProps): ReactNode {
   const now = useNow(NOW_REFRESH_INTERVAL_MS)
 
   if (!orders) {
-    return error ? <StatusMessage>Failed to load orders: {error.message}</StatusMessage> : <OpenOrdersSkeleton />
+    return error ? (
+      <StatusMessage>Failed to load orders: {error.message}</StatusMessage>
+    ) : (
+      <AccountTableSkeleton label="Loading orders" />
+    )
   }
 
   if (!orders.length) return <StatusMessage>{emptyText}</StatusMessage>
@@ -70,6 +81,7 @@ export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOr
           </tr>
         </thead>
         <tbody>
+          {isRefreshing && <AccountTableSkeletonRow label="Refreshing orders" columns={6} />}
           {orders.map((order) => (
             <OpenOrderRow key={order.uid} order={order} logoUrl={getLogoUrl(order.assetToken)} now={now} />
           ))}
@@ -122,15 +134,5 @@ function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
         <OrderActionsCell order={order} />
       </td>
     </tr>
-  )
-}
-
-function OpenOrdersSkeleton(): ReactNode {
-  return (
-    <div className={styles.skeleton} role="status" aria-label="Loading orders">
-      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-        <span key={index} className={styles.skeletonRow} />
-      ))}
-    </div>
   )
 }
