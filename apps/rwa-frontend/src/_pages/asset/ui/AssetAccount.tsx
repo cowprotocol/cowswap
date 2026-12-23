@@ -71,7 +71,7 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
       id: 'orders',
       title: 'Open orders',
       count: orders.data?.length || undefined,
-      isCountLoading: activeTab === 'orders' && areOrdersLoading,
+      isCountLoading: activeTab === 'orders' && areOrdersLoading && orders.isFetching,
     },
     { id: 'activity', title: 'Activity' },
   ]

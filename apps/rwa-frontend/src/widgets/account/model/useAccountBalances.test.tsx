@@ -85,4 +85,45 @@ describe('useAccountBalances', () => {
     await waitFor(() => expect(result.current.isFetching).toBe(false))
     expect(result.current.positions?.map(({ balance }) => balance)).toEqual(CHAIN_IDS.map(() => '7'))
   })
+
+  it.each(['before', 'during'])(
+    'keeps a streamed balance that arrives %s a read by an outdated RPC node',
+    async (moment) => {
+      let resolveRead: (balances: Record<string, string>) => void = () => undefined
+      jest.mocked(readTokenBalances).mockImplementation(() => new Promise((resolve) => (resolveRead = resolve)))
+      const tokens = TOKENS.slice(0, 1)
+      let stream: ChainBalancesCallbacks | undefined
+      watchChainBalancesMock.mockImplementation(
+        (_chainId: number, _owner: string, _list: RwaTokenList, callbacks: ChainBalancesCallbacks) => {
+          stream = callbacks
+          callbacks.onBalances({ [TOKEN_KEY]: '1' })
+
+          return jest.fn()
+        },
+      )
+      const store = createStore()
+      store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+      const wrapper = ({ children }: { children: ReactNode }): ReactNode => (
+        <Provider store={store}>{children}</Provider>
+      )
+      const { result } = renderHook(() => useAccountBalances(OWNER, tokens), { wrapper })
+      await waitFor(() => expect(result.current.positions).toHaveLength(1))
+      const read = async (balance: string): Promise<void> => {
+        resolveRead({ [TOKEN_KEY]: balance })
+        await waitFor(() => expect(result.current.isFetching).toBe(false))
+      }
+
+      if (moment === 'before') act(() => stream?.onBalances({ [TOKEN_KEY]: '9' }))
+      act(() => result.current.refresh())
+      if (moment === 'during') act(() => stream?.onBalances({ [TOKEN_KEY]: '9' }))
+      await read('1')
+      expect(result.current.positions?.[0].balance).toBe('9')
+
+      act(() => result.current.refresh())
+      await read('9')
+      act(() => result.current.refresh())
+      await read('1')
+      expect(result.current.positions?.[0].balance).toBe('1')
+    },
+  )
 })

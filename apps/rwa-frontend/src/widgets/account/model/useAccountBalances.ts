@@ -8,10 +8,11 @@ import { watchChainBalances } from './watchChainBalances'
 import { holdWatcherConnection, splitWatchedChains } from './watcherConnections'
 
 import { type ChainBalancesResult, combineChainBalances, type Position } from '../lib/chainBalances'
+import { type MergedBalances, mergeReadBalances, mergeStreamedBalances } from '../lib/mergeBalances'
 import { getSupportedChainIds } from '../lib/tradeLeg'
 
 import { type RwaTokenSummary, tokenListQueryAtom } from '@/entities/asset'
-import { type BalancesMap, readTokenBalances } from '@/shared/api'
+import { readTokenBalances } from '@/shared/api'
 
 export interface AccountBalances<T extends RwaTokenSummary = RwaTokenSummary> {
   /** Non-zero balances only, `null` until every chain has sent its first snapshot or failed */
@@ -41,7 +42,7 @@ export function useAccountBalances<T extends RwaTokenSummary>(
   const snapshotResults = useAtomValue(
     owner && snapshot.length ? chainsBalancesQueryAtomFamily({ owner, chainIds: snapshot }) : NO_CHAIN_RESULTS,
   )
-  const [balances, setBalances] = useState<Partial<Record<number, BalancesMap>>>({})
+  const [balances, setBalances] = useState<Partial<Record<number, MergedBalances>>>({})
   const [errors, setErrors] = useState<Partial<Record<number, Error>>>({})
   const [refreshesCount, setRefreshesCount] = useState(0)
   const ownerRef = useRef(owner)
@@ -52,11 +53,11 @@ export function useAccountBalances<T extends RwaTokenSummary>(
 
     const readChain = async (chainId: number): Promise<void> => {
       const addresses = tokens.filter((token) => token.chainId === chainId).map((token) => token.address)
-      const update = await readTokenBalances(chainId, owner, addresses)
+      const read = await readTokenBalances(chainId, owner, addresses)
 
       if (ownerRef.current !== owner) return
 
-      setBalances((current) => ({ ...current, [chainId]: { ...current[chainId], ...update } }))
+      setBalances((current) => ({ ...current, [chainId]: mergeReadBalances(current[chainId], read) }))
     }
 
     setRefreshesCount((count) => count + 1)
@@ -78,7 +79,7 @@ export function useAccountBalances<T extends RwaTokenSummary>(
       holdWatcherConnection(() =>
         watchChainBalances(chainId, owner, tokenList, {
           onBalances: (update) => {
-            setBalances((current) => ({ ...current, [chainId]: { ...current[chainId], ...update } }))
+            setBalances((current) => ({ ...current, [chainId]: mergeStreamedBalances(current[chainId], update) }))
             setErrors((current) => (current[chainId] ? withoutKey(current, chainId) : current))
           },
           onError: (error) => setErrors((current) => ({ ...current, [chainId]: error })),
@@ -92,14 +93,14 @@ export function useAccountBalances<T extends RwaTokenSummary>(
   return useMemo((): AccountBalances<T> => {
     const streamedResults = streamed.map(
       (chainId): ChainBalancesResult => ({
-        data: balances[chainId],
+        data: balances[chainId]?.latest,
         error: errors[chainId] ?? null,
         isFetching: false,
         dataUpdatedAt: 0,
       }),
     )
     const refreshedSnapshotResults = snapshotResults.map((result, index) => {
-      const update = balances[snapshot[index]]
+      const update = balances[snapshot[index]]?.latest
 
       return update ? { ...result, data: { ...result.data, ...update } } : result
     })

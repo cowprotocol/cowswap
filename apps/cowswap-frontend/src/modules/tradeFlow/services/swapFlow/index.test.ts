@@ -3,6 +3,7 @@ import { UiOrderType } from '@cowprotocol/types'
 
 import type { WaitAndSaveVolumeFee } from 'legacy/state/orders/actions'
 
+import { emitPostedOrderEvent } from 'modules/orders'
 import { handlePermit } from 'modules/permit'
 
 import { TradeFlowContext } from '../../types/TradeFlowContext'
@@ -165,5 +166,18 @@ describe('swapFlow - Send analytics payload', () => {
       }),
       expect.anything(),
     )
+  })
+
+  it.each([true, false])('sends isSafeWallet %s with the posted order', async (isSafeWallet) => {
+    const tradeContext = buildTradeContext()
+
+    await swapFlow(
+      { ...tradeContext, orderParams: { ...tradeContext.orderParams, isSafeWallet } } as TradeFlowContext,
+      { priceImpact: undefined } as never,
+      jest.fn().mockResolvedValue(true),
+      analytics as never,
+    )
+
+    expect(emitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isSafeWallet }))
   })
 })

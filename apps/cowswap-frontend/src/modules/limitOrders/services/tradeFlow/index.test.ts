@@ -1,5 +1,6 @@
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
+import { emitPostedOrderEvent } from 'modules/orders'
 import { handlePermit } from 'modules/permit'
 
 import { TradeFlowContext, WidgetHookDeclineError } from '../types'
@@ -66,7 +67,7 @@ describe('limit orders tradeFlow - permit amount', () => {
     onSignError: jest.fn(),
   }
 
-  function buildParams(): TradeFlowContext {
+  function buildParams(isSafeWallet = false): TradeFlowContext {
     return {
       chainId: 1,
       settlementContract: { address: '0xsettlement' },
@@ -97,7 +98,7 @@ describe('limit orders tradeFlow - permit amount', () => {
         partiallyFillable: false,
         appData: { fullAppData: '{}', doc: {} },
         quoteId: 1,
-        isSafeWallet: false,
+        isSafeWallet,
       },
     } as unknown as TradeFlowContext
   }
@@ -146,5 +147,11 @@ describe('limit orders tradeFlow - permit amount', () => {
     await runTradeFlow(buildParams())
 
     expect(analytics.trade).toHaveBeenCalledWith(expect.objectContaining({ quoteId: 1, allowsOffchainSigning: true }))
+  })
+
+  it.each([true, false])('sends isSafeWallet %s with the posted order', async (isSafeWallet) => {
+    await runTradeFlow(buildParams(isSafeWallet))
+
+    expect(emitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isSafeWallet }))
   })
 })

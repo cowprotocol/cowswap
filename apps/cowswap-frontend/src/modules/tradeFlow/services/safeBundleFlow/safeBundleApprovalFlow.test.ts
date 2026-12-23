@@ -2,6 +2,8 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
 
+import { emitPostedOrderEvent } from 'modules/orders'
+
 import { safeBundleApprovalFlow } from './safeBundleApprovalFlow'
 
 import { SafeBundleFlowContext, TradeFlowContext } from '../../types/TradeFlowContext'
@@ -130,5 +132,11 @@ describe('safeBundleApprovalFlow - Send analytics payload', () => {
     expect(analytics.approveAndPresign).toHaveBeenCalledWith(
       expect.objectContaining({ quoteId: 123, allowsOffchainSigning: false }),
     )
+  })
+
+  it('marks the posted order as placed by a Safe', async () => {
+    await run(123, false)
+
+    expect(emitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isSafeWallet: true }))
   })
 })

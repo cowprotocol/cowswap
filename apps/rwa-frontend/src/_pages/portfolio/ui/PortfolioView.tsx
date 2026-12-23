@@ -100,7 +100,7 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
       id: 'orders',
       title: 'Open orders',
       count: orders.data?.length || undefined,
-      isCountLoading: activeTab === 'orders' && areOrdersLoading,
+      isCountLoading: activeTab === 'orders' && areOrdersLoading && orders.isFetching,
     },
     { id: 'activity', title: 'Activity' },
   ]
