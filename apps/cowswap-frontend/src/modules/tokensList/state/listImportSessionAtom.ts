@@ -1,5 +1,6 @@
 import { atom } from 'jotai'
 
+import { normalizeError } from '@cowprotocol/common-utils'
 import { ListState } from '@cowprotocol/tokens'
 
 import {
@@ -24,3 +25,23 @@ export const settleListImportAtom = atom(null, (get, set, session: ListState, fa
   )
   return true
 })
+
+export const importListAtom = atom(
+  null,
+  async (
+    _,
+    set,
+    list: ListState,
+    add: (list: ListState) => Promise<void>,
+    onError: (error: Error) => void,
+  ): Promise<void> => {
+    try {
+      await add(list)
+    } catch (err: unknown) {
+      const error = normalizeError(err)
+      if (set(settleListImportAtom, list, true)) onError(error)
+      return
+    }
+    set(settleListImportAtom, list, false)
+  },
+)
