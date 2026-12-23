@@ -1,13 +1,11 @@
-import { useAtomValue, useSetAtom, useStore } from 'jotai'
+import { useSetAtom, useStore } from 'jotai'
 import { useCallback } from 'react'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
 import { normalizeError } from '@cowprotocol/common-utils'
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import { isSupportedPermitInfo } from '@cowprotocol/permit-utils'
-import { isSmartContractWalletAtom, useWalletInfo } from '@cowprotocol/wallet'
-
-import { OrderTabId } from 'entities/routes/routes.atom'
+import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 
@@ -28,6 +26,7 @@ import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { useIsSafeApprovalBundle } from 'common/hooks/useIsSafeApprovalBundle'
 import { getSwapErrorMessage } from 'common/utils/getSwapErrorMessage'
 
+import { useGetPlacedOrderTab } from './useGetPlacedOrderTab'
 import { useLimitOrdersTradeCallback } from './useLimitOrdersTradeCallback'
 
 export interface UseHandleOrderPlacementResult {
@@ -59,7 +58,7 @@ export function useHandleOrderPlacement(
   const canUsePermit = Boolean(tradeContext?.allowsOffchainSigning && isSupportedPermitInfo(tradeContext.permitInfo))
   const isSafeApprovalBundle = !isSolana && isSafeBundle && !canUsePermit
   const alternativeModalAnalytics = useAlternativeModalAnalytics()
-  const isSigningOrder = useAtomValue(isSmartContractWalletAtom) || isSafeApprovalBundle
+  const getPlacedOrderTab = useGetPlacedOrderTab(isSafeApprovalBundle)
 
   const isTradeContextReady = isSolana ? !!solanaContext : !!tradeContext
 
@@ -84,8 +83,8 @@ export function useHandleOrderPlacement(
         // Close receipt modal
         closeReceiptModal()
 
-        const ordersTableTab = isSigningOrder ? OrderTabId.SIGNING : OrderTabId.OPEN
         const orderId = typeof orderHash === 'string' ? orderHash : store.get(tradeConfirmStateAtom).transactionHash
+        const ordersTableTab = getPlacedOrderTab(orderId)
         setPlacedOrderHighlight({ orderId, tabId: ordersTableTab })
 
         if (orderId) {
@@ -123,10 +122,10 @@ export function useHandleOrderPlacement(
     navigateToOrdersTableTab,
     setPlacedOrderHighlight,
     store,
+    getPlacedOrderTab,
     closeReceiptModal,
     hideAlternativeOrderModal,
     alternativeModalAnalytics,
-    isSigningOrder,
     chainId,
   ])
 
