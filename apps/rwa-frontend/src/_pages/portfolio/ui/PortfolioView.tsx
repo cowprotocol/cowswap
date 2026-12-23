@@ -81,7 +81,7 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
   const { filteredHoldings, balancesProgress, orders, activity } = portfolio
   const openedAt = useAtomValue(useMemo(() => createTabOpenedAtAtom(portfolioTabAtom), []))
   const arePositionsLoading = filteredHoldings
-    ? balancesProgress.isLoading && (balancesProgress.updatedAt ?? 0) < openedAt
+    ? balancesProgress.isLoading && balancesProgress.settledAt < openedAt
     : !portfolio.balancesError
   const areOrdersLoading = isWaitingForTabData(orders, openedAt)
 

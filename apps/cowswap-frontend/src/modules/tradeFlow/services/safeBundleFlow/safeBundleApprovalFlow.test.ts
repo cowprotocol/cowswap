@@ -69,7 +69,11 @@ describe('safeBundleApprovalFlow - Send analytics payload', () => {
     orderToSign: {},
   })
 
-  function buildTradeContext(quoteId: number | undefined, allowsOffchainSigning: boolean): TradeFlowContext {
+  function buildTradeContext(
+    quoteId: number | undefined,
+    allowsOffchainSigning: boolean,
+    isSafeWallet: boolean,
+  ): TradeFlowContext {
     return {
       context: { chainId: SupportedChainId.MAINNET, inputAmount, outputAmount },
       callbacks: { closeModals: jest.fn(), dispatch: jest.fn(), addBridgeOrder: jest.fn() },
@@ -89,7 +93,7 @@ describe('safeBundleApprovalFlow - Send analytics payload', () => {
         kind: 'sell',
         appData: { fullAppData: '{}', doc: {} },
         validTo: 1700000000,
-        isSafeWallet: true,
+        isSafeWallet,
         inputAmount,
         outputAmount,
         allowsOffchainSigning,
@@ -105,9 +109,13 @@ describe('safeBundleApprovalFlow - Send analytics payload', () => {
     amountToApprove: inputAmount,
   } as unknown as SafeBundleFlowContext
 
-  function run(quoteId: number | undefined, allowsOffchainSigning: boolean): Promise<void | boolean> {
+  function run(
+    quoteId: number | undefined,
+    allowsOffchainSigning: boolean,
+    isSafeWallet = true,
+  ): Promise<void | boolean> {
     return safeBundleApprovalFlow({
-      tradeContext: buildTradeContext(quoteId, allowsOffchainSigning),
+      tradeContext: buildTradeContext(quoteId, allowsOffchainSigning, isSafeWallet),
       safeBundleContext,
       priceImpactParams: { priceImpact: undefined } as never,
       confirmPriceImpactWithoutFee: jest.fn().mockResolvedValue(true),
@@ -134,9 +142,9 @@ describe('safeBundleApprovalFlow - Send analytics payload', () => {
     )
   })
 
-  it('marks the posted order as placed by a Safe', async () => {
-    await run(123, false)
+  it.each([true, false])('reports whether a Safe placed the order: %s', async (isSafeWallet) => {
+    await run(123, false, isSafeWallet)
 
-    expect(emitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isSafeWallet: true }))
+    expect(emitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isSafeWallet }))
   })
 })

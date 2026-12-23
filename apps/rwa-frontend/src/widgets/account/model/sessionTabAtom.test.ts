@@ -12,10 +12,10 @@ interface OpenedPage {
   comeBack(): void
 }
 
-function openPage(navigationType: 'navigate' | 'reload' = 'navigate'): OpenedPage {
+function openPage(navigationType: 'navigate' | 'reload' = 'navigate', loadedUrl = window.location.href): OpenedPage {
   Object.defineProperty(performance, 'getEntriesByType', {
     configurable: true,
-    value: () => [{ type: navigationType }],
+    value: () => [{ type: navigationType, name: loadedUrl }],
   })
   const store = createStore()
   const tabAtom = sessionTabAtom(KEY, TABS, 'first')
@@ -60,6 +60,13 @@ describe('sessionTabAtom', () => {
     openPage().setTab('second')
 
     expect(openPage().getTab()).toBe('first')
+    expect(openPage('reload').getTab()).toBe('first')
+  })
+
+  it('opens the default tab when another page was reloaded', () => {
+    openPage().setTab('second')
+
+    expect(openPage('reload', new URL('/other', window.location.href).href).getTab()).toBe('first')
     expect(openPage('reload').getTab()).toBe('first')
   })
 

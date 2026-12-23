@@ -3,7 +3,7 @@ import { isWaitingForTabData, type TabDataState } from './isWaitingForTabData'
 const OPENED_AT = 1_000
 
 function tabState(overrides: Partial<TabDataState> = {}): TabDataState {
-  return { data: [], dataUpdatedAt: OPENED_AT - 1, error: null, isFetching: true, ...overrides }
+  return { data: [], dataUpdatedAt: OPENED_AT - 1, error: null, errorUpdatedAt: 0, isFetching: true, ...overrides }
 }
 
 describe('isWaitingForTabData', () => {
@@ -19,6 +19,18 @@ describe('isWaitingForTabData', () => {
     const failed = tabState({ data: ['order'], isFetching: false, error: new Error('failed') })
 
     expect(isWaitingForTabData(failed, OPENED_AT)).toBe(false)
+  })
+
+  it('keeps the known list during refreshes after a failed one', () => {
+    const retried = tabState({ data: ['order'], errorUpdatedAt: OPENED_AT + 1 })
+
+    expect(isWaitingForTabData(retried, OPENED_AT)).toBe(false)
+  })
+
+  it('waits for a known list when the failed refresh is from before the tab was opened', () => {
+    const reopened = tabState({ data: ['order'], errorUpdatedAt: OPENED_AT - 1 })
+
+    expect(isWaitingForTabData(reopened, OPENED_AT)).toBe(true)
   })
 
   it('does not wait during later refreshes of an empty list', () => {

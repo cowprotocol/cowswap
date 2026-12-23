@@ -2,14 +2,18 @@ export interface TabDataState {
   data: readonly unknown[] | undefined
   dataUpdatedAt: number
   error: Error | null
+  /** Milliseconds, the last failed load, `0` without one */
+  errorUpdatedAt: number
   isFetching: boolean
 }
 
 export function isWaitingForTabData(
-  { data, dataUpdatedAt, error, isFetching }: TabDataState,
+  { data, dataUpdatedAt, error, errorUpdatedAt, isFetching }: TabDataState,
   tabOpenedAt: number,
 ): boolean {
-  if (dataUpdatedAt >= tabOpenedAt) return false
+  const hasRows = !!data?.length
 
-  return isFetching || (error !== null && !data?.length)
+  if (dataUpdatedAt >= tabOpenedAt || (hasRows && errorUpdatedAt >= tabOpenedAt)) return false
+
+  return isFetching || (error !== null && !hasRows)
 }

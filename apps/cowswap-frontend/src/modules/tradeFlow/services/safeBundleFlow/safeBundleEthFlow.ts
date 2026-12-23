@@ -206,7 +206,7 @@ export async function safeBundleEthFlow(
       owner: account,
       uiOrderType: UiOrderType.SWAP,
       isEthFlow: true,
-      isSafeWallet: true,
+      isSafeWallet,
     })
 
     logTradeFlow(LOG_PREFIX, 'STEP 7: add safe tx hash and unhide order')

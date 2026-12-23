@@ -165,4 +165,106 @@ describe('useAccountBalances', () => {
     expect(result.current.positions?.[0].balance).toBe(expected)
     expect(store.get(filledOrdersAtom)).toEqual([])
   })
+
+  describe('with reads that overlap a filled order', () => {
+    type Balances = Record<string, string>
+
+    interface PendingRead {
+      minBlock: bigint | undefined
+      resolve(balance: string): Promise<void>
+      reject(): Promise<void>
+    }
+
+    interface OpenedBalances {
+      reads: PendingRead[]
+      fillOrder(): Promise<void>
+      getBalance(): string | undefined
+      refresh(): void
+      stream(balance: string): void
+    }
+
+    async function openBalances(): Promise<OpenedBalances> {
+      const reads: PendingRead[] = []
+      let callbacks: ChainBalancesCallbacks | undefined
+      jest.mocked(getLastTradeBlock).mockResolvedValue(100n)
+      jest.mocked(readTokenBalances).mockImplementation(
+        (_chainId, _owner, _addresses, minBlock) =>
+          new Promise<Balances>((resolve, reject) => {
+            reads.push({
+              minBlock,
+              resolve: (balance) => act(async () => resolve({ [TOKEN_KEY]: balance })),
+              reject: () => act(async () => reject(new Error('unknown block'))),
+            })
+          }),
+      )
+      watchChainBalancesMock.mockImplementation(
+        (_chainId: number, _owner: string, _list: RwaTokenList, streamCallbacks: ChainBalancesCallbacks) => {
+          callbacks = streamCallbacks
+          streamCallbacks.onBalances({ [TOKEN_KEY]: '1' })
+
+          return jest.fn()
+        },
+      )
+      const tokens = TOKENS.slice(0, 1)
+      const store = createStore()
+      store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+      const wrapper = ({ children }: { children: ReactNode }): ReactNode => (
+        <Provider store={store}>{children}</Provider>
+      )
+      const { result } = renderHook(() => useAccountBalances(OWNER, tokens), { wrapper })
+      await waitFor(() => expect(result.current.positions).toHaveLength(1))
+
+      return {
+        reads,
+        fillOrder: () => act(async () => store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 1 }])),
+        getBalance: () => result.current.positions?.[0]?.balance,
+        refresh: () => act(() => result.current.refresh()),
+        stream: (balance) => act(() => callbacks?.onBalances({ [TOKEN_KEY]: balance })),
+      }
+    }
+
+    it('ignores an older read that finishes after the read of the fill', async () => {
+      const { reads, fillOrder, getBalance, refresh } = await openBalances()
+      refresh()
+      await fillOrder()
+
+      await reads[1].resolve('0')
+      await reads[0].resolve('1')
+
+      expect(getBalance()).toBeUndefined()
+    })
+
+    it('uses an older read when the newer one fails', async () => {
+      const { reads, getBalance, refresh } = await openBalances()
+      refresh()
+      refresh()
+
+      await reads[1].reject()
+      await reads[0].resolve('7')
+
+      expect(getBalance()).toBe('7')
+    })
+
+    it('keeps a balance streamed during the read of the fill', async () => {
+      const { reads, fillOrder, getBalance, stream } = await openBalances()
+      await fillOrder()
+
+      stream('9')
+      await reads[0].resolve('5')
+
+      expect(getBalance()).toBe('9')
+    })
+
+    it('reads from the block of the fill on a retry and on later refreshes', async () => {
+      const { reads, fillOrder, getBalance, refresh } = await openBalances()
+      await fillOrder()
+
+      await reads[0].reject()
+      await reads[1].resolve('0')
+      refresh()
+
+      expect(reads.map(({ minBlock }) => minBlock)).toEqual([100n, 100n, 100n])
+      expect(getBalance()).toBeUndefined()
+    })
+  })
 })

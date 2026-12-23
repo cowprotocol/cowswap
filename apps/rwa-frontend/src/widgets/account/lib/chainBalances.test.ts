@@ -6,7 +6,7 @@ import { AAPLX_ARBITRUM, AAPLX_MAINNET } from './fixtures'
 const MAINNET_KEY = getAddressKey(AAPLX_MAINNET.address)
 
 function result(overrides: Partial<ChainBalancesResult>): ChainBalancesResult {
-  return { data: undefined, error: null, isFetching: false, dataUpdatedAt: 0, ...overrides }
+  return { data: undefined, error: null, isFetching: false, dataUpdatedAt: 0, errorUpdatedAt: 0, ...overrides }
 }
 
 describe('toPositions', () => {
@@ -37,7 +37,10 @@ describe('combineChainBalances', () => {
     const balances = combineChainBalances(
       tokens,
       [1, 42161],
-      [result({ data: { [MAINNET_KEY]: '5' }, dataUpdatedAt: 2000 }), result({ error: new Error('down') })],
+      [
+        result({ data: { [MAINNET_KEY]: '5' }, dataUpdatedAt: 2000 }),
+        result({ error: new Error('down'), errorUpdatedAt: 1500 }),
+      ],
     )
 
     expect(balances).toEqual({
@@ -48,6 +51,7 @@ describe('combineChainBalances', () => {
       totalChains: 2,
       isFetching: false,
       updatedAt: 2000,
+      settledAt: 1500,
     })
   })
 
@@ -72,10 +76,11 @@ describe('combineChainBalances', () => {
     const balances = combineChainBalances(
       tokens,
       [1],
-      [result({ data: { [MAINNET_KEY]: '5' }, dataUpdatedAt: 2000, error: new Error('down') })],
+      [result({ data: { [MAINNET_KEY]: '5' }, dataUpdatedAt: 2000, error: new Error('down'), errorUpdatedAt: 3000 })],
     )
 
     expect(balances.failedChainIds).toEqual([1])
+    expect(balances).toMatchObject({ updatedAt: 2000, settledAt: 3000 })
     expect(balances.positions).toEqual([{ token: AAPLX_MAINNET, balance: '5' }])
   })
 })

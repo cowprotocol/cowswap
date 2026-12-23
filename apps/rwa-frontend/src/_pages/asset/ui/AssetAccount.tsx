@@ -30,7 +30,7 @@ import {
   useAccountBalances,
 } from '@/widgets/account'
 
-const noOpenOrdersAtom = atom({ data: undefined, dataUpdatedAt: 0, error: null, isFetching: false })
+const noOpenOrdersAtom = atom({ data: undefined, dataUpdatedAt: 0, error: null, errorUpdatedAt: 0, isFetching: false })
 
 const CONNECT_HINTS: Record<Exclude<AssetAccountTab, 'overview'>, string> = {
   positions: 'see your positions',

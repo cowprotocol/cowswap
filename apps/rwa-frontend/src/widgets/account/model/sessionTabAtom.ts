@@ -55,7 +55,7 @@ function getSessionStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'
   return {
     getItem: (key) =>
       accessStorage((storage) => {
-        if (isFirstRead && !isPageReloaded()) storage.removeItem(key)
+        if (isFirstRead && !isThisPageReloaded()) storage.removeItem(key)
         isFirstRead = false
 
         return storage.getItem(key)
@@ -65,8 +65,8 @@ function getSessionStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'
   }
 }
 
-function isPageReloaded(): boolean {
+function isThisPageReloaded(): boolean {
   const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
 
-  return navigation?.type === 'reload'
+  return navigation?.type === 'reload' && new URL(navigation.name).pathname === window.location.pathname
 }
