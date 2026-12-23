@@ -82,10 +82,11 @@ export function getIsAbandonedCreatingOrder(order: Order, error: unknown): boole
 }
 
 /**
- * A hidden order whose presignature never arrived, e.g. the wallet request failed. The user never saw it in the app.
+ * A hidden non-Safe bundle whose presignature never arrived, e.g. the wallet request failed.
+ * The user never saw it in the app.
  */
 export function getIsNeverSignedHiddenOrder(order: SerializedOrder | undefined): boolean {
-  return !!order?.isHidden && !order.isPresignConfirmedByApi
+  return !!order?.isHidden && !!order.isNonSafePresignBundle && !order.isPresignConfirmedByApi
 }
 
 export function getOrdersFromTransitionData(orderData: OrderTransitionData[]): EnrichedOrder[] {

@@ -337,9 +337,14 @@ describe('order updater utils', () => {
 
 describe('getIsNeverSignedHiddenOrder', () => {
   it.each([
-    ['a hidden order that was never signed', { isHidden: true }, true],
-    ['a hidden order that was signed', { isHidden: true, isPresignConfirmedByApi: true }, false],
-    ['a visible order', { isHidden: false }, false],
+    ['a hidden bundle that was never signed', { isHidden: true, isNonSafePresignBundle: true }, true],
+    [
+      'a hidden bundle that was signed',
+      { isHidden: true, isNonSafePresignBundle: true, isPresignConfirmedByApi: true },
+      false,
+    ],
+    ['a hidden Safe order', { isHidden: true, isNonSafePresignBundle: false }, false],
+    ['a visible bundle', { isHidden: false, isNonSafePresignBundle: true }, false],
     ['an order that is not stored', undefined, false],
   ])('checks %s', (_name, order, expected) => {
     expect(getIsNeverSignedHiddenOrder(order as SerializedOrder | undefined)).toBe(expected)
