@@ -21,6 +21,7 @@ jest.mock('@cowprotocol/core', () => ({
   },
 }))
 
+const V6_KEY = 'allTokenListsInfoAtom:v6'
 const V7_KEY = 'allTokenListsInfoAtom:v7'
 const V8_KEY = 'allTokenListsInfoAtom:v8'
 const V9_KEY = 'allTokenListsInfoAtom:v9'
@@ -54,6 +55,40 @@ function readMigrated(): Record<string, Record<string, ListState | 'deleted'>> {
 describe('migrateRetiredTokenLists', () => {
   beforeEach(() => {
     mockStorage.clear()
+  })
+
+  it('carries v6 custom lists through the same scoped migration and drops the old CDN sources', async () => {
+    const oldCdn = 'https://raw.githubusercontent.com/cowprotocol/token-lists/main/src/public/CoinGecko.1.json'
+    const widget = { ...listState(LIVE_SOURCE), widgetAppCode: 'widget-a', isEnabled: false }
+    mockStorage.set(
+      V6_KEY,
+      JSON.stringify({
+        [SupportedChainId.SOLANA]: { [oldCdn]: listState(oldCdn), [LIVE_SOURCE]: widget, [LIVE_RWA_SOURCE]: 'deleted' },
+      }),
+    )
+
+    await migrateRetiredTokenLists()
+    expect(readMigrated()[SupportedChainId.SOLANA]).toEqual({
+      [getListStorageKey(LIVE_SOURCE, 'widget-a')]: widget,
+      [LIVE_RWA_SOURCE]: 'deleted',
+    })
+    expect(mockStorage.has(V6_KEY)).toBe(false)
+  })
+
+  it('preserves the full converted v6 snapshot when its first copy fails', async () => {
+    mockStorage.set(
+      V6_KEY,
+      JSON.stringify({
+        [SupportedChainId.SOLANA]: { [RETIRED_SOURCE]: listState(RETIRED_SOURCE), [LIVE_SOURCE]: 'deleted' },
+      }),
+    )
+    jest.mocked(localForageJotai.setItem).mockRejectedValueOnce(new Error('storage unavailable'))
+    const fallback = await migrateRetiredTokenLists()
+    expect(JSON.parse(fallback || '{}')[SupportedChainId.SOLANA]).toEqual({ [LIVE_SOURCE]: 'deleted' })
+    expect(mockStorage.has(V6_KEY)).toBe(true)
+    expect(mockStorage.has(LATEST_KEY)).toBe(false)
+    await migrateRetiredTokenLists()
+    expect(mockStorage.get(LATEST_KEY)).toBe(fallback)
   })
 
   it('drops retired and renamed sources while keeping the rest', async () => {
@@ -134,7 +169,7 @@ describe('migrateRetiredTokenLists', () => {
 
   // An older build, or a tab still running one, writes an old key again after the migration already ran.
   // Migrating it a second time would put that stale state over everything changed since.
-  it.each([V7_KEY, V8_KEY])(
+  it.each([V6_KEY, V7_KEY, V8_KEY])(
     'leaves the latest state untouched when an older build has recreated %s',
     async (oldKey) => {
       const alreadyMigrated = { [SupportedChainId.SOLANA]: { [LIVE_SOURCE]: listState(LIVE_SOURCE) } }

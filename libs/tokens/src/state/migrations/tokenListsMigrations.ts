@@ -1,11 +1,22 @@
+import { delay, normalizeError } from '@cowprotocol/common-utils'
+
 import { migrateRetiredTokenLists } from './migrateRetiredTokenLists'
-import { migrateTokenListsFromGithubCdn } from './migrateTokenListsFromGithubCdn'
 
 /**
- * Every migration of the stored lists state, in order: each one reads the key the previous wrote, so a
- * user several versions behind is carried through all of them. Started once, on module load.
- *
- * `listsStatesByChainAtom` awaits this before its first read — see `atomWithIdbStorage`.
+ * Keep the storage gate pending across transient migration failures: Jotai caches its initial read
+ * promise, so rejecting it can strand the mounted atom even after storage recovers.
+ * Retry outside the cross-tab lock; no storage consumer initializes an empty map while reads fail.
  */
-export const tokenListsMigrated: Promise<string | void> =
-  migrateTokenListsFromGithubCdn().then(migrateRetiredTokenLists)
+export async function migrateTokenListsWithRetry(): Promise<string | void> {
+  let retryDelay = 250
+  while (true) {
+    try {
+      return await migrateRetiredTokenLists()
+    } catch (err: unknown) {
+      const error = normalizeError(err)
+      console.error('[Migration] Could not read token list preferences, retrying:', error)
+      await delay(retryDelay)
+      retryDelay = Math.min(retryDelay * 2, 30_000)
+    }
+  }
+}
