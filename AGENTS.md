@@ -1,7 +1,7 @@
 ---
 author: agents
 status: normative
-last_reviewed: 2026-10-30
+last_reviewed: 2026-12-22
 source_of_truth_scope: root coordination contract for AI and human contributors
 review_cadence: weekly during active frontend work, otherwise bi-weekly
 ---
@@ -113,7 +113,7 @@ Mechanical checks are preferred over prose.
   - restricted imports (`@typescript-eslint/no-restricted-imports`)
   - import order and restricted internal module paths
 - Run `pnpm agents:check` to verify AGENTS/doc harness integrity.
-- `pnpm arch:check` ratchets legacy Redux imports, multi-hook orchestration, atom-alias hooks, mock-heavy `render`/`renderHook` tests, updater components, per-module `index.*`/`styled.*` files, and deprecated tooltip/modal imports (`tools/baselines/architecture-and-tests-baseline.json`).
+- `pnpm arch:check` ratchets legacy Redux imports, multi-hook orchestration, atom-alias hooks, mock-heavy `render`/`renderHook` tests, updater components, per-module `index.*`/`styled.*` files, and deprecated tooltip/modal imports (`tools/baselines/architecture-and-tests-baseline.json`). Walkthrough: [`docs/HARNESS_HARDENING.md`](./docs/HARNESS_HARDENING.md#architecture-check-walkthrough).
 - CI enforcement: `.github/workflows/ci.yml` job `agent-harness` runs `pnpm agents:check` on push and PR.
 - If adding new architectural rules, add machine checks (lint rule, script, or test) in the same PR.
 

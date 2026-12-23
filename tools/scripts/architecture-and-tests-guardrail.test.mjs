@@ -9,12 +9,17 @@ import {
   domainHookLocals,
   emptySnapshot,
   moduleKeyForIndexOrStyledFile,
+  paydownUpdateDecision,
 } from './architecture-and-tests-guardrail-lib.mjs'
 
 const HOOK_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'
 const STATE_FILE = 'apps/cowswap-frontend/src/modules/trade/state/exampleAtom.ts'
 const TEST_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.test.ts'
 const SPEC_FILE = 'apps/cowswap-frontend/src/modules/trade/hooks/useExample.spec.ts'
+
+function baselineErrors(current, baseline, parent) {
+  return diffBaseline(current, baseline, parent).errors
+}
 
 describe('countBindings', () => {
   it('counts named, default, and namespace bindings', () => {
@@ -482,14 +487,14 @@ describe('analyzeFile atom alias hooks', () => {
     ])
     const baseline = emptySnapshot()
     baseline.atomAliasHooks[HOOK_FILE] = 2
-    assert.equal(diffBaseline(current, baseline).length, 0)
+    assert.equal(baselineErrors(current, baseline).length, 0)
 
     baseline.atomAliasHooks[HOOK_FILE] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
 
-    const fresh = diffBaseline(current, emptySnapshot())
+    const fresh = baselineErrors(current, emptySnapshot())
     assert.equal(fresh.length, 1)
     assert.match(fresh[0], /useAtomValue, useSetAtom, or useAtom/)
   })
@@ -543,10 +548,10 @@ describe('analyzeFile updater components', () => {
     ])
     const baseline = emptySnapshot()
     baseline.updaterComponents[file] = 2
-    assert.equal(diffBaseline(current, baseline).length, 0)
+    assert.equal(baselineErrors(current, baseline).length, 0)
 
     baseline.updaterComponents[file] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
     assert.match(increased[0], /onMount/)
@@ -555,7 +560,7 @@ describe('analyzeFile updater components', () => {
     assert.match(increased[0], /discussions\/1650/)
     assert.match(increased[0], /bridge props or state from a library that cannot be an atom/)
 
-    const fresh = diffBaseline(current, emptySnapshot())
+    const fresh = baselineErrors(current, emptySnapshot())
     assert.equal(fresh.length, 1)
     assert.match(fresh[0], /adds 2 updater components/)
   })
@@ -593,10 +598,10 @@ describe('moduleIndexOrStyledFiles', () => {
 
     const baseline = emptySnapshot()
     baseline.moduleIndexOrStyledFiles['modules/swap'] = 2
-    assert.equal(diffBaseline(current, baseline).length, 0)
+    assert.equal(baselineErrors(current, baseline).length, 0)
 
     baseline.moduleIndexOrStyledFiles['modules/swap'] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /Module modules\/swap/)
     assert.match(increased[0], /grew from 1 to 2/)
@@ -629,7 +634,7 @@ describe('analyzeFile deprecated tooltip/modal imports', () => {
     ])
     const baseline = emptySnapshot()
     baseline.deprecatedTooltipModalImports[file] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
     assert.match(increased[0], /NewTooltip or Dialog/)
@@ -666,17 +671,17 @@ describe('diffBaseline', () => {
     baseline.legacyStateImportBindings[STATE_FILE] = 2
     baseline.hookOrchestration[HOOK_FILE] = 4
 
-    const errors = diffBaseline(current, baseline)
+    const errors = baselineErrors(current, baseline)
     assert.equal(errors.length, 0)
 
     baseline.legacyStateImportBindings[STATE_FILE] = 1
-    const increased = diffBaseline(current, baseline)
+    const increased = baselineErrors(current, baseline)
     assert.equal(increased.length, 1)
     assert.match(increased[0], /grew from 1 to 2/)
 
     baseline.legacyStateImportBindings[STATE_FILE] = 2
     baseline.hookOrchestration[HOOK_FILE] = 5
-    const decreased = diffBaseline(current, baseline)
+    const decreased = baselineErrors(current, baseline)
     assert.equal(decreased.length, 1)
     assert.match(decreased[0], /dropped from 5 to 4/)
     assert.match(decreased[0], /arch:baseline:update/)
@@ -684,7 +689,7 @@ describe('diffBaseline', () => {
     const removedBaseline = emptySnapshot()
     removedBaseline.legacyStateImportBindings[STATE_FILE] = 2
     removedBaseline.legacyStateImportBindings['apps/cowswap-frontend/src/modules/trade/state/gone.ts'] = 1
-    const removed = diffBaseline(
+    const removed = baselineErrors(
       collectFromSources([{ relPath: STATE_FILE, source: `import { Order, OrderStatus } from 'legacy/state/orders/actions'` }]),
       removedBaseline,
     )
@@ -692,9 +697,160 @@ describe('diffBaseline', () => {
     assert.match(removed[0], /cleared/)
     assert.match(removed[0], /arch:baseline:update/)
 
-    const fresh = diffBaseline(current, emptySnapshot())
+    const fresh = baselineErrors(current, emptySnapshot())
     assert.equal(fresh.length, 2)
     assert.match(fresh[0], /Jotai atom/)
     assert.match(fresh[1], /pure function/)
+  })
+
+  it('warns when the count is inherited from the comparison commit', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 5
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+    const parent = emptySnapshot()
+    parent.legacyStateImportBindings[STATE_FILE] = 5
+
+    const inherited = diffBaseline(current, baseline, parent, 'HEAD^')
+    assert.deepEqual(inherited.errors, [])
+    assert.equal(inherited.warnings.length, 1)
+    assert.match(inherited.warnings[0], /on HEAD\^/)
+    assert.match(inherited.warnings[0], /Refresh the baseline only when HEAD\^ is the base branch/)
+    assert.match(inherited.warnings[0], /If this branch added the count, remove the debt/)
+    assert.doesNotMatch(inherited.warnings[0], /arch:baseline:update/)
+
+    const unnamed = diffBaseline(current, baseline, parent)
+    assert.equal(unnamed.warnings.length, 1)
+    assert.match(unnamed.warnings[0], /on the comparison commit/)
+
+    const missingFromBaseline = diffBaseline(current, emptySnapshot(), parent, 'HEAD^')
+    assert.deepEqual(missingFromBaseline.errors, [])
+    assert.equal(missingFromBaseline.warnings.length, 1)
+    assert.match(missingFromBaseline.warnings[0], /no baseline entry/)
+    assert.match(missingFromBaseline.warnings[0], /on HEAD\^/)
+  })
+
+  it('fails growth above the parent unless the baseline records the new count', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 6
+    const parent = emptySnapshot()
+    parent.legacyStateImportBindings[STATE_FILE] = 5
+    const stale = emptySnapshot()
+    stale.legacyStateImportBindings[STATE_FILE] = 4
+
+    const grew = diffBaseline(current, stale, parent)
+    assert.equal(grew.errors.length, 1)
+    assert.match(grew.errors[0], /grew from 4 to 6/)
+    assert.deepEqual(grew.warnings, [])
+
+    const accepted = diffBaseline(current, current, parent)
+    assert.deepEqual(accepted.errors, [])
+    assert.deepEqual(accepted.warnings, [])
+  })
+
+  it('treats a count that matches either merge parent as inherited', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 5
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+    const featureParent = emptySnapshot()
+    featureParent.legacyStateImportBindings[STATE_FILE] = 4
+    const developParent = emptySnapshot()
+    developParent.legacyStateImportBindings[STATE_FILE] = 5
+
+    const merged = diffBaseline(current, baseline, [featureParent, developParent], 'a merge parent')
+    assert.deepEqual(merged.errors, [])
+    assert.equal(merged.warnings.length, 1)
+    assert.match(merged.warnings[0], /on a merge parent/)
+
+    const onlyFeature = diffBaseline(current, baseline, featureParent)
+    assert.equal(onlyFeature.errors.length, 1)
+    assert.match(onlyFeature.errors[0], /grew from 4 to 5/)
+
+    const beyondBoth = emptySnapshot()
+    beyondBoth.legacyStateImportBindings[STATE_FILE] = 6
+    const grew = diffBaseline(beyondBoth, baseline, [featureParent, developParent])
+    assert.equal(grew.errors.length, 1)
+    assert.match(grew.errors[0], /grew from 4 to 6/)
+  })
+
+  it('fails a paydown that is already on the comparison commit until the baseline records it', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 4
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 6
+    const parent = emptySnapshot()
+    parent.legacyStateImportBindings[STATE_FILE] = 4
+
+    const paydown = diffBaseline(current, baseline, parent)
+    assert.equal(paydown.errors.length, 1)
+    assert.match(paydown.errors[0], /dropped from 6 to 4/)
+    assert.match(paydown.errors[0], /arch:baseline:update/)
+    assert.deepEqual(paydown.warnings, [])
+  })
+})
+
+describe('paydownUpdateDecision', () => {
+  it('writes only when every mismatch is a drop or a cleared file', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 4
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 6
+    assert.equal(paydownUpdateDecision(current, baseline), 'write')
+
+    const cleared = emptySnapshot()
+    assert.equal(paydownUpdateDecision(cleared, baseline), 'write')
+  })
+
+  it('refuses growth, new counted files, and a paydown mixed with inherited debt', () => {
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+
+    const grown = emptySnapshot()
+    grown.legacyStateImportBindings[STATE_FILE] = 5
+    assert.equal(paydownUpdateDecision(grown, baseline), 'fail')
+
+    const added = emptySnapshot()
+    added.legacyStateImportBindings[STATE_FILE] = 4
+    added.legacyStateImportBindings['apps/cowswap-frontend/src/modules/trade/state/newAtom.ts'] = 1
+    assert.equal(paydownUpdateDecision(added, baseline), 'fail')
+
+    const mixedCurrent = emptySnapshot()
+    mixedCurrent.legacyStateImportBindings[STATE_FILE] = 5
+    mixedCurrent.hookOrchestration['apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'] = 3
+    const mixedBaseline = emptySnapshot()
+    mixedBaseline.legacyStateImportBindings[STATE_FILE] = 4
+    mixedBaseline.hookOrchestration['apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'] = 4
+    const mixedParent = emptySnapshot()
+    mixedParent.legacyStateImportBindings[STATE_FILE] = 5
+    mixedParent.hookOrchestration['apps/cowswap-frontend/src/modules/trade/hooks/useExample.ts'] = 3
+    assert.equal(paydownUpdateDecision(mixedCurrent, mixedBaseline, mixedParent), 'fail')
+  })
+
+  it('leaves the baseline unchanged when the only mismatch is inherited debt', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 5
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+    const parent = emptySnapshot()
+    parent.legacyStateImportBindings[STATE_FILE] = 5
+
+    assert.equal(paydownUpdateDecision(current, baseline, parent), 'skip')
+    assert.equal(paydownUpdateDecision(current, baseline), 'fail')
+    assert.equal(paydownUpdateDecision(baseline, baseline, parent), 'skip')
+  })
+
+  it('treats merge debt that matches either parent as inherited', () => {
+    const current = emptySnapshot()
+    current.legacyStateImportBindings[STATE_FILE] = 5
+    const baseline = emptySnapshot()
+    baseline.legacyStateImportBindings[STATE_FILE] = 4
+    const featureParent = emptySnapshot()
+    featureParent.legacyStateImportBindings[STATE_FILE] = 4
+    const developParent = emptySnapshot()
+    developParent.legacyStateImportBindings[STATE_FILE] = 5
+
+    assert.equal(paydownUpdateDecision(current, baseline, [featureParent, developParent]), 'skip')
+    assert.equal(paydownUpdateDecision(current, baseline, featureParent), 'fail')
   })
 })

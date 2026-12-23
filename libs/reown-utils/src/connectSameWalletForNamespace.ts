@@ -2,9 +2,7 @@ import { isMobile } from '@cowprotocol/common-utils'
 
 import { ConnectionController, ConnectorController } from '@reown/appkit-controllers'
 
-import { WALLET_CONNECT_CONNECTOR_ID } from './consts'
-
-import { METAMASK_RDNS } from '../constants'
+import { METAMASK_RDNS, WALLET_CONNECT_CONNECTOR_ID } from './consts'
 
 import type { ChainNamespace } from '@reown/appkit-common'
 import type { Connector } from '@reown/appkit-controllers'
@@ -24,12 +22,8 @@ interface WalletConnectSession {
 const METAMASK_NAME_FRAGMENT = 'metamask'
 
 /**
- * Whether the connected wallet can sign on `namespace` without connecting a different wallet —
- * either because that namespace already has a connection, or because the wallet connected in
- * another namespace registers a connector for this one too.
- *
- * A wallet that covers only one family (Rabby on EVM, Squads on Solana) answers `false`, which is
- * what makes the caller fall back to disconnecting before connecting another wallet.
+ * Whether the connected wallet can sign on `namespace` without connecting another one. A wallet
+ * covering a single family answers `false`, which is what sends the caller to the disconnect path.
  */
 export function canSameWalletCoverNamespace(namespace: ChainNamespace): boolean {
   if (ConnectorController.isConnected(namespace)) return true
@@ -40,10 +34,8 @@ export function canSameWalletCoverNamespace(namespace: ChainNamespace): boolean 
 }
 
 /**
- * Connects the wallet already connected in another namespace to `namespace`, when it covers both.
- *
- * AppKit's own flow sends a multi-chain wallet through its "Select Chain" step, which asks for a
- * chain this app already knows. Connecting its connector for `namespace` directly skips that.
+ * Connects the wallet already connected in another namespace, skipping AppKit's "Select Chain" step,
+ * which asks for a chain this app already knows.
  *
  * @returns whether a wallet was connected
  */
@@ -84,16 +76,11 @@ function findSameWalletConnectors(namespace: ChainNamespace): SameWalletConnecto
   if (!connected) return undefined
 
   /**
-   * `getConnectors()` merges across namespaces, so a multi-chain wallet's entry carries one real
-   * connector per namespace in `connectors` — the same shape AppKit's own "Select Chain" view reads.
-   * `getConnectorsByNamespace()` merges *within* one namespace instead, which yields a `MULTI_CHAIN`
-   * placeholder carrying `chain: 'eip155'` and no provider, and connecting that wires the namespace
-   * to something that cannot sign on it.
+   * `getConnectors()`, not `getConnectorsByNamespace()`: the latter merges within one namespace and
+   * yields a `MULTI_CHAIN` placeholder with no provider, which cannot sign.
    *
-   * Matching the group by the connected connector rather than by name: AppKit groups under a
-   * canonical name (`getConnectorName` maps "Trust Wallet" to "Trust") but labels the group with the
-   * raw name of whichever namespace registered first, so the group's name and the connected
-   * connector's name do not always agree.
+   * Matched by the connected connector rather than by name: AppKit groups under a canonical name but
+   * labels the group with the raw name of whichever namespace registered first.
    */
   const sameWallet = ConnectorController.getConnectors().find((candidate) =>
     candidate.connectors?.some((sub) => sub.id === connected.id && sub.chain === connectedNamespace),
@@ -116,12 +103,8 @@ function getWalletConnectSession(connector: Connector): WalletConnectSession | u
 }
 
 /**
- * Identifies MetaMask across the three shapes it reaches this app in: the extension and its own
- * in-app browser announce `io.metamask` over EIP-6963, the Solana side registers over the Wallet
- * Standard, which carries a name but no rdns, and over WalletConnect every connector is called
- * "WalletConnect" so only the session's peer names the real wallet.
- *
- * Deliberately not `provider.isMetaMask` — Rabby and others set it for compatibility.
+ * Three shapes: `io.metamask` over EIP-6963, a name but no rdns over the Wallet Standard, and only
+ * the session's peer over WalletConnect. Not `provider.isMetaMask` — Rabby sets it too.
  */
 function isMetaMask(connector: Connector): boolean {
   if (connector.id === METAMASK_RDNS || connector.info?.rdns === METAMASK_RDNS) return true
@@ -133,22 +116,14 @@ function isMetaMask(connector: Connector): boolean {
 }
 
 /**
- * MetaMask carries the other namespace only as the desktop extension. Its in-app browser cannot,
- * and over WalletConnect its session carries no `solana` namespace at all, so both of those answer
- * `false` and take the explicit disconnect-and-reconnect path instead. The extension never runs on
- * a mobile device, which is what tells it apart from the in-app browser; the WalletConnect
- * connector id is what tells it apart from a scanned session.
+ * MetaMask carries the other namespace only as the desktop extension — `isMobile` tells that apart
+ * from the in-app browser, the connector id from a scanned session.
  *
- * For every other wallet but WalletConnect's connectors, having a connector for the namespace is
- * the answer: an injected or Wallet Standard wallet only registers one for a family it speaks.
- *
- * WalletConnect is the remaining exception. Both adapters build one of its connectors for their own
- * namespace out of the same universal provider, regardless of which families the wallet on the
- * other end speaks, and they all carry the same id and name — so they merge into one multi-chain
- * group for every WalletConnect wallet alike. The session is what tells them apart: Trust approves
- * `solana` as well as `eip155`. Connecting a namespace the peer never approved leaves it without an
- * account, and `syncActiveNamespaceWithWalletConnect` then switches straight back to the namespace
- * that has one — the "it keeps returning to the EVM chain" symptom.
+ * Every other wallet but WalletConnect's connectors registers one only for a family it speaks, so
+ * having a connector is the answer. WalletConnect's are built from one universal provider whatever
+ * the peer speaks, and all share an id and name, so only the session tells them apart: connecting a
+ * namespace the peer never approved leaves it without an account, and
+ * `syncActiveNamespaceWithWalletConnect` switches straight back.
  */
 function isNamespaceSignable({ connected, target }: SameWalletConnectors, namespace: ChainNamespace): boolean {
   if (isMetaMask(connected) || isMetaMask(target)) {
