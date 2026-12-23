@@ -8,13 +8,16 @@ import { ListState } from '../../types'
 
 const TOKEN_LISTS_CONTENT_LIMIT = 10_000
 
-export function useAddList(onAddList: (source: string) => void): (state: ListState) => void {
+export function useAddList(
+  onAddList: (source: string) => void,
+  restoreDeleted = true,
+): (state: ListState) => Promise<void> {
   const { chainId } = useAtomValue(environmentAtom)
   const listsStatesByChain = useAtomValue(listsStatesByChainAtom)
   const addList = useSetAtom(addListAtom)
 
   return useCallback(
-    (state: ListState) => {
+    async (state: ListState) => {
       const currentStateCount = getTokenListsStateCount(
         Object.values(listsStatesByChain[chainId] || {}).filter((value) => value !== 'deleted'),
       )
@@ -26,10 +29,9 @@ export function useAddList(onAddList: (source: string) => void): (state: ListSta
         throw new Error(getTokenListsLimitError(currentStateCount, updateCount))
       }
 
-      addList(state)
-      onAddList(state.source)
+      if (await addList(state, restoreDeleted)) onAddList(state.source)
     },
-    [addList, listsStatesByChain, chainId, onAddList],
+    [addList, listsStatesByChain, chainId, onAddList, restoreDeleted],
   )
 }
 
