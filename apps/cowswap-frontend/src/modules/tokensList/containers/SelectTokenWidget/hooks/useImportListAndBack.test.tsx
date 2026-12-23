@@ -53,7 +53,9 @@ describe('useImportListAndBack', () => {
       // Reopen the same source as a new import session.
       act(() => result.current.selectList(first))
       const next = store.get(selectTokenWidgetAtom).listToImport
+      expect(next).toEqual(first)
       expect(next).not.toBe(first)
+      if (!next) throw new Error('Expected a new import session')
       await act(async () => {
         finish()
         await pending
@@ -63,7 +65,7 @@ describe('useImportListAndBack', () => {
 
       mockAdd.mockResolvedValueOnce(undefined)
       await act(async () => {
-        if (next) await result.current.importList(next)
+        await result.current.importList(next)
       })
       expect(store.get(selectTokenWidgetAtom).listToImport).toBeUndefined()
     },
