@@ -3,14 +3,17 @@ import { atomWithStorage } from 'jotai/utils'
 
 import { atomWithIdbStorage, getJotaiMergerStorage } from '@cowprotocol/core'
 import { mapSupportedNetworks } from '@cowprotocol/cow-sdk'
+import { PersistentStateByChain } from '@cowprotocol/types'
 
 import { DEFAULT_TOKENS_LISTS, isRwaTokenListSource, LP_TOKEN_LISTS } from '../../const/tokensLists'
-import { ListsSourcesByNetwork, ListState, TokenListsByChainState, TokenListsState } from '../../types'
+import { ListSourceConfig, ListState, TokenListsByChainState, TokenListsState } from '../../types'
 import { getSourceAsKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 import { tokenListsMigrated } from '../migrations/tokenListsMigrations'
 
-export const userAddedListsSourcesAtom = atomWithStorage<ListsSourcesByNetwork>(
+export type RegisteredListSource = ListSourceConfig & { isRemoved?: boolean }
+
+export const userAddedListsSourcesAtom = atomWithStorage<PersistentStateByChain<RegisteredListSource[]>>(
   'userAddedTokenListsAtom:v3',
   mapSupportedNetworks([]),
   getJotaiMergerStorage(),
@@ -24,7 +27,7 @@ export const allListsSourcesAtom = atom((get) => {
   const defaultLists = DEFAULT_TOKENS_LISTS[chainId] || []
   const lpLists = isYieldEnabled ? LP_TOKEN_LISTS : []
 
-  return [...defaultLists, ...lpLists, ...userAddedTokenListsForChain]
+  return [...defaultLists, ...lpLists, ...userAddedTokenListsForChain.filter((list) => !list.isRemoved)]
 })
 
 // Migrating from localStorage to indexedDB
@@ -59,7 +62,8 @@ export const virtualListsStateAtom = atom<TokenListsState>({})
  * URL behind in storage and the list is rendered twice.
  *
  * `getSourceAsKey` ignores the git ref, so the leftovers are detectable: when several stored sources
- * are the same list, prefer the currently shipped URL unless a deletion marker must take precedence.
+ * are the same default list, prefer the shipped URL unless a deletion marker must take precedence.
+ * Widget registrations are scoped to their owner and exact source, not the default list identity.
  * RWA metadata is the exception: keep it available for classification even if a legacy marker exists.
  *
  * Applied on read so the UI is never wrong, and again in `upsertListsAtom` so storage converges. It
@@ -75,7 +79,8 @@ export function dropRepinnedDuplicates<T extends ListState | 'deleted'>(
   const sourceByKey = new Map<string, string>()
 
   for (const source of Object.keys(lists)) {
-    const key = getSourceAsKey(source)
+    const state = lists[source]
+    const key = getListRegistrationKey(source, state === 'deleted' ? undefined : state.widgetAppCode)
     const kept = sourceByKey.get(key)
 
     if (kept === undefined) {
@@ -98,6 +103,10 @@ export function dropRepinnedDuplicates<T extends ListState | 'deleted'>(
   }
 
   return Object.fromEntries([...sourceByKey.values()].map((source) => [source, lists[source]]))
+}
+
+export function getListRegistrationKey(source: string, widgetAppCode?: string): string {
+  return JSON.stringify([widgetAppCode || '', widgetAppCode ? source.toLowerCase().trim() : getSourceAsKey(source)])
 }
 
 export const listsStatesMapAtom = atom(async (get) => {

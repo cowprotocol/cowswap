@@ -1,10 +1,16 @@
 import { createStore } from 'jotai'
 
+import { localForageJotai } from '@cowprotocol/core'
 import { getTokenId, mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { rwaTokensAtom } from './rwaTokensAtom'
 import { addListAtom, removeListAtom, upsertListsAtom } from './tokenListsActionsAtom'
-import { listsStatesByChainAtom, listsStatesMapAtom } from './tokenListsStateAtom'
+import {
+  allListsSourcesAtom,
+  listsStatesByChainAtom,
+  listsStatesMapAtom,
+  userAddedListsSourcesAtom,
+} from './tokenListsStateAtom'
 
 import { DEFAULT_TOKENS_LISTS } from '../../const/tokensLists'
 import { ListState } from '../../types'
@@ -182,5 +188,105 @@ describe('removed token list refresh', () => {
       [removed.source]: 'deleted',
       [other.source]: other,
     })
+  })
+})
+
+describe('widget list removal ownership', () => {
+  const root = 'https://raw.githubusercontent.com/acme/tokenlist'
+  const defaultList = listState(`${root}/main/list.json`)
+  const widgetList = { ...listState(`${root}/${'b'.repeat(40)}/list.json`), widgetAppCode: 'widget-a' }
+
+  it.each([false, true])('keeps independent list data after widget removal (cleanup=%s)', async (cleanup) => {
+    const store = createStore()
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    store.set(userAddedListsSourcesAtom, {
+      ...mapSupportedNetworks([]),
+      [CHAIN_ID]: [{ source: widgetList.source, widgetAppCode: 'widget-a' }],
+    })
+    await store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [CHAIN_ID]: { [defaultList.source]: defaultList, [widgetList.source]: widgetList },
+    })
+
+    expect(await store.get(listsStatesMapAtom)).toMatchObject({
+      [defaultList.source]: defaultList,
+      [widgetList.source]: widgetList,
+    })
+    await store.set(removeListAtom, widgetList.source, 'widget-a', cleanup)
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+
+    // An automatic refresh of the default and a late response for the removed widget.
+    await store.set(upsertListsAtom, CHAIN_ID, [defaultList, widgetList])
+    expect(await store.get(listsStatesMapAtom)).toEqual({ [defaultList.source]: defaultList })
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({ [defaultList.source]: defaultList })
+  })
+
+  it('keeps a removed widget list removed on automatic import but allows an explicit add', async () => {
+    const store = createStore()
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    await store.set(addListAtom, widgetList, false)
+    await store.set(removeListAtom, widgetList.source)
+
+    expect(store.get(allListsSourcesAtom).some((list) => list.source === widgetList.source)).toBe(false)
+    expect(await store.set(addListAtom, widgetList, false)).toBe(false)
+    expect(await store.get(listsStatesMapAtom)).toEqual({})
+
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-b' })
+    expect(await store.set(addListAtom, widgetList, false)).toBe(true)
+    expect((await store.get(listsStatesMapAtom))[widgetList.source]).toMatchObject({ widgetAppCode: 'widget-b' })
+    await store.set(removeListAtom, widgetList.source, 'widget-b', true)
+
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    expect(await store.set(addListAtom, widgetList, true)).toBe(true)
+    expect((await store.get(listsStatesMapAtom))[widgetList.source]).toMatchObject({
+      isEnabled: true,
+      widgetAppCode: 'widget-a',
+    })
+  })
+})
+
+describe('durable list restoration', () => {
+  const list = listState(OTHER_LIST_SOURCE)
+
+  async function createRemovedListStore(): Promise<ReturnType<typeof createStore>> {
+    const store = createStore()
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [CHAIN_ID]: { [list.source]: 'deleted' },
+    })
+    return store
+  }
+
+  it('does not let a concurrent refresh overwrite a newer restoration', async () => {
+    const store = await createRemovedListStore()
+    await Promise.all([
+      store.set(addListAtom, list),
+      store.set(upsertListsAtom, CHAIN_ID, [{ ...list, isEnabled: undefined }]),
+    ])
+
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ isEnabled: true })
+    expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toContainEqual(
+      expect.objectContaining({ source: list.source }),
+    )
+  })
+
+  it('does not register or report a failed restore and allows a retry', async () => {
+    const store = await createRemovedListStore()
+    const storage = jest.spyOn(localForageJotai, 'setItem').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await expect(store.set(addListAtom, list)).rejects.toThrow('write failed')
+      expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([])
+      expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[list.source]).toBe('deleted')
+      await store.set(upsertListsAtom, CHAIN_ID, [list])
+      expect((await store.get(listsStatesMapAtom))[list.source]).toBeUndefined()
+      await expect(store.set(addListAtom, list)).resolves.toBe(true)
+      expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ isEnabled: true })
+    } finally {
+      storage.mockRestore()
+    }
   })
 })
