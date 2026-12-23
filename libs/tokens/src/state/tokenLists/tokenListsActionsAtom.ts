@@ -1,7 +1,9 @@
 import { atom, Getter, Setter } from 'jotai'
+import { atomWithStorage } from 'jotai/utils'
 
 import { normalizeError } from '@cowprotocol/common-utils'
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { getJotaiMergerStorage } from '@cowprotocol/core'
+import { mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { PersistentStateByChain } from '@cowprotocol/types'
 
 import {
@@ -11,27 +13,48 @@ import {
   getListSources,
   getVisibleLists,
   listsStatesByChainAtom,
-  RegisteredListSource,
+  isRemovedList,
   storedListKey,
   userAddedListsSourcesAtom,
   virtualListsStateAtom,
 } from './tokenListsStateAtom'
 
 import { isRwaTokenListSource } from '../../const/tokensLists'
-import { ListSourceConfig, ListState, TokenListsByChainState } from '../../types'
+import { ListSourceConfig, ListState, StoredListState, TokenListsByChainState } from '../../types'
 import { getListStorageKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 
 const listWriteQueueAtom = atom<Promise<unknown>>(Promise.resolve())
 
+const listRefreshRequestsAtom = atom<Partial<Record<SupportedChainId, symbol>>>({})
+
+export const lastUpdateTimeAtom = atomWithStorage<PersistentStateByChain<number>>(
+  'tokens:lastUpdateTimeAtom:v7',
+  mapSupportedNetworks(0),
+  getJotaiMergerStorage(),
+  { getOnInit: true },
+)
+
+export const updateLastUpdateTimeAtom = atom(null, (get, set, chainId: SupportedChainId, time: number) => {
+  set(lastUpdateTimeAtom, { ...get(lastUpdateTimeAtom), [chainId]: time })
+})
+
+export const beginListRefreshAtom = atom(null, (get, set, chainId: SupportedChainId) => {
+  const request = Symbol()
+  set(listRefreshRequestsAtom, { ...get(listRefreshRequestsAtom), [chainId]: request })
+  return request
+})
+
 interface ListRefreshOptions {
   sources?: readonly ListSourceConfig[]
   onlyMissing?: boolean
+  request?: symbol
 }
 
 interface RegistrationChange {
-  previous: PersistentStateByChain<RegisteredListSource[]>
-  next: PersistentStateByChain<RegisteredListSource[]>
+  previous: PersistentStateByChain<ListSourceConfig[]>
+  next: PersistentStateByChain<ListSourceConfig[]>
+  beforeState?: boolean
 }
 
 function enqueueListWrite<T>(get: Getter, set: Setter, write: () => Promise<T>): Promise<T> {
@@ -47,27 +70,24 @@ function enqueueListWrite<T>(get: Getter, set: Setter, write: () => Promise<T>):
   return next
 }
 
+function hasMatchingOwner(existing: StoredListState | 'deleted' | undefined, list: ListState): boolean {
+  return !!existing && existing !== 'deleted' && (existing.widgetAppCode || '') === (list.widgetAppCode || '')
+}
+
 function isActiveRefresh(
   list: ListState,
-  registrations: RegisteredListSource[],
+  registrations: ListSourceConfig[],
   chainState: TokenListsByChainState[SupportedChainId],
   refresh?: ListRefreshOptions,
 ): boolean {
   const existing = chainState?.[getListStorageKey(list.source, list.widgetAppCode)]
-  if (
-    refresh?.onlyMissing &&
-    existing &&
-    existing !== 'deleted' &&
-    (existing.widgetAppCode || '') === (list.widgetAppCode || '')
-  ) {
-    return false
-  }
+  if (list.widgetAppCode && isRemovedList(existing)) return false
+  if (refresh?.onlyMissing && hasMatchingOwner(existing, list)) return false
   // A newly re-added registration has a different identity even if its URL and owner are unchanged.
   return (
     !list.widgetAppCode ||
     registrations.some(
       (registration) =>
-        !registration.isRemoved &&
         registration.source === list.source &&
         registration.widgetAppCode === list.widgetAppCode &&
         (!refresh?.sources || refresh.sources.includes(registration)),
@@ -82,8 +102,11 @@ async function persistLists(
   registrations?: RegistrationChange,
 ): Promise<void> {
   try {
+    // On removal the durable deletion marker wins even if the old registration survives a crash.
+    // On add the registration is saved first; a failed/interrupted restore leaves the marker intact.
+    if (registrations?.beforeState) await set(userAddedListsSourcesAtom, registrations.next)
     await set(listsStatesByChainAtom, next)
-    if (registrations) await set(userAddedListsSourcesAtom, registrations.next)
+    if (registrations && !registrations.beforeState) await set(userAddedListsSourcesAtom, registrations.next)
   } catch (err: unknown) {
     const error = normalizeError(err)
     // Both storage atoms update their in-memory values before the storage write completes.
@@ -115,10 +138,10 @@ function upsertLists(
     if (previous) delete chainState[previous.source]
     // Legacy RWA removals must recover metadata without enabling the list.
     const state =
-      previousState === 'deleted' && !restoreDeleted
-        ? isRwaTokenListSource(list.source)
+      !restoreDeleted && previousState && isRemovedList(previousState)
+        ? !list.widgetAppCode && isRwaTokenListSource(list.source)
           ? { ...list, isEnabled: false }
-          : 'deleted'
+          : previousState
         : withEnabledState(list, previousState)
     chainState[storageKey] = state
     byKey.set(key, { source: storageKey, state })
@@ -127,7 +150,7 @@ function upsertLists(
   return { ...globalState, [chainId]: chainState }
 }
 
-function withEnabledState(list: ListState, previous: ListState | 'deleted' | undefined): ListState {
+function withEnabledState(list: ListState, previous: StoredListState | 'deleted' | undefined): ListState {
   const defaultEnabledState = previous === 'deleted' ? true : previous?.isEnabled
   return { ...list, isEnabled: typeof list.isEnabled === 'boolean' ? list.isEnabled : defaultEnabledState }
 }
@@ -144,10 +167,16 @@ export const upsertListsAtom = atom(
   ) =>
     enqueueListWrite(get, set, async () => {
       const previous = await get(listsStatesByChainAtom)
+      // Check inside the queue, not just when the network response arrives.
+      if (refresh?.request && get(listRefreshRequestsAtom)[chainId] !== refresh.request) return
       const registrations = get(userAddedListsSourcesAtom)[chainId] || []
       const activeLists = listsStates.filter((list) => isActiveRefresh(list, registrations, previous[chainId], refresh))
-      if (refresh && !activeLists.length) return
-      await persistLists(set, previous, upsertLists(previous, chainId, activeLists, restoreDeleted))
+      if (!refresh || activeLists.length) {
+        await persistLists(set, previous, upsertLists(previous, chainId, activeLists, restoreDeleted))
+      }
+      if (refresh?.request && get(listRefreshRequestsAtom)[chainId] === refresh.request) {
+        set(updateLastUpdateTimeAtom, chainId, Date.now())
+      }
     }),
 )
 
@@ -155,7 +184,7 @@ function registrationChange(
   get: Getter,
   chainId: SupportedChainId,
   key: string,
-  replacement?: RegisteredListSource,
+  replacement?: ListSourceConfig,
 ): RegistrationChange {
   const previous = get(userAddedListsSourcesAtom)
   const remaining = (previous[chainId] || []).filter(
@@ -163,12 +192,13 @@ function registrationChange(
   )
   return {
     previous,
+    beforeState: !!replacement,
     next: { ...previous, [chainId]: replacement ? [...remaining, replacement] : remaining },
   }
 }
 
-function skipAutomaticImport(matching: RegisteredListSource[], exact?: ListState | 'deleted'): boolean {
-  return matching.some((list) => list.isRemoved) || (!!exact && exact !== 'deleted' && matching.length > 0)
+function skipAutomaticImport(matching: ListSourceConfig[], exact?: StoredListState | 'deleted'): boolean {
+  return isRemovedList(exact) || (!!exact && matching.length > 0)
 }
 
 export const addListAtom = atom(null, (get, set, state: ListState, restoreDeleted: boolean = true) => {
@@ -203,14 +233,15 @@ export const addListAtom = atom(null, (get, set, state: ListState, restoreDelete
 })
 
 function removeListState(
-  networkState: Record<string, ListState | 'deleted'>,
+  networkState: Record<string, StoredListState | 'deleted'>,
   source: string,
   owner: string | undefined,
   cleanup: boolean,
-): Record<string, ListState | 'deleted'> {
-  const key = getListRegistrationKey(source, owner)
+): Record<string, StoredListState | 'deleted'> {
+  if (owner) return removeWidgetListState(networkState, source, owner, cleanup)
   const nextState = { ...networkState }
-  if (!owner && cleanup) return nextState
+  if (cleanup) return nextState
+  const key = getListRegistrationKey(source)
 
   for (const [storedSource, storedState] of Object.entries(networkState)) {
     if (storedListKey(storedSource, storedState) !== key) continue
@@ -221,7 +252,6 @@ function removeListState(
     }
   }
   if (
-    !owner &&
     !Object.values(nextState).some(
       (state) => state !== 'deleted' && getListRegistrationKey(state.source, state.widgetAppCode) === key,
     )
@@ -229,6 +259,26 @@ function removeListState(
     nextState[source] = 'deleted'
   }
 
+  return nextState
+}
+
+function removeWidgetListState(
+  networkState: Record<string, StoredListState | 'deleted'>,
+  source: string,
+  owner: string,
+  cleanup: boolean,
+): Record<string, StoredListState | 'deleted'> {
+  const nextState = { ...networkState }
+  const storageKey = getListStorageKey(source, owner)
+  const entry = networkState[storageKey]
+  if (cleanup && isRemovedList(entry)) return nextState
+  if (entry && entry !== 'deleted' && isRwaTokenListSource(entry.source)) {
+    nextState[storageKey] = { ...entry, isEnabled: false, ...(cleanup ? {} : { isRemoved: true }) }
+  } else if (cleanup) {
+    delete nextState[storageKey]
+  } else {
+    nextState[storageKey] = 'deleted'
+  }
   return nextState
 }
 
@@ -242,17 +292,11 @@ export const removeListAtom = atom(
       const networkState = dropRepinnedDuplicates(previous[chainId] || {}, [])
       const registrations = get(userAddedListsSourcesAtom)[chainId] || []
       const visible = getVisibleLists(networkState, environment, registrations, {})
-      const owner = widgetAppCode ?? visible[source]?.widgetAppCode
+      const owner = widgetAppCode ?? visible[source]?.widgetAppCode ?? environment.widgetAppCode
       const key = getListRegistrationKey(source, owner)
       const nextState = removeListState(networkState, source, owner, cleanup)
-      const replacement = owner && !cleanup ? { source, widgetAppCode: owner, isRemoved: true } : undefined
 
-      await persistLists(
-        set,
-        previous,
-        { ...previous, [chainId]: nextState },
-        registrationChange(get, chainId, key, replacement),
-      )
+      await persistLists(set, previous, { ...previous, [chainId]: nextState }, registrationChange(get, chainId, key))
     })
   },
 )

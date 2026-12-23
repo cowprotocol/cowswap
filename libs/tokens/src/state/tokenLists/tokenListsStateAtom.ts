@@ -6,15 +6,14 @@ import { mapSupportedNetworks } from '@cowprotocol/cow-sdk'
 import { PersistentStateByChain } from '@cowprotocol/types'
 
 import { DEFAULT_TOKENS_LISTS, isRwaTokenListSource, LP_TOKEN_LISTS } from '../../const/tokensLists'
-import { ListSourceConfig, ListState, TokenListsByChainState, TokenListsState } from '../../types'
+import { ListSourceConfig, ListState, StoredListState, TokenListsByChainState, TokenListsState } from '../../types'
 import { getListStorageKey, getSourceAsKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 import { tokenListsMigrated } from '../migrations/tokenListsMigrations'
 
-export type RegisteredListSource = ListSourceConfig & { isRemoved?: boolean }
 type ListEnvironment = ExtractAtomValue<typeof environmentAtom>
 
-export const userAddedListsSourcesAtom = atomWithStorage<PersistentStateByChain<RegisteredListSource[]>>(
+export const userAddedListsSourcesAtom = atomWithStorage<PersistentStateByChain<ListSourceConfig[]>>(
   'userAddedTokenListsAtom:v3',
   mapSupportedNetworks([]),
   getJotaiMergerStorage(),
@@ -22,15 +21,13 @@ export const userAddedListsSourcesAtom = atomWithStorage<PersistentStateByChain<
 
 export function getListSources(
   { chainId, isYieldEnabled }: ListEnvironment,
-  registrations: RegisteredListSource[],
+  registrations: ListSourceConfig[],
 ): ListSourceConfig[] {
   const shipped = [...(DEFAULT_TOKENS_LISTS[chainId] || []), ...(isYieldEnabled ? LP_TOKEN_LISTS : [])]
   const shippedKeys = new Set(shipped.map((list) => getListRegistrationKey(list.source)))
   return [
     ...shipped,
-    ...registrations.filter(
-      (list) => !list.isRemoved && !shippedKeys.has(getListRegistrationKey(list.source, list.widgetAppCode)),
-    ),
+    ...registrations.filter((list) => !shippedKeys.has(getListRegistrationKey(list.source, list.widgetAppCode))),
   ]
 }
 
@@ -67,11 +64,11 @@ export const virtualListsStateAtom = atom<TokenListsState>({})
  * Preserve deletion markers across re-pins, except RWA metadata needed for consent checks.
  */
 export function dropRepinnedDuplicates(
-  lists: Record<string, ListState | 'deleted'>,
+  lists: Record<string, StoredListState | 'deleted'>,
   shipped: readonly Pick<ListSourceConfig, 'source' | 'widgetAppCode'>[],
-): Record<string, ListState | 'deleted'> {
+): Record<string, StoredListState | 'deleted'> {
   const shippedSources = new Set(shipped.map((list) => getListStorageKey(list.source, list.widgetAppCode)))
-  const byRegistration = new Map<string, { source: string; state: ListState | 'deleted' }>()
+  const byRegistration = new Map<string, { source: string; state: StoredListState | 'deleted' }>()
 
   for (const [storedSource, state] of Object.entries(lists)) {
     const source = state === 'deleted' ? storedSource : getListStorageKey(state.source, state.widgetAppCode)
@@ -82,10 +79,10 @@ export function dropRepinnedDuplicates(
       continue
     }
 
-    const isDeleted = state === 'deleted'
+    const isDeleted = isRemovedList(state)
     const prefer =
-      isDeleted !== (kept.state === 'deleted')
-        ? isDeleted === !isRwaTokenListSource(storedSource)
+      isDeleted !== isRemovedList(kept.state)
+        ? isDeleted === !isRwaTokenListSource(source)
         : !shippedSources.has(kept.source) && shippedSources.has(source)
     if (prefer) byRegistration.set(key, { source, state })
   }
@@ -109,20 +106,16 @@ export function getListRegistrationKey(source: string, widgetAppCode?: string): 
 }
 
 export function getVisibleLists(
-  chainState: Record<string, ListState | 'deleted'>,
+  chainState: Record<string, StoredListState | 'deleted'>,
   environment: ListEnvironment,
-  registrations: RegisteredListSource[],
+  registrations: ListSourceConfig[],
   virtualLists: TokenListsState,
 ): TokenListsState {
   const sources = getListSources(environment, registrations)
-  const removed = new Set(
-    registrations
-      .filter((list) => list.isRemoved)
-      .map((list) => getListRegistrationKey(list.source, list.widgetAppCode)),
-  )
+  const normalized = dropRepinnedDuplicates(chainState, sources)
   const result: TokenListsState = {}
-  for (const list of Object.values(dropRepinnedDuplicates(chainState, sources))) {
-    if (list === 'deleted' || !isVisibleList(list, environment, removed)) continue
+  for (const list of Object.values(normalized)) {
+    if (list === 'deleted' || list.isRemoved || !isVisibleList(list, environment, normalized)) continue
     if (!result[list.source] || list.widgetAppCode) result[list.source] = list
   }
 
@@ -132,21 +125,28 @@ export function getVisibleLists(
   return result
 }
 
-export function storedListKey(source: string, state: ListState | 'deleted'): string {
+export function isRemovedList(state: StoredListState | 'deleted' | undefined): boolean {
+  return state === 'deleted' || !!state?.isRemoved
+}
+
+// Scoped deletion markers already use the serialized [owner, URL] registration key.
+export function storedListKey(source: string, state: StoredListState | 'deleted'): string {
   return state === 'deleted'
-    ? getListRegistrationKey(source)
+    ? source.startsWith('[')
+      ? source
+      : getListRegistrationKey(source)
     : getListRegistrationKey(state.source, state.widgetAppCode)
 }
 
 function isVisibleList(
   list: ListState,
   { widgetAppCode, selectedLists }: ListEnvironment,
-  removed: Set<string>,
+  chainState: Record<string, StoredListState | 'deleted'>,
 ): boolean {
   if (list.widgetAppCode && list.widgetAppCode !== widgetAppCode) return false
   if (!widgetAppCode) return true
   if (selectedLists?.length && !selectedLists.includes(list.source.toLowerCase())) return false
-  if (!list.widgetAppCode && removed.has(getListRegistrationKey(list.source, widgetAppCode))) return false
+  if (!list.widgetAppCode && isRemovedList(chainState[getListStorageKey(list.source, widgetAppCode)])) return false
   return true
 }
 

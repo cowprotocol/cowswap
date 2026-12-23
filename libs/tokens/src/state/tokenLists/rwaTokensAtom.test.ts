@@ -6,7 +6,8 @@ import { RwaToken, rwaTokensAtom } from './rwaTokensAtom'
 import { listsStatesByChainAtom } from './tokenListsStateAtom'
 
 import { DEFAULT_TOKENS_LISTS } from '../../const/tokensLists'
-import { ListState, TokenListsByChainState } from '../../types'
+import { ListState, StoredListState, TokenListsByChainState } from '../../types'
+import { getListStorageKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 
 const OTHER_LIST_SOURCE = 'https://example.com/tokenlist.json'
@@ -73,6 +74,30 @@ describe('rwaTokensAtom', () => {
     })
 
     expect(ids).not.toContain(getTokenId({ chainId: SupportedChainId.MAINNET, address: BASE_RWA_ADDRESS }))
+  })
+
+  it('uses a current standalone snapshot instead of stale removed widget metadata', async () => {
+    const source = rwaListSource(SupportedChainId.MAINNET)
+    const widget: StoredListState = {
+      ...createListState(source, [token(SupportedChainId.MAINNET, MAINNET_RWA_ADDRESS)]),
+      widgetAppCode: 'widget-a',
+      isEnabled: false,
+      isRemoved: true,
+    }
+    const scoped = getListStorageKey(source, 'widget-a')
+    expect(
+      await getRwaTokenIds({
+        [SupportedChainId.MAINNET]: {
+          [scoped]: widget,
+          [source]: { ...createListState(source, []), isEnabled: false },
+        },
+      }),
+    ).toEqual([])
+    expect(
+      await getRwaTokenIds({
+        [SupportedChainId.MAINNET]: { [scoped]: widget },
+      }),
+    ).toEqual([getTokenId({ chainId: SupportedChainId.MAINNET, address: MAINNET_RWA_ADDRESS })])
   })
 
   it('ignores non-RWA lists and deleted RWA lists', async () => {

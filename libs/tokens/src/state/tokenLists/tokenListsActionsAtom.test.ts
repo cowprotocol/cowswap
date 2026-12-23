@@ -4,7 +4,14 @@ import { localForageJotai } from '@cowprotocol/core'
 import { getTokenId, mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { rwaTokensAtom } from './rwaTokensAtom'
-import { addListAtom, removeListAtom, toggleListAtom, upsertListsAtom } from './tokenListsActionsAtom'
+import {
+  addListAtom,
+  beginListRefreshAtom,
+  lastUpdateTimeAtom,
+  removeListAtom,
+  toggleListAtom,
+  upsertListsAtom,
+} from './tokenListsActionsAtom'
 import {
   allListsSourcesAtom,
   listsStatesByChainAtom,
@@ -219,7 +226,75 @@ describe('widget list removal ownership', () => {
     // An automatic refresh of the default and a late response for the removed widget.
     await store.set(upsertListsAtom, CHAIN_ID, [defaultList, widgetList])
     expect(await store.get(listsStatesMapAtom)).toEqual({ [defaultList.source]: defaultList })
-    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({ [defaultList.source]: defaultList })
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({
+      [defaultList.source]: defaultList,
+      ...(cleanup ? {} : { [getListStorageKey(widgetList.source, 'widget-a')]: 'deleted' }),
+    })
+  })
+
+  it('removes a shared fallback only for the named widget and restores it explicitly', async () => {
+    const store = createStore()
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, {
+      ...mapSupportedNetworks({}),
+      [CHAIN_ID]: { [defaultList.source]: defaultList },
+    })
+    expect((await store.get(listsStatesMapAtom))[defaultList.source]).toEqual(defaultList)
+    await store.set(removeListAtom, defaultList.source)
+    expect((await store.get(listsStatesMapAtom))[defaultList.source]).toBeUndefined()
+    expect(await store.set(addListAtom, defaultList, false)).toBe(false)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-b' })
+    expect((await store.get(listsStatesMapAtom))[defaultList.source]).toEqual(defaultList)
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+    expect((await store.get(listsStatesMapAtom))[defaultList.source]).toEqual(defaultList)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    expect(await store.set(addListAtom, defaultList)).toBe(true)
+    expect((await store.get(listsStatesMapAtom))[defaultList.source]).toMatchObject({ widgetAppCode: 'widget-a' })
+  })
+
+  it('keeps the durable marker authoritative with a surviving or partially restored registration', async () => {
+    const store = createStore()
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    await store.set(addListAtom, widgetList)
+    const registrations = store.get(userAddedListsSourcesAtom)
+    await store.set(removeListAtom, widgetList.source)
+    expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([])
+    const saved = await store.get(listsStatesByChainAtom)
+    const reopened = createStore()
+    reopened.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    // Simulate a crash after the IDB removal but before updating localStorage, or the reverse on re-add.
+    reopened.set(userAddedListsSourcesAtom, registrations)
+    await reopened.set(listsStatesByChainAtom, saved)
+    await reopened.set(upsertListsAtom, CHAIN_ID, [widgetList], false, { sources: reopened.get(allListsSourcesAtom) })
+    expect(await reopened.set(addListAtom, widgetList, false)).toBe(false)
+    expect(await reopened.get(listsStatesMapAtom)).toEqual({})
+    await reopened.set(removeListAtom, widgetList.source, 'widget-a', true)
+    expect(
+      (await reopened.get(listsStatesByChainAtom))[CHAIN_ID]?.[getListStorageKey(widgetList.source, 'widget-a')],
+    ).toBe('deleted')
+    expect(await reopened.set(addListAtom, widgetList)).toBe(true)
+    expect((await reopened.get(listsStatesMapAtom))[widgetList.source]).toMatchObject({ isEnabled: true })
+  })
+
+  it('keeps removed widget RWA metadata for consent without making it selectable', async () => {
+    const store = createStore()
+    const list = listState(RWA_LIST_SOURCE)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    await store.set(addListAtom, list)
+    await store.set(removeListAtom, list.source)
+    expect(
+      (await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[getListStorageKey(list.source, 'widget-a')],
+    ).toMatchObject({ isRemoved: true, isEnabled: false })
+    expect((await store.get(rwaTokensAtom)).get(getTokenId(list.list.tokens[0]))).toEqual(list.list.tokens[0])
+    expect(await store.get(listsStatesMapAtom)).toEqual({})
+    expect(await store.set(addListAtom, list, false)).toBe(false)
+    expect(await store.set(addListAtom, list)).toBe(true)
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ isEnabled: true })
   })
 
   it('keeps a removed widget list removed on automatic import but allows an explicit add', async () => {
@@ -435,5 +510,40 @@ describe('independent list ownership and queued persistence', () => {
       isEnabled: false,
       widgetAppCode: 'widget-a',
     })
+  })
+})
+
+describe('per-chain refresh identity', () => {
+  it('does not persist a stale response or advance its timestamp after a newer request', async () => {
+    const store = createStore()
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    const old = listState(DEFAULT_LIST_SOURCE)
+    const fresh = { ...old, list: { ...old.list, name: 'Latest' } }
+    const first = store.set(beginListRefreshAtom, CHAIN_ID)
+    const other = store.set(beginListRefreshAtom, SupportedChainId.BASE)
+    const latest = store.set(beginListRefreshAtom, CHAIN_ID)
+    await store.set(upsertListsAtom, CHAIN_ID, [fresh], false, { request: latest })
+    const time = store.get(lastUpdateTimeAtom)[CHAIN_ID]
+    expect(time).toBeGreaterThan(0)
+    await store.set(upsertListsAtom, CHAIN_ID, [old], false, { request: first })
+    await store.set(upsertListsAtom, SupportedChainId.BASE, [old], false, { request: other })
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[old.source]).toEqual(fresh)
+    expect(store.get(lastUpdateTimeAtom)[CHAIN_ID]).toBe(time)
+    expect((await store.get(listsStatesByChainAtom))[SupportedChainId.BASE]?.[old.source]).toEqual(old)
+  })
+
+  it('checks request identity at the queued write boundary', async () => {
+    const store = createStore()
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    const old = listState(DEFAULT_LIST_SOURCE)
+    const first = store.set(beginListRefreshAtom, CHAIN_ID)
+    const queued = store.set(upsertListsAtom, CHAIN_ID, [old], false, { request: first })
+    const time = store.get(lastUpdateTimeAtom)[CHAIN_ID]
+    store.set(beginListRefreshAtom, CHAIN_ID)
+    await queued
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({})
+    expect(store.get(lastUpdateTimeAtom)[CHAIN_ID]).toBe(time)
   })
 })
