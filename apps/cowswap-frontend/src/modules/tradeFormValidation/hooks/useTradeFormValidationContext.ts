@@ -23,12 +23,7 @@ import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { useCurrentAccountProxy } from 'modules/accountProxy'
 import { useTokensBalancesCombined } from 'modules/combinedBalances'
-import {
-  ApproveRequiredReason,
-  useApproveState,
-  useGetAmountToSignApprove,
-  useIsApprovalOrPermitRequired,
-} from 'modules/erc20Approve'
+import { useApproveState, useGetAmountToSignApprove, useIsApprovalOrPermitRequired } from 'modules/erc20Approve'
 import { RwaTokenStatus, useRwaTokenStatus } from 'modules/rwa'
 import {
   canonicalBatchScheduleQueryAtom,
@@ -53,6 +48,7 @@ import { useSolanaNativeShortfall } from './useSolanaNativeShortfall'
 import { useTokenCustomTradeError } from './useTokenCustomTradeError'
 
 import { TradeFormValidationCommonContext } from '../types'
+import { getApproveRequiredReason } from '../utils/getApproveRequiredReason.utils'
 import { getSwapMaximumSellAmount } from '../utils/getSwapMaximumSellAmount.utils'
 import { isUnsupportedTokenInQuote } from '../utils/isUnsupportedTokenInQuote.utils'
 
@@ -103,16 +99,13 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
 
   const isAnySafe = useAtomValue(isAnySafeAtom)
   const waitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
-  const isNativeSellApproval = !!inputCurrency && getIsNativeToken(inputCurrency)
-
-  // safeBundleApprovalFlow posts orders with SigningScheme.PRESIGN, so Wait & save won't work unless we do a separate approval and swap
-  const isApproveRequired =
-    waitAndSaveEnabled &&
-    !isAnySafe &&
-    !isNativeSellApproval &&
-    rawApprovalReason === ApproveRequiredReason.BundleApproveRequired
-      ? ApproveRequiredReason.Required
-      : rawApprovalReason
+  const isApproveRequired = getApproveRequiredReason({
+    reason: rawApprovalReason,
+    tradeType,
+    isWaitAndSaveEnabled: waitAndSaveEnabled,
+    isAnySafe,
+    isNativeSell: !!inputCurrency && getIsNativeToken(inputCurrency),
+  })
 
   const isInsufficientBalanceOrderAllowed = tradeType === TradeType.LIMIT_ORDER
 
