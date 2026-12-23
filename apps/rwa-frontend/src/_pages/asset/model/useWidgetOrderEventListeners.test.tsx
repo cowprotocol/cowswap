@@ -72,6 +72,16 @@ describe('useWidgetOrderEventListeners', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
   })
 
+  it('keeps the tab after a Safe posts an order', () => {
+    const { store, invalidateQueries, emit } = renderListeners()
+    store.set(assetAccountTabAtomFamily(TICKER), 'activity')
+
+    emit(CowWidgetEvents.ON_POSTED_ORDER, { orderUid: ORDER_UID, isSafeWallet: true })
+
+    expect(store.get(assetAccountTabAtomFamily(TICKER))).toBe('activity')
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
+  })
+
   it('awaits the posted order in the open orders of the wallet and asset', () => {
     const { store, emit } = renderListeners()
 

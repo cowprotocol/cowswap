@@ -1,5 +1,6 @@
 'use client'
 
+import { useAtom } from 'jotai'
 import { type ReactNode, useState } from 'react'
 
 import { useConnection } from 'wagmi'
@@ -8,10 +9,12 @@ import { BalancesStatus } from './BalancesStatus'
 import { HoldingsTable } from './HoldingsTable'
 import styles from './Portfolio.module.css'
 import { PortfolioFilters } from './PortfolioFilters'
+import { PortfolioOpenOrders } from './PortfolioOpenOrders'
 import { PortfolioSummary } from './PortfolioSummary'
 
 import { isEmptyWallet } from '../lib/holdings'
 import { isPortfolioFiltered, NO_PORTFOLIO_FILTER, type PortfolioFilter } from '../lib/portfolioFilter'
+import { type PortfolioTab, portfolioTabAtom } from '../model/portfolioTabAtom'
 import { type Portfolio, usePortfolio } from '../model/usePortfolio'
 
 import type { RwaAssetSummary } from '@/entities/asset'
@@ -20,14 +23,12 @@ import { ConnectButton } from '@/features/connect-wallet'
 import { trackEvent } from '@/shared/lib/analytics'
 import { formatLocalTime } from '@/shared/lib/format'
 import { StatusMessage } from '@/shared/ui/status-message'
-import { type AccountTab, AccountTabs, ActivityTable, OpenOrdersTable } from '@/widgets/account'
+import { type AccountTab, AccountTabs, ActivityTable } from '@/widgets/account'
 
 interface PortfolioContentProps {
   owner: string
   assets: RwaAssetSummary[]
 }
-
-type PortfolioTab = 'positions' | 'orders' | 'activity'
 
 interface PositionsProps {
   portfolio: Portfolio
@@ -66,7 +67,7 @@ function DisconnectedPortfolio(): ReactNode {
 }
 
 function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
-  const [activeTab, setActiveTab] = useState<PortfolioTab>('positions')
+  const [activeTab, setActiveTab] = useAtom(portfolioTabAtom)
   const [filter, setFilter] = useState<PortfolioFilter>(NO_PORTFOLIO_FILTER)
   const portfolio = usePortfolio(owner, assets, filter)
   const { filteredHoldings, orders, activity } = portfolio
@@ -97,18 +98,16 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
       <AccountTabs
         tabs={tabs}
         activeTab={activeTab}
-        onChange={setActiveTab}
+        onChange={(tab) => {
+          if (tab === 'orders') portfolio.refreshOrders()
+          setActiveTab(tab)
+        }}
         toolbar={isAccountEmpty ? undefined : <PortfolioFilters assets={assets} filter={filter} onChange={setFilter} />}
       >
         {activeTab === 'positions' ? (
           <Positions portfolio={portfolio} isWalletEmpty={isWalletEmpty} isFiltered={isFiltered} />
         ) : activeTab === 'orders' ? (
-          <OpenOrdersTable
-            orders={orders.data}
-            error={orders.error}
-            emptyText="No open orders"
-            getLogoUrl={portfolio.getTokenLogoUrl}
-          />
+          <PortfolioOpenOrders portfolio={portfolio} />
         ) : (
           <ActivityTable
             activity={activity.data}

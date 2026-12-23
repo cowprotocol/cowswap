@@ -7,6 +7,7 @@ export { awaitedActivityOrderAtom, awaitedOpenOrderAtom, type AwaitedOrder } fro
 export type { Position } from './lib/chainBalances'
 export { type AccountBalanceSnapshots, useAccountBalanceSnapshots } from './model/useAccountBalanceSnapshots'
 export { type AccountBalances, useAccountBalances } from './model/useAccountBalances'
+export { sessionTabAtom } from './model/sessionTabAtom'
 export { type AccountTab, AccountTabs } from './ui/AccountTabs'
 export { ActivityTable } from './ui/ActivityTable'
 export { ConnectPrompt } from './ui/ConnectPrompt'

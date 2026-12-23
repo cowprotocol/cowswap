@@ -47,8 +47,8 @@ export function useWidgetOrderEventListeners({
     return [
       {
         event: CowWidgetEvents.ON_POSTED_ORDER,
-        handler: ({ orderUid }) => {
-          store.set(assetAccountTabAtomFamily(ticker), 'orders')
+        handler: ({ orderUid, isSafeWallet }) => {
+          if (!isSafeWallet) store.set(assetAccountTabAtomFamily(ticker), 'orders')
           store.set(awaitedOpenOrderAtom, getAwaitedOrder(orderUid, address, ticker))
           refreshAccount()
         },

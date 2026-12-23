@@ -52,6 +52,7 @@ export const openOrdersQueryAtomFamily = atomFamily(
           isAwaitingOpenOrder(awaited, { owner, scope }, state.data)
             ? AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS
             : OPEN_ORDERS_REFRESH_INTERVAL_MS,
+        staleTime: 0,
       }
     }),
   areParamsEqual,

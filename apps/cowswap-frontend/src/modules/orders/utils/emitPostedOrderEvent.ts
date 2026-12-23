@@ -25,6 +25,7 @@ interface PendingOrderNotificationParams {
   orderCreationHash?: string
   isEthFlow?: boolean
   isEoaTwap?: boolean
+  isSafeWallet?: boolean
   explorerUrl?: string | null
 }
 
@@ -40,6 +41,7 @@ export function emitPostedOrderEvent(params: PendingOrderNotificationParams): vo
     outputAmount,
     isEthFlow,
     isEoaTwap,
+    isSafeWallet,
   } = params
 
   const postedOrderPayload: OnPostedOrderPayload = {
@@ -59,6 +61,7 @@ export function emitPostedOrderEvent(params: PendingOrderNotificationParams): vo
     receiver: receiver || undefined,
     isEthFlow,
     isEoaTwap,
+    isSafeWallet,
   }
 
   WIDGET_EVENT_EMITTER.emit(CowWidgetEvents.ON_POSTED_ORDER, postedOrderPayload)

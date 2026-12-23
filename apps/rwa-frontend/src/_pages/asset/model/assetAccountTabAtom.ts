@@ -1,7 +1,11 @@
-import { atom } from 'jotai'
-
 import { atomFamily } from 'jotai-family'
 
-export type AssetAccountTab = 'overview' | 'positions' | 'orders' | 'activity'
+import { sessionTabAtom } from '@/widgets/account'
 
-export const assetAccountTabAtomFamily = atomFamily((_ticker: string) => atom<AssetAccountTab>('overview'))
+const ASSET_ACCOUNT_TABS = ['overview', 'positions', 'orders', 'activity'] as const
+
+export type AssetAccountTab = (typeof ASSET_ACCOUNT_TABS)[number]
+
+export const assetAccountTabAtomFamily = atomFamily((ticker: string) =>
+  sessionTabAtom<AssetAccountTab>(`rwaAssetTab:v1:${ticker}`, ASSET_ACCOUNT_TABS, 'overview'),
+)

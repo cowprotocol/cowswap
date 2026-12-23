@@ -43,7 +43,8 @@ export interface Portfolio {
   failedChainIds: number[]
   balancesProgress: BalancesProgress
   refreshBalances(): void
-  orders: { data: OpenOrder[] | undefined; error: Error | null }
+  orders: { data: OpenOrder[] | undefined; dataUpdatedAt: number; error: Error | null; isFetching: boolean }
+  refreshOrders(): void
   activity: { data: Activity[] | undefined; error: Error | null }
   getLogoUrl(asset: RwaAssetSummary, token?: RwaTokenSummary): string | null
   getTokenLogoUrl(token: RwaTokenSummary): string | null
@@ -85,6 +86,7 @@ interface PortfolioInput {
   positions: Position[] | null
   prices: HoldingPrices
   refreshBalances(): void
+  refreshOrders(): void
   refreshPrices(): void
 }
 
@@ -112,6 +114,8 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
   const markets = marketsData?.items
   const refreshPrices = useCallback(() => void refetchPrices(), [refetchPrices])
   const orders = useAtomValue(openOrdersQueryAtomFamily(params))
+  const { refetch: refetchOrders } = orders
+  const refreshOrders = useCallback(() => void refetchOrders(), [refetchOrders])
   const activity = useAtomValue(activityQueryAtomFamily(params))
 
   const prices = useMemo(() => getHoldingPrices(markets), [markets])
@@ -137,6 +141,7 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
         positions,
         prices,
         refreshBalances,
+        refreshOrders,
         refreshPrices,
       }),
     [
@@ -157,6 +162,7 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
       positions,
       prices,
       refreshBalances,
+      refreshOrders,
       refreshPrices,
     ],
   )
@@ -223,6 +229,7 @@ function toPortfolio({
   positions,
   prices,
   refreshBalances,
+  refreshOrders,
   refreshPrices,
 }: PortfolioInput): Portfolio {
   const getAsset = (token: RwaTokenSummary): RwaAssetSummary | undefined => assetsByTokenKey.get(getTokenKey(token))
@@ -253,7 +260,13 @@ function toPortfolio({
     failedChainIds,
     balancesProgress,
     refreshBalances,
-    orders: { data: filterLegs(orders.data), error: orders.error },
+    orders: {
+      data: filterLegs(orders.data),
+      dataUpdatedAt: orders.dataUpdatedAt,
+      error: orders.error,
+      isFetching: orders.isFetching,
+    },
+    refreshOrders,
     activity: { data: filterLegs(activity.data), error: activity.error },
     getLogoUrl: (asset) => asset.logoUrl ?? null,
     getTokenLogoUrl: (token) => getAsset(token)?.logoUrl ?? null,

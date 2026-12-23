@@ -43,12 +43,13 @@ interface OpenOrdersTableProps {
 }
 
 const NOW_REFRESH_INTERVAL_MS = 30_000
+const SKELETON_ROWS = 3
 
 export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOrdersTableProps): ReactNode {
   const now = useNow(NOW_REFRESH_INTERVAL_MS)
 
   if (!orders) {
-    return <StatusMessage>{error ? `Failed to load orders: ${error.message}` : 'Loading orders…'}</StatusMessage>
+    return error ? <StatusMessage>Failed to load orders: {error.message}</StatusMessage> : <OpenOrdersSkeleton />
   }
 
   if (!orders.length) return <StatusMessage>{emptyText}</StatusMessage>
@@ -121,5 +122,15 @@ function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
         <OrderActionsCell order={order} />
       </td>
     </tr>
+  )
+}
+
+function OpenOrdersSkeleton(): ReactNode {
+  return (
+    <div className={styles.skeleton} role="status" aria-label="Loading orders">
+      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+        <span key={index} className={styles.skeletonRow} />
+      ))}
+    </div>
   )
 }
