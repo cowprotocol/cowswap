@@ -55,7 +55,7 @@ export function useHandleOrderPlacement(
   const store = useStore()
   const setPartiallyFillableOverride = useSetAtom(partiallyFillableOverrideAtom)
   // tx bundling stuff
-  const isSafeBundle = useIsSafeApprovalBundle(tradeContext?.postOrderParams.inputAmount)
+  const isSafeBundle = useIsSafeApprovalBundle(tradeContext?.postOrderParams.inputAmount, { allowUpgrade: false })
   const canUsePermit = Boolean(tradeContext?.allowsOffchainSigning && isSupportedPermitInfo(tradeContext.permitInfo))
   const isSafeApprovalBundle = !isSolana && isSafeBundle && !canUsePermit
   const alternativeModalAnalytics = useAlternativeModalAnalytics()

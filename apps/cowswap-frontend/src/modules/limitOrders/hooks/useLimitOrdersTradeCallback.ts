@@ -36,7 +36,7 @@ export function useLimitOrdersTradeCallback(
   const tradeContext = useTradeFlowContext()
   const solanaContext = useSolanaTradeFlowContext()
   const safeBundleFlowContext = useSafeBundleFlowContext(tradeContext)
-  const isSafeBundle = useIsSafeApprovalBundle(tradeContext?.postOrderParams.inputAmount)
+  const isSafeBundle = useIsSafeApprovalBundle(tradeContext?.postOrderParams.inputAmount, { allowUpgrade: false })
   const canUsePermit = Boolean(tradeContext?.allowsOffchainSigning && isSupportedPermitInfo(tradeContext.permitInfo))
   // Solana has no Safe-wallet/bundling concept — same precedence swap's own dispatcher gives it.
   const shouldUseSafeBundle = !isSolana && isSafeBundle && !canUsePermit

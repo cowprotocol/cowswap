@@ -287,18 +287,29 @@ describe('useLimitOrdersTradeCallback', () => {
       expect(mockTradeFlow).not.toHaveBeenCalled()
     })
 
-    it('uses the bundle flow for an atomic-capable non-Safe EVM wallet', async () => {
-      mockUseIsSafeApprovalBundle.mockReturnValue(true)
-      mockUseTradeFlowContext.mockReturnValue({
+    it.each(['supported', 'ready'] as const)('selects the non-Safe EVM flow for atomic status %s', async (status) => {
+      mockUseIsSafeApprovalBundle.mockImplementation(
+        (_amount, options) => status === 'supported' || options?.allowUpgrade !== false,
+      )
+      const tradeContext = {
         ...tradeContextMock,
         postOrderParams: { ...tradeContextMock.postOrderParams, isSafeWallet: false },
-      } as never)
+      }
+      mockUseTradeFlowContext.mockReturnValue(tradeContext)
       const context = { postOrderParams: { isSafeWallet: false } } as never
       mockUseSafeBundleFlowContext.mockReturnValue(context)
       const { result } = renderTradeCallback()
       await result.current()
-      expect(mockSafeBundleFlow).toHaveBeenCalledWith(context, tradeFlowParamsMock)
-      expect(mockTradeFlow).not.toHaveBeenCalled()
+      expect(mockUseIsSafeApprovalBundle).toHaveBeenCalledWith(tradeContext.postOrderParams.inputAmount, {
+        allowUpgrade: false,
+      })
+      if (status === 'supported') {
+        expect(mockSafeBundleFlow).toHaveBeenCalledWith(context, tradeFlowParamsMock)
+        expect(mockTradeFlow).not.toHaveBeenCalled()
+      } else {
+        expect(mockTradeFlow).toHaveBeenCalledWith(tradeContext, tradeFlowParamsMock)
+        expect(mockSafeBundleFlow).not.toHaveBeenCalled()
+      }
     })
 
     it('uses the regular tradeFlow instead of a safe bundle when the wallet supports permit', async () => {
