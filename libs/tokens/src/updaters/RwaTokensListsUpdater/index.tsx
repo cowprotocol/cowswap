@@ -1,19 +1,15 @@
 import { useAtomValue, useSetAtom } from 'jotai'
-import { ReactNode, useEffect, useMemo } from 'react'
+import { ReactNode, useMemo } from 'react'
+
+import { normalizeError } from '@cowprotocol/common-utils'
 
 import useSWR, { SWRConfiguration } from 'swr'
 
-import { getMissingRwaLists, MissingRwaList } from './getMissingRwaLists'
+import { getMissingRwaLists } from './getMissingRwaLists'
 
 import { fetchTokenList } from '../../services/fetchTokenList'
 import { upsertListsAtom } from '../../state/tokenLists/tokenListsActionsAtom'
 import { listsStatesByChainAtom } from '../../state/tokenLists/tokenListsStateAtom'
-import { ListState } from '../../types'
-
-interface FetchedRwaList {
-  chainId: MissingRwaList['chainId']
-  listState: ListState
-}
 
 const swrOptions: SWRConfiguration = {
   revalidateOnFocus: false,
@@ -21,48 +17,30 @@ const swrOptions: SWRConfiguration = {
 }
 
 /**
- * `TokensListsUpdater` only stores the lists of the current chain, while a cross-chain swap can buy an RWA
- * token on a chain the user has never opened. Without that chain's RWA list the token is not known as RWA,
- * and the consent fallback does not apply to it while its restriction is unresolved.
+ * Cross-chain swaps can buy RWA tokens on chains a user has never opened, so their metadata must
+ * be loaded independently of the current chain's list updater.
  */
 export function RwaTokensListsUpdater(): ReactNode {
   const listsStatesByChain = useAtomValue(listsStatesByChainAtom)
   const upsertLists = useSetAtom(upsertListsAtom)
-
   const missingLists = useMemo(() => getMissingRwaLists(listsStatesByChain), [listsStatesByChain])
 
-  const { data: fetchedLists } = useSWR<FetchedRwaList[]>(
+  useSWR(
     missingLists.length ? ['RwaTokensListsUpdater', missingLists] : null,
-    () => fetchRwaLists(missingLists),
+    async () => {
+      // Each chain gets a write attempt even if another fails. SWR retries both fetch and persistence errors.
+      const results = await Promise.allSettled(
+        missingLists.map(async ({ chainId, list }) => {
+          const state = await fetchTokenList(list)
+          await upsertLists(chainId, [state])
+        }),
+      )
+      const rejected = results.find((result) => result.status === 'rejected')
+      if (rejected) throw normalizeError(rejected.reason)
+      return true
+    },
     swrOptions,
   )
 
-  useEffect(() => {
-    if (!fetchedLists?.length) return
-
-    // Sequential: each upsert reads the whole stored state, so concurrent ones would overwrite each other
-    void fetchedLists.reduce(
-      (previous, { chainId, listState }) => previous.then(() => upsertLists(chainId, [listState])),
-      Promise.resolve(),
-    )
-  }, [fetchedLists, upsertLists])
-
   return null
-}
-
-async function fetchRwaLists(missingLists: MissingRwaList[]): Promise<FetchedRwaList[]> {
-  const results = await Promise.allSettled(
-    missingLists.map(async ({ chainId, list }) => ({ chainId, listState: await fetchTokenList(list) })),
-  )
-
-  const fetched = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
-
-  // Throwing hands a total failure to SWR's error retry; after a partial one, upserting the fetched lists
-  // changes the SWR key, so the still-missing lists are fetched again under the new key
-  if (!fetched.length) {
-    const rejected = results.find((result): result is PromiseRejectedResult => result.status === 'rejected')
-    throw rejected?.reason
-  }
-
-  return fetched
 }

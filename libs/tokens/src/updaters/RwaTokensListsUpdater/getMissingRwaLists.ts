@@ -22,7 +22,7 @@ export function getMissingRwaLists(listsStatesByChain: Partial<TokenListsByChain
       .filter((list) => {
         const stored = chainState?.[list.source]
 
-        return !stored || stored === 'deleted'
+        return !stored || stored === 'deleted' || !!stored.widgetAppCode
       })
       .map((list) => ({ chainId, list }))
   })
