@@ -29,6 +29,8 @@ import { getSwapErrorMessage } from 'common/utils/getSwapErrorMessage'
 import { useGetPlacedOrderTab } from './useGetPlacedOrderTab'
 import { useLimitOrdersTradeCallback } from './useLimitOrdersTradeCallback'
 
+import { getApprovalAmount } from '../utils/getApprovalAmount.utils'
+
 export interface UseHandleOrderPlacementResult {
   callback: () => Promise<void>
   isTradeContextReady: boolean
@@ -54,7 +56,7 @@ export function useHandleOrderPlacement(
   const store = useStore()
   const setPartiallyFillableOverride = useSetAtom(partiallyFillableOverrideAtom)
   // tx bundling stuff
-  const isSafeBundle = useIsSafeApprovalBundle(tradeContext?.postOrderParams.inputAmount, { allowUpgrade: false })
+  const isSafeBundle = useIsSafeApprovalBundle(getApprovalAmount(tradeContext), { allowUpgrade: false })
   const canUsePermit = Boolean(tradeContext?.allowsOffchainSigning && isSupportedPermitInfo(tradeContext.permitInfo))
   const isSafeApprovalBundle = !isSolana && isSafeBundle && !canUsePermit
   const alternativeModalAnalytics = useAlternativeModalAnalytics()

@@ -24,6 +24,7 @@ import { tradeFlow } from '../services/tradeFlow'
 import { TradeFlowContext } from '../services/types'
 import { LimitOrdersSettingsState } from '../state/limitOrdersSettingsAtom'
 import { calculateLimitOrdersDeadline } from '../utils/calculateLimitOrdersDeadline'
+import { getApprovalAmount } from '../utils/getApprovalAmount.utils'
 
 export function useLimitOrdersTradeCallback(
   priceImpact: PriceImpact,
@@ -36,7 +37,7 @@ export function useLimitOrdersTradeCallback(
   const tradeContext = useTradeFlowContext()
   const solanaContext = useSolanaTradeFlowContext()
   const safeBundleFlowContext = useSafeBundleFlowContext(tradeContext)
-  const isSafeBundle = useIsSafeApprovalBundle(tradeContext?.postOrderParams.inputAmount, { allowUpgrade: false })
+  const isSafeBundle = useIsSafeApprovalBundle(getApprovalAmount(tradeContext), { allowUpgrade: false })
   const canUsePermit = Boolean(tradeContext?.allowsOffchainSigning && isSupportedPermitInfo(tradeContext.permitInfo))
   // Solana has no Safe-wallet/bundling concept — same precedence swap's own dispatcher gives it.
   const shouldUseSafeBundle = !isSolana && isSafeBundle && !canUsePermit

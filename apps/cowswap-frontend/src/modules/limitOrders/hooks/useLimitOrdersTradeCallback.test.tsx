@@ -312,6 +312,20 @@ describe('useLimitOrdersTradeCallback', () => {
       }
     })
 
+    it('selects the bundle by the approval amount instead of the sell amount', async () => {
+      const allowance = 150n
+      mockUseIsSafeApprovalBundle.mockImplementation((amount) => BigInt(amount?.quotient.toString() ?? 0) > allowance)
+      mockUseTradeFlowContext.mockReturnValue({ ...tradeContextMock, amountToApprove: 200n })
+      mockUseSafeBundleFlowContext.mockReturnValue({ postOrderParams: { isSafeWallet: false } } as never)
+
+      const { result } = renderTradeCallback()
+
+      await result.current()
+
+      expect(mockSafeBundleFlow).toHaveBeenCalled()
+      expect(mockTradeFlow).not.toHaveBeenCalled()
+    })
+
     it('uses the regular tradeFlow instead of a safe bundle when the wallet supports permit', async () => {
       mockUseIsSafeApprovalBundle.mockReturnValue(true)
       mockUseTradeFlowContext.mockReturnValue({

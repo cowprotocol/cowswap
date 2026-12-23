@@ -318,6 +318,19 @@ describe('useHandleOrderPlacement', () => {
     },
   )
 
+  it('detects the approval bundle by the approval amount instead of the sell amount', () => {
+    const allowance = BigInt(tradeContextMock.postOrderParams.inputAmount.quotient.toString()) + 1n
+    mockUseIsSafeApprovalBundle.mockImplementation((amount) => BigInt(amount?.quotient.toString() ?? 0) > allowance)
+    mockUseTradeFlowContext.mockReturnValue({ ...tradeContextMock, amountToApprove: allowance + 1n })
+
+    const { result } = renderHook(
+      () => useHandleOrderPlacement(priceImpactMock, defaultLimitOrdersSettings, tradeConfirmActions),
+      { wrapper },
+    )
+
+    expect(result.current.isSafeApprovalBundle).toBe(true)
+  })
+
   it('uses the regular permit flow instead of an approval bundle', async () => {
     mockUseIsSafeApprovalBundle.mockReturnValue(true)
     const permitTradeContext = {
