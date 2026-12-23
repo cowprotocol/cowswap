@@ -11,6 +11,7 @@ import {
   OrderStatus,
   requestOrderCancellation,
   resolvePresignBatch,
+  updateOrder,
   rejectHiddenPresignOrder,
   preSignOrders,
   SerializedOrder,
@@ -362,13 +363,31 @@ describe('EIP-5792 presign batches', () => {
       resolvePresignBatch({ chainId: CHAIN_ID, orderId: order.id, batchId: 'batch-id', status: 'success' }),
     )
     const confirmed = reducer(resolved, preSignOrders({ chainId: CHAIN_ID, ids: [order.id], isSafeWallet: false }))
-    expect(confirmed[CHAIN_ID]?.pending[order.id]?.order.presignBatch).toMatchObject({
-      status: 'success',
-      apiConfirmed: true,
+    expect(resolved[CHAIN_ID]?.pending[order.id]?.order.isPresignConfirmedByApi).toBeUndefined()
+    expect(confirmed[CHAIN_ID]?.pending[order.id]?.order).toMatchObject({
+      isPresignConfirmedByApi: true,
+      presignBatch: { status: 'success' },
     })
     expect(resolved[CHAIN_ID]?.pending[order.id]?.order.openSince).toBe(1000)
     expect(confirmed[CHAIN_ID]?.pending[order.id]?.order.openSince).toBe(1000)
     clock.mockRestore()
+  })
+
+  it('remembers an order-book confirmation that arrives before the wallet returns the batch ID', () => {
+    const { state, order } = setupHiddenPresign(true)
+    const confirmed = reducer(state, preSignOrders({ chainId: CHAIN_ID, ids: [order.id], isSafeWallet: false }))
+    const tracked = reducer(
+      confirmed,
+      updateOrder({
+        chainId: CHAIN_ID,
+        order: { id: order.id, presignBatch: { id: 'batch-id', connectorId: 'wallet' } },
+        isSafeWallet: false,
+      }),
+    )
+    expect(tracked[CHAIN_ID]?.pending[order.id]?.order).toMatchObject({
+      isPresignConfirmedByApi: true,
+      presignBatch: { id: 'batch-id' },
+    })
   })
 
   it('does not revive an expired order after a stale presign response', () => {

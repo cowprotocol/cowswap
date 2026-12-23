@@ -312,9 +312,9 @@ export default createReducer(initialState, (builder) =>
           orderObject.order.status = OrderStatus.PENDING
           orderObject.order.openSince ??= now
           revealConfirmedPresignBundle(orderObject.order)
+          orderObject.order.isPresignConfirmedByApi = true
           if (orderObject.order.presignBatch) {
             orderObject.order.presignBatch.status = 'success'
-            orderObject.order.presignBatch.apiConfirmed = true
           }
 
           addOrderToState(state, chainId, id, 'pending', orderObject.order, isSafeWallet)

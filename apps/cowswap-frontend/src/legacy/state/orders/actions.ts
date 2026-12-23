@@ -84,9 +84,10 @@ export interface BaseOrder extends OrderCreation {
   waitAndSaveVolumeFee?: WaitAndSaveVolumeFee
 
   // Wallet specific
-  presignBatch?: { id: string; connectorId: string; status?: 'success' | 'failure'; apiConfirmed?: boolean }
+  presignBatch?: { id: string; connectorId: string; status?: 'success' | 'failure' }
   // Persisted before submission so order-book confirmation can recover interrupted non-Safe bundles.
   isNonSafePresignBundle?: boolean
+  isPresignConfirmedByApi?: boolean
   presignSubmissionRejected?: boolean
   presignGnosisSafeTxHash?: string // Gnosis Safe tx
   presignGnosisSafeTx?: SafeMultisigTransactionResponse // Gnosis Safe transaction info
