@@ -14,12 +14,13 @@ import {
   walletCapabilitiesAtom,
 } from './walletCapabilitiesAtom'
 
-import { isSafeAppAtom, isSafeViaWcAtom, isSafeWalletAtom } from '../../wagmi/state/walletMetadata.atoms'
+import { isEoaAtom, isSafeAppAtom, isSafeViaWcAtom, isSafeWalletAtom } from '../../wagmi/state/walletMetadata.atoms'
 import { walletInfoAtom } from '../state'
 
 /** Mocked module exports writable primitives; Jest widens atom types, so casts are required for store.set. */
 const writableIsSafeAppAtom = isSafeAppAtom as WritableAtom<boolean | null, [boolean | null], unknown>
 const writableIsSafeViaWcAtom = isSafeViaWcAtom as WritableAtom<boolean | null, [boolean | null], unknown>
+const writableIsEoaAtom = isEoaAtom as WritableAtom<boolean | null, [boolean | null], unknown>
 const writableIsSafeWalletAtom = isSafeWalletAtom as WritableAtom<boolean, [boolean], unknown>
 
 import type { WalletCapabilities } from './walletCapabilitiesAtom'
@@ -29,6 +30,7 @@ jest.mock('../../wagmi/state/walletMetadata.atoms', () => {
   const jotai = require('jotai') as typeof import('jotai')
 
   return {
+    isEoaAtom: jotai.atom(true),
     isSafeAppAtom: jotai.atom(false),
     isSafeViaWcAtom: jotai.atom(false),
     isSafeWalletAtom: jotai.atom(false),
@@ -397,6 +399,18 @@ describe('isAtomicBatchSupportedWithoutUpgradeAtom', () => {
     expect(await store.get(isAtomicBatchSupportedAsyncAtom)).toBe(true)
 
     store.set(writableIsSafeWalletAtom, true)
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
+  })
+
+  it('does not bundle for an injected contract wallet until it is known not to be a Safe', async () => {
+    const store = createStore()
+    setWalletInfo(store)
+    store.set(writableIsEoaAtom, null)
+    mockGetCapabilities.mockResolvedValue({ atomic: { status: 'supported' } })
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(false)
+
+    store.set(writableIsEoaAtom, true)
     expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
   })
 
