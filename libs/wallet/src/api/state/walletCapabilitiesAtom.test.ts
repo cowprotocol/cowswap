@@ -14,7 +14,13 @@ import {
   walletCapabilitiesAtom,
 } from './walletCapabilitiesAtom'
 
-import { isEoaAtom, isSafeAppAtom, isSafeViaWcAtom, isSafeWalletAtom } from '../../wagmi/state/walletMetadata.atoms'
+import {
+  accountTypeLoadableAtom,
+  isEoaAtom,
+  isSafeAppAtom,
+  isSafeViaWcAtom,
+  isSafeWalletAtom,
+} from '../../wagmi/state/walletMetadata.atoms'
 import { walletInfoAtom } from '../state'
 
 /** Mocked module exports writable primitives; Jest widens atom types, so casts are required for store.set. */
@@ -22,6 +28,11 @@ const writableIsSafeAppAtom = isSafeAppAtom as WritableAtom<boolean | null, [boo
 const writableIsSafeViaWcAtom = isSafeViaWcAtom as WritableAtom<boolean | null, [boolean | null], unknown>
 const writableIsEoaAtom = isEoaAtom as WritableAtom<boolean | null, [boolean | null], unknown>
 const writableIsSafeWalletAtom = isSafeWalletAtom as WritableAtom<boolean, [boolean], unknown>
+const writableAccountTypeLoadableAtom = accountTypeLoadableAtom as unknown as WritableAtom<
+  { state: string },
+  [{ state: string }],
+  unknown
+>
 
 import type { WalletCapabilities } from './walletCapabilitiesAtom'
 import type { WalletInfo } from '../types'
@@ -30,6 +41,7 @@ jest.mock('../../wagmi/state/walletMetadata.atoms', () => {
   const jotai = require('jotai') as typeof import('jotai')
 
   return {
+    accountTypeLoadableAtom: jotai.atom({ state: 'hasData' }),
     isEoaAtom: jotai.atom(true),
     isSafeAppAtom: jotai.atom(false),
     isSafeViaWcAtom: jotai.atom(false),
@@ -412,6 +424,30 @@ describe('isAtomicBatchSupportedWithoutUpgradeAtom', () => {
 
     store.set(writableIsEoaAtom, true)
     expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
+  })
+
+  it('stays unknown while the account type is loading', async () => {
+    const store = createStore()
+    setWalletInfo(store)
+    store.set(writableIsEoaAtom, null)
+    store.set(writableAccountTypeLoadableAtom, { state: 'loading' })
+    mockGetCapabilities.mockResolvedValue({ atomic: { status: 'supported' } })
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBeNull()
+
+    store.set(writableAccountTypeLoadableAtom, { state: 'hasData' })
+    store.set(writableIsEoaAtom, true)
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
+  })
+
+  it('does not wait forever when the account type lookup fails', async () => {
+    const store = createStore()
+    setWalletInfo(store)
+    store.set(writableIsEoaAtom, null)
+    store.set(writableAccountTypeLoadableAtom, { state: 'hasError' })
+    mockGetCapabilities.mockResolvedValue({ atomic: { status: 'supported' } })
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(false)
   })
 
   it('does not bundle on Solana', async () => {

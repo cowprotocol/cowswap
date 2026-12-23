@@ -9,7 +9,13 @@ import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import ms from 'ms.macro'
 
 import { wagmiConfig } from '../../wagmi/config'
-import { isEoaAtom, isSafeAppAtom, isSafeViaWcAtom, isSafeWalletAtom } from '../../wagmi/state/walletMetadata.atoms'
+import {
+  accountTypeLoadableAtom,
+  isEoaAtom,
+  isSafeAppAtom,
+  isSafeViaWcAtom,
+  isSafeWalletAtom,
+} from '../../wagmi/state/walletMetadata.atoms'
 import { walletInfoAtom } from '../state'
 import { isUnsupportedMethodError } from '../utils/isUnsupportedMethodError'
 
@@ -113,8 +119,11 @@ export const isAtomicBatchSupportedWithoutUpgradeAsyncAtom = atom(async (get): P
   if (isSafe) return get(isSafeWalletAtom)
 
   const capabilities = await get(walletCapabilitiesAtom)
+  if (capabilities?.atomic?.status !== 'supported') return false
+  if (get(accountTypeLoadableAtom).state === 'loading') return null
+
   // An imported Safe on an injected connector looks like any other contract until its Safe lookup settles.
-  return capabilities?.atomic?.status === 'supported' && get(isEoaAtom) === true
+  return get(isEoaAtom) === true
 })
 
 const isAtomicBatchSupportedWithoutUpgradeLoadableAtom = loadable(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)

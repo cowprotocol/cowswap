@@ -67,12 +67,13 @@ jest.mock('@cowprotocol/wallet', () => {
   // different, unconfigured mock instance than the one this file's `beforeEach`/tests configure via the
   // `useWalletInfo` import below - the same disconnected-mock footgun documented above for `modules/tradeFlow`.
   const useWalletInfoMock = jest.fn()
+  const useIsTxBundlingSupportedMock = jest.fn()
 
   return new Proxy(actual, {
     get: (target, property) => {
       switch (property) {
         case 'useIsTxBundlingSupported': {
-          return jest.fn()
+          return useIsTxBundlingSupportedMock
         }
         case 'useWalletInfo': {
           return useWalletInfoMock
@@ -218,6 +219,17 @@ describe('useHandleOrderPlacement', () => {
     expect(limitOrdersStateResultAfter.current.recipient).toBe(null)
     expect(revealOrderInOrdersTable).toHaveBeenCalledWith('0xOrderHash', OrderTabId.OPEN)
     expect(navigateToOrdersTableTab).not.toHaveBeenCalled()
+  })
+
+  it('is not ready while the wallet bundling support is unknown', () => {
+    mockIsBundlingSupported.mockImplementation(() => null)
+
+    const { result } = renderHook(
+      () => useHandleOrderPlacement(priceImpactMock, defaultLimitOrdersSettings, tradeConfirmActions),
+      { wrapper },
+    )
+
+    expect(result.current.isTradeContextReady).toBe(false)
   })
 
   it('reports isTradeContextReady from the EVM context when not on Solana', () => {
