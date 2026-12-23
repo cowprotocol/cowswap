@@ -8,7 +8,7 @@ msgstr ""
 "Language: fr\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-22 01:51\n"
+"PO-Revision-Date: 2026-12-23 11:20\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -1017,6 +1017,10 @@ msgstr "h"
 #: apps/cowswap-frontend/src/modules/ethFlow/services/ethFlow/index.ts
 msgid "EthFlow contract ({actualContractAddress}) address don't match the expected address for chain {chainId} ({expectedContractAddress}). Please refresh the page and try again."
 msgstr "L’adresse du contrat EthFlow ({actualContractAddress}) ne correspond pas à l’adresse attendue sur la chaîne {chainId} ({expectedContractAddress}). Actualisez la page et réessayez."
+
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
+msgid "Your order activation date & time."
+msgstr ""
 
 #: apps/cowswap-frontend/src/modules/trade/containers/WrapNativeModal/index.tsx
 msgid "Unwrapping {inputSymbol}"
@@ -3332,6 +3336,10 @@ msgstr "Wrappez vos {nativeSymbol} et profitez de l’expérience classique avec
 msgid "Languages"
 msgstr "Langues"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmDetails.tsx
+msgid "The first part of your TWAP order will become active with the next batch, at {startTimeDisplay}."
+msgstr ""
+
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/CustomDeadlineDialog/CustomDeadlineDialog.pure.tsx
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/CustomDeadlineDialog/CustomDeadlineDialog.pure.tsx
 msgid "Set custom deadline"
@@ -4503,6 +4511,7 @@ msgstr "Trop <0>occupé</0> <1/>pour voter ?"
 msgid "Try TWAP"
 msgstr "Essayer TWAP"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Header/ordersTableHeader.constants.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Header/ordersTableHeader.constants.tsx
 msgid "Expiration"
 msgstr "Expiration"
@@ -9450,6 +9459,10 @@ msgstr "Confirmer avec votre wallet"
 #~ msgid "applied!"
 #~ msgstr "applied!"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
+#~ msgid "Your order becomes active on this date & time. It will remain open until it expires or is filled."
+#~ msgstr "Your order becomes active on this date & time. It will remain open until it expires or is filled."
+
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 #~ msgid "Confirm setup in your connected wallet. This registers just-in-time funding and creates the TWAP."
 #~ msgstr "Confirm setup in your connected wallet. This registers just-in-time funding and creates the TWAP."
@@ -11364,6 +11377,9 @@ msgstr "1A"
 #~ msgid "🐦 Not at Breakpoint? Follow <0>{TWITTER_HANDLE}</0> and send us a love message. We will share some with you."
 #~ msgstr "🐦 Not at Breakpoint? Follow <0>{TWITTER_HANDLE}</0> and send us a love message. We will share some with you."
 
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Header/ordersTableHeader.constants.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Header/ordersTableHeader.constants.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWidget/tooltips.tsx
 msgid "Start time"
 msgstr "Heure de début"
