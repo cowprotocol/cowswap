@@ -14,12 +14,13 @@ import {
   walletCapabilitiesAtom,
 } from './walletCapabilitiesAtom'
 
-import { isSafeAppAtom, isSafeViaWcAtom } from '../../wagmi/state/walletMetadata.atoms'
+import { isSafeAppAtom, isSafeViaWcAtom, isSafeWalletAtom } from '../../wagmi/state/walletMetadata.atoms'
 import { walletInfoAtom } from '../state'
 
 /** Mocked module exports writable primitives; Jest widens atom types, so casts are required for store.set. */
 const writableIsSafeAppAtom = isSafeAppAtom as WritableAtom<boolean | null, [boolean | null], unknown>
 const writableIsSafeViaWcAtom = isSafeViaWcAtom as WritableAtom<boolean | null, [boolean | null], unknown>
+const writableIsSafeWalletAtom = isSafeWalletAtom as WritableAtom<boolean, [boolean], unknown>
 
 import type { WalletCapabilities } from './walletCapabilitiesAtom'
 import type { WalletInfo } from '../types'
@@ -30,6 +31,7 @@ jest.mock('../../wagmi/state/walletMetadata.atoms', () => {
   return {
     isSafeAppAtom: jotai.atom(false),
     isSafeViaWcAtom: jotai.atom(false),
+    isSafeWalletAtom: jotai.atom(false),
   }
 })
 
@@ -366,6 +368,7 @@ describe('isAtomicBatchSupportedWithoutUpgradeAtom', () => {
     const store = createStore()
     setWalletInfo(store)
     store.set(writableIsSafeAppAtom, true)
+    store.set(writableIsSafeWalletAtom, true)
 
     expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
     expect(mockGetCapabilities).not.toHaveBeenCalled()
@@ -375,8 +378,25 @@ describe('isAtomicBatchSupportedWithoutUpgradeAtom', () => {
     const store = createStore()
     setWalletInfo(store)
     store.set(writableIsSafeViaWcAtom, true)
+    store.set(writableIsSafeWalletAtom, true)
     mockGetCapabilities.mockResolvedValue({ atomic: { status } })
 
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
+  })
+
+  it.each([
+    ['Safe App', writableIsSafeAppAtom],
+    ['Safe via WalletConnect', writableIsSafeViaWcAtom],
+  ] as const)('does not bundle for a %s until its Safe info has loaded', async (_name, safeAtom) => {
+    const store = createStore()
+    setWalletInfo(store)
+    store.set(safeAtom, true)
+    mockGetCapabilities.mockResolvedValue({ atomic: { status: 'supported' } })
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(false)
+    expect(await store.get(isAtomicBatchSupportedAsyncAtom)).toBe(true)
+
+    store.set(writableIsSafeWalletAtom, true)
     expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
   })
 

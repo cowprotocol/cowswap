@@ -9,7 +9,7 @@ import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import ms from 'ms.macro'
 
 import { wagmiConfig } from '../../wagmi/config'
-import { isSafeAppAtom, isSafeViaWcAtom } from '../../wagmi/state/walletMetadata.atoms'
+import { isSafeAppAtom, isSafeViaWcAtom, isSafeWalletAtom } from '../../wagmi/state/walletMetadata.atoms'
 import { walletInfoAtom } from '../state'
 import { isUnsupportedMethodError } from '../utils/isUnsupportedMethodError'
 
@@ -108,7 +108,9 @@ export const isAtomicBatchSupportedWithoutUpgradeAsyncAtom = atom(async (get): P
   const isSafe = get(isSafeAppAtom) || get(isSafeViaWcAtom)
   const supported = await get(isAtomicBatchSupportedAsyncAtom)
 
-  if (supported !== true || isSafe) return supported
+  if (supported !== true) return supported
+  // Until Safe info loads, the order would be tracked as a non-Safe bundle and lose its Safe transaction hash.
+  if (isSafe) return get(isSafeWalletAtom)
 
   const capabilities = await get(walletCapabilitiesAtom)
   return capabilities?.atomic?.status === 'supported'
