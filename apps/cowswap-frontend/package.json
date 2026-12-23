@@ -55,7 +55,7 @@
     "@cowprotocol/sdk-cow-shed": "0.6.13",
     "@cowprotocol/sdk-order-book": "6.0.0",
     "@cowprotocol/sdk-trading": "3.0.0",
-    "@cowprotocol/sdk-trading-solana": "3.1.0",
+    "@cowprotocol/sdk-trading-solana": "3.2.0",
     "@cowprotocol/sdk-viem-adapter": "1.0.1",
     "@cowprotocol/sdk-composable": "1.8.22",
     "@cowprotocol/snackbars": "workspace:*",
