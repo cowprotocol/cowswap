@@ -12,7 +12,7 @@ import { useCancelOrder, useOrderCancellation } from '../model/useCancelOrder'
 import type { CancellationType } from '../api/cancelOrder'
 import type { OpenOrder } from '../api/openOrders'
 
-import { getCowExplorerOrderUrl, getCowExplorerTwapUrl, getExplorerTxUrl } from '@/shared/lib/chain'
+import { getCowExplorerOrderUrl, getCowExplorerTwapUrl } from '@/shared/lib/chain'
 import { LinkIcon, TrashIcon } from '@/shared/ui/icons'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -28,24 +28,10 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
   const cancel = useCancelOrder()
   const forgetFailedCancellation = useSetAtom(forgetFailedOrderCancellationAtom)
 
-  useEffect(() => {
-    return () => forgetFailedCancellation(order.uid)
-  }, [forgetFailedCancellation, order.uid])
+  useEffect(() => () => forgetFailedCancellation(order.uid), [forgetFailedCancellation, order.uid])
 
   if (cancellation?.status === 'signing') {
     return <span className={styles.secondary}>Confirm in your wallet…</span>
-  }
-
-  if (cancellation?.status === 'pending') {
-    const txUrl = getExplorerTxUrl(order.chainId, cancellation.txHash)
-
-    return txUrl ? (
-      <a className={styles.link} href={txUrl} target="_blank" rel="noopener noreferrer">
-        Cancelling…&nbsp;↗
-      </a>
-    ) : (
-      <span className={styles.secondary}>Cancelling…</span>
-    )
   }
 
   const explorerUrl = getOrderExplorerUrl(order)
@@ -55,7 +41,7 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
           {
             label: 'View on explorer',
             icon: <LinkIcon />,
-            onSelect: () => window.open(explorerUrl, '_blank', 'noopener,noreferrer'),
+            href: explorerUrl,
           },
         ]
       : []),
@@ -72,6 +58,11 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
           Cancellation failed
         </Tooltip>
       )}
+      {cancellation?.status === 'replaced' && (
+        <Tooltip className={styles.error} content="Transaction was cancelled or sped up">
+          Replaced
+        </Tooltip>
+      )}
     </>
   )
 }
@@ -86,6 +77,8 @@ function cancelItem(label: string, type: CancellationType, cancel: (type: Cancel
 }
 
 function getCancelItems(order: OpenOrder, cancel: (type: CancellationType) => void): RowMenuItem[] {
+  if (order.isCancelling) return []
+
   // The UID cancellations don't stop a TWAP. A Safe's TWAP is cancelled in the trade widget
   if (order.type === 'twap') return order.cowShedTwap ? [cancelItem('Cancel on-chain', 'hard', cancel)] : []
 

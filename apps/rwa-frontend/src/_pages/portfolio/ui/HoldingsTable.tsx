@@ -272,7 +272,7 @@ function TokenRow({
                   {
                     label: 'View token on explorer',
                     icon: <LinkIcon />,
-                    onSelect: () => window.open(explorerUrl, '_blank', 'noopener,noreferrer'),
+                    href: explorerUrl,
                   },
                 ]
               : []),
