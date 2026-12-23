@@ -1,3 +1,4 @@
+import { normalizeError } from '@cowprotocol/common-utils'
 import { localForageJotai } from '@cowprotocol/core'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
@@ -64,19 +65,21 @@ const STEPS: RetiredListsStep[] = [
  *
  * A step no-ops once its key or any later one exists, so it is safe to call on every load: an older
  * build, or a tab still running one, writes the old key again, and migrating that a second time would
- * put its stale state over everything the user has changed since. The old key is left in place for that
- * older build to keep using.
+ * put its stale state over everything the user has changed since. Retain v9 for rollback to the
+ * previous build. This snapshot does not synchronize changes made by older tabs after migration.
  *
  * Held under a cross-tab lock: two tabs opened together could otherwise both pass the existence check,
  * and the slower one would write its snapshot over the state the faster one has already initialized.
  */
-export async function migrateRetiredTokenLists(): Promise<void> {
-  await withMigrationLock(async () => {
+export async function migrateRetiredTokenLists(): Promise<string | void> {
+  return withMigrationLock(async () => {
     for (let index = 0; index < STEPS.length; index++) {
       const laterKeys = STEPS.slice(index).map((step) => step.newKey)
 
-      await runStep(STEPS[index], laterKeys)
+      const fallback = await runStep(STEPS[index], laterKeys)
+      if (fallback !== undefined) return fallback
     }
+    return undefined
   })
 }
 
@@ -128,46 +131,45 @@ function migrateChainStates(
   return migrated
 }
 
+function parseStoredLists(raw: string, key: string): Partial<TokenListsByChainState> | undefined {
+  try {
+    const stored: unknown = JSON.parse(raw)
+    if (isListsStateShape(stored)) return stored
+  } catch (err: unknown) {
+    const error = normalizeError(err)
+    console.error(`[Migration] Invalid JSON in ${key}:`, error)
+    return
+  }
+  console.error(`[Migration] Unexpected shape of ${key}, leaving it in place`)
+}
+
 async function runStep(
   { oldKey, newKey, retiredSources, scopeWidgetLists }: RetiredListsStep,
   laterKeys: string[],
-): Promise<void> {
-  try {
-    for (const key of laterKeys) {
-      if (await localForageJotai.getItem(key)) {
-        return
-      }
-    }
-
-    const storedRaw = await localForageJotai.getItem<string>(oldKey)
-
-    if (!storedRaw) {
-      return
-    }
-
-    const stored: unknown = JSON.parse(storedRaw)
-
-    if (!isListsStateShape(stored)) {
-      console.error(`[Migration] Unexpected shape of ${oldKey}, leaving it in place`)
-      return
-    }
-
-    const migrated = migrateChainStates(stored, retiredSources, scopeWidgetLists)
-
-    await localForageJotai.setItem(newKey, JSON.stringify(migrated))
-    await localForageJotai.removeItem(oldKey)
-  } catch (error) {
-    console.error(`[Migration] Failed to drop retired token lists (${oldKey} -> ${newKey}):`, error)
+): Promise<string | void> {
+  for (const key of laterKeys) {
+    if (await localForageJotai.getItem(key)) return
   }
+  const storedRaw = await localForageJotai.getItem<string>(oldKey)
+  if (!storedRaw) return
+  const stored = parseStoredLists(storedRaw, oldKey)
+  if (!stored) return
+
+  const serialized = JSON.stringify(migrateChainStates(stored, retiredSources, scopeWidgetLists))
+  try {
+    await localForageJotai.setItem(newKey, serialized)
+  } catch (err: unknown) {
+    const error = normalizeError(err)
+    // Do not allow startup to replace uncopied preferences with an empty v10 map.
+    if (!scopeWidgetLists) throw error
+    console.error(`[Migration] Failed to write ${newKey}, using converted preferences:`, error)
+    return serialized
+  }
+  if (!scopeWidgetLists) await localForageJotai.removeItem(oldKey)
+  return undefined
 }
 
-async function withMigrationLock(run: () => Promise<void>): Promise<void> {
+async function withMigrationLock<T>(run: () => Promise<T>): Promise<T> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
-
-  if (!locks) {
-    await run()
-    return
-  }
-
-  await locks.request(MIGRATION_LOCK_NAME, run)
+  return locks ? locks.request(MIGRATION_LOCK_NAME, run) : run()
 }

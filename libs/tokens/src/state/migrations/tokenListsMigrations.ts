@@ -7,4 +7,5 @@ import { migrateTokenListsFromGithubCdn } from './migrateTokenListsFromGithubCdn
  *
  * `listsStatesByChainAtom` awaits this before its first read — see `atomWithIdbStorage`.
  */
-export const tokenListsMigrated: Promise<void> = migrateTokenListsFromGithubCdn().then(migrateRetiredTokenLists)
+export const tokenListsMigrated: Promise<string | void> =
+  migrateTokenListsFromGithubCdn().then(migrateRetiredTokenLists)

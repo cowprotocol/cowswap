@@ -1,3 +1,4 @@
+import { localForageJotai } from '@cowprotocol/core'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { migrateRetiredTokenLists } from './migrateRetiredTokenLists'
@@ -202,6 +203,39 @@ describe('migrateRetiredTokenLists', () => {
       [getListStorageKey(LIVE_SOURCE, 'widget-a')]: widget,
       [LIVE_RWA_SOURCE]: 'deleted',
     })
+    expect(JSON.parse(mockStorage.get(V9_KEY) || '{}')[SupportedChainId.SOLANA]).toEqual({
+      [LIVE_SOURCE]: widget,
+      [LIVE_RWA_SOURCE]: 'deleted',
+    })
+  })
+
+  it('returns the complete converted snapshot when v10 cannot be written and retries on the next load', async () => {
+    const widget = { ...listState(LIVE_SOURCE), widgetAppCode: 'widget-a', isEnabled: false }
+    const old = JSON.stringify({ [SupportedChainId.SOLANA]: { [LIVE_SOURCE]: widget, [LIVE_RWA_SOURCE]: 'deleted' } })
+    mockStorage.set(V9_KEY, old)
+    jest.mocked(localForageJotai.setItem).mockRejectedValueOnce(new Error('storage unavailable'))
+
+    const fallback = await migrateRetiredTokenLists()
+    expect(JSON.parse(fallback || '{}')[SupportedChainId.SOLANA]).toEqual({
+      [getListStorageKey(LIVE_SOURCE, 'widget-a')]: widget,
+      [LIVE_RWA_SOURCE]: 'deleted',
+    })
+    expect(mockStorage.get(V9_KEY)).toBe(old)
+    expect(mockStorage.has(LATEST_KEY)).toBe(false)
+
+    await migrateRetiredTokenLists()
+    expect(mockStorage.get(LATEST_KEY)).toBe(fallback)
+    expect(mockStorage.get(V9_KEY)).toBe(old)
+  })
+
+  it('does not overwrite existing v10 preferences with the rollback snapshot', async () => {
+    const old = JSON.stringify({ [SupportedChainId.SOLANA]: { [LIVE_SOURCE]: 'deleted' } })
+    const latest = JSON.stringify({ [SupportedChainId.SOLANA]: { [LIVE_SOURCE]: listState(LIVE_SOURCE) } })
+    mockStorage.set(V9_KEY, old)
+    mockStorage.set(LATEST_KEY, latest)
+    await migrateRetiredTokenLists()
+    expect(mockStorage.get(V9_KEY)).toBe(old)
+    expect(mockStorage.get(LATEST_KEY)).toBe(latest)
   })
 
   it('does nothing when there is no old state to migrate', async () => {
