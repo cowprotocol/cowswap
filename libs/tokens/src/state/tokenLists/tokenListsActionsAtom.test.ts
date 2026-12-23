@@ -301,6 +301,40 @@ describe('independent list ownership and queued persistence', () => {
     return store
   }
 
+  it('ignores pre-removal refresh results after a widget list is re-added', async () => {
+    const store = await setup()
+    const list = listState(OTHER_LIST_SOURCE)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    await store.set(addListAtom, list)
+    const captured = store.get(allListsSourcesAtom)
+    await store.set(removeListAtom, list.source, 'widget-a')
+    const newer = { ...list, list: { ...list.list, name: 'Newer metadata' } }
+    await store.set(addListAtom, newer)
+
+    const stale = { ...list, widgetAppCode: 'widget-a', isEnabled: undefined }
+    await store.set(upsertListsAtom, CHAIN_ID, [stale], false, { sources: captured })
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ list: newer.list, isEnabled: true })
+
+    const current = store.get(allListsSourcesAtom)
+    const fresh = { ...stale, list: { ...newer.list, name: 'Fresh metadata' } }
+    await store.set(upsertListsAtom, CHAIN_ID, [fresh], false, { sources: current })
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ list: fresh.list, isEnabled: true })
+  })
+
+  it.each([undefined, '', '   '])(
+    'rejects automatic list imports without a named owner (%s)',
+    async (widgetAppCode) => {
+      const store = await setup()
+      const list = listState(OTHER_LIST_SOURCE)
+      store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode })
+      await expect(store.set(addListAtom, list, false)).resolves.toBe(false)
+      expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({})
+      expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([])
+      store.set(environmentAtom, { chainId: CHAIN_ID })
+      await expect(store.set(addListAtom, list)).resolves.toBe(true)
+    },
+  )
+
   it('explicitly imports a widget URL in the main app without changing either widget', async () => {
     const store = await setup()
     const list = listState(OTHER_LIST_SOURCE)

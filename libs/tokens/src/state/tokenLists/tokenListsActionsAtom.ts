@@ -18,11 +18,16 @@ import {
 } from './tokenListsStateAtom'
 
 import { isRwaTokenListSource } from '../../const/tokensLists'
-import { ListState, TokenListsByChainState } from '../../types'
+import { ListSourceConfig, ListState, TokenListsByChainState } from '../../types'
 import { getListStorageKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 
 const listWriteQueueAtom = atom<Promise<unknown>>(Promise.resolve())
+
+interface ListRefreshOptions {
+  sources?: readonly ListSourceConfig[]
+  onlyMissing?: boolean
+}
 
 interface RegistrationChange {
   previous: PersistentStateByChain<RegisteredListSource[]>
@@ -40,6 +45,34 @@ function enqueueListWrite<T>(get: Getter, set: Setter, write: () => Promise<T>):
     ),
   )
   return next
+}
+
+function isActiveRefresh(
+  list: ListState,
+  registrations: RegisteredListSource[],
+  chainState: TokenListsByChainState[SupportedChainId],
+  refresh?: ListRefreshOptions,
+): boolean {
+  const existing = chainState?.[getListStorageKey(list.source, list.widgetAppCode)]
+  if (
+    refresh?.onlyMissing &&
+    existing &&
+    existing !== 'deleted' &&
+    (existing.widgetAppCode || '') === (list.widgetAppCode || '')
+  ) {
+    return false
+  }
+  // A newly re-added registration has a different identity even if its URL and owner are unchanged.
+  return (
+    !list.widgetAppCode ||
+    registrations.some(
+      (registration) =>
+        !registration.isRemoved &&
+        registration.source === list.source &&
+        registration.widgetAppCode === list.widgetAppCode &&
+        (!refresh?.sources || refresh.sources.includes(registration)),
+    )
+  )
 }
 
 async function persistLists(
@@ -101,21 +134,19 @@ function withEnabledState(list: ListState, previous: ListState | 'deleted' | und
 
 export const upsertListsAtom = atom(
   null,
-  (get, set, chainId: SupportedChainId, listsStates: ListState[], restoreDeleted: boolean = false) =>
+  (
+    get,
+    set,
+    chainId: SupportedChainId,
+    listsStates: ListState[],
+    restoreDeleted: boolean = false,
+    refresh?: ListRefreshOptions,
+  ) =>
     enqueueListWrite(get, set, async () => {
       const previous = await get(listsStatesByChainAtom)
       const registrations = get(userAddedListsSourcesAtom)[chainId] || []
-      // A refresh may have fetched a widget list before its registration was removed.
-      const activeLists = listsStates.filter(
-        (list) =>
-          !list.widgetAppCode ||
-          registrations.some(
-            (registration) =>
-              !registration.isRemoved &&
-              registration.source === list.source &&
-              registration.widgetAppCode === list.widgetAppCode,
-          ),
-      )
+      const activeLists = listsStates.filter((list) => isActiveRefresh(list, registrations, previous[chainId], refresh))
+      if (refresh && !activeLists.length) return
       await persistLists(set, previous, upsertLists(previous, chainId, activeLists, restoreDeleted))
     }),
 )
@@ -142,6 +173,7 @@ function skipAutomaticImport(matching: RegisteredListSource[], exact?: ListState
 
 export const addListAtom = atom(null, (get, set, state: ListState, restoreDeleted: boolean = true) => {
   const { chainId, widgetAppCode } = get(environmentAtom)
+  if (!restoreDeleted && !widgetAppCode?.trim()) return Promise.resolve(false)
   return enqueueListWrite(get, set, async () => {
     const previous = await get(listsStatesByChainAtom)
     const registrations = get(userAddedListsSourcesAtom)[chainId] || []
