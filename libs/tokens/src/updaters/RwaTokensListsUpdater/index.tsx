@@ -28,15 +28,25 @@ export function RwaTokensListsUpdater(): ReactNode {
   useSWR(
     missingLists.length ? ['RwaTokensListsUpdater', missingLists] : null,
     async () => {
-      // Each chain gets a write attempt even if another fails. SWR retries both fetch and persistence errors.
+      // Persist only after the whole fetch batch settles: a partial write changes the missing-list SWR key.
       const results = await Promise.allSettled(
-        missingLists.map(async ({ chainId, list }) => {
-          const state = await fetchTokenList(list)
-          await upsertLists(chainId, [state])
-        }),
+        missingLists.map(async ({ chainId, list }) => ({ chainId, state: await fetchTokenList(list) })),
       )
-      const rejected = results.find((result) => result.status === 'rejected')
-      if (rejected) throw normalizeError(rejected.reason)
+      let failure: Error | undefined
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          failure ??= normalizeError(result.reason)
+          continue
+        }
+        try {
+          const { chainId, state } = result.value
+          await upsertLists(chainId, [state], false, { onlyMissing: true })
+        } catch (err: unknown) {
+          const error = normalizeError(err)
+          failure ??= error
+        }
+      }
+      if (failure) throw failure
       return true
     },
     swrOptions,
