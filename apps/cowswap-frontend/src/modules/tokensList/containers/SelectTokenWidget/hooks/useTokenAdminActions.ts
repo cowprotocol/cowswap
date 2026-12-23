@@ -7,7 +7,7 @@ import { ListState, useAddList, useAddUserToken } from '@cowprotocol/tokens'
 import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 
 export interface TokenAdminActions {
-  addCustomTokenLists(list: ListState): void
+  addCustomTokenLists(list: ListState): Promise<void>
   importTokenCallback(tokens: TokenWithLogo[]): void
 }
 

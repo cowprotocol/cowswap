@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 
+import { normalizeError } from '@cowprotocol/common-utils'
 import { ListState } from '@cowprotocol/tokens'
 
 import { useTokenAdminActions } from './useTokenAdminActions'
@@ -8,20 +9,20 @@ import { useCloseTokenSelectWidget } from '../../../hooks/useCloseTokenSelectWid
 import { useOnTokenListAddingError } from '../../../hooks/useOnTokenListAddingError'
 import { useUpdateSelectTokenWidgetState } from '../../../hooks/useUpdateSelectTokenWidgetState'
 
-export function useImportListAndBack(): (list: ListState) => void {
+export function useImportListAndBack(): (list: ListState) => Promise<void> {
   const closeWidget = useCloseTokenSelectWidget()
   const updateWidget = useUpdateSelectTokenWidgetState()
   const onTokenListAddingError = useOnTokenListAddingError()
   const { addCustomTokenLists } = useTokenAdminActions()
 
   return useCallback(
-    (list: ListState) => {
+    async (list: ListState) => {
       try {
-        addCustomTokenLists(list)
-      } catch (error) {
+        await addCustomTokenLists(list)
+      } catch (err: unknown) {
+        const error = normalizeError(err)
         closeWidget()
-        const errorToReport = error instanceof Error ? error : new Error(String(error))
-        onTokenListAddingError(errorToReport)
+        onTokenListAddingError(error)
       }
       updateWidget({ listToImport: undefined })
     },
