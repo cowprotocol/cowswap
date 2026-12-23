@@ -1,3 +1,4 @@
+import { useSetAtom } from 'jotai'
 import { ReactNode, useMemo } from 'react'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
@@ -10,10 +11,10 @@ import { CowSwapAnalyticsCategory, toCowSwapGtmEvent } from 'common/analytics/ty
 
 import * as styledEl from './styled'
 
-import { useAddListImport } from '../../hooks/useAddListImport'
 import { useConsentAwareToggleList } from '../../hooks/useConsentAwareToggleList'
 import { ImportTokenListItem } from '../../pure/ImportTokenListItem'
 import { ListItem } from '../../pure/ListItem'
+import { startListImportAtom } from '../../state/listImportSessionAtom'
 
 export interface ManageListsProps {
   lists: ListState[]
@@ -31,7 +32,7 @@ export function ManageLists(props: ManageListsProps): ReactNode {
   const { lists, listSearchResponse, isListUrlValid } = props
 
   const activeTokenListsIds = useListsEnabledState()
-  const addListImport = useAddListImport()
+  const addListImport = useSetAtom(startListImportAtom)
   const cowAnalytics = useCowAnalytics()
   const toggleList = useConsentAwareToggleList()
 
