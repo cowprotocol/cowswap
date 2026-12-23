@@ -4,7 +4,6 @@ import { useCallback } from 'react'
 import { useCowAnalytics } from '@cowprotocol/analytics'
 import { normalizeError } from '@cowprotocol/common-utils'
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
-import { isSupportedPermitInfo } from '@cowprotocol/permit-utils'
 import { useIsTxBundlingSupported, useWalletInfo } from '@cowprotocol/wallet'
 
 import { PriceImpact } from 'legacy/hooks/usePriceImpact'
@@ -12,7 +11,7 @@ import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 import { useUpdateLimitOrdersRawState } from 'modules/limitOrders/hooks/useLimitOrdersRawState'
 import { useSolanaTradeFlowContext } from 'modules/limitOrders/hooks/useSolanaTradeFlowContext'
 import { useTradeFlowContext } from 'modules/limitOrders/hooks/useTradeFlowContext'
-import { PriceImpactDeclineError, TradeFlowContext, WidgetHookDeclineError } from 'modules/limitOrders/services/types'
+import { PriceImpactDeclineError, WidgetHookDeclineError } from 'modules/limitOrders/services/types'
 import { LimitOrdersSettingsState } from 'modules/limitOrders/state/limitOrdersSettingsAtom'
 import { partiallyFillableOverrideAtom } from 'modules/limitOrders/state/partiallyFillableOverride'
 import { placedOrderHighlightAtom, useNavigateToOrdersTableTab, useRevealOrderInOrdersTable } from 'modules/ordersTable'
@@ -30,6 +29,7 @@ import { useGetPlacedOrderTab } from './useGetPlacedOrderTab'
 import { useLimitOrdersTradeCallback } from './useLimitOrdersTradeCallback'
 
 import { getApprovalAmount } from '../utils/getApprovalAmount.utils'
+import { getIsApprovalBundleOrder } from '../utils/getIsApprovalBundleOrder.utils'
 
 export interface UseHandleOrderPlacementResult {
   callback: () => Promise<void>
@@ -55,11 +55,13 @@ export function useHandleOrderPlacement(
   const setPlacedOrderHighlight = useSetAtom(placedOrderHighlightAtom)
   const store = useStore()
   const setPartiallyFillableOverride = useSetAtom(partiallyFillableOverrideAtom)
-  const { isSafeApprovalBundle, isBundlingKnown } = useApprovalBundle(tradeContext, isSolana)
+  const isBundlingSupported = useIsTxBundlingSupported({ allowUpgrade: false })
+  const isBundleAvailable = useIsSafeApprovalBundle(getApprovalAmount(tradeContext), { allowUpgrade: false })
+  const isSafeApprovalBundle = getIsApprovalBundleOrder({ tradeContext, isSolana, isBundleAvailable })
   const alternativeModalAnalytics = useAlternativeModalAnalytics()
   const getPlacedOrderTab = useGetPlacedOrderTab(isSafeApprovalBundle)
 
-  const isTradeContextReady = isSolana ? !!solanaContext : !!tradeContext && isBundlingKnown
+  const isTradeContextReady = isSolana ? !!solanaContext : !!tradeContext && isBundlingSupported !== null
 
   const tradeFn = useLimitOrdersTradeCallback(priceImpact, settingsState, tradeConfirmActions)
 
@@ -144,18 +146,4 @@ function useAlternativeModalAnalytics(): (wasPlaced: boolean) => void {
     },
     [analytics],
   )
-}
-
-function useApprovalBundle(
-  tradeContext: TradeFlowContext | null,
-  isSolana: boolean,
-): { isSafeApprovalBundle: boolean; isBundlingKnown: boolean } {
-  const isBundlingSupported = useIsTxBundlingSupported({ allowUpgrade: false })
-  const isSafeBundle = useIsSafeApprovalBundle(getApprovalAmount(tradeContext), { allowUpgrade: false })
-  const canUsePermit = Boolean(tradeContext?.allowsOffchainSigning && isSupportedPermitInfo(tradeContext.permitInfo))
-
-  return {
-    isSafeApprovalBundle: !isSolana && isSafeBundle && !canUsePermit,
-    isBundlingKnown: isBundlingSupported !== null,
-  }
 }

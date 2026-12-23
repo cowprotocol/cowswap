@@ -1,6 +1,8 @@
+import type { OrdersStateNetwork } from 'legacy/state/orders/reducer'
+
 import type { TradeQuoteState } from 'modules/tradeQuote'
 
-import { calculateBundleDeadline } from './calculateBundleDeadline.utils'
+import { calculateBundleDeadline, getUsedDeadlines } from './calculateBundleDeadline.utils'
 
 import { defaultLimitOrdersSettings } from '../state/limitOrdersSettingsAtom'
 
@@ -17,36 +19,71 @@ const quoteState = {
   },
 } as TradeQuoteState
 
-function calculateAt(secondsLater: number, customDeadlineTimestamp: number | null): number {
-  jest.setSystemTime((NOW_SECONDS + secondsLater) * 1000)
-
+function calculate(customDeadlineTimestamp: number | null, usedDeadlines: number[]): number {
   return calculateBundleDeadline(
     { ...defaultLimitOrdersSettings, deadlineMilliseconds: 60 * 60 * 1000, customDeadlineTimestamp },
     quoteState,
+    new Set(usedDeadlines),
   )
 }
 
 describe('calculateBundleDeadline', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    jest.useFakeTimers().setSystemTime(NOW_SECONDS * 1000)
   })
 
   afterEach(() => {
     jest.useRealTimers()
   })
 
-  it('gives a retry with the same custom deadline a different validTo', () => {
-    expect(calculateAt(5, CUSTOM_DEADLINE)).not.toBe(calculateAt(12, CUSTOM_DEADLINE))
+  it.each([
+    ['the exact custom deadline on the first attempt', [], CUSTOM_DEADLINE],
+    ['one second earlier on a retry', [CUSTOM_DEADLINE], CUSTOM_DEADLINE - 1],
+    ['the next free second after several retries', [CUSTOM_DEADLINE, CUSTOM_DEADLINE - 1], CUSTOM_DEADLINE - 2],
+  ])('uses %s', (_name, usedDeadlines, expected) => {
+    expect(calculate(CUSTOM_DEADLINE, usedDeadlines)).toBe(expected)
   })
 
-  it.each([0, 1, 29, 30, 59])('stays within 30 seconds before the custom deadline after %s seconds', (secondsLater) => {
-    const validTo = calculateAt(secondsLater, CUSTOM_DEADLINE)
+  it('gives the same retry deadline at any time', () => {
+    const first = calculate(CUSTOM_DEADLINE, [CUSTOM_DEADLINE])
+    jest.setSystemTime((NOW_SECONDS + 30) * 1000)
 
-    expect(validTo).toBeLessThanOrEqual(CUSTOM_DEADLINE)
-    expect(validTo).toBeGreaterThan(CUSTOM_DEADLINE - 30)
+    expect(calculate(CUSTOM_DEADLINE, [CUSTOM_DEADLINE])).toBe(first)
   })
 
-  it('keeps the relative deadline, which already changes every second', () => {
-    expect(calculateAt(7, null)).toBe(NOW_SECONDS + 7 + 60 * 60)
+  it('never returns a deadline in the past', () => {
+    const deadline = NOW_SECONDS + 1
+
+    expect(calculate(deadline, [deadline])).toBe(deadline)
+  })
+
+  it('does not change a relative deadline', () => {
+    const relativeDeadline = NOW_SECONDS + 60 * 60
+
+    expect(calculate(null, [relativeDeadline])).toBe(relativeDeadline)
+  })
+})
+
+describe('getUsedDeadlines', () => {
+  const pair = {
+    owner: '0x1111111111111111111111111111111111111111',
+    sellToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    buyToken: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+  }
+
+  it('collects the deadlines of the same pair from every order list', () => {
+    const state = {
+      lastCheckedBlock: 5,
+      failed: { rejected: { order: { ...pair, isHidden: true, validTo: 100 } } },
+      presignaturePending: { signing: { order: { ...pair, sellToken: pair.sellToken.toLowerCase(), validTo: 99 } } },
+      pending: { otherPair: { order: { ...pair, buyToken: pair.owner, validTo: 98 } } },
+      fulfilled: { otherOwner: { order: { ...pair, owner: pair.buyToken, validTo: 97 } } },
+    } as unknown as OrdersStateNetwork
+
+    expect(getUsedDeadlines(state, pair)).toEqual(new Set([100, 99]))
+  })
+
+  it('is empty when there are no stored orders', () => {
+    expect(getUsedDeadlines(undefined, pair)).toEqual(new Set())
   })
 })

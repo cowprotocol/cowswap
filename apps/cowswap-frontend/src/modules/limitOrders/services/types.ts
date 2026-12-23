@@ -16,6 +16,7 @@ export interface SafeBundleFlowContext extends TradeFlowContext {
   spender: string
   sendBatchTransactions: SendBatchTxCallback
   bundleConnectorId?: string
+  getValidTo(): number
 }
 
 export interface TradeFlowContext {

@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
-import { isSupportedPermitInfo } from '@cowprotocol/permit-utils'
 import { UiOrderType } from '@cowprotocol/types'
 import { useWalletInfo } from '@cowprotocol/wallet'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
@@ -21,10 +20,11 @@ import { useTradeFlowParams } from './useTradeFlowParams'
 
 import { safeBundleFlow } from '../services/safeBundleFlow'
 import { tradeFlow } from '../services/tradeFlow'
-import { TradeFlowContext } from '../services/types'
+import { SafeBundleFlowContext, TradeFlowContext } from '../services/types'
 import { LimitOrdersSettingsState } from '../state/limitOrdersSettingsAtom'
 import { calculateLimitOrdersDeadline } from '../utils/calculateLimitOrdersDeadline'
 import { getApprovalAmount } from '../utils/getApprovalAmount.utils'
+import { getIsApprovalBundleOrder } from '../utils/getIsApprovalBundleOrder.utils'
 
 export function useLimitOrdersTradeCallback(
   priceImpact: PriceImpact,
@@ -36,16 +36,19 @@ export function useLimitOrdersTradeCallback(
   const tradeFlowParams = useTradeFlowParams(priceImpact, settingsState, tradeConfirmActions)
   const tradeContext = useTradeFlowContext()
   const solanaContext = useSolanaTradeFlowContext()
-  const safeBundleFlowContext = useSafeBundleFlowContext(tradeContext)
-  const isSafeBundle = useIsSafeApprovalBundle(getApprovalAmount(tradeContext), { allowUpgrade: false })
-  const canUsePermit = Boolean(tradeContext?.allowsOffchainSigning && isSupportedPermitInfo(tradeContext.permitInfo))
-  // Solana has no Safe-wallet/bundling concept — same precedence swap's own dispatcher gives it.
-  const shouldUseSafeBundle = !isSolana && isSafeBundle && !canUsePermit
+  const safeBundleFlowContext = useSafeBundleFlowContext(tradeContext, settingsState)
+  const isBundleAvailable = useIsSafeApprovalBundle(getApprovalAmount(tradeContext), { allowUpgrade: false })
+  const shouldUseSafeBundle = getIsApprovalBundleOrder({ tradeContext, isSolana, isBundleAvailable })
   const analytics = useTradeFlowAnalytics()
   const solanaFlowOptions = useSolanaFlowOptions()
 
   return useCallback(async (): Promise<string | true | undefined> => {
-    const widgetHookPayloadParams = getTradeWidgetHookPayloadParams(solanaContext, tradeContext, settingsState)
+    const widgetHookPayloadParams = getTradeWidgetHookPayloadParams(
+      solanaContext,
+      tradeContext,
+      settingsState,
+      shouldUseSafeBundle ? safeBundleFlowContext : null,
+    )
 
     if (!widgetHookPayloadParams) return undefined
 
@@ -86,10 +89,21 @@ export function useLimitOrdersTradeCallback(
   ])
 }
 
+function getHookValidTo(
+  { quoteState }: TradeFlowContext,
+  settingsState: LimitOrdersSettingsState,
+  bundleContext: SafeBundleFlowContext | null,
+): number | undefined {
+  if (!quoteState) return undefined
+
+  return bundleContext ? bundleContext.getValidTo() : calculateLimitOrdersDeadline(settingsState, quoteState)
+}
+
 function getTradeWidgetHookPayloadParams(
   solanaContext: SolanaTradeFlowContext | null,
   tradeContext: TradeFlowContext | null,
   settingsState: LimitOrdersSettingsState,
+  bundleContext: SafeBundleFlowContext | null,
 ): BuildTradeWidgetHookPayloadParams | undefined {
   if (solanaContext) {
     return {
@@ -111,9 +125,7 @@ function getTradeWidgetHookPayloadParams(
       recipient: tradeContext.postOrderParams.recipient,
       orderKind: tradeContext.postOrderParams.kind,
       chainId: tradeContext.chainId,
-      validTo: tradeContext.quoteState
-        ? calculateLimitOrdersDeadline(settingsState, tradeContext.quoteState)
-        : undefined,
+      validTo: getHookValidTo(tradeContext, settingsState, bundleContext),
     }
   }
 

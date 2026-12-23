@@ -24,10 +24,6 @@ jest.mock('modules/injectedWidget', () => ({
   WidgetHookDeclineError: class WidgetHookDeclineError extends Error {},
 }))
 
-jest.mock('modules/limitOrders/utils/calculateBundleDeadline.utils', () => ({
-  calculateBundleDeadline: () => 1700000000,
-}))
-
 jest.mock('modules/operations/bundle/buildApproveTx', () => ({
   buildApproveTx: jest.fn().mockResolvedValue({ to: '0xapprove', data: '0xapprovedata', value: 0n }),
 }))
@@ -95,6 +91,7 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
       quoteState: {},
       amountToApprove,
       bundleConnectorId: 'wallet',
+      getValidTo: () => 1700000000,
       postOrderParams: {
         class: 'limit',
         kind: 'sell',
@@ -144,6 +141,15 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
 
     expect(analytics.approveAndPresign).toHaveBeenCalledWith(
       expect.objectContaining({ quoteId: 123, allowsOffchainSigning: false }),
+    )
+  })
+
+  it('posts the order with the deadline from the context', async () => {
+    await run(123, false)
+
+    expect(tradingSdk.postLimitOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ validTo: 1700000000 }),
+      expect.anything(),
     )
   })
 

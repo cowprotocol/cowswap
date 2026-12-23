@@ -20,7 +20,6 @@ import { removePermitHookFromAppData } from 'modules/appData'
 import { fireOnBeforeApprovalHook } from 'modules/injectedWidget'
 import { LOW_RATE_THRESHOLD_PERCENT } from 'modules/limitOrders/const/trade'
 import { PriceImpactDeclineError, SafeBundleFlowContext } from 'modules/limitOrders/services/types'
-import { calculateBundleDeadline } from 'modules/limitOrders/utils/calculateBundleDeadline.utils'
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
 import { buildZeroApproveTx } from 'modules/operations/bundle/buildZeroApproveTx'
 import { emitPostedOrderEvent } from 'modules/orders'
@@ -39,7 +38,7 @@ const LOG_PREFIX = 'LIMIT ORDER SAFE BUNDLE FLOW'
 // eslint-disable-next-line max-lines-per-function
 export async function safeBundleFlow(
   params: SafeBundleFlowContext,
-  { priceImpact, confirmPriceImpactWithoutFee, analytics, beforeTrade, settingsState, config }: TradeFlowParams,
+  { priceImpact, confirmPriceImpactWithoutFee, analytics, beforeTrade, config }: TradeFlowParams,
 ): Promise<string> {
   logTradeFlow(LOG_PREFIX, 'STEP 1: confirm price impact')
   const isTooLowRate = params.rateImpact < LOW_RATE_THRESHOLD_PERCENT
@@ -81,7 +80,7 @@ export async function safeBundleFlow(
 
   const { chainId, postOrderParams, spender, dispatch } = params
 
-  const validTo = calculateBundleDeadline(settingsState, params.quoteState)
+  const validTo = params.getValidTo()
 
   let orderUid: string | undefined
   let walletSubmissionStarted = false
