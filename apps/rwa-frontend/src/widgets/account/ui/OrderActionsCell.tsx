@@ -28,11 +28,7 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
   const cancel = useCancelOrder()
   const forgetFailedCancellation = useSetAtom(forgetFailedOrderCancellationAtom)
 
-  useEffect(() => {
-    forgetFailedCancellation(order.uid)
-
-    return () => forgetFailedCancellation(order.uid)
-  }, [forgetFailedCancellation, order.uid])
+  useEffect(() => () => forgetFailedCancellation(order.uid), [forgetFailedCancellation, order.uid])
 
   if (cancellation?.status === 'signing') {
     return <span className={styles.secondary}>Confirm in your wallet…</span>

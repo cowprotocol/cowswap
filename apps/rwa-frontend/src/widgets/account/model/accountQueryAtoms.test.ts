@@ -6,13 +6,15 @@ import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { getOpenOrdersRefreshInterval, openOrdersQueryAtomFamily } from './accountQueryAtoms'
 import { orderCancellationsAtom, setOrderCancellationAtom } from './orderCancellations'
-import { readStoredCancellations, writeStoredCancellation } from './storedCancellations'
+import { readStoredCancellations } from './storedCancellations'
 
+import { isOrderClosed } from '../api/isOrderClosed'
 import { getOpenOrders, type OpenOrder, refreshTwapParts } from '../api/openOrders'
 import { waitForCancellation } from '../api/waitForCancellation'
 import { AAPLX_MAINNET, OWNER } from '../lib/fixtures'
 
 jest.mock('../api/openOrders', () => ({ getOpenOrders: jest.fn(), refreshTwapParts: jest.fn() }))
+jest.mock('../api/isOrderClosed', () => ({ isOrderClosed: jest.fn() }))
 jest.mock('../api/waitForCancellation', () => ({
   ...jest.requireActual('../api/waitForCancellation'),
   waitForCancellation: jest.fn(),
@@ -45,10 +47,9 @@ describe('getOpenOrdersRefreshInterval', () => {
       loadedAt * 1000,
     )
 
-  it('is quick for 2 minutes after a part is due, until the part is posted', () => {
-    expect(getInterval('scheduled', START + 1)).toBe(2_000)
-    expect(getInterval('scheduled', START + 119)).toBe(2_000)
-    expect(getInterval('scheduled', START + 120)).toBe(15_000)
+  it('is quick from the moment a part is due until the part is posted', () => {
+    expect(getInterval('scheduled', START + 1)).toBe(1_000)
+    expect(getInterval('scheduled', START + 599)).toBe(1_000)
     expect(getInterval('open', START + 1)).toBe(15_000)
   })
 
@@ -56,7 +57,7 @@ describe('getOpenOrdersRefreshInterval', () => {
     expect(getInterval('finished', START + 100)).toBe(15_000)
     expect(getInterval('finished', START + 592)).toBe(8_000)
     expect(getInterval('open', START + 592)).toBe(8_000)
-    expect(getInterval('finished', START + 599.5)).toBe(2_000)
+    expect(getInterval('finished', START + 599.5)).toBe(1_000)
   })
 
   it('is not quick for a TWAP that is being cancelled', () => {
@@ -177,19 +178,61 @@ describe('openOrdersQueryAtomFamily', () => {
 
     await queryClient.refetchQueries({ queryKey }, { cancelRefetch: false })
 
-    const now = Date.now() + 16_000
-    const dateNow = jest.spyOn(Date, 'now').mockReturnValue(now)
     getOpenOrdersMock.mockRejectedValueOnce(new Error('Order book is down')).mockResolvedValue([])
 
-    await queryClient.refetchQueries({ queryKey })
+    await queryClient.invalidateQueries({ queryKey })
 
     expect(getOpenOrdersMock).toHaveBeenCalledTimes(3)
     expect(refreshMock).not.toHaveBeenCalled()
     expect(queryClient.getQueryData(queryKey)).toEqual([])
 
-    dateNow.mockRestore()
     unsubscribe()
     queryClient.clear()
+  })
+
+  it('waits the regular interval after a failed refresh, even when a TWAP part is due', async () => {
+    jest.useFakeTimers()
+    const twap = {
+      uid: 'twap',
+      twapSchedule: {
+        startTime: Math.floor(Date.now() / 1000) - 5,
+        interval: 600,
+        partDuration: 600,
+        partsCount: 2,
+        loadedPart: { index: 0, status: 'scheduled' },
+      },
+    }
+    const getOpenOrdersMock = (getOpenOrders as jest.Mock).mockReset().mockResolvedValue([twap])
+    const refreshMock = (refreshTwapParts as jest.Mock).mockReset().mockResolvedValue([twap])
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 0 } } })
+    const store = createStore()
+
+    store.set(queryClientAtom, queryClient)
+
+    const unsubscribe = store.sub(
+      openOrdersQueryAtomFamily({ owner: OWNER, scope: 'outage-test', tokens: [AAPLX_MAINNET] }),
+      () => undefined,
+    )
+    const { queryKey } = queryClient.getQueryCache().getAll()[0]
+
+    await jest.advanceTimersByTimeAsync(3_100)
+    expect(refreshMock).toHaveBeenCalledTimes(3)
+
+    getOpenOrdersMock.mockReset().mockRejectedValue(new Error('Order book is down'))
+    refreshMock.mockClear()
+    void queryClient.invalidateQueries({ queryKey })
+    await jest.advanceTimersByTimeAsync(14_000)
+
+    expect(getOpenOrdersMock).toHaveBeenCalledTimes(2)
+    expect(refreshMock).not.toHaveBeenCalled()
+
+    await jest.advanceTimersByTimeAsync(2_000)
+
+    expect(getOpenOrdersMock).toHaveBeenCalledTimes(4)
+
+    unsubscribe()
+    queryClient.clear()
+    jest.useRealTimers()
   })
 })
 
@@ -218,13 +261,14 @@ describe('orderCancellationsAtom', () => {
       ...SENT,
     })
 
+    await new Promise((resolve) => setTimeout(resolve, 0))
     expect(waitMock).toHaveBeenCalledWith(SENT)
 
     settle('reverted')
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(store.get(orderCancellationsAtom).limit).toMatchObject({ status: 'failed' })
-    expect(readStoredCancellations(Date.now())).toEqual({})
+    expect(readStoredCancellations()).toEqual({})
 
     unsubscribe()
   })
@@ -239,17 +283,30 @@ describe('orderCancellationsAtom', () => {
     secondTab.set(setOrderCancellationAtom, 'limit', { ...pending, txHash: OTHER_TX_HASH })
     firstTab.set(setOrderCancellationAtom, 'limit', { status: 'failed', type: 'hard', error: 'Reverted' })
 
-    expect(readStoredCancellations(Date.now()).limit.txHash).toBe(OTHER_TX_HASH)
+    expect(readStoredCancellations().limit.txHash).toBe(OTHER_TX_HASH)
 
     secondTab.set(setOrderCancellationAtom, 'limit', null)
 
-    expect(readStoredCancellations(Date.now())).toEqual({})
+    expect(readStoredCancellations()).toEqual({})
   })
 
-  it('forgets a stored cancellation after an hour', () => {
-    writeStoredCancellation('limit', { ...SENT, sentAt: Date.now() })
+  it.each([
+    ['keeps the stored cancellation of an open order, however old it is', false, ['limit']],
+    ['forgets the stored cancellation of a closed order', true, []],
+  ])('%s', async (_label, isClosed, storedUids) => {
+    ;(isOrderClosed as jest.Mock).mockResolvedValue(isClosed)
+    waitMock.mockReset().mockReturnValue(new Promise(() => undefined))
+    createStore().set(setOrderCancellationAtom, 'limit', { ...SENT, status: 'pending', type: 'hard', sentAt: 0 })
 
-    expect(Object.keys(readStoredCancellations(Date.now()))).toEqual(['limit'])
-    expect(readStoredCancellations(Date.now() + 60 * 60 * 1000)).toEqual({})
+    const store = createStore()
+    const unsubscribe = store.sub(orderCancellationsAtom, () => undefined)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(store.get(orderCancellationsAtom).limit).toMatchObject({ status: 'pending' })
+    expect(isOrderClosed).toHaveBeenCalledWith('limit', 1)
+    expect(Object.keys(readStoredCancellations())).toEqual(storedUids)
+    expect(waitMock).toHaveBeenCalledTimes(isClosed ? 0 : 1)
+
+    unsubscribe()
   })
 })

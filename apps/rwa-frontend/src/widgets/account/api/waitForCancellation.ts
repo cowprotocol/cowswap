@@ -63,16 +63,18 @@ async function checkCancellation(
   cancellation: SentCancellation,
 ): Promise<CancellationResult | null> {
   const { txHash: hash } = cancellation
-  const receipt = await client.getTransactionReceipt({ hash }).catch(() => null)
+  const result = await getMinedResult(client, hash)
 
-  if (receipt) return receipt.status === 'reverted' ? 'reverted' : 'mined'
+  if (result) return result
 
   try {
     const { blockNumber, from, nonce } = await client.getTransaction({ hash })
 
     if (blockNumber !== null) return null
 
-    return nonce < (await client.getTransactionCount({ address: from })) ? 'replaced' : null
+    const isNonceUsed = nonce < (await client.getTransactionCount({ address: from }))
+
+    return isNonceUsed ? ((await getMinedResult(client, hash)) ?? 'replaced') : null
   } catch (err: unknown) {
     const isUnknown = err instanceof TransactionNotFoundError && isGracePeriodOver(cancellation)
 
@@ -86,6 +88,14 @@ function getBlocksBetweenChecks(sentAt: number): number {
   if (pendingMs > 5 * MINUTE_MS) return 3
 
   return pendingMs > MINUTE_MS ? 2 : 1
+}
+
+async function getMinedResult(client: PublicClient, hash: Hash): Promise<'mined' | 'reverted' | null> {
+  const receipt = await client.getTransactionReceipt({ hash }).catch(() => null)
+
+  if (!receipt) return null
+
+  return receipt.status === 'reverted' ? 'reverted' : 'mined'
 }
 
 async function isEoa(client: PublicClient, address: Address): Promise<boolean> {

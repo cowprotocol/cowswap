@@ -4,19 +4,14 @@ import type { SentCancellation } from '../api/waitForCancellation'
 
 export const CANCELLATIONS_STORAGE_KEY = 'rwaPendingCancellations:v1'
 
-const MAX_AGE_MS = 60 * 60 * 1000
-
-export function readStoredCancellations(now: number): Record<string, SentCancellation> {
+export function readStoredCancellations(): Record<string, SentCancellation> {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(CANCELLATIONS_STORAGE_KEY) ?? '{}')
 
     if (typeof stored !== 'object' || stored === null) return {}
 
     return Object.fromEntries(
-      Object.entries(stored).filter(
-        (entry): entry is [string, SentCancellation] =>
-          isStoredCancellation(entry[1]) && now - entry[1].sentAt < MAX_AGE_MS,
-      ),
+      Object.entries(stored).filter((entry): entry is [string, SentCancellation] => isStoredCancellation(entry[1])),
     )
   } catch {
     return {}
@@ -28,7 +23,7 @@ export function writeStoredCancellation(
   cancellation: SentCancellation | null,
   replacedTxHash?: string,
 ): void {
-  const { [uid]: stored, ...rest } = readStoredCancellations(Date.now())
+  const { [uid]: stored, ...rest } = readStoredCancellations()
   const isReplacedStored = !!stored && stored.txHash === replacedTxHash
   const isNewSubmission = !!cancellation && !replacedTxHash
 

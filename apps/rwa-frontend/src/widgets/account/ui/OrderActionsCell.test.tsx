@@ -128,9 +128,14 @@ describe('OrderActionsCell', () => {
     expect(store.get(orderCancellationsAtom)[ORDER_UID]).toBeUndefined()
   })
 
-  it('drops a cancellation that failed while the order was off the screen', () => {
+  it('shows a cancellation that failed while the order was off the screen once', () => {
     const store = createStore()
     store.set(setOrderCancellationAtom, ORDER_UID, { status: 'failed', type: 'hard', error: 'Not found' })
+    const { unmount } = renderCancellation(store, order({}))
+
+    expect(screen.getByText('Cancellation failed')).toBeTruthy()
+
+    unmount()
     renderCancellation(store, order({}))
 
     expect(screen.queryByText('Cancellation failed')).toBeNull()

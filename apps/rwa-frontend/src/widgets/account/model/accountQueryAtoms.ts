@@ -30,7 +30,7 @@ export interface AccountQueryParams {
 
 const OPEN_ORDERS_REFRESH_INTERVAL_MS = 15_000
 const AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS = 2_000
-const AWAITED_TWAP_PART_REFRESH_INTERVAL_MS = 2_000
+const AWAITED_TWAP_PART_REFRESH_INTERVAL_MS = 1_000
 const ACTIVITY_REFRESH_INTERVAL_MS = 60_000
 const AWAITED_ACTIVITY_REFRESH_INTERVAL_MS = 2_000
 const ACTIVITY_LIMIT = 50
@@ -65,32 +65,36 @@ export const openOrdersQueryAtomFamily = atomFamily(({ owner, scope, tokens }: A
       queryFn: async ({ client, queryKey }: QueryFunctionContext) => {
         const now = Date.now()
         const state = client.getQueryState<OpenOrder[]>(queryKey)
-        const orders = applyOrderCancellations(state?.data ?? [], cancellations)
+        const previousOrders = state?.data ?? []
+        const orders = applyOrderCancellations(previousOrders, cancellations)
         const dueUids = orders.filter((order) => getSecondsUntilUpdate(order, now) === 0).map(({ uid }) => uid)
         const canRefreshParts =
           !state?.isInvalidated &&
           now - loadedAt < OPEN_ORDERS_REFRESH_INTERVAL_MS &&
           !isAwaitingOpenOrder(awaited, { owner, scope }, orders)
 
-        if (canRefreshParts && dueUids.length) return refreshTwapParts(state?.data ?? [], dueUids)
+        if (canRefreshParts && dueUids.length) return refreshTwapParts(previousOrders, dueUids)
 
         requestedAt = now
+        loadedAt = 0
 
-        const loadedOrders = await getOpenOrders({ owner, tokens })
+        const loadedOrders = await getOpenOrders({ owner, tokens, previousOrders })
 
         loadedAt = now
 
         return loadedOrders
       },
       select: (orders: OpenOrder[]) => applyOrderCancellations(orders, cancellations),
-      refetchInterval: ({ state }: Query<OpenOrder[], Error>) =>
-        isAwaitingOpenOrder(awaited, { owner, scope }, state.data)
-          ? AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS
-          : getOpenOrdersRefreshInterval(
-              applyOrderCancellations(state.data ?? [], cancellations),
-              Date.now(),
-              requestedAt,
-            ),
+      refetchInterval: ({ state }: Query<OpenOrder[], Error>) => {
+        if (isAwaitingOpenOrder(awaited, { owner, scope }, state.data)) return AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS
+        if (state.status === 'error') return OPEN_ORDERS_REFRESH_INTERVAL_MS
+
+        return getOpenOrdersRefreshInterval(
+          applyOrderCancellations(state.data ?? [], cancellations),
+          Date.now(),
+          requestedAt,
+        )
+      },
     }
   })
 }, areParamsEqual)

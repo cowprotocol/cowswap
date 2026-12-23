@@ -1,6 +1,6 @@
 import { getAddressKey, OrderKind, OrderStatus, SigningScheme } from '@cowprotocol/cow-sdk'
 
-import { getOpenOrders } from './openOrders'
+import { getOpenOrders, refreshTwapParts } from './openOrders'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
 
@@ -252,20 +252,31 @@ describe('getOpenOrders', () => {
     expect(order.twapSchedule?.loadedPart).toEqual({ index: 1, status })
   })
 
-  it('lists a TWAP as open when its part takes longer than 3 seconds to load', async () => {
-    jest.useFakeTimers()
-    const startTime = Math.floor(Date.now() / 1000) - 10
+  it('keeps the last known part when the part fails to load', async () => {
     getOrdersMock.mockResolvedValue([])
     getTwapOrdersMock.mockImplementation(
-      twapPage(1, [twap({ chainId: 1, schedule: { ...TWAP_SCHEDULE, effectiveStartTime: startTime } })]),
+      twapPage(1, [
+        twap({
+          chainId: 1,
+          schedule: { ...TWAP_SCHEDULE, effectiveStartTime: Math.floor(Date.now() / 1000) - 10 },
+        }),
+      ]),
     )
-    getTwapPartOrdersMock.mockReturnValue(new Promise(() => undefined))
+    getTwapPartOrdersMock.mockResolvedValueOnce({ items: [{ status: 'unconfirmed' }], totalCount: 1 })
 
-    const orders = getOpenOrders({ owner: OWNER, tokens: [AAPLX_MAINNET] })
-    await jest.advanceTimersByTimeAsync(3_000)
+    const query = { owner: OWNER, tokens: [AAPLX_MAINNET] }
+    const previousOrders = await getOpenOrders(query)
 
-    expect((await orders)[0].twapSchedule?.loadedPart).toEqual({ index: 0, status: 'open' })
-    jest.useRealTimers()
+    getTwapPartOrdersMock.mockRejectedValue(new Error('Rate limited'))
+
+    const scheduled = { index: 0, status: 'scheduled' }
+    const [refreshed] = await refreshTwapParts(previousOrders, [previousOrders[0].uid])
+    const [reloaded] = await getOpenOrders({ ...query, previousOrders })
+    const [firstLoaded] = await getOpenOrders(query)
+
+    expect(refreshed.twapSchedule?.loadedPart).toEqual(scheduled)
+    expect(reloaded.twapSchedule?.loadedPart).toEqual(scheduled)
+    expect(firstLoaded.twapSchedule?.loadedPart).toEqual({ index: 0, status: 'open' })
   })
 
   it('keeps the TWAP parts when the TWAPs fail to load', async () => {

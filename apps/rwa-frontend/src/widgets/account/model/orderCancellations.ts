@@ -2,6 +2,7 @@ import { atom } from 'jotai'
 
 import { readStoredCancellations, writeStoredCancellation } from './storedCancellations'
 
+import { isOrderClosed } from '../api/isOrderClosed'
 import { REVERTED_CANCELLATION_ERROR, type SentCancellation, waitForCancellation } from '../api/waitForCancellation'
 
 import type { CancellationType } from '../api/cancelOrder'
@@ -22,7 +23,7 @@ export const orderCancellationsAtom = atom(
     const updateCancellation = (uid: string, cancellation: OrderCancellation | null): void =>
       set(setOrderCancellationAtom, uid, cancellation)
 
-    for (const [uid, cancellation] of Object.entries(readStoredCancellations(Date.now()))) {
+    for (const [uid, cancellation] of Object.entries(readStoredCancellations())) {
       if (get(cancellationsAtom)[uid]) continue
 
       set(cancellationsAtom, (current) => ({
@@ -76,6 +77,12 @@ async function resumeCancellation(
   cancellation: SentCancellation,
   update: (uid: string, cancellation: OrderCancellation | null) => void,
 ): Promise<void> {
+  if (await isOrderClosed(uid, cancellation.chainId)) {
+    writeStoredCancellation(uid, null, cancellation.txHash)
+
+    return
+  }
+
   try {
     const result = await waitForCancellation(cancellation)
 

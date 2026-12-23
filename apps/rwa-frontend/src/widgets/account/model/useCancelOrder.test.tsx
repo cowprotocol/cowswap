@@ -164,6 +164,20 @@ describe('useCancelOrder', () => {
     expect(invalidateQueries).not.toHaveBeenCalled()
   })
 
+  it('does not report a mined cancellation as replaced when its receipt arrives after the nonce', async () => {
+    const { result, invalidateQueries } = renderCancelOrder()
+
+    await startCancelling(result)
+    clientMock.getTransactionCount.mockResolvedValue(8)
+    clientMock.getTransactionReceipt
+      .mockRejectedValueOnce(new Error('No receipt'))
+      .mockResolvedValue({ status: 'success' })
+    await mineBlock(1)
+
+    expect(result.current.state).toMatchObject(PENDING)
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['rwa', 'open-orders'] })
+  })
+
   it.each([
     ['Ethereum', 1, 60_000],
     ['Gnosis Chain', 100, 30_000],

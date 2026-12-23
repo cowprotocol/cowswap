@@ -1,5 +1,3 @@
-const PART_POSTING_WINDOW_SECONDS = 120
-
 export type TwapPartStatus = 'scheduled' | 'open' | 'finished'
 
 export interface TwapProgress {
@@ -30,10 +28,7 @@ export function getRunningPartIndex(
 export function getSecondsUntilTwapUpdate(schedule: TwapSchedule, now: number): number {
   const { status, targetTime } = getTwapProgress(schedule, now)
 
-  if (status === 'finished') return Infinity
-  if (now < targetTime) return targetTime - now
-
-  return now - targetTime < PART_POSTING_WINDOW_SECONDS ? 0 : Infinity
+  return status === 'finished' ? Infinity : Math.max(0, targetTime - now)
 }
 
 export function getTwapProgress(schedule: TwapSchedule, now: number): TwapProgress {
