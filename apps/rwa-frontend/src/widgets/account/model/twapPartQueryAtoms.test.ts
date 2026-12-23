@@ -110,6 +110,7 @@ describe('twapPartQueryAtomFamily', () => {
     getTwapPartOrdersMock.mockRejectedValue(new Error('Rate limited'))
     await jest.advanceTimersByTimeAsync(5_000)
 
+    expect(getTwapPartOrdersMock.mock.calls.length).toBeGreaterThan(1)
     expect(read()).toEqual({ index: 0, status: 'scheduled' })
 
     getTwapPartOrdersMock.mockResolvedValue({ items: [{ status: 'open' }], totalCount: 3 })
