@@ -83,7 +83,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
   const isInputCurrencyXstock = useIsXstockToken(getNonNativeCurrency(inputCurrency))
   const isOutputCurrencyXstock = useIsXstockToken(getNonNativeCurrency(outputCurrency))
 
-  const isBundlingSupported = useIsTxBundlingSupported()
+  const isBundlingSupported = useIsTxBundlingSupported({ allowUpgrade: tradeType !== TradeType.LIMIT_ORDER })
   const isWrapUnwrap = useIsWrapOrUnwrap()
   const { allowsOffchainSigning, isSupportedWallet } = useWalletDetails()
   const gnosisSafeInfo = useGnosisSafeInfo()
