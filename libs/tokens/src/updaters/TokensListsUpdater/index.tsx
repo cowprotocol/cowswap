@@ -21,7 +21,7 @@ const LAST_UPDATE_TIME_DEFAULT = 0
 
 const { atom: lastUpdateTimeAtom, updateAtom: updateLastUpdateTimeAtom } = atomWithPartialUpdate(
   atomWithStorage<PersistentStateByChain<number>>(
-    'tokens:lastUpdateTimeAtom:v6',
+    'tokens:lastUpdateTimeAtom:v7',
     mapSupportedNetworks(LAST_UPDATE_TIME_DEFAULT),
     getJotaiMergerStorage(),
     {
@@ -72,26 +72,22 @@ export function TokensListsUpdater({
   }, [chainId, updateLastUpdateTime])
 
   // Fetch tokens lists once in 6 hours
-  const { data: listsStates, isLoading } = useSWR<ListState[] | null>(
+  const { isLoading } = useSWR<ListState[] | null>(
     ['TokensListsUpdater', allTokensLists, chainId, lastUpdateTimeState],
-    () => {
+    async () => {
       if (!getIsTimeToUpdate(lastUpdateTimeState[chainId] || LAST_UPDATE_TIME_DEFAULT)) return null
 
-      return Promise.allSettled(allTokensLists.map(fetchTokenList)).then(getFulfilledResults)
+      const lists = getFulfilledResults(await Promise.allSettled(allTokensLists.map(fetchTokenList)))
+      await upsertLists(chainId, lists)
+      updateLastUpdateTime({ [chainId]: Date.now() })
+      return lists
     },
     swrOptions,
   )
 
-  // Fulfill tokens lists with tokens from fetched lists
   useEffect(() => {
     setTokenListsUpdating(isLoading)
-
-    if (isLoading || !listsStates) return
-
-    updateLastUpdateTime({ [chainId]: Date.now() })
-
-    upsertLists(chainId, listsStates)
-  }, [listsStates, isLoading, chainId, upsertLists, setTokenListsUpdating, updateLastUpdateTime])
+  }, [isLoading, setTokenListsUpdating])
 
   return null
 }
