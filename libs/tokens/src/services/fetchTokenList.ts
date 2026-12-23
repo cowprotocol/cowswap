@@ -122,6 +122,7 @@ function listStateFromSourceConfig(result: ListState, list: ListSourceConfig): L
   return {
     ...result,
     priority: list.priority,
+    widgetAppCode: list.widgetAppCode,
     source: list.source,
     lpTokenProvider: list.lpTokenProvider,
   }
