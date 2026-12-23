@@ -41,6 +41,9 @@ export interface ListState extends Pick<ListSourceConfig, 'source' | 'priority' 
   isEnabled?: boolean
 }
 
+// A removed widget RWA list retains its metadata for consent checks, but is not selectable.
+export type StoredListState = ListState & { isRemoved?: boolean }
+
 export type TagInfo = {
   id: string
   name: string | MessageDescriptor
@@ -49,7 +52,7 @@ export type TagInfo = {
   color?: StatusColorVariant
 }
 
-export type TokenListsByChainState = PersistentStateByChain<{ [source: string]: ListState | 'deleted' }>
+export type TokenListsByChainState = PersistentStateByChain<{ [source: string]: StoredListState | 'deleted' }>
 
 export type TokenListsState = { [source: string]: ListState }
 
