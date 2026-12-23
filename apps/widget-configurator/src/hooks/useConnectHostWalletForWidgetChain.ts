@@ -13,6 +13,7 @@ import { useAppKitAccount } from '@reown/appkit/react'
 import { ChainController } from '@reown/appkit-controllers'
 
 import { WidgetMode } from '../configurator.types'
+import { BOOT_REPORTS_GRACE_MS, checkBootReport } from '../utils/stale-boot-reports/staleBootReports.utils'
 import { reownAppKit } from '../wagmiConfig'
 
 /** What the widget last reported it is trading, so the host's own controls can mirror it. */
@@ -26,9 +27,6 @@ export interface WidgetTradeState {
   /** Where `buyToken` lives. The widget reports the sell chain, so a different one is a bridge. */
   buyTokenChainId?: SupportedChainId
 }
-
-/** READY to the resent params taking effect measured ~0.5s on a dev build; the margin is for CI. */
-const BOOT_REPORTS_GRACE_MS = 5_000
 
 // From the function rather than `@reown/appkit-common`, which this app does not depend on directly.
 type ChainNamespace = Parameters<typeof connectSameWalletForNamespace>[0]
@@ -63,10 +61,14 @@ export function useConnectHostWalletForWidgetChain(
   const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
   const bootReportsStaleUntil = useRef(0)
   const hostChainIdRef = useRef(hostChainId)
+  const previousHostChainIdRef = useRef<SupportedChainId | undefined>(undefined)
 
   // Layout, not passive: a passive effect can run after the widget's next message, and a boot report
   // matching the chain the host just left would then close the stale window early.
   useLayoutEffect(() => {
+    if (hostChainIdRef.current === hostChainId) return
+
+    previousHostChainIdRef.current = hostChainIdRef.current
     hostChainIdRef.current = hostChainId
   }, [hostChainId])
 
@@ -137,7 +139,19 @@ export function useConnectHostWalletForWidgetChain(
 
   const onTradeParams = useCallback(
     (payload: OnTradeParamsPayload) => {
-      if (isStaleBootReport(payload.chainId, hostChainIdRef.current, bootReportsStaleUntil)) return
+      if (payload.chainId) {
+        const { isStale, staleUntil } = checkBootReport({
+          chainId: payload.chainId,
+          hostChainId: hostChainIdRef.current,
+          bootChainId: previousHostChainIdRef.current,
+          now: Date.now(),
+          staleUntil: bootReportsStaleUntil.current,
+        })
+
+        bootReportsStaleUntil.current = staleUntil
+
+        if (isStale) return
+      }
 
       followTradeParams(payload)
     },
@@ -188,25 +202,6 @@ function isSameTradeState(a: WidgetTradeState | undefined, b: WidgetTradeState):
     a.buyTokenChainId === b.buyTokenChainId &&
     a.tradeType === b.tradeType
   )
-}
-
-/**
- * A wallet change rebuilds the iframe from the params `CowSwapWidget` held at that moment, which
- * trail the host's by a transition. Until the params `widget-lib` resends on READY land, the widget
- * keeps reporting the chain it booted on, and following that takes the user back to the chain they
- * just left. Bounded, so a widget that never adopts the host's chain is not ignored for good.
- */
-function isStaleBootReport(
-  chainId: SupportedChainId | undefined,
-  hostChainId: SupportedChainId | undefined,
-  staleUntil: { current: number },
-): boolean {
-  if (!chainId || hostChainId === undefined || Date.now() >= staleUntil.current) return false
-  if (chainId !== hostChainId) return true
-
-  staleUntil.current = 0
-
-  return false
 }
 
 /** `UiOrderType.HOOKS` has no counterpart in `tradeType`, so the host leaves the form's tab alone. */
