@@ -1,13 +1,14 @@
 'use client'
 
 import { useAtomValue } from 'jotai'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { portfolioMarketsQueryAtomFamily } from './portfolioMarketsQueryAtom'
 
 import { getHeldTickersKey } from '../lib/heldTickers'
-import { buildHoldings, type Holding, type HoldingPrices } from '../lib/holdings'
+import { buildHoldings, holdingsUseTokenPrice, type Holding, type HoldingPrices } from '../lib/holdings'
 import { matchesPortfolioFilter, type PortfolioFilter } from '../lib/portfolioFilter'
+import { getPricesRetryAt } from '../lib/pricesRetryAt'
 
 import { getTokenKey, type RwaAssetSummary, type RwaAssetWithMarket, type RwaTokenSummary } from '@/entities/asset'
 import {
@@ -16,6 +17,7 @@ import {
   activityQueryAtomFamily,
   type OpenOrder,
   openOrdersQueryAtomFamily,
+  type Position,
   type TradeLeg,
   useAccountBalanceSnapshots,
 } from '@/widgets/account'
@@ -49,6 +51,41 @@ export interface Portfolio {
   pricesUpdatedAt: string | null
   /** No market data and no error yet: every holding is unpriced until it loads */
   arePricesLoading: boolean
+  /** Market or retained token prices failed to refresh */
+  arePricesDegraded: boolean
+  arePricesRefreshing: boolean
+  /** Epoch ms, when a retry can refresh the degraded prices. `null` when a retry can run now */
+  pricesRetryAt: number | null
+  refreshPrices(): void
+}
+
+interface PortfolioInput {
+  activity: Portfolio['activity']
+  arePricesFetching: boolean
+  assets: RwaAssetSummary[]
+  assetsByTokenKey: Map<string, RwaAssetSummary>
+  balancesError: Error | null
+  balancesProgress: BalancesProgress
+  failedChainIds: number[]
+  filter: PortfolioFilter
+  heldTickersKey: string
+  holdings: Holding[] | null
+  markets: RwaAssetWithMarket[] | undefined
+  marketsData:
+    | {
+        degraded: boolean
+        marketsDegraded: boolean
+        tokenMarketsDegraded: boolean
+        marketsRetryAt: string | null
+        tokenMarketsRetryAt: string | null
+      }
+    | undefined
+  marketsError: Error | null
+  orders: Portfolio['orders']
+  positions: Position[] | null
+  prices: HoldingPrices
+  refreshBalances(): void
+  refreshPrices(): void
 }
 
 export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: PortfolioFilter): Portfolio {
@@ -70,56 +107,59 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
     () => getHeldTickersKey(positions, (token) => assetsByTokenKey.get(getTokenKey(token))),
     [positions, assetsByTokenKey],
   )
-  const { data: marketsData, error: marketsError } = useAtomValue(portfolioMarketsQueryAtomFamily(heldTickersKey))
+  const marketsQuery = useAtomValue(portfolioMarketsQueryAtomFamily(heldTickersKey))
+  const { data: marketsData, error: marketsError, isFetching: arePricesFetching, refetch: refetchPrices } = marketsQuery
   const markets = marketsData?.items
+  const refreshPrices = useCallback(() => void refetchPrices(), [refetchPrices])
   const orders = useAtomValue(openOrdersQueryAtomFamily(params))
   const activity = useAtomValue(activityQueryAtomFamily(params))
 
   const prices = useMemo(() => getHoldingPrices(markets), [markets])
+  const holdings = useMemo(() => positions && buildHoldings(assets, positions, prices), [assets, positions, prices])
 
-  return useMemo((): Portfolio => {
-    const getAsset = (token: RwaTokenSummary): RwaAssetSummary | undefined => assetsByTokenKey.get(getTokenKey(token))
-    const matchesFilter = (token: RwaTokenSummary): boolean =>
-      !!getAsset(token) && matchesPortfolioFilter(filter, token)
-    const filterLegs = <T extends TradeLeg>(legs: T[] | undefined): T[] | undefined =>
-      legs?.filter((leg) => matchesFilter(leg.assetToken))
-
-    return {
-      holdings: positions && buildHoldings(assets, positions, prices),
-      filteredHoldings:
-        positions &&
-        buildHoldings(
-          assets,
-          positions.filter(({ token }) => matchesFilter(token)),
-          prices,
-        ),
+  return useMemo(
+    (): Portfolio =>
+      toPortfolio({
+        activity,
+        arePricesFetching,
+        assets,
+        assetsByTokenKey,
+        balancesError,
+        balancesProgress,
+        failedChainIds,
+        filter,
+        heldTickersKey,
+        holdings,
+        markets,
+        marketsData,
+        marketsError,
+        orders,
+        positions,
+        prices,
+        refreshBalances,
+        refreshPrices,
+      }),
+    [
+      activity,
+      arePricesFetching,
+      assets,
+      assetsByTokenKey,
       balancesError,
-      failedChainIds,
       balancesProgress,
+      failedChainIds,
+      filter,
+      heldTickersKey,
+      holdings,
+      markets,
+      marketsData,
+      marketsError,
+      orders,
+      positions,
+      prices,
       refreshBalances,
-      orders: { data: filterLegs(orders.data), error: orders.error },
-      activity: { data: filterLegs(activity.data), error: activity.error },
-      getLogoUrl: (asset) => asset.logoUrl ?? null,
-      getTokenLogoUrl: (token) => getAsset(token)?.logoUrl ?? null,
-      pricesUpdatedAt: markets?.find((item) => item.market?.updatedAt)?.market?.updatedAt ?? null,
-      arePricesLoading: heldTickersKey !== '' && !markets && !marketsError,
-    }
-  }, [
-    activity,
-    assets,
-    assetsByTokenKey,
-    balancesError,
-    balancesProgress,
-    failedChainIds,
-    filter,
-    heldTickersKey,
-    markets,
-    marketsError,
-    orders,
-    positions,
-    prices,
-    refreshBalances,
-  ])
+      refreshPrices,
+    ],
+  )
 }
 
 function getHoldingPrices(markets: RwaAssetWithMarket[] | undefined): HoldingPrices {
@@ -134,6 +174,26 @@ function getHoldingPrices(markets: RwaAssetWithMarket[] | undefined): HoldingPri
   }
 }
 
+function getPricesStatus(
+  heldTickersKey: string,
+  markets: RwaAssetWithMarket[] | undefined,
+  marketsError: Error | null,
+  marketsDegraded: boolean | undefined,
+  tokenPricesDegraded: boolean,
+  arePricesFetching: boolean,
+): Pick<Portfolio, 'arePricesLoading' | 'arePricesDegraded' | 'arePricesRefreshing'> {
+  const hasPricesResult = Boolean(markets || marketsError)
+
+  return {
+    arePricesLoading: heldTickersKey !== '' && !hasPricesResult,
+    arePricesDegraded:
+      heldTickersKey !== '' &&
+      hasPricesResult &&
+      (Boolean(marketsError) || marketsDegraded === true || tokenPricesDegraded),
+    arePricesRefreshing: arePricesFetching && hasPricesResult,
+  }
+}
+
 /** USD per token, keyed by `getTokenKey` */
 function getTokenPricesByKey(markets: RwaAssetWithMarket[] | undefined): Map<string, number | null> {
   return new Map(
@@ -143,4 +203,63 @@ function getTokenPricesByKey(markets: RwaAssetWithMarket[] | undefined): Map<str
       ),
     ),
   )
+}
+
+function toPortfolio({
+  activity,
+  arePricesFetching,
+  assets,
+  assetsByTokenKey,
+  balancesError,
+  balancesProgress,
+  failedChainIds,
+  filter,
+  heldTickersKey,
+  holdings,
+  markets,
+  marketsData,
+  marketsError,
+  orders,
+  positions,
+  prices,
+  refreshBalances,
+  refreshPrices,
+}: PortfolioInput): Portfolio {
+  const getAsset = (token: RwaTokenSummary): RwaAssetSummary | undefined => assetsByTokenKey.get(getTokenKey(token))
+  const matchesFilter = (token: RwaTokenSummary): boolean => !!getAsset(token) && matchesPortfolioFilter(filter, token)
+  const filterLegs = <T extends TradeLeg>(legs: T[] | undefined): T[] | undefined =>
+    legs?.filter((leg) => matchesFilter(leg.assetToken))
+  const tokenPricesDegraded =
+    marketsData?.tokenMarketsDegraded === true && holdings !== null && holdingsUseTokenPrice(holdings, prices)
+  const pricesStatus = getPricesStatus(
+    heldTickersKey,
+    markets,
+    marketsError,
+    marketsData?.marketsDegraded,
+    tokenPricesDegraded,
+    arePricesFetching,
+  )
+
+  return {
+    holdings,
+    filteredHoldings:
+      positions &&
+      buildHoldings(
+        assets,
+        positions.filter(({ token }) => matchesFilter(token)),
+        prices,
+      ),
+    balancesError,
+    failedChainIds,
+    balancesProgress,
+    refreshBalances,
+    orders: { data: filterLegs(orders.data), error: orders.error },
+    activity: { data: filterLegs(activity.data), error: activity.error },
+    getLogoUrl: (asset) => asset.logoUrl ?? null,
+    getTokenLogoUrl: (token) => getAsset(token)?.logoUrl ?? null,
+    pricesUpdatedAt: markets?.find((item) => item.market?.updatedAt)?.market?.updatedAt ?? null,
+    ...pricesStatus,
+    pricesRetryAt: getPricesRetryAt(marketsError, marketsData, tokenPricesDegraded),
+    refreshPrices,
+  }
 }

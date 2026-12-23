@@ -6,6 +6,13 @@ import { getPageExplorerBaseUrl, WALLET_CONNECT_PROJECT_ID } from '@/shared/conf
 
 const RPC_TIMEOUT_MS = 5_000
 
+// Reown's RPC does not serve these chains (2026-12); a request there fails CORS and delays the real RPC
+const REOWN_UNSUPPORTED_CHAIN_IDS = new Set<number>([
+  SupportedChainId.PLASMA,
+  SupportedChainId.INK,
+  SupportedChainId.ROBINHOOD,
+])
+
 const publicClients = new Map<number, PublicClient>()
 
 export function getChainLabel(chainId: number): string {
@@ -70,11 +77,10 @@ export function getPublicClient(chainId: number): PublicClient | null {
   if (cached) return cached
 
   const chain = getEvmChainInfo(chainId)
+  const rpcUrls = getPublicRpcUrls(chainId)
 
-  if (!chain) return null
+  if (!chain || !rpcUrls) return null
 
-  // The SDK default RPCs are public and rate limited (eth.merkle.io answers with Cloudflare error 1015), so they are only a fallback
-  const rpcUrls = [getReownRpcUrl(chain.id), ...chain.rpcUrls.default.http]
   const transport = fallback(
     rpcUrls.map((url) => http(url, { batch: true, timeout: RPC_TIMEOUT_MS, retryCount: 0 })),
     { retryCount: 0 },
@@ -83,6 +89,17 @@ export function getPublicClient(chainId: number): PublicClient | null {
   publicClients.set(chainId, client)
 
   return client
+}
+
+export function getPublicRpcUrls(chainId: number): string[] | null {
+  const chain = getEvmChainInfo(chainId)
+
+  if (!chain) return null
+
+  // The SDK default RPCs are public and rate limited (eth.merkle.io answers with Cloudflare error 1015), so they are only a fallback
+  return REOWN_UNSUPPORTED_CHAIN_IDS.has(chain.id)
+    ? [...chain.rpcUrls.default.http]
+    : [getReownRpcUrl(chain.id), ...chain.rpcUrls.default.http]
 }
 
 export function toViemChain(chain: EvmChainInfo): Chain {

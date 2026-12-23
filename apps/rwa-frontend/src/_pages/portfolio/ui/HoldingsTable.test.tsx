@@ -45,7 +45,15 @@ const HOLDINGS: Holding[] = [
 
 describe('HoldingsTable', () => {
   it('starts with the tokens of a multi-token asset shown and of a single-token asset hidden', () => {
-    render(<HoldingsTable holdings={HOLDINGS} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+    render(
+      <HoldingsTable
+        holdings={HOLDINGS}
+        getLogoUrl={() => null}
+        isWalletEmpty={false}
+        isFiltered={false}
+        arePricesLoading={false}
+      />,
+    )
 
     expect(screen.getByRole('button', { name: 'Hide NVIDIA stock tokens', expanded: true })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Show Apple stock tokens', expanded: false })).toBeTruthy()
@@ -55,7 +63,15 @@ describe('HoldingsTable', () => {
   })
 
   it('shows the exact amount of a token on hover', () => {
-    render(<HoldingsTable holdings={HOLDINGS} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+    render(
+      <HoldingsTable
+        holdings={HOLDINGS}
+        getLogoUrl={() => null}
+        isWalletEmpty={false}
+        isFiltered={false}
+        arePricesLoading={false}
+      />,
+    )
 
     fireEvent.focus(screen.getByText('3.0000'))
 
@@ -63,15 +79,54 @@ describe('HoldingsTable', () => {
   })
 
   it('has no tooltip on an amount that is not rounded', () => {
-    render(<HoldingsTable holdings={HOLDINGS} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+    render(
+      <HoldingsTable
+        holdings={HOLDINGS}
+        getLogoUrl={() => null}
+        isWalletEmpty={false}
+        isFiltered={false}
+        arePricesLoading={false}
+      />,
+    )
 
     const cell = screen.getByText(cellStartingWith('2.0000 NVDAon'))
 
     expect(cell.querySelector('[tabindex]')).toBe(null)
   })
 
+  it('shows a shimmer instead of a dash while prices are loading', () => {
+    const unpricedHoldings = HOLDINGS.map((holding) => ({
+      ...holding,
+      price: null,
+      value: null,
+      tokens: holding.tokens.map((tokenHolding) => ({ ...tokenHolding, value: null })),
+    }))
+
+    render(
+      <HoldingsTable
+        holdings={unpricedHoldings}
+        getLogoUrl={() => null}
+        isWalletEmpty={false}
+        isFiltered={false}
+        arePricesLoading
+      />,
+    )
+
+    expect(screen.queryByText('—')).toBeNull()
+    expect(screen.getByRole('table').getAttribute('aria-busy')).toBe('true')
+    expect(document.querySelectorAll('.valueSkeleton')).toHaveLength(4)
+  })
+
   it('shows a dash without the approximation sign for an unpriced asset, and toggles its tokens', () => {
-    render(<HoldingsTable holdings={HOLDINGS} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+    render(
+      <HoldingsTable
+        holdings={HOLDINGS}
+        getLogoUrl={() => null}
+        isWalletEmpty={false}
+        isFiltered={false}
+        arePricesLoading={false}
+      />,
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Show Apple stock tokens' }))
 
@@ -103,6 +158,7 @@ describe('HoldingsTable', () => {
         getLogoUrl={() => null}
         isWalletEmpty={false}
         isFiltered={false}
+        arePricesLoading={false}
       />,
     )
 
@@ -115,7 +171,15 @@ describe('HoldingsTable', () => {
   })
 
   it('links each token to its asset page with the token selected', () => {
-    render(<HoldingsTable holdings={HOLDINGS} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+    render(
+      <HoldingsTable
+        holdings={HOLDINGS}
+        getLogoUrl={() => null}
+        isWalletEmpty={false}
+        isFiltered={false}
+        arePricesLoading={false}
+      />,
+    )
 
     expect(screen.getByRole('link', { name: 'NVDAon · Ondo' }).getAttribute('href')).toBe(
       '/asset/NVDA?token=56%3A0x0000000000000000000000000000000000000002&from=portfolio',
@@ -141,7 +205,15 @@ describe('HoldingsTable', () => {
       ],
     }
 
-    render(<HoldingsTable holdings={[holding]} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+    render(
+      <HoldingsTable
+        holdings={[holding]}
+        getLogoUrl={() => null}
+        isWalletEmpty={false}
+        isFiltered={false}
+        arePricesLoading={false}
+      />,
+    )
 
     expect(screen.getByRole('link', { name: 'NVDA · Robinhood' }).getAttribute('href')).toBe(
       '/asset/NVDA?token=4663%3A0x0000000000000000000000000000000000000006&from=portfolio',
@@ -152,21 +224,33 @@ describe('HoldingsTable', () => {
   })
 
   it('invites an empty wallet to explore assets', () => {
-    render(<HoldingsTable holdings={[]} getLogoUrl={() => null} isWalletEmpty isFiltered={false} />)
+    render(
+      <HoldingsTable holdings={[]} getLogoUrl={() => null} isWalletEmpty isFiltered={false} arePricesLoading={false} />,
+    )
 
     expect(screen.getByRole('heading', { name: 'No stock tokens in this wallet yet' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Explore assets' }).getAttribute('href')).toBe('/')
   })
 
   it('tells a wallet with holdings that none match the filters', () => {
-    render(<HoldingsTable holdings={[]} getLogoUrl={() => null} isWalletEmpty={false} isFiltered />)
+    render(
+      <HoldingsTable holdings={[]} getLogoUrl={() => null} isWalletEmpty={false} isFiltered arePricesLoading={false} />,
+    )
 
     expect(screen.getByText('No positions match the filters')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Explore assets' })).toBeNull()
   })
 
   it('blames the networks that loaded, not the filters, when none is set', () => {
-    render(<HoldingsTable holdings={[]} getLogoUrl={() => null} isWalletEmpty={false} isFiltered={false} />)
+    render(
+      <HoldingsTable
+        holdings={[]}
+        getLogoUrl={() => null}
+        isWalletEmpty={false}
+        isFiltered={false}
+        arePricesLoading={false}
+      />,
+    )
 
     expect(screen.getByText('No positions on the networks that loaded')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Explore assets' })).toBeNull()

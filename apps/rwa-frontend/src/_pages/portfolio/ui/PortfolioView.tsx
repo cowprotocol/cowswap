@@ -88,6 +88,11 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
         error={portfolio.balancesError}
         failedChainIds={portfolio.failedChainIds}
         arePricesLoading={portfolio.arePricesLoading}
+        arePricesDegraded={portfolio.arePricesDegraded}
+        arePricesRefreshing={portfolio.arePricesRefreshing}
+        pricesUpdatedAt={portfolio.pricesUpdatedAt}
+        pricesRetryAt={portfolio.pricesRetryAt}
+        onRefreshPrices={portfolio.refreshPrices}
       />
       <AccountTabs
         tabs={tabs}
@@ -136,17 +141,12 @@ function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): Re
         getLogoUrl={portfolio.getLogoUrl}
         isWalletEmpty={isWalletEmpty}
         isFiltered={isFiltered}
+        arePricesLoading={portfolio.arePricesLoading}
       />
       <div className={styles.panelNote}>
-        {filteredHoldings.length > 0 && (
+        {filteredHoldings.length > 0 && pricesUpdatedAt && (
           <p>
-            Confirmed balances
-            {pricesUpdatedAt && (
-              <>
-                {' · Prices updated '}
-                <time dateTime={pricesUpdatedAt}>{formatLocalTime(Date.parse(pricesUpdatedAt))}</time>
-              </>
-            )}
+            Prices updated <time dateTime={pricesUpdatedAt}>{formatLocalTime(Date.parse(pricesUpdatedAt))}</time>
           </p>
         )}
         <BalancesStatus
