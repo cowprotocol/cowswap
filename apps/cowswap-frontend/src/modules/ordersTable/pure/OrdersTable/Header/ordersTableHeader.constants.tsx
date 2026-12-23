@@ -132,3 +132,21 @@ export const TABLE_HEADERS: TableHeaderConfig[] = [
   ...PRICE_COLUMNS,
   ...DETAIL_COLUMNS,
 ].sort((a, b) => a.order - b.order)
+
+const TWAP_HEADER_CONTENT: Record<string, ReactNode> = {
+  expiration: (
+    <HeaderElement doubleRow>
+      <Trans>Expiration</Trans>
+      <i>
+        <Trans>Start time</Trans>
+      </i>
+    </HeaderElement>
+  ),
+  creationTime: <Trans>Start time</Trans>,
+}
+
+export const TWAP_TABLE_HEADERS: TableHeaderConfig[] = TABLE_HEADERS.map((header) => {
+  const content = TWAP_HEADER_CONTENT[header.id]
+
+  return content ? { ...header, content } : header
+})

@@ -1,3 +1,4 @@
+import { useAtomValue } from 'jotai'
 import { ReactNode } from 'react'
 
 import { UiOrderType } from '@cowprotocol/types'
@@ -8,6 +9,7 @@ import { t } from '@lingui/core/macro'
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
 import { useViewPlacedOrder } from 'modules/ordersTable'
 import {
+  canonicalBatchNextBatchAtom,
   TradeConfirmation,
   TradeConfirmModal,
   useCommonTradeConfirmContext,
@@ -26,6 +28,7 @@ import { useIsFallbackHandlerRequired } from '../../hooks/useFallbackHandlerVeri
 import { useTwapOrder } from '../../hooks/useTwapOrder'
 import { useTwapSlippage } from '../../hooks/useTwapSlippage'
 import { EoaTwapLeaveSetupModal } from '../../pure/EoaTwapLeaveSetupModal/EoaTwapLeaveSetupModal.pure'
+import { eoaTwapSigningStepAtom } from '../../state/eoaTwapSigningStepAtom'
 import { EoaTwapSigningPendingContent } from '../EoaTwapSigningPendingContent/EoaTwapSigningPendingContent'
 import { EoaTwapSuccessHeading } from '../EoaTwapSigningPendingContent/EoaTwapSuccessContent.pure'
 import { TwapFormWarnings } from '../TwapFormWarnings/TwapFormWarnings.container'
@@ -49,6 +52,7 @@ export function TwapConfirmModal(): ReactNode {
     inputCurrencyInfo,
     inputSymbolLabel,
     isConfirmDisabled,
+    isEoaTwap,
     isInsufficientBalance,
     localFormValidation,
     outputCurrencyInfo,
@@ -63,6 +67,10 @@ export function TwapConfirmModal(): ReactNode {
     rateInfoParams: frozenRateInfoParams,
     slippage: frozenSlippage,
   } = useFreezeWhileConfirming({ receiveAmountInfo, rateInfoParams, slippage })
+
+  const nextBatch = useAtomValue(canonicalBatchNextBatchAtom)
+  const reviewedStartTime = useFreezeWhileConfirming(isEoaTwap ? nextBatch : undefined)
+  const placedStartTime = useAtomValue(eoaTwapSigningStepAtom)?.startTime
 
   const { badgeProps, buttonProps, hasSigningPlan, isEoaTwapSuccess, onDismiss, steps } = useEoaTwapPlan({
     inputToken: inputCurrencyInfo.amount?.currency,
@@ -96,7 +104,7 @@ export function TwapConfirmModal(): ReactNode {
         recipient={recipient}
         recipientAddress={recipientAddress}
         account={account}
-        startTime={twapOrder?.startTime}
+        startTime={placedStartTime ?? reviewedStartTime}
         numOfParts={numOfParts}
         partDuration={partDuration}
         totalDuration={totalDuration}

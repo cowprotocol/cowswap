@@ -11,6 +11,7 @@ export {
   canonicalBatchIntervalSecondsAtom,
   isCanonicalBatchScheduleErrorAtom,
 } from './state/canonicalBatchScheduleAtom'
+export { getOptimisticCanonicalBatchSchedule } from './services/canonicalBatchSchedule/getCanonicalBatchSchedule'
 export * from './state/derivedTradeStateAtom'
 export * from './state/isWrapOrUnwrapAtom'
 export * from './state/isEoaEthFlowAtom'
