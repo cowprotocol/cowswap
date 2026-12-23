@@ -1,6 +1,7 @@
 import { maxUint256 } from 'viem'
 
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
+import { BatchNotSubmittedError } from '@cowprotocol/wallet'
 
 import { tradingSdk } from 'tradingSdk/tradingSdk'
 
@@ -230,6 +231,17 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     await expect(run(123, true, undefined, false)).rejects.toThrow('Preparation failed')
     expect(sendBatchTransactions).not.toHaveBeenCalled()
     expect(dispatch).toHaveBeenCalledWith(rejectHiddenPresignOrder({ chainId: 1, orderId: '0xorder' }))
+  })
+
+  it.each([false, true])('handles a batch that never reached the wallet for Safe=%s', async (isSafeWallet) => {
+    sendBatchTransactions.mockRejectedValueOnce(new BatchNotSubmittedError('Not supported'))
+    await expect(run(123, true, undefined, isSafeWallet)).rejects.toThrow('Not supported')
+    expect(partialOrderUpdate).not.toHaveBeenCalled()
+    if (isSafeWallet) {
+      expect(dispatch).not.toHaveBeenCalled()
+    } else {
+      expect(dispatch).toHaveBeenCalledWith(rejectHiddenPresignOrder({ chainId: 1, orderId: '0xorder' }))
+    }
   })
 
   it('preserves the hidden order when wallet submission has an ambiguous failure', async () => {

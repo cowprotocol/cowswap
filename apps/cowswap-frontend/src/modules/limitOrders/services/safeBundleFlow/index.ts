@@ -9,6 +9,7 @@ import {
 } from '@cowprotocol/common-utils'
 import { SigningScheme } from '@cowprotocol/cow-sdk'
 import { UiOrderType } from '@cowprotocol/types'
+import { BatchNotSubmittedError } from '@cowprotocol/wallet'
 import type { MetaTransactionData } from '@safe-global/types-kit'
 
 import { tradingSdk } from 'tradingSdk/tradingSdk'
@@ -279,7 +280,8 @@ async function sendTrackedBundle(
     return await sendBatchTransactions(transactions, !isSafeWallet)
   } catch (err: unknown) {
     const error = normalizeError(err)
-    if (!isSafeWallet && isRejectRequestProviderError(error)) {
+    const isNotSubmitted = error instanceof BatchNotSubmittedError || isRejectRequestProviderError(error)
+    if (!isSafeWallet && isNotSubmitted) {
       dispatch(rejectHiddenPresignOrder({ chainId, orderId }))
     }
     throw error

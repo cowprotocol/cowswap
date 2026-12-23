@@ -10,6 +10,7 @@ import { safeAppsSdkAtom } from '../../wagmi/state/walletMetadata.atoms'
 import { runWalletTransactionGuard } from '../../wagmi/walletTransactionGuard'
 import { useWalletInfo } from '../hooks'
 import { isAtomicBatchSupportedAtom } from '../state/walletCapabilitiesAtom'
+import { BatchNotSubmittedError } from '../utils/batchNotSubmittedError'
 
 jest.mock('jotai', () => ({
   ...jest.requireActual('jotai'),
@@ -30,7 +31,7 @@ const CHAIN_ID = 1
 
 const send = jest.fn()
 
-function mockAtoms(isAtomicBatchSupported: boolean): void {
+function mockAtoms(isAtomicBatchSupported: boolean | null): void {
   jest.mocked(useAtomValue).mockImplementation(((atom: unknown) => {
     if (atom === safeAppsSdkAtom) return { txs: { send } }
     if (atom === isAtomicBatchSupportedAtom) return isAtomicBatchSupported
@@ -84,6 +85,24 @@ describe('useSendBatchTransactions', () => {
     const { result } = renderHook(() => useSendBatchTransactions())
     await expect(result.current([{ to: TO, value: '0', data: '0x01' }], true)).resolves.toBe('batch-id')
     expect(sendCalls).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ forceAtomic: true }))
+  })
+
+  it.each([null, false])('reports that nothing was submitted when batch support is %s', async (isSupported) => {
+    mockAtoms(isSupported)
+    const { result } = renderHook(() => useSendBatchTransactions())
+    await expect(result.current([{ to: TO, value: '0', data: '0x01' }], true)).rejects.toBeInstanceOf(
+      BatchNotSubmittedError,
+    )
+    expect(sendCalls).not.toHaveBeenCalled()
+  })
+
+  it('does not report wallet errors as not submitted', async () => {
+    mockAtoms(true)
+    const error = new Error('Network timeout')
+    jest.mocked(sendCalls).mockRejectedValue(error)
+    const { result } = renderHook(() => useSendBatchTransactions())
+    await expect(result.current([{ to: TO, value: '0', data: '0x01' }], true)).rejects.toBe(error)
+    expect(error).not.toBeInstanceOf(BatchNotSubmittedError)
   })
 
   it('does not fall back to Safe when an EIP-5792 atomic batch is requested', async () => {
