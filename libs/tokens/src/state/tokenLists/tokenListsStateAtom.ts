@@ -1,4 +1,4 @@
-import { atom } from 'jotai'
+import { atom, ExtractAtomValue } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 
 import { atomWithIdbStorage, getJotaiMergerStorage } from '@cowprotocol/core'
@@ -7,11 +7,12 @@ import { PersistentStateByChain } from '@cowprotocol/types'
 
 import { DEFAULT_TOKENS_LISTS, isRwaTokenListSource, LP_TOKEN_LISTS } from '../../const/tokensLists'
 import { ListSourceConfig, ListState, TokenListsByChainState, TokenListsState } from '../../types'
-import { getSourceAsKey } from '../../utils/getSourceAsKey'
+import { getListStorageKey, getSourceAsKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 import { tokenListsMigrated } from '../migrations/tokenListsMigrations'
 
 export type RegisteredListSource = ListSourceConfig & { isRemoved?: boolean }
+type ListEnvironment = ExtractAtomValue<typeof environmentAtom>
 
 export const userAddedListsSourcesAtom = atomWithStorage<PersistentStateByChain<RegisteredListSource[]>>(
   'userAddedTokenListsAtom:v3',
@@ -19,15 +20,23 @@ export const userAddedListsSourcesAtom = atomWithStorage<PersistentStateByChain<
   getJotaiMergerStorage(),
 )
 
+export function getListSources(
+  { chainId, isYieldEnabled }: ListEnvironment,
+  registrations: RegisteredListSource[],
+): ListSourceConfig[] {
+  const shipped = [...(DEFAULT_TOKENS_LISTS[chainId] || []), ...(isYieldEnabled ? LP_TOKEN_LISTS : [])]
+  const shippedKeys = new Set(shipped.map((list) => getListRegistrationKey(list.source)))
+  return [
+    ...shipped,
+    ...registrations.filter(
+      (list) => !list.isRemoved && !shippedKeys.has(getListRegistrationKey(list.source, list.widgetAppCode)),
+    ),
+  ]
+}
+
 export const allListsSourcesAtom = atom((get) => {
-  const { chainId, isYieldEnabled } = get(environmentAtom)
-  const userAddedTokenLists = get(userAddedListsSourcesAtom)
-  const userAddedTokenListsForChain = userAddedTokenLists[chainId] || []
-
-  const defaultLists = DEFAULT_TOKENS_LISTS[chainId] || []
-  const lpLists = isYieldEnabled ? LP_TOKEN_LISTS : []
-
-  return [...defaultLists, ...lpLists, ...userAddedTokenListsForChain.filter((list) => !list.isRemoved)]
+  const environment = get(environmentAtom)
+  return getListSources(environment, get(userAddedListsSourcesAtom)[environment.chainId] || [])
 })
 
 // Migrating from localStorage to indexedDB
@@ -36,12 +45,12 @@ localStorage.removeItem('allTokenListsInfoAtom:v5')
 /**
  * Lists states (user preferences)
  * Note: v6 -> v7 migration is handled by migrateTokenListsFromGithubCdn()
- * Note: v7 -> v8 -> v9 migrations are handled by migrateRetiredTokenLists()
+ * Note: v7 -> v8 -> v9 -> v10 migrations are handled by migrateRetiredTokenLists()
  *
- * @warning any migration or changes to this atom should be accompanied by a reset in tokens:lastUpdateTimeAtom:v6
+ * @warning any migration or changes to this atom should be accompanied by a reset in tokens:lastUpdateTimeAtom:v7
  */
 export const listsStatesByChainAtom = atomWithIdbStorage<TokenListsByChainState>(
-  'allTokenListsInfoAtom:v9',
+  'allTokenListsInfoAtom:v10',
   mapSupportedNetworks({}),
   tokenListsMigrated,
 )
@@ -49,123 +58,104 @@ export const listsStatesByChainAtom = atomWithIdbStorage<TokenListsByChainState>
 export const tokenListsUpdatingAtom = atom<boolean>(false)
 
 /**
- * Virtual lists are created programmatically
- * For example: widget integrators can just pass TokenInfo[] array, and it will be converted to virtual list
- * They are not stored in the local storage and always enabled
- * We also don't show them in the tokens list settings
+ * Virtual lists are created programmatically, are not persisted, and are always enabled.
  */
 export const virtualListsStateAtom = atom<TokenListsState>({})
 
 /**
- * Restricted token lists are pinned to a commit and get re-pinned whenever an issuer adds a token.
- * Nothing prunes a source that drops out of the default config, so every re-pin leaves the previous
- * URL behind in storage and the list is rendered twice.
- *
- * `getSourceAsKey` ignores the git ref, so the leftovers are detectable: when several stored sources
- * are the same default list, prefer the shipped URL unless a deletion marker must take precedence.
- * Widget registrations are scoped to their owner and exact source, not the default list identity.
- * RWA metadata is the exception: keep it available for classification even if a legacy marker exists.
- *
- * Applied on read so the UI is never wrong, and again in `upsertListsAtom` so storage converges. It
- * must not be done by writing IndexedDB directly: `listsStatesByChainAtom` loads with `getOnInit` and
- * is re-persisted wholesale on upsert, so a write behind jotai's back is clobbered by the in-memory
- * copy that was read before it.
+ * Default lists can be re-pinned, while widget registrations are scoped to an exact URL and owner.
+ * Preserve deletion markers across re-pins, except RWA metadata needed for consent checks.
  */
-export function dropRepinnedDuplicates<T extends ListState | 'deleted'>(
-  lists: Record<string, T>,
-  shipped: readonly { source: string }[],
-): Record<string, T> {
-  const shippedSources = new Set(shipped.map((list) => list.source))
-  const sourceByKey = new Map<string, string>()
+export function dropRepinnedDuplicates(
+  lists: Record<string, ListState | 'deleted'>,
+  shipped: readonly Pick<ListSourceConfig, 'source' | 'widgetAppCode'>[],
+): Record<string, ListState | 'deleted'> {
+  const shippedSources = new Set(shipped.map((list) => getListStorageKey(list.source, list.widgetAppCode)))
+  const byRegistration = new Map<string, { source: string; state: ListState | 'deleted' }>()
 
-  for (const source of Object.keys(lists)) {
-    const state = lists[source]
-    const key = getListRegistrationKey(source, state === 'deleted' ? undefined : state.widgetAppCode)
-    const kept = sourceByKey.get(key)
-
-    if (kept === undefined) {
-      sourceByKey.set(key, source)
+  for (const [storedSource, state] of Object.entries(lists)) {
+    const source = state === 'deleted' ? storedSource : getListStorageKey(state.source, state.widgetAppCode)
+    const key = storedListKey(storedSource, state)
+    const kept = byRegistration.get(key)
+    if (!kept) {
+      byRegistration.set(key, { source, state })
       continue
     }
 
-    const isDeleted = lists[source] === 'deleted'
-    if (isDeleted !== (lists[kept] === 'deleted')) {
-      const preferDeleted = !isRwaTokenListSource(source)
-      if (isDeleted === preferDeleted) sourceByKey.set(key, source)
-      continue
-    }
-
-    if (!shippedSources.has(kept) && shippedSources.has(source)) sourceByKey.set(key, source)
+    const isDeleted = state === 'deleted'
+    const prefer =
+      isDeleted !== (kept.state === 'deleted')
+        ? isDeleted === !isRwaTokenListSource(storedSource)
+        : !shippedSources.has(kept.source) && shippedSources.has(source)
+    if (prefer) byRegistration.set(key, { source, state })
   }
 
-  if (sourceByKey.size === Object.keys(lists).length) {
-    return lists
-  }
+  return Object.fromEntries([...byRegistration.values()].map(({ source, state }) => [source, state]))
+}
 
-  return Object.fromEntries([...sourceByKey.values()].map((source) => [source, lists[source]]))
+export function getListEnabled(list: ListState, sources: ListSourceConfig[]): boolean {
+  return (
+    list.isEnabled ??
+    !!sources.find(
+      (config) =>
+        getListRegistrationKey(config.source, config.widgetAppCode) ===
+        getListRegistrationKey(list.source, list.widgetAppCode),
+    )?.enabledByDefault
+  )
 }
 
 export function getListRegistrationKey(source: string, widgetAppCode?: string): string {
   return JSON.stringify([widgetAppCode || '', widgetAppCode ? source.toLowerCase().trim() : getSourceAsKey(source)])
 }
 
-export const listsStatesMapAtom = atom(async (get) => {
-  const { chainId, widgetAppCode, selectedLists } = get(environmentAtom)
-  const virtualListsState = get(virtualListsStateAtom)
-
-  const allTokenListsInfo = await get(listsStatesByChainAtom)
-  const listsState = allTokenListsInfo[chainId] || {}
-
-  const deduplicatedLists = dropRepinnedDuplicates(listsState, get(allListsSourcesAtom))
-  const storedLists = Object.keys(deduplicatedLists).reduce<TokenListsState>((acc, key) => {
-    const val = deduplicatedLists[key]
-
-    if (val !== 'deleted') {
-      acc[key] = val
-    }
-
-    return acc
-  }, {})
-
-  const currentNetworkLists = {
-    ...storedLists,
-    ...virtualListsState,
+export function getVisibleLists(
+  chainState: Record<string, ListState | 'deleted'>,
+  environment: ListEnvironment,
+  registrations: RegisteredListSource[],
+  virtualLists: TokenListsState,
+): TokenListsState {
+  const sources = getListSources(environment, registrations)
+  const removed = new Set(
+    registrations
+      .filter((list) => list.isRemoved)
+      .map((list) => getListRegistrationKey(list.source, list.widgetAppCode)),
+  )
+  const result: TokenListsState = {}
+  for (const list of Object.values(dropRepinnedDuplicates(chainState, sources))) {
+    if (list === 'deleted' || !isVisibleList(list, environment, removed)) continue
+    if (!result[list.source] || list.widgetAppCode) result[list.source] = list
   }
 
-  return Object.keys(currentNetworkLists).reduce<{ [source: string]: ListState }>((acc, source) => {
-    const list = currentNetworkLists[source]
+  for (const list of Object.values(virtualLists)) {
+    if (environment.widgetAppCode || !list.widgetAppCode) result[list.source] = list
+  }
+  return result
+}
 
-    if (!list) return acc
+export function storedListKey(source: string, state: ListState | 'deleted'): string {
+  return state === 'deleted'
+    ? getListRegistrationKey(source)
+    : getListRegistrationKey(state.source, state.widgetAppCode)
+}
 
-    const isDefaultList = !list.widgetAppCode
-    const sourceLowerCased = source.toLowerCase()
+function isVisibleList(
+  list: ListState,
+  { widgetAppCode, selectedLists }: ListEnvironment,
+  removed: Set<string>,
+): boolean {
+  if (list.widgetAppCode && list.widgetAppCode !== widgetAppCode) return false
+  if (!widgetAppCode) return true
+  if (selectedLists?.length && !selectedLists.includes(list.source.toLowerCase())) return false
+  if (!list.widgetAppCode && removed.has(getListRegistrationKey(list.source, widgetAppCode))) return false
+  return true
+}
 
-    // In widget mode
-    if (widgetAppCode) {
-      // Add virtual lists without any checks
-      if (virtualListsState[source]) {
-        acc[source] = list
-        return acc
-      }
-
-      // If only selected lists should be shown
-      if (selectedLists?.length) {
-        if (selectedLists.includes(sourceLowerCased)) {
-          acc[source] = list
-        }
-      } else {
-        // If default and widget lists should be shown
-        if (isDefaultList || list.widgetAppCode === widgetAppCode) {
-          acc[source] = list
-        }
-      }
-      // Not in widget mode and list is default
-    } else if (isDefaultList) {
-      acc[source] = list
-    }
-
-    return acc
-  }, {})
+export const listsStatesMapAtom = atom(async (get) => {
+  const environment = get(environmentAtom)
+  const virtualLists = get(virtualListsStateAtom)
+  const registrations = get(userAddedListsSourcesAtom)[environment.chainId] || []
+  const allTokenListsInfo = await get(listsStatesByChainAtom)
+  return getVisibleLists(allTokenListsInfo[environment.chainId] || {}, environment, registrations, virtualLists)
 })
 
 export const listsStatesListAtom = atom(async (get) => {
@@ -173,24 +163,21 @@ export const listsStatesListAtom = atom(async (get) => {
 })
 
 export const listsEnabledStateAtom = atom(async (get) => {
-  const allTokensLists = get(allListsSourcesAtom)
-  const listStates = await get(listsStatesMapAtom)
+  const { widgetAppCode } = get(environmentAtom)
+  const sources = get(allListsSourcesAtom)
   const virtualListsState = get(virtualListsStateAtom)
+  const listStates = await get(listsStatesMapAtom)
 
-  const state = allTokensLists.reduce<{ [source: string]: boolean }>((acc, tokenList) => {
-    const state = listStates[tokenList.source]
-    const isActive = state?.isEnabled
+  const state: Record<string, boolean> = {}
+  for (const config of sources) {
+    if (!config.widgetAppCode || config.widgetAppCode === widgetAppCode) {
+      state[config.source] = !!config.enabledByDefault
+    }
+  }
+  for (const list of Object.values(listStates)) {
+    state[list.source] = getListEnabled(list, sources)
+  }
+  for (const source of Object.keys(virtualListsState)) state[source] = true
 
-    acc[tokenList.source] = typeof isActive === 'boolean' ? isActive : !!tokenList.enabledByDefault
-
-    return acc
-  }, {})
-
-  // Virtual lists are always enabled
-  const virtualLists = Object.keys(virtualListsState).reduce<Record<string, boolean>>((acc, source) => {
-    acc[source] = true
-    return acc
-  }, {})
-
-  return { ...state, ...virtualLists }
+  return state
 })

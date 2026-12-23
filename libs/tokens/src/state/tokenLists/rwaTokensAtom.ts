@@ -22,8 +22,8 @@ export const rwaTokensAtom = atom(async (get): Promise<Map<TokenId, RwaToken>> =
   for (const chainListsStates of Object.values(listsStatesByChain)) {
     if (!chainListsStates) continue
 
-    for (const [source, state] of Object.entries(chainListsStates)) {
-      if (state === 'deleted' || !isRwaTokenListSource(source)) continue
+    for (const state of Object.values(chainListsStates)) {
+      if (state === 'deleted' || !isRwaTokenListSource(state.source)) continue
 
       for (const token of state.list.tokens) {
         tokens.set(getTokenId({ chainId: token.chainId, address: token.address }), token)

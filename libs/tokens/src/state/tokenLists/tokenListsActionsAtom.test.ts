@@ -4,7 +4,7 @@ import { localForageJotai } from '@cowprotocol/core'
 import { getTokenId, mapSupportedNetworks, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { rwaTokensAtom } from './rwaTokensAtom'
-import { addListAtom, removeListAtom, upsertListsAtom } from './tokenListsActionsAtom'
+import { addListAtom, removeListAtom, toggleListAtom, upsertListsAtom } from './tokenListsActionsAtom'
 import {
   allListsSourcesAtom,
   listsStatesByChainAtom,
@@ -12,9 +12,10 @@ import {
   userAddedListsSourcesAtom,
 } from './tokenListsStateAtom'
 
-import { DEFAULT_TOKENS_LISTS } from '../../const/tokensLists'
+import { DEFAULT_TOKENS_LISTS, LP_TOKEN_LISTS } from '../../const/tokensLists'
 import { ListState } from '../../types'
 import { getMissingRwaLists } from '../../updaters/RwaTokensListsUpdater/getMissingRwaLists'
+import { getListStorageKey } from '../../utils/getSourceAsKey'
 import { environmentAtom } from '../environmentAtom'
 
 const CHAIN_ID = SupportedChainId.MAINNET
@@ -288,5 +289,117 @@ describe('durable list restoration', () => {
     } finally {
       storage.mockRestore()
     }
+  })
+})
+
+describe('independent list ownership and queued persistence', () => {
+  async function setup(): Promise<ReturnType<typeof createStore>> {
+    const store = createStore()
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+    return store
+  }
+
+  it('explicitly imports a widget URL in the main app without changing either widget', async () => {
+    const store = await setup()
+    const list = listState(OTHER_LIST_SOURCE)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    await store.set(addListAtom, list)
+    await store.set(toggleListAtom, list.source)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-b', selectedLists: [list.source] })
+    expect(await store.get(listsStatesMapAtom)).toEqual({})
+    await store.set(addListAtom, list, false)
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+    expect(await store.get(listsStatesMapAtom)).toEqual({})
+    await expect(store.set(addListAtom, list)).resolves.toBe(true)
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ isEnabled: true })
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({
+      widgetAppCode: 'widget-a',
+      isEnabled: false,
+    })
+    await store.set(removeListAtom, list.source, 'widget-a')
+    expect((await store.get(listsStatesMapAtom))[list.source]).toBeUndefined()
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-b' })
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({
+      widgetAppCode: 'widget-b',
+      isEnabled: true,
+    })
+    store.set(environmentAtom, { chainId: CHAIN_ID })
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({ isEnabled: true })
+  })
+
+  it('keeps a disabled-Yield LP import widget-scoped and allows a later shipped LP refresh', async () => {
+    const store = await setup()
+    const config = LP_TOKEN_LISTS[0]
+    const list = listState(config.source)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a', isYieldEnabled: false })
+    await store.set(addListAtom, list, false)
+    store.set(environmentAtom, { chainId: CHAIN_ID, isYieldEnabled: false })
+    expect((await store.get(listsStatesMapAtom))[list.source]).toBeUndefined()
+    store.set(environmentAtom, { chainId: CHAIN_ID, isYieldEnabled: true })
+    await store.set(upsertListsAtom, CHAIN_ID, [
+      { ...list, lpTokenProvider: config.lpTokenProvider, isEnabled: undefined },
+    ])
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({
+      lpTokenProvider: config.lpTokenProvider,
+    })
+    expect(
+      (await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[getListStorageKey(list.source, 'widget-a')],
+    ).toMatchObject({ widgetAppCode: 'widget-a', isEnabled: true })
+  })
+
+  it.each(['add', 'remove'])('rolls back state and registrations when %s registration fails', async (operation) => {
+    const store = await setup()
+    const list = listState(OTHER_LIST_SOURCE)
+    if (operation === 'remove') await store.set(addListAtom, list)
+    const previous = await store.get(listsStatesByChainAtom)
+    const registrations = store.get(userAddedListsSourcesAtom)
+    const write = Storage.prototype.setItem
+    const storage = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'userAddedTokenListsAtom:v3') {
+        storage.mockRestore()
+        throw new Error('registration write failed')
+      }
+      return write.call(this, key, value)
+    })
+    try {
+      const result = operation === 'add' ? store.set(addListAtom, list) : store.set(removeListAtom, list.source)
+      await expect(result).rejects.toThrow('registration write failed')
+      expect(await store.get(listsStatesByChainAtom)).toEqual(previous)
+      expect(store.get(userAddedListsSourcesAtom)).toEqual(registrations)
+      const saved = await localForageJotai.getItem<string>('allTokenListsInfoAtom:v10')
+      expect(JSON.parse(saved || '{}')).toEqual(JSON.parse(JSON.stringify(previous)))
+      expect(JSON.parse(localStorage.getItem('userAddedTokenListsAtom:v3') || '{}')).toEqual(registrations)
+      if (operation === 'add') await expect(store.set(addListAtom, list)).resolves.toBe(true)
+      else await store.set(removeListAtom, list.source)
+    } finally {
+      storage.mockRestore()
+    }
+  })
+
+  it('toggles the captured list and chain even when the environment switches before the queued write', async () => {
+    const store = await setup()
+    const list = listState(OTHER_LIST_SOURCE)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    await store.set(addListAtom, list)
+    store.set(environmentAtom, { chainId: SupportedChainId.BASE, widgetAppCode: 'widget-b' })
+    await store.set(addListAtom, list)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    const first = store.set(toggleListAtom, list.source)
+    const second = store.set(toggleListAtom, list.source)
+    const third = store.set(toggleListAtom, list.source)
+    store.set(environmentAtom, { chainId: SupportedChainId.BASE, widgetAppCode: 'widget-b' })
+    await Promise.all([first, second, third])
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({
+      isEnabled: true,
+      widgetAppCode: 'widget-b',
+    })
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    expect((await store.get(listsStatesMapAtom))[list.source]).toMatchObject({
+      isEnabled: false,
+      widgetAppCode: 'widget-a',
+    })
   })
 })
