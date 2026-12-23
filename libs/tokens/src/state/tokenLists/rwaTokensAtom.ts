@@ -17,10 +17,27 @@ import { environmentAtom } from '../environmentAtom'
 export type RwaToken = ListState['list']['tokens'][number]
 
 /**
- * Tokens of the RWA lists on every chain, by token id.
- * Not limited to the current chain: a cross-chain swap buys a token on the destination chain.
- * Built from stored lists rather than `listsStatesMapAtom`, which drops the lists a widget integrator
- * has not selected: RWA rules must still apply to those tokens.
+ * Conservative membership for trade-time RWA restrictions on every chain. A standalone backfill,
+ * widget switch or explicit list removal must not erase known membership while the restriction
+ * service has not answered. Do not use this set to infer issuer or market-hours metadata.
+ */
+export const rwaConsentTokenIdsAtom = atom(async (get): Promise<Set<TokenId>> => {
+  const listsStatesByChain = await get(listsStatesByChainAtom)
+  const ids = new Set<TokenId>()
+
+  for (const chainState of Object.values(listsStatesByChain)) {
+    for (const state of Object.values(chainState || {})) {
+      if (state === 'deleted' || !isRwaTokenListSource(state.source)) continue
+      for (const token of state.list.tokens) ids.add(getTokenId({ chainId: token.chainId, address: token.address }))
+    }
+  }
+
+  return ids
+})
+
+/**
+ * Preferred RWA metadata on every chain for issuer-specific and market-hours checks. Unlike
+ * consent membership, stale inactive widget data must not override the standalone snapshot.
  */
 export const rwaTokensAtom = atom(async (get): Promise<Map<TokenId, RwaToken>> => {
   const { widgetAppCode } = get(environmentAtom)

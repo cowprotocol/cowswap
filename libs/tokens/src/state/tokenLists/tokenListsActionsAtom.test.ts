@@ -253,6 +253,67 @@ describe('widget list removal ownership', () => {
     expect((await store.get(listsStatesMapAtom))[defaultList.source]).toMatchObject({ widgetAppCode: 'widget-a' })
   })
 
+  it.each([undefined, ''])(
+    'scopes a legacy empty-owner fallback removal to the current widget (argument=%s)',
+    async (owner) => {
+      const store = createStore()
+      const shared = { ...listState(OTHER_LIST_SOURCE), widgetAppCode: '' }
+      const registration = { source: shared.source, widgetAppCode: '' }
+      store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+      store.set(userAddedListsSourcesAtom, { ...mapSupportedNetworks([]), [CHAIN_ID]: [registration] })
+      await store.set(listsStatesByChainAtom, {
+        ...mapSupportedNetworks({}),
+        [CHAIN_ID]: { [shared.source]: shared },
+      })
+      expect((await store.get(listsStatesMapAtom))[shared.source]).toEqual(shared)
+
+      await store.set(removeListAtom, shared.source, owner)
+
+      expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]).toEqual({
+        [shared.source]: shared,
+        [getListStorageKey(shared.source, 'widget-a')]: 'deleted',
+      })
+      expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([registration])
+      expect((await store.get(listsStatesMapAtom))[shared.source]).toBeUndefined()
+      expect(await store.set(addListAtom, shared, false)).toBe(false)
+      store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-b' })
+      expect((await store.get(listsStatesMapAtom))[shared.source]).toEqual(shared)
+      store.set(environmentAtom, { chainId: CHAIN_ID })
+      expect((await store.get(listsStatesMapAtom))[shared.source]).toEqual(shared)
+
+      await store.set(removeListAtom, shared.source, '')
+      expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[shared.source]).toBe('deleted')
+      expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([])
+    },
+  )
+
+  it('normalizes a new empty-owner import while preserving named explicit removal owners', async () => {
+    const store = createStore()
+    const shared = listState(OTHER_LIST_SOURCE)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: '' })
+    store.set(userAddedListsSourcesAtom, mapSupportedNetworks([]))
+    await store.set(listsStatesByChainAtom, mapSupportedNetworks({}))
+
+    expect(await store.set(addListAtom, shared)).toBe(true)
+    const stored = (await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[shared.source]
+    expect(stored).toMatchObject({ widgetAppCode: undefined, isEnabled: true })
+    expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([
+      expect.objectContaining({ source: shared.source, widgetAppCode: undefined }),
+    ])
+
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-b' })
+    await store.set(addListAtom, shared)
+    store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })
+    await store.set(removeListAtom, shared.source, 'widget-b')
+    expect((await store.get(listsStatesByChainAtom))[CHAIN_ID]?.[getListStorageKey(shared.source, 'widget-b')]).toBe(
+      'deleted',
+    )
+    expect((await store.get(listsStatesMapAtom))[shared.source]).toEqual(stored)
+    expect(store.get(userAddedListsSourcesAtom)[CHAIN_ID]).toEqual([
+      expect.objectContaining({ source: shared.source, widgetAppCode: undefined }),
+    ])
+  })
+
   it('keeps the durable marker authoritative with a surviving or partially restored registration', async () => {
     const store = createStore()
     store.set(environmentAtom, { chainId: CHAIN_ID, widgetAppCode: 'widget-a' })

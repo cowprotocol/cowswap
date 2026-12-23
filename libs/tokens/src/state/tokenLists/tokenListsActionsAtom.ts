@@ -216,7 +216,8 @@ function validateListVolume(chainState: TokenListsByChainState[SupportedChainId]
 }
 
 export const addListAtom = atom(null, (get, set, state: ListState, restoreDeleted: boolean = true) => {
-  const { chainId, widgetAppCode } = get(environmentAtom)
+  const { chainId, widgetAppCode: environmentOwner } = get(environmentAtom)
+  const widgetAppCode = environmentOwner || undefined
   if (!restoreDeleted && !widgetAppCode?.trim()) return Promise.resolve(false)
   return enqueueListWrite(get, set, async () => {
     const previous = await get(listsStatesByChainAtom)
@@ -307,7 +308,7 @@ export const removeListAtom = atom(
       const networkState = dropRepinnedDuplicates(previous[chainId] || {}, [])
       const registrations = get(userAddedListsSourcesAtom)[chainId] || []
       const visible = getVisibleLists(networkState, environment, registrations, {})
-      const owner = widgetAppCode ?? visible[source]?.widgetAppCode ?? environment.widgetAppCode
+      const owner = widgetAppCode || visible[source]?.widgetAppCode || environment.widgetAppCode || undefined
       const key = getListRegistrationKey(source, owner)
       const nextState = removeListState(networkState, source, owner, cleanup)
 
