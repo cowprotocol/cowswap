@@ -72,12 +72,15 @@ export function WidgetTokensListsUpdater(props: CustomTokensListsUpdaterProps): 
 
     return allWidgetLists.filter((list) => {
       const listUrl = list.toLowerCase()
-      return !allTokensLists.find((existing) => existing.source.toLowerCase() === listUrl)
+      return !allTokensLists.find(
+        (existing) =>
+          (!existing.widgetAppCode || existing.widgetAppCode === appCode) && existing.source.toLowerCase() === listUrl,
+      )
     })
-  }, [allWidgetLists, allTokensLists])
+  }, [allWidgetLists, allTokensLists, appCode])
 
   const { data: fetchedLists } = useSWR<ListState[] | null>(
-    ['useSearchList', listsToImport],
+    ['useSearchList', listsToImport, appCode],
     () => {
       if (!listsToImport) return null
 
