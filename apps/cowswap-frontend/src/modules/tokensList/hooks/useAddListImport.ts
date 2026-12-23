@@ -13,7 +13,7 @@ export function useAddListImport(): (listToImport: ListState) => void {
 
   return useCallback(
     (listToImport: ListState) => {
-      updateSelectTokenWidget({ listToImport })
+      updateSelectTokenWidget({ listToImport: { ...listToImport } })
     },
     [updateSelectTokenWidget],
   )
