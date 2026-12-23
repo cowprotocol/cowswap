@@ -16,7 +16,7 @@ import {
  * Should never change once it has been created.
  * Used exclusively for quote requests
  */
-export const staticPermitCacheAtom = atomWithStorage<PermitCache>('staticPermitCache:v3', {}, undefined, {
+export const staticPermitCacheAtom = atomWithStorage<PermitCache>('staticPermitCache:v4', {}, undefined, {
   getOnInit: true,
 })
 
