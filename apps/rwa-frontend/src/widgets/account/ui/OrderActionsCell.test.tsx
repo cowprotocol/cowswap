@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { OrderActionsCell } from './OrderActionsCell'
 
+import { OWNER } from '../lib/fixtures'
 import { orderCancellationsAtom, setOrderCancellationAtom, type OrderCancellation } from '../model/orderCancellations'
 
 import type { OpenOrder } from '../api/openOrders'
@@ -110,13 +111,17 @@ describe('OrderActionsCell', () => {
     expect(link.getAttribute('target')).toBe('_blank')
   })
 
-  it('drops a failed cancellation when the order leaves the screen', () => {
+  it.each<[string, OrderCancellation]>([
+    ['Cancellation failed', { status: 'failed', type: 'hard', error: 'Not found' }],
+    ['Replaced', { status: 'replaced', type: 'hard' }],
+  ])('drops %s when the order leaves the screen', (label, cancellation) => {
     const store = createStore()
     const { unmount } = renderCancellation(store, order({}))
 
-    act(() => store.set(setOrderCancellationAtom, ORDER_UID, { status: 'failed', type: 'hard', error: 'Not found' }))
+    act(() => store.set(setOrderCancellationAtom, ORDER_UID, cancellation))
 
-    expect(screen.getByText('Cancellation failed')).toBeTruthy()
+    expect(screen.getByText(label)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Order actions' })).toBeTruthy()
 
     unmount()
 
@@ -138,7 +143,10 @@ describe('OrderActionsCell', () => {
   })
 
   it.each<[string, OrderCancellation]>([
-    ['pending', { status: 'pending', type: 'hard', chainId: 8453, txHash: `0x${'ab'.repeat(32)}` }],
+    [
+      'pending',
+      { status: 'pending', type: 'hard', chainId: 8453, txHash: `0x${'ab'.repeat(32)}`, owner: OWNER, sentAt: 0 },
+    ],
   ])('keeps a %s cancellation when the order leaves the screen', (_label, cancellation) => {
     const store = createStore()
     store.set(setOrderCancellationAtom, ORDER_UID, cancellation)

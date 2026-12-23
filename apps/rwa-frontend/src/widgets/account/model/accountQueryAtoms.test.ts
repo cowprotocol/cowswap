@@ -87,7 +87,14 @@ describe('openOrdersQueryAtomFamily', () => {
     const { queryKey } = queryClient.getQueryCache().getAll()[0]
 
     await queryClient.fetchQuery({ queryKey })
-    store.set(setOrderCancellationAtom, 'pending', { status: 'pending', type: 'hard', chainId: 1, txHash: '0x01' })
+    store.set(setOrderCancellationAtom, 'pending', {
+      status: 'pending',
+      type: 'hard',
+      chainId: 1,
+      txHash: '0x01',
+      owner: OWNER,
+      sentAt: Date.now(),
+    })
 
     await new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -187,7 +194,8 @@ describe('openOrdersQueryAtomFamily', () => {
 })
 
 describe('orderCancellationsAtom', () => {
-  const TX_HASH = `0x${'ab'.repeat(32)}`
+  const TX_HASH = `0x${'ab'.repeat(32)}` as const
+  const SENT = { chainId: 1, txHash: TX_HASH, owner: OWNER, sentAt: Date.now() }
   const waitMock = waitForCancellation as jest.Mock
 
   afterEach(() => localStorage.clear())
@@ -198,8 +206,7 @@ describe('orderCancellationsAtom', () => {
     createStore().set(setOrderCancellationAtom, 'limit', {
       status: 'pending',
       type: 'hard',
-      chainId: 1,
-      txHash: TX_HASH,
+      ...SENT,
     })
 
     const store = createStore()
@@ -208,9 +215,10 @@ describe('orderCancellationsAtom', () => {
     expect(store.get(orderCancellationsAtom).limit).toEqual({
       status: 'pending',
       type: 'hard',
-      chainId: 1,
-      txHash: TX_HASH,
+      ...SENT,
     })
+
+    expect(waitMock).toHaveBeenCalledWith(SENT)
 
     settle('reverted')
     await new Promise((resolve) => setTimeout(resolve, 0))
@@ -221,15 +229,14 @@ describe('orderCancellationsAtom', () => {
     unsubscribe()
   })
 
-  it('keeps the stored cancellation of another tab when an earlier attempt ends or is repriced', () => {
-    const OTHER_TX_HASH = `0x${'cd'.repeat(32)}`
-    const pending = { status: 'pending', type: 'hard', chainId: 1 } as const
+  it('keeps the stored cancellation of another tab when an earlier attempt ends', () => {
+    const OTHER_TX_HASH = `0x${'cd'.repeat(32)}` as const
+    const pending = { ...SENT, status: 'pending', type: 'hard' } as const
     const firstTab = createStore()
     const secondTab = createStore()
 
-    firstTab.set(setOrderCancellationAtom, 'limit', { ...pending, txHash: TX_HASH })
+    firstTab.set(setOrderCancellationAtom, 'limit', pending)
     secondTab.set(setOrderCancellationAtom, 'limit', { ...pending, txHash: OTHER_TX_HASH })
-    firstTab.set(setOrderCancellationAtom, 'limit', { ...pending, txHash: `0x${'ef'.repeat(32)}` })
     firstTab.set(setOrderCancellationAtom, 'limit', { status: 'failed', type: 'hard', error: 'Reverted' })
 
     expect(readStoredCancellations(Date.now()).limit.txHash).toBe(OTHER_TX_HASH)
@@ -240,7 +247,7 @@ describe('orderCancellationsAtom', () => {
   })
 
   it('forgets a stored cancellation after an hour', () => {
-    writeStoredCancellation('limit', { chainId: 1, txHash: TX_HASH, storedAt: Date.now() })
+    writeStoredCancellation('limit', { ...SENT, sentAt: Date.now() })
 
     expect(Object.keys(readStoredCancellations(Date.now()))).toEqual(['limit'])
     expect(readStoredCancellations(Date.now() + 60 * 60 * 1000)).toEqual({})

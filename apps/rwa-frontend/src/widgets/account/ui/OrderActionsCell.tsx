@@ -62,6 +62,11 @@ export function OrderActionsCell({ order }: { order: OpenOrder }): ReactNode {
           Cancellation failed
         </Tooltip>
       )}
+      {cancellation?.status === 'replaced' && (
+        <Tooltip className={styles.error} content="Transaction was cancelled or sped up">
+          Replaced
+        </Tooltip>
+      )}
     </>
   )
 }

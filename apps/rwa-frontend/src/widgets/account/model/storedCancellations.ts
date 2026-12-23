@@ -1,16 +1,12 @@
-import { isHash } from 'viem'
+import { isAddress, isHash } from 'viem'
 
-export interface StoredCancellation {
-  chainId: number
-  txHash: string
-  storedAt: number
-}
+import type { SentCancellation } from '../api/waitForCancellation'
 
 export const CANCELLATIONS_STORAGE_KEY = 'rwaPendingCancellations:v1'
 
 const MAX_AGE_MS = 60 * 60 * 1000
 
-export function readStoredCancellations(now: number): Record<string, StoredCancellation> {
+export function readStoredCancellations(now: number): Record<string, SentCancellation> {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(CANCELLATIONS_STORAGE_KEY) ?? '{}')
 
@@ -18,8 +14,8 @@ export function readStoredCancellations(now: number): Record<string, StoredCance
 
     return Object.fromEntries(
       Object.entries(stored).filter(
-        (entry): entry is [string, StoredCancellation] =>
-          isStoredCancellation(entry[1]) && now - entry[1].storedAt < MAX_AGE_MS,
+        (entry): entry is [string, SentCancellation] =>
+          isStoredCancellation(entry[1]) && now - entry[1].sentAt < MAX_AGE_MS,
       ),
     )
   } catch {
@@ -29,7 +25,7 @@ export function readStoredCancellations(now: number): Record<string, StoredCance
 
 export function writeStoredCancellation(
   uid: string,
-  cancellation: StoredCancellation | null,
+  cancellation: SentCancellation | null,
   replacedTxHash?: string,
 ): void {
   const { [uid]: stored, ...rest } = readStoredCancellations(Date.now())
@@ -48,10 +44,10 @@ export function writeStoredCancellation(
   }
 }
 
-function isStoredCancellation(value: unknown): value is StoredCancellation {
+function isStoredCancellation(value: unknown): value is SentCancellation {
   if (typeof value !== 'object' || value === null) return false
 
-  const { chainId, txHash, storedAt } = value as Partial<Record<keyof StoredCancellation, unknown>>
+  const { chainId, txHash, owner, sentAt } = value as Partial<Record<keyof SentCancellation, unknown>>
 
-  return typeof chainId === 'number' && isHash(String(txHash)) && typeof storedAt === 'number'
+  return typeof chainId === 'number' && isHash(String(txHash)) && isAddress(String(owner)) && typeof sentAt === 'number'
 }

@@ -1,68 +1,103 @@
-import { type PublicClient, type ReplacementReason, TransactionNotFoundError } from 'viem'
+import { type Address, type Hash, type PublicClient, TransactionNotFoundError } from 'viem'
+
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { getPublicClient } from '@/shared/lib/chain'
 
-export type CancellationResult = 'mined' | 'rejected' | 'replaced' | 'reverted'
+export type CancellationResult = 'mined' | 'replaced' | 'reverted'
 
-export const CANCELLATION_ERRORS: Record<Extract<CancellationResult, 'replaced' | 'reverted'>, string> = {
-  replaced: 'The cancellation transaction was replaced',
-  reverted: 'The cancellation transaction reverted',
-}
+export const REVERTED_CANCELLATION_ERROR = 'The cancellation transaction reverted'
 
-interface SentCancellation {
+export interface SentCancellation {
   chainId: number
-  txHash: `0x${string}`
+  txHash: Hash
+  owner: Address
+  sentAt: number
 }
 
-const RETRY_DELAY_MS = 5_000
-const UNKNOWN_TRANSACTION_TIMEOUT_MS = 10 * 60 * 1000
+const MINUTE_MS = 60_000
+const DEFAULT_NOT_BROADCAST_GRACE_PERIOD_MS = 15_000
+const NOT_BROADCAST_GRACE_PERIOD_MS: Partial<Record<number, number>> = {
+  [SupportedChainId.MAINNET]: 60_000,
+  [SupportedChainId.GNOSIS_CHAIN]: 30_000,
+  [SupportedChainId.SEPOLIA]: 30_000,
+}
+const EIP_7702_DELEGATION_PREFIX = '0xef0100'
 
-export async function waitForCancellation(
-  cancellation: SentCancellation,
-  onRepriced: (txHash: string) => void,
-  deadline = Date.now() + UNKNOWN_TRANSACTION_TIMEOUT_MS,
-): Promise<CancellationResult> {
-  const { chainId, txHash } = cancellation
-  const client = getPublicClient(chainId)
+export function waitForCancellation(cancellation: SentCancellation): Promise<CancellationResult> {
+  const client = getPublicClient(cancellation.chainId)
 
-  if (!client) throw new Error(`Network ${chainId} is not supported`)
+  if (!client) return Promise.reject(new Error(`Network ${cancellation.chainId} is not supported`))
 
-  let replacement: ReplacementReason | undefined
+  return new Promise((resolve) => {
+    let checkedBlock: bigint | null = null
+    let isChecking = false
+    let wasReplaced = false
 
-  const receipt = await client
-    .waitForTransactionReceipt({
-      hash: txHash,
-      timeout: Math.max(deadline - Date.now(), RETRY_DELAY_MS),
-      onReplaced: ({ reason, transaction }) => {
-        replacement = reason
+    const unwatch = client.watchBlockNumber({
+      emitOnBegin: true,
+      poll: true,
+      onBlockNumber: async (block) => {
+        const isDue = checkedBlock === null || block - checkedBlock >= getBlocksBetweenChecks(cancellation.sentAt)
 
-        if (reason === 'repriced') onRepriced(transaction.hash)
+        if (isChecking || !isDue) return
+
+        isChecking = true
+        const result = await checkCancellation(client, cancellation)
+        isChecking = false
+        checkedBlock = block
+
+        if (result && (result !== 'replaced' || wasReplaced)) {
+          unwatch()
+          resolve(result)
+        }
+
+        wasReplaced = result === 'replaced'
       },
     })
-    .catch(() => null)
-
-  if (!receipt) {
-    const isOverdue = Date.now() >= deadline
-
-    if (isOverdue && (await isUnknownTransaction(client, txHash))) return 'rejected'
-
-    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
-
-    return waitForCancellation(cancellation, onRepriced, isOverdue ? undefined : deadline)
-  }
-
-  if (replacement === 'cancelled') return 'rejected'
-  if (replacement === 'replaced') return 'replaced'
-
-  return receipt.status === 'reverted' ? 'reverted' : 'mined'
+  })
 }
 
-async function isUnknownTransaction(client: PublicClient, txHash: `0x${string}`): Promise<boolean> {
-  try {
-    await client.getTransaction({ hash: txHash })
+async function checkCancellation(
+  client: PublicClient,
+  cancellation: SentCancellation,
+): Promise<CancellationResult | null> {
+  const { txHash: hash } = cancellation
+  const receipt = await client.getTransactionReceipt({ hash }).catch(() => null)
 
-    return false
+  if (receipt) return receipt.status === 'reverted' ? 'reverted' : 'mined'
+
+  try {
+    const { blockNumber, from, nonce } = await client.getTransaction({ hash })
+
+    if (blockNumber !== null) return null
+
+    return nonce < (await client.getTransactionCount({ address: from })) ? 'replaced' : null
   } catch (err: unknown) {
-    return err instanceof TransactionNotFoundError
+    const isUnknown = err instanceof TransactionNotFoundError && isGracePeriodOver(cancellation)
+
+    return isUnknown && (await isEoa(client, cancellation.owner)) ? 'replaced' : null
   }
+}
+
+function getBlocksBetweenChecks(sentAt: number): number {
+  const pendingMs = Date.now() - sentAt
+
+  if (pendingMs > 5 * MINUTE_MS) return 3
+
+  return pendingMs > MINUTE_MS ? 2 : 1
+}
+
+async function isEoa(client: PublicClient, address: Address): Promise<boolean> {
+  try {
+    const code = await client.getCode({ address })
+
+    return !code || code === '0x' || code.startsWith(EIP_7702_DELEGATION_PREFIX)
+  } catch {
+    return false
+  }
+}
+
+function isGracePeriodOver({ chainId, sentAt }: SentCancellation): boolean {
+  return Date.now() - sentAt >= (NOT_BROADCAST_GRACE_PERIOD_MS[chainId] ?? DEFAULT_NOT_BROADCAST_GRACE_PERIOD_MS)
 }

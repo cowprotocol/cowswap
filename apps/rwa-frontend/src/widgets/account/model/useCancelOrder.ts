@@ -6,6 +6,7 @@ import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { BaseError, isHash, UserRejectedRequestError } from 'viem'
 import { useConfig } from 'wagmi'
+import { getConnection } from 'wagmi/actions'
 
 import { normalizeError } from '@cowprotocol/common-utils/errors'
 
@@ -13,7 +14,7 @@ import { type OrderCancellation, orderCancellationsAtom, setOrderCancellationAto
 
 import { cancelCowShedTwap } from '../api/cancelCowShedTwap'
 import { cancelOrder, type CancellationType } from '../api/cancelOrder'
-import { CANCELLATION_ERRORS, waitForCancellation } from '../api/waitForCancellation'
+import { REVERTED_CANCELLATION_ERROR, waitForCancellation } from '../api/waitForCancellation'
 
 import type { OpenOrder } from '../api/openOrders'
 
@@ -32,6 +33,10 @@ export function useCancelOrder(): (order: OpenOrder, type: CancellationType) => 
       setCancellation(uid, { status: 'signing', type })
 
       try {
+        const { address: owner } = getConnection(config)
+
+        if (!owner) throw new Error('The wallet is disconnected')
+
         const txHash = cowShedTwap
           ? await cancelCowShedTwap({ config, chainId, twap: cowShedTwap })
           : await cancelOrder({ config, chainId, orderUid: uid, type })
@@ -45,21 +50,20 @@ export function useCancelOrder(): (order: OpenOrder, type: CancellationType) => 
 
         if (!isHash(txHash)) throw new Error(`Unexpected transaction hash: ${txHash}`)
 
-        const setPendingHash = (hash: string): void =>
-          setCancellation(uid, { status: 'pending', type: 'hard', chainId, txHash: hash })
+        const cancellation = { chainId, txHash, owner, sentAt: Date.now() }
 
-        setPendingHash(txHash)
+        setCancellation(uid, { status: 'pending', type: 'hard', ...cancellation })
 
-        const result = await waitForCancellation({ chainId, txHash }, setPendingHash)
+        const result = await waitForCancellation(cancellation)
 
-        if (result === 'rejected') {
-          setCancellation(uid, null)
-          trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'rejected' })
+        if (result === 'replaced') {
+          setCancellation(uid, { status: 'replaced', type: 'hard' })
+          trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'failed' })
 
           return
         }
 
-        if (result !== 'mined') throw new Error(CANCELLATION_ERRORS[result])
+        if (result === 'reverted') throw new Error(REVERTED_CANCELLATION_ERROR)
 
         trackEvent('order_cancel', { chainId, cancellationType: 'hard', result: 'cancelled' })
         await queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })

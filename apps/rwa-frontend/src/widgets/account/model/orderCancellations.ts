@@ -1,10 +1,8 @@
 import { atom } from 'jotai'
 
-import { isHash } from 'viem'
-
 import { readStoredCancellations, writeStoredCancellation } from './storedCancellations'
 
-import { CANCELLATION_ERRORS, waitForCancellation } from '../api/waitForCancellation'
+import { REVERTED_CANCELLATION_ERROR, type SentCancellation, waitForCancellation } from '../api/waitForCancellation'
 
 import type { CancellationType } from '../api/cancelOrder'
 import type { OpenOrder } from '../api/openOrders'
@@ -12,7 +10,8 @@ import type { OpenOrder } from '../api/openOrders'
 export type OrderCancellation =
   | { status: 'signing'; type: CancellationType }
   | { status: 'pending'; type: 'soft' }
-  | { status: 'pending'; type: 'hard'; chainId: number; txHash: string }
+  | ({ status: 'pending'; type: 'hard' } & SentCancellation)
+  | { status: 'replaced'; type: 'hard' }
   | { status: 'failed'; type: CancellationType; error: string }
 
 const cancellationsAtom = atom<Record<string, OrderCancellation>>({})
@@ -23,14 +22,14 @@ export const orderCancellationsAtom = atom(
     const updateCancellation = (uid: string, cancellation: OrderCancellation | null): void =>
       set(setOrderCancellationAtom, uid, cancellation)
 
-    for (const [uid, { chainId, txHash }] of Object.entries(readStoredCancellations(Date.now()))) {
-      if (get(cancellationsAtom)[uid] || !isHash(txHash)) continue
+    for (const [uid, cancellation] of Object.entries(readStoredCancellations(Date.now()))) {
+      if (get(cancellationsAtom)[uid]) continue
 
       set(cancellationsAtom, (current) => ({
         ...current,
-        [uid]: { status: 'pending', type: 'hard', chainId, txHash },
+        [uid]: { status: 'pending', type: 'hard', ...cancellation },
       }))
-      void resumeCancellation(uid, chainId, txHash, updateCancellation)
+      void resumeCancellation(uid, cancellation, updateCancellation)
     }
   },
 )
@@ -44,7 +43,12 @@ export const setOrderCancellationAtom = atom(null, (get, set, uid: string, cance
   writeStoredCancellation(
     uid,
     cancellation?.status === 'pending' && cancellation.type === 'hard'
-      ? { chainId: cancellation.chainId, txHash: cancellation.txHash, storedAt: Date.now() }
+      ? {
+          chainId: cancellation.chainId,
+          txHash: cancellation.txHash,
+          owner: cancellation.owner,
+          sentAt: cancellation.sentAt,
+        }
       : null,
     previous?.status === 'pending' && previous.type === 'hard' ? previous.txHash : undefined,
   )
@@ -60,26 +64,23 @@ export function applyOrderCancellations(
 }
 
 export const forgetFailedOrderCancellationAtom = atom(null, (get, set, uid: string) => {
-  if (get(orderCancellationsAtom)[uid]?.status !== 'failed') return
+  const status = get(orderCancellationsAtom)[uid]?.status
+
+  if (status !== 'failed' && status !== 'replaced') return
 
   set(setOrderCancellationAtom, uid, null)
 })
 
 async function resumeCancellation(
   uid: string,
-  chainId: number,
-  txHash: `0x${string}`,
+  cancellation: SentCancellation,
   update: (uid: string, cancellation: OrderCancellation | null) => void,
 ): Promise<void> {
   try {
-    const result = await waitForCancellation({ chainId, txHash }, (repricedHash) =>
-      update(uid, { status: 'pending', type: 'hard', chainId, txHash: repricedHash }),
-    )
+    const result = await waitForCancellation(cancellation)
 
-    if (result === 'rejected') update(uid, null)
-    if (result === 'replaced' || result === 'reverted') {
-      update(uid, { status: 'failed', type: 'hard', error: CANCELLATION_ERRORS[result] })
-    }
+    if (result === 'replaced') update(uid, { status: 'replaced', type: 'hard' })
+    if (result === 'reverted') update(uid, { status: 'failed', type: 'hard', error: REVERTED_CANCELLATION_ERROR })
   } catch {
     return
   }
