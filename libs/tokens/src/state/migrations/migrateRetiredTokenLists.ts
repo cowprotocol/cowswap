@@ -77,7 +77,13 @@ export async function migrateRetiredTokenLists(): Promise<string | void> {
       const laterKeys = STEPS.slice(index).map((step) => step.newKey)
 
       const fallback = await runStep(STEPS[index], laterKeys)
-      if (fallback !== undefined) return fallback
+      if (fallback !== undefined) {
+        const converted = STEPS.slice(index + 1).reduce(
+          (state, step) => migrateChainStates(state, step.retiredSources, step.scopeWidgetLists),
+          fallback,
+        )
+        return JSON.stringify(converted)
+      }
     }
     return undefined
   })
@@ -147,7 +153,7 @@ function parseStoredLists(raw: string, key: string): Partial<TokenListsByChainSt
 async function runStep(
   { oldKey, newKey, retiredSources, scopeWidgetLists }: RetiredListsStep,
   laterKeys: string[],
-): Promise<string | void> {
+): Promise<Partial<TokenListsByChainState> | void> {
   for (const key of laterKeys) {
     if (await localForageJotai.getItem(key)) return
   }
@@ -156,17 +162,23 @@ async function runStep(
   const stored = parseStoredLists(storedRaw, oldKey)
   if (!stored) return
 
-  const serialized = JSON.stringify(migrateChainStates(stored, retiredSources, scopeWidgetLists))
+  const converted = migrateChainStates(stored, retiredSources, scopeWidgetLists)
   try {
-    await localForageJotai.setItem(newKey, serialized)
+    await localForageJotai.setItem(newKey, JSON.stringify(converted))
   } catch (err: unknown) {
     const error = normalizeError(err)
     // Do not allow startup to replace uncopied preferences with an empty v10 map.
-    if (!scopeWidgetLists) throw error
     console.error(`[Migration] Failed to write ${newKey}, using converted preferences:`, error)
-    return serialized
+    return converted
   }
-  if (!scopeWidgetLists) await localForageJotai.removeItem(oldKey)
+  if (!scopeWidgetLists) {
+    try {
+      await localForageJotai.removeItem(oldKey)
+    } catch (err: unknown) {
+      const error = normalizeError(err)
+      console.error(`[Migration] Could not clean up ${oldKey}:`, error)
+    }
+  }
   return undefined
 }
 

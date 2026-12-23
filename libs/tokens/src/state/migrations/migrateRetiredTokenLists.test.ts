@@ -228,6 +228,34 @@ describe('migrateRetiredTokenLists', () => {
     expect(mockStorage.get(V9_KEY)).toBe(old)
   })
 
+  it.each([V7_KEY, V8_KEY])('continues to v10 if cleanup of %s fails after copying', async (oldKey) => {
+    const old = JSON.stringify({ [SupportedChainId.SOLANA]: { [LIVE_SOURCE]: listState(LIVE_SOURCE) } })
+    mockStorage.set(oldKey, old)
+    jest.mocked(localForageJotai.removeItem).mockRejectedValueOnce(new Error('cleanup failed'))
+
+    await expect(migrateRetiredTokenLists()).resolves.toBeUndefined()
+    expect(mockStorage.get(oldKey)).toBe(old)
+    expect(readMigrated()[SupportedChainId.SOLANA]).toEqual({ [LIVE_SOURCE]: listState(LIVE_SOURCE) })
+    expect(mockStorage.has(V9_KEY)).toBe(true)
+  })
+
+  it.each([V7_KEY, V8_KEY])('converts preferences in memory if copying %s fails', async (oldKey) => {
+    const widget = { ...listState(LIVE_SOURCE), widgetAppCode: 'widget-a', isEnabled: false }
+    const old = JSON.stringify({
+      [SupportedChainId.SOLANA]: { [LIVE_SOURCE]: widget, [RETIRED_RWA_SOURCE]: listState(RETIRED_RWA_SOURCE) },
+    })
+    mockStorage.set(oldKey, old)
+    jest.mocked(localForageJotai.setItem).mockRejectedValueOnce(new Error('write failed'))
+    const fallback = await migrateRetiredTokenLists()
+    expect(JSON.parse(fallback || '{}')[SupportedChainId.SOLANA]).toEqual({
+      [getListStorageKey(LIVE_SOURCE, 'widget-a')]: widget,
+    })
+    expect(mockStorage.get(oldKey)).toBe(old)
+    expect(mockStorage.has(LATEST_KEY)).toBe(false)
+    await migrateRetiredTokenLists()
+    expect(mockStorage.get(LATEST_KEY)).toBe(fallback)
+  })
+
   it('does not overwrite existing v10 preferences with the rollback snapshot', async () => {
     const old = JSON.stringify({ [SupportedChainId.SOLANA]: { [LIVE_SOURCE]: 'deleted' } })
     const latest = JSON.stringify({ [SupportedChainId.SOLANA]: { [LIVE_SOURCE]: listState(LIVE_SOURCE) } })
