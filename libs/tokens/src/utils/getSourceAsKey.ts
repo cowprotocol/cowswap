@@ -13,6 +13,11 @@
 const GITHUB_RAW_REF =
   /^(https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/)(?:refs\/heads\/)?(?:[0-9a-f]{40}|main|master)\/(.+)$/
 
+/** Widget lists must not overwrite a global list or another widget's copy of the same URL. */
+export function getListStorageKey(source: string, widgetAppCode?: string): string {
+  return widgetAppCode ? JSON.stringify([widgetAppCode, source.toLowerCase().trim()]) : source
+}
+
 /**
  * Identity of a token list.
  *
