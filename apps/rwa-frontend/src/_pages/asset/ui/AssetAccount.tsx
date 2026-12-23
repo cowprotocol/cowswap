@@ -1,7 +1,7 @@
 'use client'
 
 import { atom, useAtom, useAtomValue } from 'jotai'
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -18,16 +18,19 @@ import { assetQueryAtomFamily, type RwaAsset, type RwaRelatedAsset, type RwaToke
 import {
   type AccountQueryParams,
   type AccountTab,
+  type TabDataState,
   AccountTabs,
   ActivityTable,
   activityQueryAtomFamily,
   ConnectPrompt,
+  createTabOpenedAtAtom,
+  isWaitingForTabData,
   OpenOrdersTable,
   openOrdersQueryAtomFamily,
   useAccountBalances,
 } from '@/widgets/account'
 
-const noOpenOrdersAtom = atom<{ data?: readonly unknown[] }>({})
+const noOpenOrdersAtom = atom({ data: undefined, dataUpdatedAt: 0, error: null, isFetching: false })
 
 const CONNECT_HINTS: Record<Exclude<AssetAccountTab, 'overview'>, string> = {
   positions: 'see your positions',
@@ -40,16 +43,36 @@ interface AssetAccountProps {
   relatedAssets: RwaRelatedAsset[]
 }
 
+interface AssetOpenOrdersProps {
+  asset: RwaAsset
+  params: AccountQueryParams
+  isLoading: boolean
+}
+
 export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): ReactNode {
   const { address } = useConnection()
-  const [activeTab, setActiveTab] = useAtom(assetAccountTabAtomFamily(asset.ticker))
+  const tabAtom = assetAccountTabAtomFamily(asset.ticker)
+  const [activeTab, setActiveTab] = useAtom(tabAtom)
   // Kept here rather than in the tab so switching tabs doesn't reopen the balance streams
   const balances = useAccountBalances(address, asset.tokens)
-  const openOrdersCount = useOpenOrdersCount(address, asset)
+  const orders = useOpenOrders(address, asset)
+  const openedAt = useAtomValue(useMemo(() => createTabOpenedAtAtom(tabAtom), [tabAtom]))
+  const arePositionsLoading = !!address && (balances.isFetching || (!balances.positions && !balances.error))
+  const areOrdersLoading = isWaitingForTabData(orders, openedAt)
   const tabs: AccountTab<AssetAccountTab>[] = [
     { id: 'overview', title: 'Overview' },
-    { id: 'positions', title: 'Your positions', count: address ? balances.positions?.length : undefined },
-    { id: 'orders', title: 'Open orders', count: openOrdersCount },
+    {
+      id: 'positions',
+      title: 'Your positions',
+      count: address ? balances.positions?.length : undefined,
+      isCountLoading: activeTab === 'positions' && arePositionsLoading,
+    },
+    {
+      id: 'orders',
+      title: 'Open orders',
+      count: orders.data?.length || undefined,
+      isCountLoading: activeTab === 'orders' && areOrdersLoading,
+    },
     { id: 'activity', title: 'Activity' },
   ]
 
@@ -74,9 +97,13 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
       ) : !address ? (
         <ConnectPrompt>Connect your wallet to {CONNECT_HINTS[activeTab]}</ConnectPrompt>
       ) : activeTab === 'positions' ? (
-        <PositionsTab asset={asset} balances={balances} />
+        <PositionsTab asset={asset} balances={balances} isLoading={arePositionsLoading} />
       ) : activeTab === 'orders' ? (
-        <AssetOpenOrders asset={asset} params={{ owner: address, scope: asset.ticker, tokens: asset.tokens }} />
+        <AssetOpenOrders
+          asset={asset}
+          params={{ owner: address, scope: asset.ticker, tokens: asset.tokens }}
+          isLoading={areOrdersLoading}
+        />
       ) : (
         <AssetActivity asset={asset} params={{ owner: address, scope: asset.ticker, tokens: asset.tokens }} />
       )}
@@ -85,34 +112,39 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
 }
 
 function AssetActivity({ asset, params }: { asset: RwaAsset; params: AccountQueryParams }): ReactNode {
-  const { data, error, refetch } = useAtomValue(activityQueryAtomFamily(params))
+  const activity = useAtomValue(activityQueryAtomFamily(params))
+  const { refetch } = activity
+  const [openedAt] = useState(() => Date.now())
 
   useEffect(() => void refetch({ cancelRefetch: false }), [refetch])
 
   return (
     <ActivityTable
-      activity={data}
-      error={error}
+      activity={isWaitingForTabData(activity, openedAt) ? undefined : activity.data}
+      error={activity.isFetching ? null : activity.error}
       emptyText={`You have no ${params.scope} activity yet`}
       getLogoUrl={useTokenLogoUrl(asset)}
     />
   )
 }
 
-function AssetOpenOrders({ asset, params }: { asset: RwaAsset; params: AccountQueryParams }): ReactNode {
-  const { data, error } = useAtomValue(openOrdersQueryAtomFamily(params))
+function AssetOpenOrders({ asset, params, isLoading }: AssetOpenOrdersProps): ReactNode {
+  const orders = useAtomValue(openOrdersQueryAtomFamily(params))
+  const { refetch } = orders
+
+  useEffect(() => void refetch({ cancelRefetch: false }), [refetch])
 
   return (
     <OpenOrdersTable
-      orders={data}
-      error={error}
+      orders={isLoading ? undefined : orders.data}
+      error={orders.isFetching ? null : orders.error}
       emptyText={`You have no open ${params.scope} orders`}
       getLogoUrl={useTokenLogoUrl(asset)}
     />
   )
 }
 
-function useOpenOrdersCount(address: string | undefined, asset: RwaAsset): number | undefined {
+function useOpenOrders(address: string | undefined, asset: RwaAsset): TabDataState {
   const ordersAtom = useMemo(
     () =>
       address
@@ -121,7 +153,7 @@ function useOpenOrdersCount(address: string | undefined, asset: RwaAsset): numbe
     [address, asset.ticker, asset.tokens],
   )
 
-  return useAtomValue(ordersAtom).data?.length || undefined
+  return useAtomValue(ordersAtom)
 }
 
 function useTokenLogoUrl(asset: RwaAsset): (token: RwaTokenSummary) => string | null {

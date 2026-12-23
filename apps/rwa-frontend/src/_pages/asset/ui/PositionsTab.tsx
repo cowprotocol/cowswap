@@ -17,13 +17,14 @@ import { type AccountBalances, AccountTableSkeleton } from '@/widgets/account'
 interface PositionsTabProps {
   asset: RwaAsset
   balances: AccountBalances<RwaToken>
+  isLoading: boolean
 }
 
-export function PositionsTab({ asset, balances: { positions, error, isFetching } }: PositionsTabProps): ReactNode {
+export function PositionsTab({ asset, balances: { positions, error }, isLoading }: PositionsTabProps): ReactNode {
   const market = useAtomValue(assetQueryAtomFamily(asset.ticker)).data?.market
 
-  if (!positions || isFetching) {
-    return error && !isFetching ? (
+  if (isLoading || !positions) {
+    return error && !isLoading ? (
       <StatusMessage>Failed to load balances: {error.message}</StatusMessage>
     ) : (
       <AccountTableSkeleton label="Loading positions" />

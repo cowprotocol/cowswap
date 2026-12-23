@@ -1,7 +1,7 @@
 'use client'
 
-import { useAtom } from 'jotai'
-import { type ReactNode, useState } from 'react'
+import { useAtom, useAtomValue } from 'jotai'
+import { type ReactNode, useMemo, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -24,7 +24,13 @@ import { ConnectButton } from '@/features/connect-wallet'
 import { trackEvent } from '@/shared/lib/analytics'
 import { formatLocalTime } from '@/shared/lib/format'
 import { StatusMessage } from '@/shared/ui/status-message'
-import { AccountTableSkeleton, type AccountTab, AccountTabs } from '@/widgets/account'
+import {
+  AccountTableSkeleton,
+  type AccountTab,
+  AccountTabs,
+  createTabOpenedAtAtom,
+  isWaitingForTabData,
+} from '@/widgets/account'
 
 interface PortfolioContentProps {
   owner: string
@@ -33,6 +39,7 @@ interface PortfolioContentProps {
 
 interface PositionsProps {
   portfolio: Portfolio
+  isLoading: boolean
   isWalletEmpty: boolean
   isFiltered: boolean
 }
@@ -71,15 +78,30 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
   const [activeTab, setActiveTab] = useAtom(portfolioTabAtom)
   const [filter, setFilter] = useState<PortfolioFilter>(NO_PORTFOLIO_FILTER)
   const portfolio = usePortfolio(owner, assets, filter)
-  const { filteredHoldings, orders, activity } = portfolio
+  const { filteredHoldings, balancesProgress, orders, activity } = portfolio
+  const openedAt = useAtomValue(useMemo(() => createTabOpenedAtAtom(portfolioTabAtom), []))
+  const arePositionsLoading = filteredHoldings
+    ? balancesProgress.isLoading && (balancesProgress.updatedAt ?? 0) < openedAt
+    : !portfolio.balancesError
+  const areOrdersLoading = isWaitingForTabData(orders, openedAt)
 
   const isWalletEmpty = isEmptyWallet(portfolio.holdings, portfolio.failedChainIds)
   const isFiltered = isPortfolioFiltered(filter)
   const isAccountEmpty = isWalletEmpty && !isFiltered && orders.data?.length === 0 && activity.data?.length === 0
 
   const tabs: AccountTab<PortfolioTab>[] = [
-    { id: 'positions', title: 'Positions', count: filteredHoldings?.length || undefined },
-    { id: 'orders', title: 'Open orders', count: orders.data?.length || undefined },
+    {
+      id: 'positions',
+      title: 'Positions',
+      count: filteredHoldings?.length || undefined,
+      isCountLoading: activeTab === 'positions' && arePositionsLoading,
+    },
+    {
+      id: 'orders',
+      title: 'Open orders',
+      count: orders.data?.length || undefined,
+      isCountLoading: activeTab === 'orders' && areOrdersLoading,
+    },
     { id: 'activity', title: 'Activity' },
   ]
 
@@ -108,9 +130,14 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
         toolbar={isAccountEmpty ? undefined : <PortfolioFilters assets={assets} filter={filter} onChange={setFilter} />}
       >
         {activeTab === 'positions' ? (
-          <Positions portfolio={portfolio} isWalletEmpty={isWalletEmpty} isFiltered={isFiltered} />
+          <Positions
+            portfolio={portfolio}
+            isLoading={arePositionsLoading}
+            isWalletEmpty={isWalletEmpty}
+            isFiltered={isFiltered}
+          />
         ) : activeTab === 'orders' ? (
-          <PortfolioOpenOrders portfolio={portfolio} />
+          <PortfolioOpenOrders portfolio={portfolio} isLoading={areOrdersLoading} />
         ) : (
           <PortfolioActivity portfolio={portfolio} />
         )}
@@ -119,10 +146,8 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
   )
 }
 
-function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): ReactNode {
+function Positions({ portfolio, isLoading, isWalletEmpty, isFiltered }: PositionsProps): ReactNode {
   const { filteredHoldings, balancesError, balancesProgress, pricesUpdatedAt } = portfolio
-  const [openedAt] = useState(() => Date.now())
-  const isOpening = balancesProgress.isLoading && (balancesProgress.updatedAt ?? 0) < openedAt
 
   if (!filteredHoldings) {
     return balancesError ? (
@@ -135,7 +160,7 @@ function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): Re
   return (
     <>
       {balancesError && <p className={styles.note}>Some balances are unavailable: {balancesError.message}</p>}
-      {isOpening ? (
+      {isLoading ? (
         <AccountTableSkeleton label="Loading positions" />
       ) : (
         <HoldingsTable
@@ -147,7 +172,7 @@ function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): Re
         />
       )}
       <div className={styles.panelNote}>
-        {!isOpening && filteredHoldings.length > 0 && pricesUpdatedAt && (
+        {!isLoading && filteredHoldings.length > 0 && pricesUpdatedAt && (
           <p>
             Prices updated <time dateTime={pricesUpdatedAt}>{formatLocalTime(Date.parse(pricesUpdatedAt))}</time>
           </p>

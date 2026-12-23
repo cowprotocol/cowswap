@@ -1,18 +1,20 @@
-import { type ReactNode, useState } from 'react'
-
-import { isWaitingForTabData } from '../lib/isWaitingForTabData'
+import type { ReactNode } from 'react'
 
 import type { Portfolio } from '../model/usePortfolio'
 
 import { OpenOrdersTable } from '@/widgets/account'
 
-export function PortfolioOpenOrders({ portfolio }: { portfolio: Portfolio }): ReactNode {
+interface PortfolioOpenOrdersProps {
+  portfolio: Portfolio
+  isLoading: boolean
+}
+
+export function PortfolioOpenOrders({ portfolio, isLoading }: PortfolioOpenOrdersProps): ReactNode {
   const { orders, getTokenLogoUrl } = portfolio
-  const [openedAt] = useState(() => Date.now())
 
   return (
     <OpenOrdersTable
-      orders={isWaitingForTabData(orders, openedAt) ? undefined : orders.data}
+      orders={isLoading ? undefined : orders.data}
       error={orders.isFetching ? null : orders.error}
       emptyText="No open orders"
       getLogoUrl={getTokenLogoUrl}
