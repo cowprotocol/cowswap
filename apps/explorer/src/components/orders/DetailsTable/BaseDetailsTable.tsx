@@ -16,7 +16,7 @@ import { TypeItem } from 'components/orders/DetailsTable/items/TypeItem'
 
 import { Order } from 'api/operator'
 import { ExplorerCategory } from 'common/analytics/types'
-import { getUiOrderType, isEoaTwapPartOrder } from 'utils/getUiOrderType'
+import { getUiOrderType, isEoaTwapPartOrder, UiOrderType } from 'utils/getUiOrderType'
 
 import { DetailsTableTooltips } from './detailsTableTooltips'
 import { OrderIdItem } from './items/OrderIdItem'
@@ -115,7 +115,7 @@ export function BaseDetailsTable({
             <TxHashItem chainId={chainId} txHash={txHash} onCopy={onCopy} isLoading={areTradesLoading} />
           )}
           <StatusItem status={status} partiallyFilled={partiallyFilled} />
-          <SubmissionTimeItem creationDate={creationDate} showIcon />
+          <SubmissionTimeItem creationDate={creationDate} showIcon isTwapPart={uiOrderType === UiOrderType.TWAP} />
           {executionDate && !showFillsButton && <ExecutionTimeItem executionDate={executionDate} showIcon />}
           <ExpirationTimeItem expirationDate={expirationDate} showIcon />
           <TypeItem kind={kind} uiOrderType={uiOrderType} partiallyFillable={partiallyFillable} />

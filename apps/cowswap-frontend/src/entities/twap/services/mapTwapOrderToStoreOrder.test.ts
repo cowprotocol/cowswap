@@ -54,4 +54,18 @@ describe('mapTwapOrderToStoreOrder', () => {
       twapOrderHash: orderHash,
     })
   })
+
+  it('uses the scheduled start as the creation time', () => {
+    const t0 = 1797868800
+    const result = mapTwapOrderToStoreOrder({ ...twapOrder, order: { ...twapOrder.order, t0 } }, tokensByAddress)
+
+    expect(result?.creationTime).toBe(new Date(t0 * 1000).toISOString())
+    expect(result?.validTo).toBe(t0 + 60)
+  })
+
+  it('uses the submission date as the creation time when the start is unset', () => {
+    const result = mapTwapOrderToStoreOrder(twapOrder, tokensByAddress)
+
+    expect(result?.creationTime).toBe(twapOrder.submissionDate)
+  })
 })

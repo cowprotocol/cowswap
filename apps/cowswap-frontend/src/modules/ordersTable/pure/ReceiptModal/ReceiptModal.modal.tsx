@@ -100,6 +100,7 @@ const TOOLTIPS_MSG: Record<string, MessageDescriptor> = {
   FILLED_TWAP: msg`How much of the order has been filled.`,
   SURPLUS: msg`The amount of extra tokens you get on top of your limit price.`,
   CREATED: msg`Your order was created on this date & time. It will remain open until it expires or is filled.`,
+  START_TIME_TWAP: msg`Your order activation date & time.`,
   RECEIVER: msg`The account address which will/did receive the bought amount.`,
   EXPIRY: msg`If your order has not been filled by this date & time, it will expire. Don't worry - expirations and order placement are free on CoW Swap!`,
 }
@@ -305,7 +306,11 @@ function ReceiptModalContent({
         </styledEl.Field>
 
         <styledEl.Field>
-          <FieldLabel label={t`Created`} tooltip={i18n._(TOOLTIPS_MSG.CREATED)} />
+          {twapOrder && order.status !== OrderStatus.PRESIGNATURE_PENDING ? (
+            <FieldLabel label={t`Start time`} tooltip={i18n._(TOOLTIPS_MSG.START_TIME_TWAP)} />
+          ) : (
+            <FieldLabel label={t`Created`} tooltip={i18n._(TOOLTIPS_MSG.CREATED)} />
+          )}
           <DateField date={order.creationTime} />
         </styledEl.Field>
 

@@ -106,5 +106,6 @@ function mergeEoaTwapFlowState(
     lockDismiss: update.lockDismiss ?? base.lockDismiss,
     completedStepTxHashes,
     eventId: update.eventId ?? base.eventId,
+    startTime: update.startTime ?? base.startTime,
   }
 }

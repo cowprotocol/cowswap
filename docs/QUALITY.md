@@ -28,7 +28,7 @@ source_of_truth_scope: lightweight quality/freshness signal for autonomous contr
 ## Known Cross-Cutting Gaps
 
 - Some architectural boundaries are still documented more strongly than they are lint-enforced.
-- New cowswap-frontend business logic is ratcheted toward Jotai atoms and pure functions (`pnpm arch:check`). Baselined debt (growth fails; a drop needs `pnpm arch:baseline:update`):
+- New cowswap-frontend business logic is ratcheted toward Jotai atoms and pure functions (`pnpm arch:check`). Baselined debt (growth fails unless the owner records the new count with `pnpm arch:baseline:update`; a drop needs that update):
   - legacy Redux value imports
   - atom-alias hooks
   - mock-heavy render tests
