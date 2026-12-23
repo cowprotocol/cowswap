@@ -23,9 +23,10 @@ export function getCancelAllMenuRoute({
   // Solana batch cancellation bundles the orders into a single transaction, so "cancel all" is capped
   // the same way manual selection is (see useOrderActions) to keep that transaction from overflowing.
   const bulkOrders = isSolana ? cancellableOrders.slice(0, MAX_SOLANA_BATCH_CANCEL_ORDERS) : pendingOrders
+  const singletonCandidates = isSolana ? bulkOrders : cancellableOrders
 
   return {
-    singleOrder: bulkOrders.length === 1 ? bulkOrders[0] : undefined,
+    singleOrder: singletonCandidates.length === 1 ? singletonCandidates[0] : undefined,
     bulkOrders,
   }
 }

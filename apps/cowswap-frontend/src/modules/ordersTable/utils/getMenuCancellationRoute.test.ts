@@ -1,5 +1,6 @@
 import type { Order } from 'legacy/state/orders/actions'
 
+import { MAX_SOLANA_BATCH_CANCEL_ORDERS } from 'common/constants/common'
 import { CancellableOrder } from 'common/utils/isOrderCancellable'
 import { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
@@ -107,6 +108,43 @@ describe('getCancelAllMenuRoute', () => {
     expect(route.bulkOrders).toEqual(pendingOrders)
   })
 
+  it('uses the single-order modal when only one pending order is cancellable', () => {
+    const cancellableOrder = buildParsedOrder('order-1')
+    const cancellingOrder = buildParsedOrder('order-2', { isCancelling: true })
+    const reduxOrder = buildRawOrder('order-1')
+    const route = getCancelAllMenuRoute({
+      pendingOrders: [cancellableOrder, cancellingOrder],
+      cancellableOrders: [cancellableOrder],
+      isSolana: false,
+    })
+
+    expect(route.singleOrder).toBe(cancellableOrder)
+    expect(resolveMenuCancellation(route.singleOrder, route.bulkOrders, [reduxOrder])).toEqual({
+      type: 'single',
+      rawOrder: reduxOrder,
+    })
+  })
+
+  it('keeps Cancel all on the bulk path when the sole cancellable order cannot open the single-order modal', () => {
+    const virtualPart = buildParsedOrder('part-1', {
+      isEoaTwapOrder: true,
+      composableCowInfo: { isVirtualPart: true },
+    })
+    const cancellingOrder = buildParsedOrder('order-2', { isCancelling: true })
+    const pendingOrders = [virtualPart, cancellingOrder]
+    const route = getCancelAllMenuRoute({
+      pendingOrders,
+      cancellableOrders: [virtualPart],
+      isSolana: false,
+    })
+
+    expect(route.singleOrder).toBe(virtualPart)
+    expect(resolveMenuCancellation(route.singleOrder, route.bulkOrders, [buildRawOrder('part-1')])).toEqual({
+      type: 'bulk',
+      orders: pendingOrders,
+    })
+  })
+
   it('uses the single-order modal for a one-order Solana Cancel all', () => {
     const pendingOrder = buildParsedOrder('solana-order')
     const reduxOrder = buildRawOrder('solana-order')
@@ -121,6 +159,20 @@ describe('getCancelAllMenuRoute', () => {
       type: 'single',
       rawOrder: reduxOrder,
     })
+  })
+
+  it('caps Solana Cancel all at the batch limit', () => {
+    const cancellableOrders = Array.from({ length: MAX_SOLANA_BATCH_CANCEL_ORDERS + 1 }, (_, index) =>
+      buildParsedOrder(`solana-order-${index}`),
+    )
+    const route = getCancelAllMenuRoute({
+      pendingOrders: cancellableOrders,
+      cancellableOrders,
+      isSolana: true,
+    })
+
+    expect(route.singleOrder).toBeUndefined()
+    expect(route.bulkOrders).toEqual(cancellableOrders.slice(0, MAX_SOLANA_BATCH_CANCEL_ORDERS))
   })
 })
 
