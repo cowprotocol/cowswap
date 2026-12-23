@@ -27,6 +27,9 @@ export interface WidgetTradeState {
   buyTokenChainId?: SupportedChainId
 }
 
+/** READY to the resent params taking effect measured ~0.5s on a dev build; the margin is for CI. */
+const BOOT_REPORTS_GRACE_MS = 5_000
+
 // From the function rather than `@reown/appkit-common`, which this app does not depend on directly.
 type ChainNamespace = Parameters<typeof connectSameWalletForNamespace>[0]
 
@@ -38,8 +41,13 @@ type ChainNamespace = Parameters<typeof connectSameWalletForNamespace>[0]
  * Hung off `ON_CHANGE_TRADE_PARAMS` rather than anything private to the configurator, because this
  * is the pattern a partner integration needs too.
  */
-export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | undefined): {
+export function useConnectHostWalletForWidgetChain(
+  widgetMode: WidgetMode | undefined,
+  /** The chain in the params the host last handed the widget. */
+  hostChainId?: SupportedChainId,
+): {
   onTradeParams: (payload: OnTradeParamsPayload) => void
+  onWidgetReady: () => void
   widgetTradeState: WidgetTradeState | undefined
 } {
   const { isConnected: isEvmConnected } = useConnection()
@@ -53,6 +61,16 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
   // The family the widget last reported, so a report can be told from a move.
   const reportedNamespace = useRef<ChainNamespace | null>(null)
   const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
+  const bootReportsStaleUntil = useRef(0)
+  const hostChainIdRef = useRef(hostChainId)
+
+  useEffect(() => {
+    hostChainIdRef.current = hostChainId
+  }, [hostChainId])
+
+  const onWidgetReady = useCallback(() => {
+    bootReportsStaleUntil.current = Date.now() + BOOT_REPORTS_GRACE_MS
+  }, [])
 
   // Leaving dapp mode stops new reports, but not an attempt already waiting on the wallet — and its
   // fallback is a disconnect, which must not land on a page that has stopped lending anything.
@@ -72,7 +90,7 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
     attemptedNamespace.current = null
   }, [isEvmConnected, solanaAddress])
 
-  const onTradeParams = useCallback(
+  const followTradeParams = useCallback(
     ({ chainId, sellToken, buyToken, orderType }: OnTradeParamsPayload) => {
       if (widgetMode !== 'dapp' || !chainId) return
 
@@ -115,7 +133,16 @@ export function useConnectHostWalletForWidgetChain(widgetMode: WidgetMode | unde
     [widgetMode, isEvmConnected, solanaAddress],
   )
 
-  return { onTradeParams, widgetTradeState }
+  const onTradeParams = useCallback(
+    (payload: OnTradeParamsPayload) => {
+      if (isStaleBootReport(payload.chainId, hostChainIdRef.current, bootReportsStaleUntil)) return
+
+      followTradeParams(payload)
+    },
+    [followTradeParams],
+  )
+
+  return { onTradeParams, onWidgetReady, widgetTradeState }
 }
 
 async function connectHostWalletForNamespace(
@@ -159,6 +186,25 @@ function isSameTradeState(a: WidgetTradeState | undefined, b: WidgetTradeState):
     a.buyTokenChainId === b.buyTokenChainId &&
     a.tradeType === b.tradeType
   )
+}
+
+/**
+ * A wallet change rebuilds the iframe from the params `CowSwapWidget` held at that moment, which
+ * trail the host's by a transition. Until the params `widget-lib` resends on READY land, the widget
+ * keeps reporting the chain it booted on, and following that takes the user back to the chain they
+ * just left. Bounded, so a widget that never adopts the host's chain is not ignored for good.
+ */
+function isStaleBootReport(
+  chainId: SupportedChainId | undefined,
+  hostChainId: SupportedChainId | undefined,
+  staleUntil: { current: number },
+): boolean {
+  if (!chainId || hostChainId === undefined || Date.now() >= staleUntil.current) return false
+  if (chainId !== hostChainId) return true
+
+  staleUntil.current = 0
+
+  return false
 }
 
 /** `UiOrderType.HOOKS` has no counterpart in `tradeType`, so the host leaves the form's tab alone. */
