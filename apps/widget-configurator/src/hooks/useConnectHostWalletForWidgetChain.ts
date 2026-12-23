@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -64,7 +64,9 @@ export function useConnectHostWalletForWidgetChain(
   const bootReportsStaleUntil = useRef(0)
   const hostChainIdRef = useRef(hostChainId)
 
-  useEffect(() => {
+  // Layout, not passive: a passive effect can run after the widget's next message, and a boot report
+  // matching the chain the host just left would then close the stale window early.
+  useLayoutEffect(() => {
     hostChainIdRef.current = hostChainId
   }, [hostChainId])
 
