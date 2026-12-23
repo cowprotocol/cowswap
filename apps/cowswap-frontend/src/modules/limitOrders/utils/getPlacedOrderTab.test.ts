@@ -1,7 +1,5 @@
 import { OrderTabId } from 'entities/routes/routes.atom'
 
-import { OrderStatus } from 'legacy/state/orders/actions'
-
 import { getPlacedOrderTab } from './getPlacedOrderTab.utils'
 
 describe('getPlacedOrderTab', () => {
@@ -13,12 +11,15 @@ describe('getPlacedOrderTab', () => {
   })
 
   it.each([
-    [OrderStatus.PRESIGNATURE_PENDING, OrderTabId.SIGNING],
-    [OrderStatus.PENDING, OrderTabId.OPEN],
-    [OrderStatus.CREATING, OrderTabId.OPEN],
-    [OrderStatus.FULFILLED, OrderTabId.HISTORY],
-    [OrderStatus.EXPIRED, OrderTabId.HISTORY],
-  ])('uses the stored status %s over the placement flow', (status, tab) => {
+    ['presignaturePending', OrderTabId.SIGNING],
+    ['pending', OrderTabId.OPEN],
+    ['creating', OrderTabId.OPEN],
+    ['scheduled', OrderTabId.OPEN],
+    ['fulfilled', OrderTabId.HISTORY],
+    ['expired', OrderTabId.HISTORY],
+    ['cancelled', OrderTabId.HISTORY],
+    ['failed', OrderTabId.HISTORY],
+  ] as const)('uses the stored status %s over the placement flow', (status, tab) => {
     expect(getPlacedOrderTab(status, true)).toBe(tab)
     expect(getPlacedOrderTab(status, false)).toBe(tab)
   })

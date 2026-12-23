@@ -1,10 +1,22 @@
 import { OrderTabId } from 'entities/routes/routes.atom'
 
-import { OrderStatus, PENDING_STATES } from 'legacy/state/orders/actions'
+import type { OrderStatus } from 'legacy/state/orders/actions'
 
-export function getPlacedOrderTab(status: OrderStatus | undefined, isSigningOrder: boolean): OrderTabId {
+type OrderStatusValue = `${OrderStatus}`
+
+const ORDER_TAB_BY_STATUS: Record<OrderStatusValue, OrderTabId> = {
+  presignaturePending: OrderTabId.SIGNING,
+  pending: OrderTabId.OPEN,
+  creating: OrderTabId.OPEN,
+  scheduled: OrderTabId.OPEN,
+  fulfilled: OrderTabId.HISTORY,
+  expired: OrderTabId.HISTORY,
+  cancelled: OrderTabId.HISTORY,
+  failed: OrderTabId.HISTORY,
+}
+
+export function getPlacedOrderTab(status: OrderStatusValue | undefined, isSigningOrder: boolean): OrderTabId {
   if (!status) return isSigningOrder ? OrderTabId.SIGNING : OrderTabId.OPEN
-  if (status === OrderStatus.PRESIGNATURE_PENDING) return OrderTabId.SIGNING
 
-  return PENDING_STATES.includes(status) ? OrderTabId.OPEN : OrderTabId.HISTORY
+  return ORDER_TAB_BY_STATUS[status]
 }
