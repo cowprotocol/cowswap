@@ -25,7 +25,7 @@ import {
   requestOrderCancellation,
   resolvePresignBatch,
   rejectHiddenPresignOrder,
-  SerializedOrder,
+  type SerializedOrder,
   setIsOrderRefundedBatch,
   setIsOrderUnfillable,
   setOrderCancellationHash,

@@ -1,7 +1,7 @@
 import { EnrichedOrder, SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { Order, OrderStatus, SerializedOrder } from 'legacy/state/orders/actions'
-import { PresignOrdersCallback } from 'legacy/state/orders/hooks'
+import { type Order, OrderStatus, type SerializedOrder } from 'legacy/state/orders/actions'
+import type { PresignOrdersCallback } from 'legacy/state/orders/hooks'
 
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { emitPresignedOrderEvent } from 'modules/orders'

@@ -6,7 +6,7 @@ import { isSmartContractWalletAtom, useWalletInfo } from '@cowprotocol/wallet'
 import { OrderTabId } from 'entities/routes/routes.atom'
 import { useStore } from 'react-redux'
 
-import { AppState } from 'legacy/state'
+import type { AppState } from 'legacy/state'
 import { getOrderByIdFromState } from 'legacy/state/orders/helpers'
 
 import { getPlacedOrderTab } from '../utils/getPlacedOrderTab.utils'

@@ -1,6 +1,6 @@
 import { EnrichedOrder, SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { OrderStatus, SerializedOrder } from 'legacy/state/orders/actions'
+import { OrderStatus, type SerializedOrder } from 'legacy/state/orders/actions'
 
 import { emitPresignedOrderEvent } from 'modules/orders'
 

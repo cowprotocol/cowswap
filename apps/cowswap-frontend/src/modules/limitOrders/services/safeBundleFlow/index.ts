@@ -12,7 +12,7 @@ import type { MetaTransactionData } from '@safe-global/types-kit'
 
 import { tradingSdk } from 'tradingSdk/tradingSdk'
 
-import { BaseOrder, OrderStatus, rejectHiddenPresignOrder } from 'legacy/state/orders/actions'
+import { type BaseOrder, OrderStatus, rejectHiddenPresignOrder } from 'legacy/state/orders/actions'
 import { partialOrderUpdate } from 'legacy/state/orders/utils'
 import { mapUnsignedOrderToOrder, wrapErrorInOperatorError } from 'legacy/utils/trade'
 

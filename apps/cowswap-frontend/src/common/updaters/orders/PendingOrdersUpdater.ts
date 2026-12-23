@@ -16,14 +16,14 @@ import { useAddOrderToSurplusQueue } from 'entities/surplusModal'
 import { useDispatch, useStore } from 'react-redux'
 
 import { GetSafeTxInfo, useGetSafeTxInfo } from 'legacy/hooks/useGetSafeTxInfo'
-import { AppDispatch, AppState } from 'legacy/state'
+import type { AppDispatch, AppState } from 'legacy/state'
 import { useAllTransactions } from 'legacy/state/enhancedTransactions/hooks'
 import {
   CREATING_STATES,
   FulfillOrdersBatchParams,
   Order,
   OrderStatus,
-  SerializedOrder,
+  type SerializedOrder,
   updateLastCheckedBlock,
 } from 'legacy/state/orders/actions'
 import { LIMIT_OPERATOR_API_POLL_INTERVAL, MARKET_OPERATOR_API_POLL_INTERVAL } from 'legacy/state/orders/consts'

@@ -4,8 +4,8 @@ import { getCallsStatus, getConnection } from 'wagmi/actions'
 import { normalizeError, withTimeout } from '@cowprotocol/common-utils'
 import { areAddressesEqual, SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { AppDispatch } from 'legacy/state'
-import { Order, OrderStatus, resolvePresignBatch } from 'legacy/state/orders/actions'
+import type { AppDispatch } from 'legacy/state'
+import { type Order, OrderStatus, resolvePresignBatch } from 'legacy/state/orders/actions'
 
 const POLL_TIMEOUT = 10_000
 

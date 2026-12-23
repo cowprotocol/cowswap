@@ -14,10 +14,10 @@ import {
   updateOrder,
   rejectHiddenPresignOrder,
   preSignOrders,
-  SerializedOrder,
+  type SerializedOrder,
 } from './actions'
 import { generateOrder } from './mocks'
-import reducer, { OrdersState } from './reducer'
+import reducer, { type OrdersState } from './reducer'
 
 const CHAIN_ID = SupportedChainId.MAINNET
 const sellToken = USDT
