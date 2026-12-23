@@ -35,12 +35,12 @@ const ACTIVITY_REFRESH_INTERVAL_MS = 60_000
 const AWAITED_ACTIVITY_REFRESH_INTERVAL_MS = 2_000
 const ACTIVITY_LIMIT = 50
 
-export function getOpenOrdersRefreshInterval(orders: OpenOrder[], now: number, loadedAt: number): number {
+export function getOpenOrdersRefreshInterval(orders: OpenOrder[], now: number, requestedAt: number): number {
   const twapUpdates = orders.map((order) => Math.ceil(getSecondsUntilUpdate(order, now) * 1000))
 
   return Math.max(
     AWAITED_TWAP_PART_REFRESH_INTERVAL_MS,
-    Math.min(OPEN_ORDERS_REFRESH_INTERVAL_MS, loadedAt + OPEN_ORDERS_REFRESH_INTERVAL_MS - now, ...twapUpdates),
+    Math.min(OPEN_ORDERS_REFRESH_INTERVAL_MS, requestedAt + OPEN_ORDERS_REFRESH_INTERVAL_MS - now, ...twapUpdates),
   )
 }
 
@@ -53,6 +53,7 @@ function getSecondsUntilUpdate({ isCancelling, twapSchedule }: OpenOrder, now: n
 }
 
 export const openOrdersQueryAtomFamily = atomFamily(({ owner, scope, tokens }: AccountQueryParams) => {
+  let requestedAt = 0
   let loadedAt = 0
 
   return atomWithQuery((get) => {
@@ -61,7 +62,7 @@ export const openOrdersQueryAtomFamily = atomFamily(({ owner, scope, tokens }: A
 
     return {
       queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(owner), scope],
-      queryFn: ({ client, queryKey }: QueryFunctionContext) => {
+      queryFn: async ({ client, queryKey }: QueryFunctionContext) => {
         const now = Date.now()
         const state = client.getQueryState<OpenOrder[]>(queryKey)
         const orders = applyOrderCancellations(state?.data ?? [], cancellations)
@@ -73,9 +74,13 @@ export const openOrdersQueryAtomFamily = atomFamily(({ owner, scope, tokens }: A
 
         if (canRefreshParts && dueUids.length) return refreshTwapParts(state?.data ?? [], dueUids)
 
+        requestedAt = now
+
+        const loadedOrders = await getOpenOrders({ owner, tokens })
+
         loadedAt = now
 
-        return getOpenOrders({ owner, tokens })
+        return loadedOrders
       },
       select: (orders: OpenOrder[]) => applyOrderCancellations(orders, cancellations),
       refetchInterval: ({ state }: Query<OpenOrder[], Error>) =>
@@ -84,7 +89,7 @@ export const openOrdersQueryAtomFamily = atomFamily(({ owner, scope, tokens }: A
           : getOpenOrdersRefreshInterval(
               applyOrderCancellations(state.data ?? [], cancellations),
               Date.now(),
-              loadedAt,
+              requestedAt,
             ),
     }
   })

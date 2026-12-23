@@ -252,6 +252,22 @@ describe('getOpenOrders', () => {
     expect(order.twapSchedule?.loadedPart).toEqual({ index: 1, status })
   })
 
+  it('lists a TWAP as open when its part takes longer than 3 seconds to load', async () => {
+    jest.useFakeTimers()
+    const startTime = Math.floor(Date.now() / 1000) - 10
+    getOrdersMock.mockResolvedValue([])
+    getTwapOrdersMock.mockImplementation(
+      twapPage(1, [twap({ chainId: 1, schedule: { ...TWAP_SCHEDULE, effectiveStartTime: startTime } })]),
+    )
+    getTwapPartOrdersMock.mockReturnValue(new Promise(() => undefined))
+
+    const orders = getOpenOrders({ owner: OWNER, tokens: [AAPLX_MAINNET] })
+    await jest.advanceTimersByTimeAsync(3_000)
+
+    expect((await orders)[0].twapSchedule?.loadedPart).toEqual({ index: 0, status: 'open' })
+    jest.useRealTimers()
+  })
+
   it('keeps the TWAP parts when the TWAPs fail to load', async () => {
     getOrdersMock.mockResolvedValue([
       order({ uid: '0x02', fullAppData: JSON.stringify({ metadata: { orderClass: { orderClass: 'twap' } } }) }),

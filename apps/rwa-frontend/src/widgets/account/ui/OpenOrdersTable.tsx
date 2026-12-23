@@ -88,11 +88,11 @@ function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
     cancellation?.status === 'pending' && cancellation.type === 'hard'
       ? getExplorerTxUrl(order.chainId, cancellation.txHash)
       : null
-  const targetTime = twapSchedule ? getTwapProgress(twapSchedule, now).targetTime : null
-  const secondsLeft = useRemainingSeconds(targetTime === null ? null : targetTime * 1000)
+  const twapEndTime = twapSchedule ? twapSchedule.startTime + twapSchedule.partsCount * twapSchedule.interval : null
+  const twapSecondsLeft = useRemainingSeconds(twapEndTime === null ? null : twapEndTime * 1000)
   const twapProgress =
-    twapSchedule && targetTime !== null && secondsLeft !== undefined
-      ? getTwapProgress(twapSchedule, targetTime - secondsLeft)
+    twapSchedule && twapEndTime !== null && twapSecondsLeft !== undefined
+      ? getTwapProgress(twapSchedule, twapEndTime - twapSecondsLeft)
       : null
 
   return (

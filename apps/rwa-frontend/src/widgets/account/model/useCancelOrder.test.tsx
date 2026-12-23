@@ -2,7 +2,7 @@ import { createStore, Provider } from 'jotai'
 import type { ReactNode } from 'react'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { UserRejectedRequestError } from 'viem'
+import { TransactionNotFoundError, UserRejectedRequestError } from 'viem'
 
 import { act, renderHook } from '@testing-library/react'
 
@@ -23,6 +23,7 @@ jest.mock('../api/cancelCowShedTwap', () => ({ cancelCowShedTwap: jest.fn() }))
 const cancelOrderMock = cancelOrder as jest.Mock
 const getPublicClientMock = getPublicClient as jest.Mock
 const waitForReceiptMock = jest.fn()
+const getTransactionMock = jest.fn()
 const TX_HASH = `0x${'ab'.repeat(32)}`
 const ORDER = { uid: '0xuid', chainId: 1 } as OpenOrder
 
@@ -46,7 +47,12 @@ function renderCancelOrder(): {
 }
 
 describe('useCancelOrder', () => {
-  beforeEach(() => getPublicClientMock.mockReturnValue({ waitForTransactionReceipt: waitForReceiptMock }))
+  beforeEach(() =>
+    getPublicClientMock.mockReturnValue({
+      waitForTransactionReceipt: waitForReceiptMock,
+      getTransaction: getTransactionMock,
+    }),
+  )
 
   afterEach(() => {
     jest.useRealTimers()
@@ -124,6 +130,32 @@ describe('useCancelOrder', () => {
     await act(() => jest.advanceTimersByTimeAsync(1_000))
 
     expect(result.current.state).toMatchObject({ status: 'failed' })
+  })
+
+  it.each([
+    ['restores the cancel actions when the network does not know the transaction', true],
+    ['stays cancelling while the transaction is still waiting to be mined', false],
+  ])('%s after 10 minutes', async (_label, isUnknown) => {
+    jest.useFakeTimers()
+    cancelOrderMock.mockResolvedValue(TX_HASH)
+    waitForReceiptMock.mockImplementation(
+      ({ timeout }) => new Promise((_resolve, reject) => setTimeout(() => reject(new Error('Timed out')), timeout)),
+    )
+    if (isUnknown)
+      getTransactionMock.mockRejectedValue(new TransactionNotFoundError({ hash: TX_HASH as `0x${string}` }))
+    else getTransactionMock.mockResolvedValue({ hash: TX_HASH })
+    const { result } = renderCancelOrder()
+
+    await act(async () => {
+      void result.current.cancel(ORDER, 'hard')
+      await jest.advanceTimersByTimeAsync(9 * 60_000)
+    })
+
+    expect(result.current.state).toMatchObject({ status: 'pending' })
+
+    await act(() => jest.advanceTimersByTimeAsync(2 * 60_000))
+
+    expect(result.current.state?.status).toBe(isUnknown ? undefined : 'pending')
   })
 
   it('reports a reverted cancellation transaction', async () => {

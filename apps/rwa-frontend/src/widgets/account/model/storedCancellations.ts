@@ -27,10 +27,16 @@ export function readStoredCancellations(now: number): Record<string, StoredCance
   }
 }
 
-export function writeStoredCancellation(uid: string, cancellation: StoredCancellation | null): void {
-  const { [uid]: previous, ...rest } = readStoredCancellations(Date.now())
+export function writeStoredCancellation(
+  uid: string,
+  cancellation: StoredCancellation | null,
+  replacedTxHash?: string,
+): void {
+  const { [uid]: stored, ...rest } = readStoredCancellations(Date.now())
+  const isReplacedStored = !!stored && stored.txHash === replacedTxHash
+  const isNewSubmission = !!cancellation && !replacedTxHash
 
-  if (!previous && !cancellation) return
+  if (!isReplacedStored && !isNewSubmission) return
 
   try {
     localStorage.setItem(

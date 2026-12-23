@@ -1,3 +1,5 @@
+import { withTimeout } from 'viem'
+
 import type { SupportedChainId } from '@cowprotocol/cow-sdk'
 import type { TwapOrder, TwapPartOrderStatus } from '@cowprotocol/sdk-composable'
 
@@ -8,6 +10,7 @@ import { programmaticOrderApi } from '@/shared/api'
 
 const TWAP_ORDERS_PAGE_SIZE = 1000
 const MAX_TWAP_ORDERS_PAGES = 10
+const PART_REQUEST_TIMEOUT_MS = 3_000
 
 /** TWAPs placed by `owner`, an EOA or a Safe, newest first. An EOA's TWAPs are owned by its CoW Shed */
 export function collectTwapOrders<R>(
@@ -34,9 +37,9 @@ export async function getLoadedTwapPart(
   if (index < 0) return undefined
 
   try {
-    const { items } = await programmaticOrderApi.getTwapPartOrders(
-      { eventId, chainId },
-      { direction: 'asc', offset: index, limit: 1 },
+    const { items } = await withTimeout(
+      () => programmaticOrderApi.getTwapPartOrders({ eventId, chainId }, { direction: 'asc', offset: index, limit: 1 }),
+      { timeout: PART_REQUEST_TIMEOUT_MS, errorInstance: new Error('The TWAP part request timed out') },
     )
 
     return { index, status: getPartStatus(items[0]?.status) }

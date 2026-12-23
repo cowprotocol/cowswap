@@ -38,7 +38,7 @@ export const orderCancellationsAtom = atom(
 orderCancellationsAtom.onMount = (resume) => resume()
 
 export const setOrderCancellationAtom = atom(null, (get, set, uid: string, cancellation: OrderCancellation | null) => {
-  const { [uid]: _previous, ...rest } = get(cancellationsAtom)
+  const { [uid]: previous, ...rest } = get(cancellationsAtom)
 
   set(cancellationsAtom, cancellation ? { ...rest, [uid]: cancellation } : rest)
   writeStoredCancellation(
@@ -46,6 +46,7 @@ export const setOrderCancellationAtom = atom(null, (get, set, uid: string, cance
     cancellation?.status === 'pending' && cancellation.type === 'hard'
       ? { chainId: cancellation.chainId, txHash: cancellation.txHash, storedAt: Date.now() }
       : null,
+    previous?.status === 'pending' && previous.type === 'hard' ? previous.txHash : undefined,
   )
 })
 

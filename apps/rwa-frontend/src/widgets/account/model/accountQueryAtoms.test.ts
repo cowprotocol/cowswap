@@ -142,6 +142,48 @@ describe('openOrdersQueryAtomFamily', () => {
     unsubscribe()
     queryClient.clear()
   })
+
+  it('retries a failed full refresh in full instead of reloading only the due TWAP part', async () => {
+    const startTime = Math.floor(Date.now() / 1000) - 5
+    const twap = {
+      uid: 'twap',
+      twapSchedule: {
+        startTime,
+        interval: 600,
+        partDuration: 600,
+        partsCount: 2,
+        loadedPart: { index: 0, status: 'scheduled' },
+      },
+    }
+    const getOpenOrdersMock = (getOpenOrders as jest.Mock).mockReset().mockResolvedValue([twap])
+    const refreshMock = (refreshTwapParts as jest.Mock).mockReset()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 0 } } })
+    const store = createStore()
+
+    store.set(queryClientAtom, queryClient)
+
+    const unsubscribe = store.sub(
+      openOrdersQueryAtomFamily({ owner: OWNER, scope: 'failed-refresh-test', tokens: [AAPLX_MAINNET] }),
+      () => undefined,
+    )
+    const { queryKey } = queryClient.getQueryCache().getAll()[0]
+
+    await queryClient.refetchQueries({ queryKey }, { cancelRefetch: false })
+
+    const now = Date.now() + 16_000
+    const dateNow = jest.spyOn(Date, 'now').mockReturnValue(now)
+    getOpenOrdersMock.mockRejectedValueOnce(new Error('Order book is down')).mockResolvedValue([])
+
+    await queryClient.refetchQueries({ queryKey })
+
+    expect(getOpenOrdersMock).toHaveBeenCalledTimes(3)
+    expect(refreshMock).not.toHaveBeenCalled()
+    expect(queryClient.getQueryData(queryKey)).toEqual([])
+
+    dateNow.mockRestore()
+    unsubscribe()
+    queryClient.clear()
+  })
 })
 
 describe('orderCancellationsAtom', () => {
@@ -177,6 +219,24 @@ describe('orderCancellationsAtom', () => {
     expect(readStoredCancellations(Date.now())).toEqual({})
 
     unsubscribe()
+  })
+
+  it('keeps the stored cancellation of another tab when an earlier attempt ends or is repriced', () => {
+    const OTHER_TX_HASH = `0x${'cd'.repeat(32)}`
+    const pending = { status: 'pending', type: 'hard', chainId: 1 } as const
+    const firstTab = createStore()
+    const secondTab = createStore()
+
+    firstTab.set(setOrderCancellationAtom, 'limit', { ...pending, txHash: TX_HASH })
+    secondTab.set(setOrderCancellationAtom, 'limit', { ...pending, txHash: OTHER_TX_HASH })
+    firstTab.set(setOrderCancellationAtom, 'limit', { ...pending, txHash: `0x${'ef'.repeat(32)}` })
+    firstTab.set(setOrderCancellationAtom, 'limit', { status: 'failed', type: 'hard', error: 'Reverted' })
+
+    expect(readStoredCancellations(Date.now()).limit.txHash).toBe(OTHER_TX_HASH)
+
+    secondTab.set(setOrderCancellationAtom, 'limit', null)
+
+    expect(readStoredCancellations(Date.now())).toEqual({})
   })
 
   it('forgets a stored cancellation after an hour', () => {
