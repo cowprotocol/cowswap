@@ -154,11 +154,13 @@ function useRetryAvailable(retryAt: number | null): { canRetry: boolean; now: nu
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
-    setNow(Date.now())
+    const sampledNow = Date.now()
+
+    setNow(sampledNow)
 
     if (retryAt === null) return
 
-    const delay = retryAt - Date.now()
+    const delay = retryAt - sampledNow
 
     if (delay <= 0) return
 
