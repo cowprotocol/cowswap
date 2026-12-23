@@ -8,6 +8,8 @@ import {
   isAtomicBatchSupportedAtom,
   isAtomicBatchSupportedAsyncAtom,
   isAtomicBatchSupportedLoadableAtom,
+  isAtomicBatchSupportedWithoutUpgradeAsyncAtom,
+  isAtomicBatchSupportedWithoutUpgradeAtom,
   REQUEST_TIMEOUT_MS,
   walletCapabilitiesAtom,
 } from './walletCapabilitiesAtom'
@@ -318,5 +320,92 @@ describe('isAtomicBatchSupportedLoadableAtom and isAtomicBatchSupportedAtom', ()
 
     expect(asyncResult).toBe(true)
     expect(syncValue).toBe(true)
+  })
+})
+
+describe('isAtomicBatchSupportedWithoutUpgradeAtom', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockGetCapabilities.mockResolvedValue({})
+  })
+
+  it.each([
+    ['supported', true],
+    ['ready', false],
+    ['unsupported', false],
+  ] as const)('requires active atomic support for non-Safe wallets: %s', async (status, expected) => {
+    mockGetCapabilities.mockResolvedValue({ atomic: { status } })
+    const store = createStore()
+    setWalletInfo(store)
+
+    expect(store.get(isAtomicBatchSupportedWithoutUpgradeAtom)).toBeNull()
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(expected)
+    expect(store.get(isAtomicBatchSupportedWithoutUpgradeAtom)).toBe(expected)
+    expect(await store.get(isAtomicBatchSupportedAsyncAtom)).toBe(status !== 'unsupported')
+    expect(mockGetCapabilities).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not accept legacy atomic support without an explicit supported status for non-Safe wallets', async () => {
+    const store = createStore()
+    setWalletInfo(store)
+    mockGetCapabilities.mockResolvedValue({ atomicBatch: { supported: true } })
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(false)
+    expect(await store.get(isAtomicBatchSupportedAsyncAtom)).toBe(true)
+  })
+
+  it('does not let a legacy flag override ready for non-Safe wallets', async () => {
+    const store = createStore()
+    setWalletInfo(store)
+    mockGetCapabilities.mockResolvedValue({ atomic: { status: 'ready' }, atomicBatch: { supported: true } })
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(false)
+  })
+
+  it('keeps Safe App bundling without a capabilities request', async () => {
+    const store = createStore()
+    setWalletInfo(store)
+    store.set(writableIsSafeAppAtom, true)
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
+    expect(mockGetCapabilities).not.toHaveBeenCalled()
+  })
+
+  it.each(['ready', 'supported'] as const)('preserves Safe WalletConnect support for %s', async (status) => {
+    const store = createStore()
+    setWalletInfo(store)
+    store.set(writableIsSafeViaWcAtom, true)
+    mockGetCapabilities.mockResolvedValue({ atomic: { status } })
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
+  })
+
+  it('does not bundle on Solana', async () => {
+    const store = createStore()
+    setWalletInfo(store, { chainId: SupportedChainId.SOLANA })
+    mockGetCapabilities.mockResolvedValue({ atomic: { status: 'supported' } })
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(false)
+    expect(mockGetCapabilities).not.toHaveBeenCalled()
+  })
+
+  it('returns false when capabilities fail', async () => {
+    const store = createStore()
+    setWalletInfo(store)
+    mockGetCapabilities.mockRejectedValue(new Error('network error'))
+
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(false)
+  })
+
+  it('updates when the connected account changes from supported to ready', async () => {
+    const store = createStore()
+    setWalletInfo(store)
+    mockGetCapabilities.mockResolvedValue({ atomic: { status: 'supported' } })
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(true)
+
+    mockGetCapabilities.mockResolvedValue({ atomic: { status: 'ready' } })
+    setWalletInfo(store, { account: '0x0000000000000000000000000000000000000001' })
+    expect(await store.get(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)).toBe(false)
+    expect(await store.get(isAtomicBatchSupportedAsyncAtom)).toBe(true)
   })
 })

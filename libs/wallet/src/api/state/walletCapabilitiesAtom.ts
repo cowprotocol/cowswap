@@ -103,3 +103,24 @@ export const isAtomicBatchSupportedAtom = atom((get): boolean | null => {
 
   return loadable.data ?? false
 })
+
+export const isAtomicBatchSupportedWithoutUpgradeAsyncAtom = atom(async (get): Promise<boolean | null> => {
+  const isSafe = get(isSafeAppAtom) || get(isSafeViaWcAtom)
+  const supported = await get(isAtomicBatchSupportedAsyncAtom)
+
+  if (supported !== true || isSafe) return supported
+
+  const capabilities = await get(walletCapabilitiesAtom)
+  return capabilities?.atomic?.status === 'supported'
+})
+
+const isAtomicBatchSupportedWithoutUpgradeLoadableAtom = loadable(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)
+
+export const isAtomicBatchSupportedWithoutUpgradeAtom = atom((get): boolean | null => {
+  const result = get(isAtomicBatchSupportedWithoutUpgradeLoadableAtom)
+
+  if (result.state === 'loading') return null
+  if (result.state === 'hasError') return false
+
+  return result.data
+})
