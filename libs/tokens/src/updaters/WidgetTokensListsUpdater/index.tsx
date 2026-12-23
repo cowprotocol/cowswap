@@ -1,6 +1,7 @@
 import { useSetAtom, useAtomValue } from 'jotai'
 import { ReactNode, useEffect, useMemo } from 'react'
 
+import { normalizeError } from '@cowprotocol/common-utils'
 import { TokenInfo } from '@cowprotocol/types'
 
 import useSWR from 'swr'
@@ -44,8 +45,8 @@ export function WidgetTokensListsUpdater(props: CustomTokensListsUpdaterProps): 
     onRemoveList,
     onAddList,
   } = props
-  const addList = useAddList(onAddList)
-  const removeList = useRemoveList(onRemoveList)
+  const addList = useAddList(onAddList, false)
+  const removeList = useRemoveList(onRemoveList, true, onTokenListAddingError)
 
   const allTokensLists = useAtomValue(allListsSourcesAtom)
   const setEnvironment = useSetAtom(updateEnvironmentAtom)
@@ -101,13 +102,13 @@ export function WidgetTokensListsUpdater(props: CustomTokensListsUpdaterProps): 
 
     console.debug('Custom lists added: ', fetchedLists)
     fetchedLists.forEach((list) => {
-      try {
-        addList(list)
-      } catch (error) {
+      if (!allWidgetLists.some((source) => source.toLowerCase() === list.source.toLowerCase())) return
+      void addList(list).catch((err: unknown) => {
+        const error = normalizeError(err)
         onTokenListAddingError(error)
-      }
+      })
     })
-  }, [fetchedLists, addList, onTokenListAddingError])
+  }, [fetchedLists, addList, allWidgetLists, onTokenListAddingError])
 
   /**
    * Since token lists are stored in the local storage, we need to remove previously added widget-specific lists
