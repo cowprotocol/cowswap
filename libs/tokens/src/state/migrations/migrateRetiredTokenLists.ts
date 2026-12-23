@@ -141,6 +141,7 @@ function parseStoredLists(raw: string, key: string): Partial<TokenListsByChainSt
     return
   }
   console.error(`[Migration] Unexpected shape of ${key}, leaving it in place`)
+  return undefined
 }
 
 async function runStep(
