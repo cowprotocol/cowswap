@@ -78,7 +78,7 @@ export function TokensListsUpdater({
       if (!getIsTimeToUpdate(lastUpdateTimeState[chainId] || LAST_UPDATE_TIME_DEFAULT)) return null
 
       const lists = getFulfilledResults(await Promise.allSettled(allTokensLists.map(fetchTokenList)))
-      await upsertLists(chainId, lists)
+      await upsertLists(chainId, lists, false, { sources: allTokensLists })
       updateLastUpdateTime({ [chainId]: Date.now() })
       return lists
     },
