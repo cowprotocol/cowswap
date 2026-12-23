@@ -7,8 +7,9 @@ import { OrderTabId } from 'entities/routes/routes.atom'
 import { useStore } from 'react-redux'
 
 import { AppState } from 'legacy/state'
-import { OrderStatus, PENDING_STATES } from 'legacy/state/orders/actions'
 import { getOrderByIdFromState } from 'legacy/state/orders/helpers'
+
+import { getPlacedOrderTab } from '../utils/getPlacedOrderTab.utils'
 
 /** Reads the stored status when called, since an order can change state while its placement is still resolving. */
 export function useGetPlacedOrderTab(isApprovalBundle: boolean): (orderId: string | null) => OrderTabId {
@@ -18,12 +19,9 @@ export function useGetPlacedOrderTab(isApprovalBundle: boolean): (orderId: strin
 
   return useCallback(
     (orderId) => {
-      const status = orderId && getOrderByIdFromState(store.getState().orders?.[chainId], orderId)?.order.status
+      const order = orderId ? getOrderByIdFromState(store.getState().orders?.[chainId], orderId)?.order : undefined
 
-      if (!status) return isSigningOrder ? OrderTabId.SIGNING : OrderTabId.OPEN
-      if (status === OrderStatus.PRESIGNATURE_PENDING) return OrderTabId.SIGNING
-
-      return PENDING_STATES.includes(status) ? OrderTabId.OPEN : OrderTabId.HISTORY
+      return getPlacedOrderTab(order?.status, isSigningOrder)
     },
     [chainId, store, isSigningOrder],
   )
