@@ -32,21 +32,24 @@ export const getJotaiIsolatedStorage = <T>() => {
  * @param migrated an already-running migration into `key`, started once at module load. This does not run
  * it — the read just waits for it. The atom reads its key lazily on first access, which races that
  * migration: lose the race and the atom resolves to `initialValue`, then persists it over everything the
- * migration wrote.
+ * migration wrote. If the migration could read but not persist a converted snapshot, it may return
+ * its serialized value as a fallback when the destination key is still missing.
  */
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function atomWithIdbStorage<Value>(key: string, initialValue: Value, migrated?: Promise<unknown>) {
+export function atomWithIdbStorage<Value>(key: string, initialValue: Value, migrated?: Promise<string | void>) {
   const storage: AsyncStringStorage = {
     async getItem(key: string): Promise<string | null> {
-      if (migrated) await migrated
-
-      return localForageJotai.getItem(key).then((result) => result as string | null)
+      const fallback = await migrated
+      const stored = await localForageJotai.getItem<string>(key)
+      return stored ?? fallback ?? null
     },
     async setItem(key: string, newValue: string): Promise<void> {
+      await migrated
       await localForageJotai.setItem(key, newValue)
     },
     async removeItem(key: string): Promise<void> {
+      await migrated
       await localForageJotai.removeItem(key)
     },
   }

@@ -37,6 +37,27 @@ describe('atomWithIdbStorage', () => {
     await expect(value).resolves.toEqual({ migrated: true })
   })
 
+  it('uses the converted snapshot if the migration could not persist it, and preserves it on the next write', async () => {
+    const store = createStore()
+    const migration = Promise.resolve(JSON.stringify({ removed: true, count: 2 }))
+    const valueAtom = atomWithIdbStorage(IDB_KEY, { removed: false, count: 0 }, migration)
+
+    const previous = await store.get(valueAtom)
+    expect(previous).toEqual({ removed: true, count: 2 })
+    await store.set(valueAtom, { ...previous, count: 3 })
+    expect(JSON.parse((await localForageJotai.getItem<string>(IDB_KEY)) || '{}')).toEqual({
+      removed: true,
+      count: 3,
+    })
+  })
+
+  it('prefers the existing destination over a migration fallback', async () => {
+    await localForageJotai.setItem(IDB_KEY, JSON.stringify({ removed: false }))
+    const migration = Promise.resolve(JSON.stringify({ removed: true }))
+    const valueAtom = atomWithIdbStorage(IDB_KEY, { removed: true }, migration)
+    expect(await createStore().get(valueAtom)).toEqual({ removed: false })
+  })
+
   it('falls back to the initial value when the key is unset', async () => {
     const store = createStore()
 
