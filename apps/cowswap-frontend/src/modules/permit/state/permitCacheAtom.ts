@@ -25,7 +25,7 @@ export const staticPermitCacheAtom = atomWithStorage<PermitCache>('staticPermitC
  * Should be updated whenever the permit nonce is updated.
  * Used exclusively for order requests
  */
-export const userPermitCacheAtom = atomWithStorage<PermitCache>('userPermitCache:v1', {}, undefined, {
+export const userPermitCacheAtom = atomWithStorage<PermitCache>('userPermitCache:v2', {}, undefined, {
   getOnInit: true,
 })
 
