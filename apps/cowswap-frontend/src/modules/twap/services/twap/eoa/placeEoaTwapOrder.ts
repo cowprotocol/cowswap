@@ -16,7 +16,7 @@ import {
   normalizeError,
   slowPromiseHandler,
 } from '@cowprotocol/common-utils'
-import { AccountAddress, isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { AccountAddress, isEvmChain, isStateGasChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { PermitHookData } from '@cowprotocol/permit-utils'
 import { ComposableCowPoller } from '@cowprotocol/sdk-composable'
@@ -31,7 +31,6 @@ import { shouldZeroApprove } from 'modules/zeroApproval'
 
 import { TransactionNotBroadcastError } from 'common/hooks/useGetReceipt'
 import { estimateGasWithFallback } from 'common/utils/estimateGasWithFallback'
-import { isStateGasChain } from 'common/utils/stateGasChains.utils'
 
 import { buildEoaTwapTrustedExecuteTx } from './buildEoaTwapTrustedExecuteTx'
 import { waitForEoaTwapTxReceipt } from './waitForEoaTwapTxReceipt.utils'

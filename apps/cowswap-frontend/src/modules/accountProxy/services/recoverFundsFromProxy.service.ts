@@ -3,13 +3,13 @@ import { stringToHex } from 'viem'
 import { type Config } from 'wagmi'
 
 import { calculateGasMargin, delay, isProdLike } from '@cowprotocol/common-utils'
+import { isStateGasChain } from '@cowprotocol/cow-sdk'
 import { ContractsSigningScheme } from '@cowprotocol/sdk-contracts-ts'
 import type { CowShedHooks } from '@cowprotocol/sdk-cow-shed'
 
 import { estimateGas } from 'viem/actions'
 
 import { estimateGasWithFallback } from 'common/utils/estimateGasWithFallback'
-import { isStateGasChain } from 'common/utils/stateGasChains.utils'
 
 import { getRecoverFundsCalls } from './getRecoverFundsCalls'
 

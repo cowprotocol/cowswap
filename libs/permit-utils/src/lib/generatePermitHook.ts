@@ -2,7 +2,7 @@ import { Address, BaseError, ExecutionRevertedError, Hex } from 'viem'
 import type { Config } from 'wagmi'
 import { estimateGas } from 'wagmi/actions'
 
-import { getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { getAddressKey, isStateGasChain } from '@cowprotocol/cow-sdk'
 import { PERMIT_HOOK_DAPP_ID } from '@cowprotocol/hook-dapp-lib'
 
 import { DEFAULT_PERMIT_GAS_LIMIT, DEFAULT_PERMIT_VALUE, PERMIT_ACCOUNT, STATE_GAS_PERMIT_GAS_LIMIT } from '../const'
@@ -183,11 +183,8 @@ function getCacheKey(params: PermitHookParams): string {
   })
 }
 
-// Same chains as `isStateGasChain` in cowswap-frontend, which this published package can't import.
 function getDefaultGasLimit(chainId: number): bigint {
-  const isStateGasChain = chainId === SupportedChainId.MAINNET || chainId === SupportedChainId.SEPOLIA
-
-  return isStateGasChain ? STATE_GAS_PERMIT_GAS_LIMIT : DEFAULT_PERMIT_GAS_LIMIT
+  return isStateGasChain(chainId) ? STATE_GAS_PERMIT_GAS_LIMIT : DEFAULT_PERMIT_GAS_LIMIT
 }
 
 function getExecutionRevertedError(error: unknown): ExecutionRevertedError | undefined {
