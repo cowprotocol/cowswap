@@ -14,6 +14,7 @@ export const AcknowledgeBox = styled.div`
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    text-align: left;
     cursor: pointer;
   }
 `
