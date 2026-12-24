@@ -2,8 +2,10 @@
 import { useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { Config, useConfig } from 'wagmi'
+
 import { getExplorerOrderLink, normalizeError, timeSinceInSeconds } from '@cowprotocol/common-utils'
-import { areAddressesEqual, EnrichedOrder, EthflowData, SupportedChainId as ChainId } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, EthflowData, SupportedChainId as ChainId } from '@cowprotocol/cow-sdk'
 import { UiOrderType } from '@cowprotocol/types'
 import { useGnosisSafeInfo, useWalletInfo } from '@cowprotocol/wallet'
 
@@ -11,19 +13,21 @@ import { isOrderInPendingTooLong, triggerAppziSurvey } from 'appzi'
 import { useBlockNumber } from 'entities/blockchain'
 import { useGetSerializedBridgeOrder } from 'entities/bridgeOrders'
 import { useAddOrderToSurplusQueue } from 'entities/surplusModal'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useStore } from 'react-redux'
 
 import { GetSafeTxInfo, useGetSafeTxInfo } from 'legacy/hooks/useGetSafeTxInfo'
-import { AppDispatch } from 'legacy/state'
+import type { AppDispatch, AppState } from 'legacy/state'
 import { useAllTransactions } from 'legacy/state/enhancedTransactions/hooks'
 import {
   CREATING_STATES,
   FulfillOrdersBatchParams,
   Order,
   OrderStatus,
+  type SerializedOrder,
   updateLastCheckedBlock,
 } from 'legacy/state/orders/actions'
 import { LIMIT_OPERATOR_API_POLL_INTERVAL, MARKET_OPERATOR_API_POLL_INTERVAL } from 'legacy/state/orders/consts'
+import { getOrderByIdFromState } from 'legacy/state/orders/helpers'
 import {
   AddOrUpdateOrdersCallback,
   CancelOrdersBatchCallback,
@@ -44,21 +48,19 @@ import {
 } from 'legacy/state/orders/hooks'
 import { OrderTransitionStatus } from 'legacy/state/orders/utils'
 
-import {
-  emitCancelledOrderEvent,
-  emitExpiredOrderEvent,
-  emitFulfilledOrderEvent,
-  emitPresignedOrderEvent,
-} from 'modules/orders'
+import { emitCancelledOrderEvent, emitExpiredOrderEvent, emitFulfilledOrderEvent } from 'modules/orders'
 
 import { getOrder } from 'api/cowProtocol'
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 import { getUiOrderType } from 'utils/orderUtils/getUiOrderType'
 
+import { handlePresignedOrders } from './handlePresignedOrders'
+import { pollPresignBatches } from './pollPresignBatches'
 import {
   fetchAndClassifyOrders,
   getFulfilledOrderUidsForSurplusQueue,
   getIsAbandonedCreatingOrder,
+  getIsNeverSignedHiddenOrder,
   getOrdersFromTransitionData,
   getOrderTypesByUid,
   OrderTransitionData,
@@ -70,22 +72,15 @@ import { removeOrdersToCancelAtom } from '../../../entities/ordersToCancel/order
 
 type FulfillOrdersBatchWithTypes = (params: FulfillOrdersBatchParams, orderTypesByUid?: OrderTypesByUid) => void
 
-interface HandlePresignedParams {
-  presigned: EnrichedOrder[]
-  orders: Order[]
-  getSerializedBridgeOrder: ReturnType<typeof useGetSerializedBridgeOrder>
-  chainId: ChainId
-  account: string
-  isSafeWallet: boolean
-  presignOrders: PresignOrdersCallback
-}
-
 interface UpdateOrdersParams {
+  config: Config
+  dispatch: AppDispatch
   chainId: ChainId
   account: string
   isSafeWallet: boolean
   getSerializedBridgeOrder: ReturnType<typeof useGetSerializedBridgeOrder>
   orders: Order[]
+  getCurrentOrder(orderId: string): SerializedOrder | undefined
   // Actions
   addOrUpdateOrders: AddOrUpdateOrdersCallback
   fulfillOrdersBatch: FulfillOrdersBatchWithTypes
@@ -112,6 +107,8 @@ export function PendingOrdersUpdater(): null {
   const blockNumber = useBlockNumber()
   const removeOrdersToCancel = useSetAtom(removeOrdersToCancelAtom)
   const dispatch = useDispatch<AppDispatch>()
+  const config = useConfig()
+  const store = useStore<AppState>()
 
   const pending = useCombinedPendingOrders({ chainId, account })
   // TODO: Implement using SWR or retry/cancellable promises
@@ -208,11 +205,14 @@ export function PendingOrdersUpdater(): null {
         // eslint-disable-next-line react-hooks/immutability
         isUpdating.current = true
         return _updateOrders({
+          config,
+          dispatch,
           account,
           chainId,
           isSafeWallet,
           getSerializedBridgeOrder: getSerializedBridgeOrderRef.current,
           orders: pendingRef.current.filter((order) => getUiOrderType(order) === uiOrderType),
+          getCurrentOrder: (orderId) => getOrderByIdFromState(store.getState().orders?.[chainId], orderId)?.order,
           addOrUpdateOrders,
           fulfillOrdersBatch,
           invalidateOrdersBatch,
@@ -233,6 +233,9 @@ export function PendingOrdersUpdater(): null {
     },
     [
       updatersRefMap,
+      config,
+      dispatch,
+      store,
       addOrUpdateOrders,
       fulfillOrdersBatch,
       expireOrdersBatch,
@@ -370,9 +373,12 @@ async function _updateCreatingOrders(
 // TODO: Break down this large function into smaller functions
 // eslint-disable-next-line max-lines-per-function
 async function _updateOrders({
+  config,
+  dispatch,
   account,
   chainId,
   orders,
+  getCurrentOrder,
   getSerializedBridgeOrder,
   isSafeWallet,
   // Actions
@@ -419,7 +425,8 @@ async function _updateOrders({
 
   handlePresignedOrders({
     presigned: getOrdersFromTransitionData(presigned),
-    orders,
+    polledOrders: pending,
+    getCurrentOrder,
     getSerializedBridgeOrder,
     chainId,
     account,
@@ -437,6 +444,8 @@ async function _updateOrders({
     })
 
     expired.forEach(({ order, orderType }) => {
+      if (getIsNeverSignedHiddenOrder(getCurrentOrder(order.uid))) return
+
       emitExpiredOrderEvent({ order, orderType, chainId })
     })
   }
@@ -485,6 +494,15 @@ async function _updateOrders({
       isSafeWallet,
     })
   }
+
+  const resolvedIds = new Set([...fulfilled, ...expired, ...cancelled, ...presigned].map(({ order }) => order.uid))
+  // Not awaited: a slow wallet must not hold the updater lock and delay order-book updates.
+  void pollPresignBatches(
+    config,
+    chainId,
+    pending.filter(({ id }) => !resolvedIds.has(id)),
+    dispatch,
+  )
 
   // Update the presign Gnosis Safe Tx info (if applies)
   await _updatePresignGnosisSafeTx(
@@ -585,46 +603,5 @@ function getReplacedOrCancelledEthFlowOrders(
     const { replacementType } = creationLinkedTx
 
     return replacementType !== 'speedup'
-  })
-}
-
-function handlePresignedOrders({
-  presigned,
-  orders,
-  getSerializedBridgeOrder,
-  chainId,
-  account,
-  isSafeWallet,
-  presignOrders,
-}: HandlePresignedParams): void {
-  if (presigned.length === 0) {
-    return
-  }
-
-  const presignedMap = presigned.reduce<{ [key: string]: EnrichedOrder }>((acc, order) => {
-    acc[order.uid] = order
-    return acc
-  }, {})
-
-  const presignedIds = presigned.map((order) => order.uid)
-
-  const newlyPreSignedOrders = orders
-    .filter((order) => order.status === OrderStatus.PRESIGNATURE_PENDING && presignedIds.includes(order.id))
-    .map((order) => presignedMap[order.id])
-
-  if (newlyPreSignedOrders.length === 0) {
-    return
-  }
-
-  presignOrders({
-    ids: newlyPreSignedOrders.map((order) => order.uid),
-    chainId,
-    isSafeWallet,
-  })
-
-  newlyPreSignedOrders.forEach((order) => {
-    const bridgeOrder = getSerializedBridgeOrder(chainId, order.uid, account)
-
-    emitPresignedOrderEvent({ chainId, order, bridgeOrder })
   })
 }

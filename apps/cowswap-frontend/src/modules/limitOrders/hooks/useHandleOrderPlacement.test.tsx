@@ -67,12 +67,13 @@ jest.mock('@cowprotocol/wallet', () => {
   // different, unconfigured mock instance than the one this file's `beforeEach`/tests configure via the
   // `useWalletInfo` import below - the same disconnected-mock footgun documented above for `modules/tradeFlow`.
   const useWalletInfoMock = jest.fn()
+  const useIsTxBundlingSupportedMock = jest.fn()
 
   return new Proxy(actual, {
     get: (target, property) => {
       switch (property) {
         case 'useIsTxBundlingSupported': {
-          return jest.fn()
+          return useIsTxBundlingSupportedMock
         }
         case 'useWalletInfo': {
           return useWalletInfoMock
@@ -220,6 +221,17 @@ describe('useHandleOrderPlacement', () => {
     expect(navigateToOrdersTableTab).not.toHaveBeenCalled()
   })
 
+  it('is not ready while the wallet bundling support is unknown', () => {
+    mockIsBundlingSupported.mockImplementation(() => null)
+
+    const { result } = renderHook(
+      () => useHandleOrderPlacement(priceImpactMock, defaultLimitOrdersSettings, tradeConfirmActions),
+      { wrapper },
+    )
+
+    expect(result.current.isTradeContextReady).toBe(false)
+  })
+
   it('reports isTradeContextReady from the EVM context when not on Solana', () => {
     mockUseWalletInfo.mockImplementation(() => ({ chainId: SupportedChainId.MAINNET }))
     mockUseTradeFlowContext.mockImplementation(() => tradeContextMock)
@@ -283,6 +295,52 @@ describe('useHandleOrderPlacement', () => {
     expect(onSuccessSpy).not.toHaveBeenCalled()
     expect(revealOrderInOrdersTable).not.toHaveBeenCalled()
     expect(navigateToOrdersTableTab).toHaveBeenCalledWith(OrderTabId.OPEN)
+  })
+
+  it.each(['supported', 'ready'] as const)(
+    'uses the correct confirmation and order tab for non-Safe status %s',
+    async (status) => {
+      mockUseIsSafeApprovalBundle.mockImplementation(
+        (_amount, options) => status === 'supported' || options?.allowUpgrade !== false,
+      )
+      const context = {
+        ...tradeContextMock,
+        postOrderParams: { ...tradeContextMock.postOrderParams, isSafeWallet: false },
+      }
+      mockUseTradeFlowContext.mockReturnValue(context)
+      mockUseSafeBundleFlowContext.mockReturnValue({ ...context, getValidTo: () => 1700000000 } as never)
+      const { result } = renderHook(
+        () => useHandleOrderPlacement(priceImpactMock, defaultLimitOrdersSettings, tradeConfirmActions),
+        { wrapper },
+      )
+      await act(result.current.callback)
+      expect(mockUseIsSafeApprovalBundle).toHaveBeenCalledWith(context.postOrderParams.inputAmount, {
+        allowUpgrade: false,
+      })
+      expect(result.current.isSafeApprovalBundle).toBe(status === 'supported')
+      if (status === 'supported') {
+        expect(mockSafeBundleFlow).toHaveBeenCalled()
+        expect(mockTradeFlow).not.toHaveBeenCalled()
+        expect(revealOrderInOrdersTable).toHaveBeenCalledWith('0xOrderHash', OrderTabId.SIGNING)
+      } else {
+        expect(mockTradeFlow).toHaveBeenCalled()
+        expect(mockSafeBundleFlow).not.toHaveBeenCalled()
+        expect(revealOrderInOrdersTable).toHaveBeenCalledWith('0xOrderHash', OrderTabId.OPEN)
+      }
+    },
+  )
+
+  it('detects the approval bundle by the approval amount instead of the sell amount', () => {
+    const allowance = BigInt(tradeContextMock.postOrderParams.inputAmount.quotient.toString()) + 1n
+    mockUseIsSafeApprovalBundle.mockImplementation((amount) => BigInt(amount?.quotient.toString() ?? 0) > allowance)
+    mockUseTradeFlowContext.mockReturnValue({ ...tradeContextMock, amountToApprove: allowance + 1n })
+
+    const { result } = renderHook(
+      () => useHandleOrderPlacement(priceImpactMock, defaultLimitOrdersSettings, tradeConfirmActions),
+      { wrapper },
+    )
+
+    expect(result.current.isSafeApprovalBundle).toBe(true)
   })
 
   it('uses the regular permit flow instead of an approval bundle', async () => {
@@ -372,7 +430,7 @@ describe('useHandleOrderPlacement', () => {
       // Arrange
       // TODO: Replace any with proper type definitions
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const safeBundleContext = { postOrderParams: { partiallyFillable: false } } as any
+      const safeBundleContext = { getValidTo: () => 1700000000, postOrderParams: { partiallyFillable: false } } as any
       mockUseSafeBundleFlowContext.mockImplementation(() => safeBundleContext)
       mockUseIsSafeApprovalBundle.mockImplementation(() => true) // Trigger safe bundle flow
 
@@ -393,7 +451,7 @@ describe('useHandleOrderPlacement', () => {
         await result.current.callback()
       })
 
-      expect(mockSafeBundleFlow).toHaveBeenCalledWith(safeBundleContext, expect.anything())
+      expect(mockSafeBundleFlow).toHaveBeenCalledWith(safeBundleContext, 1700000000, expect.anything())
     })
 
     it('When order fails, then partiallyFillableOverride should NOT be reset', async () => {

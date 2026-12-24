@@ -1,13 +1,10 @@
-import { useAtomValue, useSetAtom, useStore } from 'jotai'
+import { useSetAtom, useStore } from 'jotai'
 import { useCallback } from 'react'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
 import { normalizeError } from '@cowprotocol/common-utils'
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
-import { isSupportedPermitInfo } from '@cowprotocol/permit-utils'
-import { isSmartContractWalletAtom, useWalletInfo } from '@cowprotocol/wallet'
-
-import { OrderTabId } from 'entities/routes/routes.atom'
+import { useIsTxBundlingSupported, useWalletInfo } from '@cowprotocol/wallet'
 
 import { PriceImpact } from 'legacy/hooks/usePriceImpact'
 
@@ -28,7 +25,11 @@ import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { useIsSafeApprovalBundle } from 'common/hooks/useIsSafeApprovalBundle'
 import { getSwapErrorMessage } from 'common/utils/getSwapErrorMessage'
 
+import { useGetPlacedOrderTab } from './useGetPlacedOrderTab'
 import { useLimitOrdersTradeCallback } from './useLimitOrdersTradeCallback'
+
+import { getApprovalAmount } from '../utils/getApprovalAmount.utils'
+import { getIsApprovalBundleOrder } from '../utils/getIsApprovalBundleOrder.utils'
 
 export interface UseHandleOrderPlacementResult {
   callback: () => Promise<void>
@@ -54,14 +55,13 @@ export function useHandleOrderPlacement(
   const setPlacedOrderHighlight = useSetAtom(placedOrderHighlightAtom)
   const store = useStore()
   const setPartiallyFillableOverride = useSetAtom(partiallyFillableOverrideAtom)
-  // tx bundling stuff
-  const isSafeBundle = useIsSafeApprovalBundle(tradeContext?.postOrderParams.inputAmount)
-  const canUsePermit = Boolean(tradeContext?.allowsOffchainSigning && isSupportedPermitInfo(tradeContext.permitInfo))
-  const isSafeApprovalBundle = isSafeBundle && Boolean(tradeContext?.postOrderParams.isSafeWallet) && !canUsePermit
+  const isBundlingSupported = useIsTxBundlingSupported({ allowUpgrade: false })
+  const isBundleAvailable = useIsSafeApprovalBundle(getApprovalAmount(tradeContext), { allowUpgrade: false })
+  const isSafeApprovalBundle = getIsApprovalBundleOrder({ tradeContext, isSolana, isBundleAvailable })
   const alternativeModalAnalytics = useAlternativeModalAnalytics()
-  const isSmartContractWallet = useAtomValue(isSmartContractWalletAtom)
+  const getPlacedOrderTab = useGetPlacedOrderTab(isSafeApprovalBundle)
 
-  const isTradeContextReady = isSolana ? !!solanaContext : !!tradeContext
+  const isTradeContextReady = isSolana ? !!solanaContext : !!tradeContext && isBundlingSupported !== null
 
   const tradeFn = useLimitOrdersTradeCallback(priceImpact, settingsState, tradeConfirmActions)
 
@@ -84,8 +84,8 @@ export function useHandleOrderPlacement(
         // Close receipt modal
         closeReceiptModal()
 
-        const ordersTableTab = isSmartContractWallet ? OrderTabId.SIGNING : OrderTabId.OPEN
         const orderId = typeof orderHash === 'string' ? orderHash : store.get(tradeConfirmStateAtom).transactionHash
+        const ordersTableTab = getPlacedOrderTab(orderId)
         setPlacedOrderHighlight({ orderId, tabId: ordersTableTab })
 
         if (orderId) {
@@ -123,10 +123,10 @@ export function useHandleOrderPlacement(
     navigateToOrdersTableTab,
     setPlacedOrderHighlight,
     store,
+    getPlacedOrderTab,
     closeReceiptModal,
     hideAlternativeOrderModal,
     alternativeModalAnalytics,
-    isSmartContractWallet,
     chainId,
   ])
 

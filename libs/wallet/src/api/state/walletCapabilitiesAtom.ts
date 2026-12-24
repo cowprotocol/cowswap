@@ -9,7 +9,13 @@ import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import ms from 'ms.macro'
 
 import { wagmiConfig } from '../../wagmi/config'
-import { isSafeAppAtom, isSafeViaWcAtom } from '../../wagmi/state/walletMetadata.atoms'
+import {
+  accountTypeLoadableAtom,
+  isEoaAtom,
+  isSafeAppAtom,
+  isSafeViaWcAtom,
+  isSafeWalletAtom,
+} from '../../wagmi/state/walletMetadata.atoms'
 import { walletInfoAtom } from '../state'
 import { isUnsupportedMethodError } from '../utils/isUnsupportedMethodError'
 
@@ -102,4 +108,31 @@ export const isAtomicBatchSupportedAtom = atom((get): boolean | null => {
   if (loadable.state === 'hasData' && loadable.data === null) return null
 
   return loadable.data ?? false
+})
+
+export const isAtomicBatchSupportedWithoutUpgradeAsyncAtom = atom(async (get): Promise<boolean | null> => {
+  const isSafe = get(isSafeAppAtom) || get(isSafeViaWcAtom)
+  const supported = await get(isAtomicBatchSupportedAsyncAtom)
+
+  if (supported !== true) return supported
+  // Until Safe info loads, the order would be tracked as a non-Safe bundle and lose its Safe transaction hash.
+  if (isSafe) return get(isSafeWalletAtom)
+
+  const capabilities = await get(walletCapabilitiesAtom)
+  if (capabilities?.atomic?.status !== 'supported') return false
+  if (get(accountTypeLoadableAtom).state === 'loading') return null
+
+  // An imported Safe on an injected connector looks like any other contract until its Safe lookup settles.
+  return get(isEoaAtom) === true
+})
+
+const isAtomicBatchSupportedWithoutUpgradeLoadableAtom = loadable(isAtomicBatchSupportedWithoutUpgradeAsyncAtom)
+
+export const isAtomicBatchSupportedWithoutUpgradeAtom = atom((get): boolean | null => {
+  const result = get(isAtomicBatchSupportedWithoutUpgradeLoadableAtom)
+
+  if (result.state === 'loading') return null
+  if (result.state === 'hasError') return false
+
+  return result.data
 })

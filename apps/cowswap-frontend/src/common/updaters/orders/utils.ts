@@ -3,7 +3,7 @@ import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { CrossChainOrder } from '@cowprotocol/sdk-bridging'
 import { BridgeOrderData, Nullish, UiOrderType } from '@cowprotocol/types'
 
-import { Order, OrderStatus } from 'legacy/state/orders/actions'
+import { Order, OrderStatus, type SerializedOrder } from 'legacy/state/orders/actions'
 import { UNWATCHED_CREATING_ORDER_TIMEOUT } from 'legacy/state/orders/consts'
 import { classifyOrder, OrderTransitionStatus } from 'legacy/state/orders/utils'
 
@@ -79,6 +79,14 @@ export function getIsAbandonedCreatingOrder(order: Order, error: unknown): boole
   if (order.orderCreationHash || !getIsOrderNotFoundError(error)) return false
 
   return Date.now() - new Date(order.creationTime).getTime() > UNWATCHED_CREATING_ORDER_TIMEOUT
+}
+
+/**
+ * A hidden non-Safe bundle whose presignature never arrived, e.g. the wallet request failed.
+ * The user never saw it in the app.
+ */
+export function getIsNeverSignedHiddenOrder(order: SerializedOrder | undefined): boolean {
+  return !!order?.isHidden && !!order.isNonSafePresignBundle && !order.isPresignConfirmedByApi
 }
 
 export function getOrdersFromTransitionData(orderData: OrderTransitionData[]): EnrichedOrder[] {

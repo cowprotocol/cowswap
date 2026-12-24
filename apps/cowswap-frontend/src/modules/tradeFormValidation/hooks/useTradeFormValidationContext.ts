@@ -9,7 +9,6 @@ import { useENSAddress } from '@cowprotocol/ens'
 import { useIsTradeUnsupported, useIsXstockToken, useTryFindToken } from '@cowprotocol/tokens'
 import {
   isAnySafeAtom,
-  isSafeWalletAtom,
   useGnosisSafeInfo,
   useIsRestoringConnection,
   useIsTxBundlingSupported,
@@ -24,12 +23,7 @@ import { useInjectedWidgetParams, useIsWidgetParamsPending } from 'entities/inje
 
 import { useCurrentAccountProxy } from 'modules/accountProxy'
 import { useTokensBalancesCombined } from 'modules/combinedBalances'
-import {
-  ApproveRequiredReason,
-  useApproveState,
-  useGetAmountToSignApprove,
-  useIsApprovalOrPermitRequired,
-} from 'modules/erc20Approve'
+import { useApproveState, useGetAmountToSignApprove, useIsApprovalOrPermitRequired } from 'modules/erc20Approve'
 import { RwaTokenStatus, useRwaTokenStatus } from 'modules/rwa'
 import {
   canonicalBatchScheduleQueryAtom,
@@ -54,6 +48,7 @@ import { useSolanaNativeShortfall } from './useSolanaNativeShortfall'
 import { useTokenCustomTradeError } from './useTokenCustomTradeError'
 
 import { TradeFormValidationCommonContext } from '../types'
+import { getApproveRequiredReason } from '../utils/getApproveRequiredReason.utils'
 import { getSwapMaximumSellAmount } from '../utils/getSwapMaximumSellAmount.utils'
 import { isUnsupportedTokenInQuote } from '../utils/isUnsupportedTokenInQuote.utils'
 
@@ -85,8 +80,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
   const isInputCurrencyXstock = useIsXstockToken(getNonNativeCurrency(inputCurrency))
   const isOutputCurrencyXstock = useIsXstockToken(getNonNativeCurrency(outputCurrency))
 
-  const isBundlingSupported = useIsTxBundlingSupported()
-  const isSafeWallet = useAtomValue(isSafeWalletAtom)
+  const isBundlingSupported = useIsTxBundlingSupported({ allowUpgrade: tradeType !== TradeType.LIMIT_ORDER })
   const isWrapUnwrap = useIsWrapOrUnwrap()
   const { allowsOffchainSigning, isSupportedWallet } = useWalletDetails()
   const gnosisSafeInfo = useGnosisSafeInfo()
@@ -99,27 +93,20 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
 
   const isSafeReadonlyUser = gnosisSafeInfo?.isReadOnly === true
 
-  // Temporary: keep limit-order bundles Safe-only until EIP-5792 order lifecycle tracking lands.
-  const isBundlingSupportedForContext =
-    tradeType === TradeType.LIMIT_ORDER ? isSafeWallet && isBundlingSupported : isBundlingSupported
-
   const rawApprovalReason = useIsApprovalOrPermitRequired({
-    isBundlingSupportedOrEnabledForContext: isBundlingSupportedForContext,
+    isBundlingSupportedOrEnabledForContext: isBundlingSupported,
     allowsOffchainSigning,
   }).reason
 
   const isAnySafe = useAtomValue(isAnySafeAtom)
   const waitAndSaveEnabled = useAtomValue(waitAndSaveEnabledAtom)
-  const isNativeSellApproval = !!inputCurrency && getIsNativeToken(inputCurrency)
-
-  // safeBundleApprovalFlow posts orders with SigningScheme.PRESIGN, so Wait & save won't work unless we do a separate approval and swap
-  const isApproveRequired =
-    waitAndSaveEnabled &&
-    !isAnySafe &&
-    !isNativeSellApproval &&
-    rawApprovalReason === ApproveRequiredReason.BundleApproveRequired
-      ? ApproveRequiredReason.Required
-      : rawApprovalReason
+  const isApproveRequired = getApproveRequiredReason({
+    reason: rawApprovalReason,
+    tradeType,
+    isWaitAndSaveEnabled: waitAndSaveEnabled,
+    isAnySafe,
+    isNativeSell: !!inputCurrency && getIsNativeToken(inputCurrency),
+  })
 
   const isInsufficientBalanceOrderAllowed = tradeType === TradeType.LIMIT_ORDER
 
