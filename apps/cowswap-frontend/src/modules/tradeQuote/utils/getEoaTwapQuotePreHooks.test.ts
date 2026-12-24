@@ -1,6 +1,6 @@
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { POLL_FUNDS_QUOTE_GAS } from 'entities/twap/composable-cow-poller.constants'
+import { POLL_FUNDS_QUOTE_GAS, STATE_GAS_POLL_FUNDS_QUOTE_GAS } from 'entities/twap/composable-cow-poller.constants'
 
 import { type EoaTwapQuotePreHookParams, getEoaTwapQuotePreHooks } from './getEoaTwapQuotePreHooks'
 
@@ -14,15 +14,19 @@ const EOA_TWAP: EoaTwapQuotePreHookParams = {
 const EXPECTED_QUOTE_HOOK = {
   target: '0x0000000000000000000000000000000000000000',
   callData: '0x',
-  gasLimit: POLL_FUNDS_QUOTE_GAS,
 }
 
 describe('getEoaTwapQuotePreHooks', () => {
-  it('returns a stable no-op hook for an EOA TWAP on an EVM chain', () => {
-    const hooks = getEoaTwapQuotePreHooks(EOA_TWAP)
+  it.each([
+    ['Ethereum', SupportedChainId.MAINNET, STATE_GAS_POLL_FUNDS_QUOTE_GAS],
+    ['Sepolia', SupportedChainId.SEPOLIA, STATE_GAS_POLL_FUNDS_QUOTE_GAS],
+    ['Avalanche', SupportedChainId.AVALANCHE, POLL_FUNDS_QUOTE_GAS],
+    ['Gnosis Chain', SupportedChainId.GNOSIS_CHAIN, POLL_FUNDS_QUOTE_GAS],
+  ])('returns a stable no-op hook for an EOA TWAP on %s', (_label, chainId, gasLimit) => {
+    const hooks = getEoaTwapQuotePreHooks({ ...EOA_TWAP, chainId })
 
-    expect(hooks).toEqual([EXPECTED_QUOTE_HOOK])
-    expect(getEoaTwapQuotePreHooks(EOA_TWAP)).toBe(hooks)
+    expect(hooks).toEqual([{ ...EXPECTED_QUOTE_HOOK, gasLimit }])
+    expect(getEoaTwapQuotePreHooks({ ...EOA_TWAP, chainId })).toBe(hooks)
   })
 
   it.each([

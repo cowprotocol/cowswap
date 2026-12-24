@@ -16,7 +16,7 @@ import {
  * Should never change once it has been created.
  * Used exclusively for quote requests
  */
-export const staticPermitCacheAtom = atomWithStorage<PermitCache>('staticPermitCache:v3', {}, undefined, {
+export const staticPermitCacheAtom = atomWithStorage<PermitCache>('staticPermitCache:v4', {}, undefined, {
   getOnInit: true,
 })
 
@@ -25,7 +25,7 @@ export const staticPermitCacheAtom = atomWithStorage<PermitCache>('staticPermitC
  * Should be updated whenever the permit nonce is updated.
  * Used exclusively for order requests
  */
-export const userPermitCacheAtom = atomWithStorage<PermitCache>('userPermitCache:v1', {}, undefined, {
+export const userPermitCacheAtom = atomWithStorage<PermitCache>('userPermitCache:v2', {}, undefined, {
   getOnInit: true,
 })
 
