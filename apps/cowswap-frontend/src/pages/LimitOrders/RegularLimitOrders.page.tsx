@@ -11,6 +11,7 @@ import { TabOrderTypes } from 'entities/routes/routes.atom'
 import { Loading } from 'legacy/components/FlashingLoading'
 
 import {
+  useIsWidgetUnlocked,
   useLimitOrdersDerivedState,
   limitOrdersSettingsAtom,
   LimitOrdersWidget,
@@ -36,7 +37,8 @@ export function RegularLimitOrdersPage(): ReactNode {
   const setOrdersTableDrawerOpen = useSetOrdersTableDrawerOpen()
   const isUpToMedium = useMediaQuery(Media.upToMedium(false))
 
-  const { inputCurrency, outputCurrency, isUnlocked } = useLimitOrdersDerivedState()
+  const { inputCurrency, outputCurrency } = useLimitOrdersDerivedState()
+  const isUnlocked = useIsWidgetUnlocked()
   const { activeRate, isInverted } = useAtomValue(limitRateAtom)
   const updateLimitRate = useSetAtom(updateLimitRateAtom)
   const onSelectLimitPrice = useLimitPriceChartPicker()
