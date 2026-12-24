@@ -21,7 +21,7 @@ describe('isSolanaEnabledForWidget', () => {
     expect(isSolanaEnabledForWidget({ standaloneMode: false })).toBe(false)
   })
 
-  it('is unaffected by a partner fee, which simply is not charged on Solana', () => {
+  it('is unaffected by a partner fee', () => {
     expect(isSolanaEnabledForWidget({ enableSolana: true, partnerFee: PARTNER_FEE })).toBe(true)
   })
 })

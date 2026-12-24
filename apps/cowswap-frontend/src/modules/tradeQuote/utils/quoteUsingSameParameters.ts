@@ -62,9 +62,10 @@ export function quoteUsingSameParameters(
     return changes.length === 0
   }
 
-  // A Solana quote has no appData (the request always sends an empty one), so it can never differ by appData
+  // The SDK deducts a Solana quote's partner fee from the amounts it signs, and building the order
+  // keeps those amounts, so a fee change must requote. The rest of the app data does not affect them.
   const { isEqual: isAppDataEqual, diff: appDataDiff } = isSolanaQuoteAndPost(currentQuote.quote)
-    ? { isEqual: true, diff: undefined }
+    ? comparePartnerFee(currentAppData, appData)
     : compareAppDataWithoutQuoteData(currentAppData, appData)
 
   const cases = [
@@ -116,6 +117,16 @@ function compareAppDataWithoutQuoteData(
   const bMetaData = removeQuoteMetadata(b)
 
   return { isEqual: aMetaData === bMetaData, diff: [aMetaData, bMetaData] }
+}
+
+function comparePartnerFee(
+  a: AppDataInfo['doc'] | undefined,
+  b: AppDataInfo['doc'] | undefined,
+): { isEqual: boolean; diff?: string[] } {
+  const aFee = jsonStringify(a?.metadata.partnerFee ?? null)
+  const bFee = jsonStringify(b?.metadata.partnerFee ?? null)
+
+  return { isEqual: aFee === bFee, diff: [aFee, bFee] }
 }
 
 /**

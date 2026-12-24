@@ -83,7 +83,8 @@ export interface PartnerFee {
   bps: FlexibleConfig<number>
 
   /**
-   * The Ethereum address of the partner to receive the fee.
+   * The address of the partner to receive the fee: an EVM address on EVM chains, a base58 public key
+   * on Solana. A trade charges no fee when the address resolved for its chain is of the other kind.
    */
   recipient: FlexibleConfig<string>
 }
@@ -336,8 +337,7 @@ export interface CowSwapWidgetParams {
    * Lists Solana among the widget's networks.
    * In dapp mode it additionally requires {@link CowSwapWidgetProps.solanaProvider}, since the
    * widget has no wallet of its own there and the EIP-1193 provider cannot sign Solana.
-   * `partnerFee` is not charged on Solana trades, so a partner who sets one still earns nothing
-   * there until Solana partner fees ship.
+   * A Solana trade charges `partnerFee` only when its `recipient` resolves to a base58 public key.
    * The Solana wallet connector is built from the iframe URL as the widget boots, so changing this
    * through `updateParams` reloads the iframe and discards whatever the user had in progress.
    * Defaults to `false`.
