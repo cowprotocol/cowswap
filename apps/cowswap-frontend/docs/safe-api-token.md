@@ -16,4 +16,4 @@ Replacing this token requires an approved product or architecture change, such a
 Known client-side consumers:
 
 - `@cowprotocol/core` Safe API helpers create Safe API Kit clients with this token when available.
-- `cowswap-frontend` TWAP Safe transaction history requests send this token as a bearer token when available, and fall back to unauthenticated requests when it is absent.
+- `fetchSafeApi` in `@cowprotocol/core` sends this token as a bearer token when available, and falls back to unauthenticated requests when it is absent, rejected or rate limited. It serves the TWAP reads: pending transactions (Safe Queue Service) and executed history (Safe Transaction Service). Safe API Kit rejects hosted URLs without a token, so do not move these reads to it.

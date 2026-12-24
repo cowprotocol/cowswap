@@ -1,4 +1,4 @@
-import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
+import type { SafeTransactionInfo } from '@cowprotocol/core'
 
 import { createAction } from '@reduxjs/toolkit'
 
@@ -49,7 +49,7 @@ export const finalizeTransaction = createAction<{
   chainId: number
   hash: string
   receipt: SerializableTransactionReceipt
-  safeTransaction?: SafeMultisigTransactionResponse
+  safeTransaction?: SafeTransactionInfo
 }>('enhancedTransactions/finalizeTransaction')
 
 export const checkedTransaction = createAction<{
@@ -69,6 +69,6 @@ export const replaceTransaction = createAction<{
 
 export const updateSafeTransaction = createAction<{
   chainId: number
-  safeTransaction: SafeMultisigTransactionResponse
+  safeTransaction: SafeTransactionInfo
   blockNumber: number
 }>('enhancedTransactions/updateSafeTransaction')

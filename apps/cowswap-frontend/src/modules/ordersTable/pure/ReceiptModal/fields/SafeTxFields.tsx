@@ -1,5 +1,6 @@
 import svgSafeSrc from '@cowprotocol/assets/cow-swap/safe-logo.svg'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { useGnosisSafeInfo } from '@cowprotocol/wallet'
 
 import { t } from '@lingui/core/macro'
 import styled from 'styled-components/macro'
@@ -20,7 +21,7 @@ export interface SafeTxFieldsProps {
   safeTxHash: string
   nonce: string
   confirmations: number
-  confirmationsRequired: number
+  confirmationsRequired?: number
 }
 
 // TODO: Add proper return type annotation
@@ -28,6 +29,7 @@ export interface SafeTxFieldsProps {
 export function SafeTxFields(props: SafeTxFieldsProps) {
   const { chainId, safeAddress, safeTxHash, nonce, confirmationsRequired, confirmations } = props
   const safeTransaction = { safe: safeAddress, safeTxHash }
+  const safeThreshold = useGnosisSafeInfo()?.threshold
 
   const safeLogoImg = <SafeIcon src={svgSafeSrc} alt={t`Safe logo`} />
 
@@ -57,7 +59,7 @@ export function SafeTxFields(props: SafeTxFieldsProps) {
           prefix={safeLogoImg}
         />
         <span>
-          {confirmations} / {confirmationsRequired}
+          {confirmations} / {confirmationsRequired ?? safeThreshold}
         </span>
       </Field>
     </>

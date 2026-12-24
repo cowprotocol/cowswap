@@ -2,25 +2,9 @@ import { CHAIN_INFO } from '@cowprotocol/common-const'
 import { logSafeApi, NormalizedError, normalizeError } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import type { SafeInfoResponse, default as SafeApiKitType } from '@safe-global/api-kit'
-import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
+import type { ListResponse, SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
-// export const SAFE_TRANSACTION_SERVICE_URL: Record<SupportedChainId, HttpsString> = {
-//   [SupportedChainId.MAINNET]: 'https://safe-transaction-mainnet.safe.global/api',
-//   [SupportedChainId.GNOSIS_CHAIN]: 'https://safe-transaction-gnosis-chain.safe.global/api',
-//   [SupportedChainId.ARBITRUM_ONE]: 'https://safe-transaction-arbitrum.safe.global/api',
-//   [SupportedChainId.BASE]: 'https://safe-transaction-base.safe.global/api',
-//   [SupportedChainId.SEPOLIA]: 'https://safe-transaction-sepolia.safe.global/api',
-//   [SupportedChainId.POLYGON]: 'https://safe-transaction-polygon.safe.global/api',
-//   [SupportedChainId.AVALANCHE]: 'https://safe-transaction-avalanche.safe.global/api',
-//   [SupportedChainId.BNB]: 'https://safe-transaction-bsc.safe.global/api',
-//   [SupportedChainId.PLASMA]: 'https://safe-transaction-plasma.safe.global/api',
-//   [SupportedChainId.INK]: 'https://safe-transaction-ink.safe.global/api',
-// }
-
-// Gnosis Safe Transaction Service is EVM-only — non-EVM chains (e.g. Solana) are
-// intentionally omitted. `Partial` keeps the type honest so the `chainId in SAFE_API_NETWORK_ID`
-// gate in `createSafeApiKitInstance` correctly rejects them instead of building a
-// malformed `tx-service//api/` URL from an empty network id.
+// The Safe Transaction Service is EVM-only, so non-EVM chains (e.g. Solana) are omitted
 const SAFE_API_NETWORK_ID: Partial<Record<SupportedChainId, string>> = {
   [SupportedChainId.MAINNET]: 'eth',
   [SupportedChainId.GNOSIS_CHAIN]: 'gno',
@@ -43,27 +27,66 @@ const SAFE_API_AUTH_TOKEN = process.env.REACT_APP_SAFE_API_AUTH_TOKEN
 
 const SAFE_BASE_URL = 'https://app.safe.global'
 
-const SAFE_TRANSACTION_SERVICE_CACHE: Partial<Record<number, SafeApiKitType | null>> = {}
+// Off-chain data (proposals, confirmations) for every chain. On-chain data stays in the Transaction Service.
+const SAFE_QUEUE_API_URL = 'https://api.safe.global/queue/api/v1'
+
+let safeApiKit: SafeApiKitType | undefined
 
 export const SAFE_RATE_LIMIT_MSG = 'Rate limit'
 
 export type SafeApiError = NormalizedError & { statusCode?: number }
 
-export async function createSafeApiKitInstance(chainId: number): Promise<SafeApiKitType | null> {
-  if (!(chainId in SAFE_API_NETWORK_ID)) {
-    return null
+export interface SafeTransactionInfo {
+  safe: string
+  safeTxHash: string
+  nonce: string
+  data?: string | null
+  submissionDate: string
+  /** Only set by the Transaction Service */
+  executionDate?: string | null
+  isExecuted: boolean
+  transactionHash: string | null
+  confirmations?: { owner: string }[]
+  /** Only set by the Transaction Service. Use the Safe threshold otherwise */
+  confirmationsRequired?: number
+}
+
+export interface SafeTransactionsPage {
+  results: SafeTransactionInfo[]
+  next?: string | null
+}
+
+export async function fetchPendingSafeTransactions(
+  chainId: SupportedChainId,
+  safeAddress: string,
+  nextUrl?: string,
+): Promise<SafeTransactionsPage> {
+  // Not `/multisig-transactions/queue`: it omits superseded proposals, which callers need to detect replaced ones
+  const url =
+    nextUrl ||
+    `${SAFE_QUEUE_API_URL}/safes/${safeAddress}/multisig-transactions?chainId=${chainId}&executed=false&limit=100`
+  const { results, next } = await fetchSafeApi<ListResponse<SafeMultisigTransactionResponse>>(url)
+
+  return { results: results.map(mapQueueTransaction), next }
+}
+
+// API Kit rejects Safe hosted URLs without an API key, so requests that must also work without one go through here
+export async function fetchSafeApi<T>(url: string): Promise<T> {
+  const headers = SAFE_API_AUTH_TOKEN ? { Authorization: `Bearer ${SAFE_API_AUTH_TOKEN}` } : undefined
+  let response = await fetch(url, { headers })
+
+  if (headers && (response.status === 429 || response.status === 403)) {
+    logSafeApi.debug('Fetching without API Key (fallback)')
+    response = await fetch(url)
   }
-  if (!SAFE_API_AUTH_TOKEN) {
-    logSafeApi.warn(
-      'No Safe API auth token provided. Requests to Safe Transaction Service may be rate-limited or fail.',
-    )
+
+  if (!response.ok) {
+    throw Object.assign(new Error(`Safe API request failed with status ${response.status}`), {
+      statusCode: response.status,
+    })
   }
-  const SafeApiKit = await import('@safe-global/api-kit').then((r) => r.default)
-  return new SafeApiKit({
-    txServiceUrl: getSafeApiUrl(chainId as SupportedChainId),
-    chainId: BigInt(chainId),
-    apiKey: SAFE_API_AUTH_TOKEN || undefined,
-  })
+
+  return response.json()
 }
 
 export function getSafeAccountUrl(chainId: SupportedChainId, safeAddress: string): string {
@@ -74,21 +97,25 @@ export function getSafeAccountUrl(chainId: SupportedChainId, safeAddress: string
 
 export async function getSafeInfo(chainId: number, safeAddress: string): Promise<SafeInfoResponse> {
   logSafeApi.debug(`Fetch Safe info`, { chainId, safeAddress })
-  const client = await _getClientOrThrow(chainId)
-  const safeInfo = await client.getSafeInfo(safeAddress)
+  const { indexer } = await getSafeApiKit()
+  const safeInfo = await indexer.getSafeInfo(safeAddress, { chainId: BigInt(chainId) })
   logSafeApi.info(`Fetched Safe info`, safeInfo)
   return safeInfo
 }
 
-export async function getSafeTransaction(
-  chainId: number,
-  safeTxHash: string,
-): Promise<SafeMultisigTransactionResponse> {
+export async function getSafeTransaction(chainId: number, safeTxHash: string): Promise<SafeTransactionInfo> {
   logSafeApi.debug('getSafeTransaction', chainId, safeTxHash)
-  const client = await _getClientOrThrow(chainId)
 
-  logSafeApi.debug('Fetch Safe transaction')
-  return client.getTransaction(safeTxHash)
+  const apiKit = await getSafeApiKit()
+
+  try {
+    return mapQueueTransaction(await apiKit.queue.getTransaction(safeTxHash))
+  } catch (err: unknown) {
+    if (normalizeSafeError(err).statusCode !== 404) throw err
+  }
+
+  // The Queue Service doesn't know transactions that were executed without being proposed
+  return apiKit.indexer.getTransaction(safeTxHash, { chainId: BigInt(chainId) })
 }
 
 export function getSafeWebUrl(chainId: SupportedChainId, safeAddress: string, safeTxHash: string): string {
@@ -101,31 +128,34 @@ export function normalizeSafeError(err: unknown): SafeApiError {
   return normalizeError(err)
 }
 
-async function _getClient(chainId: number): Promise<SafeApiKitType | null> {
-  const cachedClient = SAFE_TRANSACTION_SERVICE_CACHE[chainId]
-
-  if (cachedClient !== undefined) {
-    return cachedClient
+async function getSafeApiKit(): Promise<SafeApiKitType> {
+  if (!safeApiKit) {
+    if (!SAFE_API_AUTH_TOKEN) {
+      logSafeApi.warn('No Safe API auth token provided. Requests to the Safe API will fail.')
+    }
+    const SafeApiKit = await import('@safe-global/api-kit').then((r) => r.default)
+    safeApiKit = new SafeApiKit({ apiKey: SAFE_API_AUTH_TOKEN || undefined })
   }
 
-  const client = await createSafeApiKitInstance(chainId)
-
-  // Add client to cache (or null if unknown network)
-  SAFE_TRANSACTION_SERVICE_CACHE[chainId] = client
-
-  return client
-}
-
-async function _getClientOrThrow(chainId: number): Promise<SafeApiKitType> {
-  const client = await _getClient(chainId)
-  if (!client) {
-    throw new Error('Unsupported network for Gnosis Safe Transaction Service: ' + chainId)
-  }
-
-  return client
+  return safeApiKit
 }
 
 // Safe names Robinhood `robinhood` instead of its EIP-3770 short name `robinhoodchain`
 function getSafeChainShortName(chainId: SupportedChainId): string {
   return chainId === SupportedChainId.ROBINHOOD ? 'robinhood' : CHAIN_INFO[chainId].addressPrefix
+}
+
+function mapQueueTransaction(transaction: SafeMultisigTransactionResponse): SafeTransactionInfo {
+  const { safe, safeTxHash, nonce, data, confirmations, created, txHash } = transaction
+
+  return {
+    safe,
+    safeTxHash,
+    nonce,
+    data,
+    confirmations,
+    submissionDate: created,
+    isExecuted: !!txHash,
+    transactionHash: txHash,
+  }
 }

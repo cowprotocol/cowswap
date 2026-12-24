@@ -27,7 +27,8 @@ export type SafeTransactionParams = {
   executionDate: string | null
   isExecuted: boolean
   nonce: string
-  confirmationsRequired: number
+  /** Missing for pending transactions, use the Safe threshold instead */
+  confirmationsRequired?: number
   confirmations: number
   safeTxHash: string
 }
