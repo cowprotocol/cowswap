@@ -20,6 +20,7 @@ export interface MergedBalances {
   streamedAfterRead: Partial<Record<string, number>>
   /** The newest read in `latest` */
   lastRead: Pick<BalancesRead, 'id' | 'startedAt'>
+  hasConfirmedRead: boolean
 }
 
 const NO_BALANCES: MergedBalances = {
@@ -28,6 +29,7 @@ const NO_BALANCES: MergedBalances = {
   replaced: {},
   streamedAfterRead: {},
   lastRead: { id: 0, startedAt: 0 },
+  hasConfirmedRead: false,
 }
 
 /** An RPC node can be behind the stream, and neither tells the block of a balance */
@@ -35,7 +37,9 @@ export function mergeReadBalances(
   current: MergedBalances = NO_BALANCES,
   { id, startedAt, balances, isConfirmed }: BalancesRead,
 ): MergedBalances {
-  if (id < current.lastRead.id) return current
+  const hasConfirmedRead = current.hasConfirmedRead || isConfirmed
+
+  if (id < current.lastRead.id) return { ...current, hasConfirmedRead }
 
   const isOutdated = (token: string, balance: string): boolean =>
     (current.streamedAfterRead[token] ?? 0) >= id || (!isConfirmed && !!current.replaced[token]?.includes(balance))
@@ -46,17 +50,18 @@ export function mergeReadBalances(
     latest: { ...current.latest, ...read },
     replaced: omitTokens(current.replaced, read),
     lastRead: { id, startedAt },
+    hasConfirmedRead,
   }
 }
 
-/** A snapshot loaded after the last read was started replaces its balances */
+/** A snapshot loaded after the last read was started replaces its balances, unless they include a known trade */
 export function mergeSnapshotBalances(
   snapshot: ChainBalancesResult,
   current: MergedBalances | undefined,
 ): ChainBalancesResult {
   if (!current) return snapshot
 
-  const isSnapshotNewer = snapshot.dataUpdatedAt >= current.lastRead.startedAt
+  const isSnapshotNewer = !current.hasConfirmedRead && snapshot.dataUpdatedAt >= current.lastRead.startedAt
 
   return {
     ...snapshot,

@@ -167,10 +167,11 @@ describe('useAccountBalances', () => {
   })
 
   it.each([
-    ['replaces', 'before', '2'],
-    ['does not replace', 'after', '7'],
-  ])('%s a balance read that was started %s the snapshot was loaded', async (_, moment, expected) => {
-    const isAfter = moment === 'after'
+    ['replaces a balance read that was started before it was loaded', 'refresh', false, '2'],
+    ['does not replace a balance read that was started after it was loaded', 'refresh', true, '7'],
+    ['does not replace a balance read after a fill', 'fill', false, '7'],
+  ])('a snapshot %s', async (_, kind, isAfter, expected) => {
+    jest.mocked(getLastTradeBlock).mockResolvedValue(100n)
     const resolveSnapshots: ((balances: Record<string, string>) => void)[] = []
     loadChainBalanceSnapshotMock.mockImplementation(() => new Promise((resolve) => resolveSnapshots.push(resolve)))
     jest.mocked(readTokenBalances).mockResolvedValue({ [TOKEN_KEY]: '7' })
@@ -189,8 +190,11 @@ describe('useAccountBalances', () => {
       await waitFor(() => expect(getSnapshotBalance()).toBe('2'))
       await new Promise((resolve) => setTimeout(resolve, 5))
     }
-    await act(async () => result.current.refresh())
-    await waitFor(() => expect(result.current.isFetching).toBe(false))
+    await act(async () => {
+      if (kind === 'fill') store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 42161 }])
+      else result.current.refresh()
+    })
+    await waitFor(() => expect(result.current.readAt).toBeGreaterThan(0))
     if (!isAfter) await loadSnapshot()
 
     await waitFor(() => expect(getSnapshotBalance()).toBe(expected))
