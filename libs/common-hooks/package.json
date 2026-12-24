@@ -1,6 +1,6 @@
 {
   "name": "@cowprotocol/common-hooks",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "private": true,
@@ -10,6 +10,12 @@
       "import": "./src/index.ts",
       "require": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./useRemainingSeconds": {
+      "types": "./src/useRemainingSeconds.ts",
+      "import": "./src/useRemainingSeconds.ts",
+      "require": "./src/useRemainingSeconds.ts",
+      "default": "./src/useRemainingSeconds.ts"
     }
   },
   "publishConfig": {
@@ -20,6 +26,11 @@
         "types": "./index.d.ts",
         "import": "./index.mjs",
         "require": "./index.js"
+      },
+      "./useRemainingSeconds": {
+        "types": "./useRemainingSeconds.d.ts",
+        "import": "./useRemainingSeconds.mjs",
+        "require": "./useRemainingSeconds.js"
       }
     }
   },

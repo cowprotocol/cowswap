@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.1.2](https://github.com/cowprotocol/cowswap/compare/permit-utils-v4.1.1...permit-utils-v4.1.2) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.9
+
 ## [4.1.1](https://github.com/cowprotocol/cowswap/compare/permit-utils-v4.1.0...permit-utils-v4.1.1) (2026-12-15)
 
 ### Patch Changes

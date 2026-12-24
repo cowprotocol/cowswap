@@ -6,6 +6,8 @@ import type { OpenOrder } from '../api/openOrders'
 
 import { formatDuration, formatWithMinimum } from '@/shared/lib/format'
 
+const SECONDS_PER_MINUTE = 60
+
 const percentFormatter = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 })
 
 /** `Expires in 28 min`, or `25% filled · 6h left` once partly filled. `now` in unix seconds */
@@ -24,14 +26,29 @@ export function formatOrderProgress(
   return filled ? `${filled} · ${timeLeft} left` : `Expires in ${timeLeft}`
 }
 
+export function formatTwapProgress({ status, part, partsCount, secondsLeft }: TwapProgress): string {
+  const label = `Part ${part}/${partsCount}`
+
+  if (status === 'finished') return `${label} · Finished`
+  if (status === 'scheduled' && secondsLeft === 0) return `${label} · Creating…`
+
+  const timeLeft =
+    secondsLeft < SECONDS_PER_MINUTE
+      ? `${secondsLeft} sec`
+      : formatDuration(Math.floor(secondsLeft / SECONDS_PER_MINUTE))
+
+  return status === 'open' ? `${label} · ${timeLeft} left` : `${label} in ${timeLeft}`
+}
+
 /** `now` in unix seconds */
 export function getOrderStatusLabel(
-  { status, validTo }: Pick<OpenOrder, 'status' | 'validTo'>,
+  { status, validTo, isCancelling }: Pick<OpenOrder, 'status' | 'validTo' | 'isCancelling'>,
   twapProgress: TwapProgress | null,
   now: number,
 ): string {
+  if (isCancelling) return 'Cancelling…'
   if (status === OrderStatus.PRESIGNATURE_PENDING) return 'Awaiting signature'
-  if (twapProgress) return twapProgress.isScheduled ? 'Scheduled' : 'Open'
+  if (twapProgress) return twapProgress.status === 'scheduled' ? 'Scheduled' : 'Open'
 
   return validTo <= now ? 'Expired' : 'Open'
 }

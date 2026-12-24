@@ -70,18 +70,64 @@
   width: 240px;
   height: 44px;
   border-radius: var(--radius);
-  background: var(--color-surface);
-  vertical-align: middle;
-  animation: pulse 1.2s ease-in-out infinite;
+  /* `middle` would grow the line box past `.total` line-height and shift the label when the value replaces it */
+  vertical-align: top;
 }
 
-.warning {
+.skeletonTotal,
+.valueSkeleton {
+  background-color: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  background-image: linear-gradient(
+    105deg,
+    transparent 28%,
+    color-mix(in srgb, var(--color-text) 12%, transparent) 50%,
+    transparent 72%
+  );
+  background-size: 220% 100%;
+  animation: valueShimmer 2.8s ease-in-out infinite;
+}
+
+.valueSkeleton {
+  display: inline-block;
+  width: 5.5em;
+  height: 1em;
+  border-radius: 4px;
+  vertical-align: -0.15em;
+}
+
+.warning,
+.warningButton {
   margin: 4px 0 0;
   padding: 4px 8px;
   border-radius: var(--radius);
   background: var(--color-warning-bg);
   color: var(--color-warning-text);
   font-size: 13px;
+}
+
+.warningHint {
+  display: inline-flex;
+}
+
+.degradedStatus:empty {
+  display: none;
+}
+
+.warningButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  cursor: pointer;
+}
+
+.warningButton:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.warningButton:focus-visible {
+  outline: 2px solid var(--color-accent);
 }
 
 .emptyCard {
@@ -416,14 +462,18 @@ a.tokenTitle:hover {
   white-space: nowrap;
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
+@keyframes valueShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeletonTotal {
+  .skeletonTotal,
+  .valueSkeleton {
     animation: none;
   }
 
@@ -447,5 +497,9 @@ a.tokenTitle:hover {
   .total {
     font-size: 32px;
     line-height: 40px;
+  }
+
+  .skeletonTotal {
+    height: 36px;
   }
 }

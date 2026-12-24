@@ -27,6 +27,9 @@ export interface EoaTwapSigningStepState {
 
   /** Indexed TWAP event ID used for the Explorer details link. */
   eventId?: string
+
+  /** Unix seconds of `t0` in the setup transaction; `0` starts the order when it mines. */
+  startTime?: number
 }
 
 /**

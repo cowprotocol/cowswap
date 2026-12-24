@@ -5,6 +5,7 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { act, renderHook } from '@testing-library/react'
 import { useBridgeSupportedNetworks } from 'entities/bridgeProvider'
+import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { Field } from 'legacy/state/types'
 
@@ -27,6 +28,11 @@ jest.mock('@cowprotocol/wallet', () => ({
 jest.mock('entities/bridgeProvider', () => ({
   ...jest.requireActual('entities/bridgeProvider'),
   useBridgeSupportedNetworks: jest.fn(),
+}))
+
+jest.mock('entities/injectedWidget', () => ({
+  ...jest.requireActual('entities/injectedWidget'),
+  useInjectedWidgetParams: jest.fn(() => ({})),
 }))
 
 jest.mock('./useDerivedTradeState', () => ({
@@ -55,6 +61,7 @@ const mockedUseTradeState = useTradeState as jest.MockedFunction<typeof useTrade
 const mockedUseBridgeSupportedNetworks = useBridgeSupportedNetworks as jest.MockedFunction<
   typeof useBridgeSupportedNetworks
 >
+const mockedUseInjectedWidgetParams = useInjectedWidgetParams as jest.MockedFunction<typeof useInjectedWidgetParams>
 
 // Test tokens
 const WETH_MAINNET = WRAPPED_NATIVE_CURRENCIES[SupportedChainId.MAINNET]
@@ -93,6 +100,7 @@ function setupDefaultMocks(mockNavigate: jest.Mock, mockAreThereTokensWithSameSy
   } as never)
 
   mockedUseBridgeSupportedNetworks.mockReturnValue({ data: ALL_SUPPORTED_CHAINS } as never)
+  mockedUseInjectedWidgetParams.mockReturnValue({})
 }
 
 describe('useNavigateOnCurrencySelection - basic', () => {
@@ -425,6 +433,72 @@ describe('useNavigateOnCurrencySelection - transient state loss (CS-104 regressi
         outputCurrencyId: WETH_MAINNET.symbol,
       },
       undefined,
+    )
+  })
+})
+
+describe('useNavigateOnCurrencySelection - locked sell chain', () => {
+  let mockNavigate: jest.Mock
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockNavigate = jest.fn()
+    setupDefaultMocks(mockNavigate, jest.fn().mockReturnValue(false))
+    mockedUseInjectedWidgetParams.mockReturnValue({
+      lockChainId: true,
+      chainId: SupportedChainId.MAINNET,
+    })
+  })
+
+  it('does not navigate when a locked widget selects a sell token on another chain', () => {
+    const { result } = renderHook(() => useNavigateOnCurrencySelection())
+
+    act(() => {
+      result.current(Field.INPUT, WETH_GNOSIS)
+    })
+
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('navigates when a locked widget selects a sell token on the locked chain', () => {
+    const { result } = renderHook(() => useNavigateOnCurrencySelection())
+    const newToken = new TokenWithLogo(
+      undefined,
+      SupportedChainId.MAINNET,
+      '0x1234567890123456789012345678901234567890',
+      18,
+      'DAI',
+      'Dai Stablecoin',
+    )
+
+    act(() => {
+      result.current(Field.INPUT, newToken)
+    })
+
+    expect(mockNavigate).toHaveBeenCalledWith(
+      SupportedChainId.MAINNET,
+      {
+        inputCurrencyId: 'DAI',
+        outputCurrencyId: USDC_MAINNET.symbol,
+      },
+      undefined,
+    )
+  })
+
+  it('still navigates a buy token on another chain while the widget is locked', () => {
+    const { result } = renderHook(() => useNavigateOnCurrencySelection())
+
+    act(() => {
+      result.current(Field.OUTPUT, USDC_GNOSIS)
+    })
+
+    expect(mockNavigate).toHaveBeenCalledWith(
+      SupportedChainId.MAINNET,
+      {
+        inputCurrencyId: WETH_MAINNET.symbol,
+        outputCurrencyId: USDC_GNOSIS.address,
+      },
+      { targetChainId: SupportedChainId.GNOSIS_CHAIN },
     )
   })
 })

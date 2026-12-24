@@ -160,9 +160,17 @@
   color: var(--color-positive);
 }
 
+.negativeBadge {
+  background: color-mix(in srgb, var(--color-negative) 15%, transparent);
+  color: var(--color-negative);
+}
+
 .link {
-  color: var(--color-accent);
-  text-decoration: none;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-underline-offset: 3px;
 }
 
 .error {

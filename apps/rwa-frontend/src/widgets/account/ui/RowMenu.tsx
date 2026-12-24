@@ -10,12 +10,14 @@ import { getVisibleViewportBottom } from '@/shared/config'
 import { useDismissOnOutsideInteraction } from '@/shared/lib/dismiss'
 import { MoreIcon } from '@/shared/ui/icons'
 
-export interface RowMenuItem {
+export type RowMenuItem = RowMenuItemContent &
+  ({ onSelect: () => void; href?: never } | { href: string; onSelect?: never })
+
+interface RowMenuItemContent {
   label: string
   /** 16px icon before the label */
   icon: ReactNode
   description?: string
-  onSelect: () => void
 }
 
 interface RowMenuProps {
@@ -74,7 +76,7 @@ export function RowMenu({ label, items }: RowMenuProps): ReactNode {
       if (top !== menuRect.top) setPosition((current) => current && { ...current, top, placement: 'above' })
     }
 
-    menu.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus()
+    menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
   }, [isOpen])
 
   const dismiss = useCallback(() => close(false), [close])
@@ -108,26 +110,53 @@ export function RowMenu({ label, items }: RowMenuProps): ReactNode {
             onKeyDown={(event) => onMenuKeyDown(event, close)}
           >
             {items.map((item) => (
-              <button
-                key={item.label}
-                className={styles.item}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                onClick={() => {
-                  close(true)
-                  item.onSelect()
-                }}
-              >
-                <span className={styles.icon}>{item.icon}</span>
-                {item.label}
-                {item.description && <span className={styles.description}>{item.description}</span>}
-              </button>
+              <MenuItem key={item.label} item={item} onClose={() => close(true)} />
             ))}
           </div>,
           document.body,
         )}
     </>
+  )
+}
+
+function MenuItem({ item, onClose }: { item: RowMenuItem; onClose: () => void }): ReactNode {
+  const content = (
+    <>
+      <span className={styles.icon}>{item.icon}</span>
+      {item.label}
+      {item.description && <span className={styles.description}>{item.description}</span>}
+    </>
+  )
+
+  if (item.href !== undefined) {
+    return (
+      <a
+        className={styles.item}
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        role="menuitem"
+        tabIndex={-1}
+        onClick={onClose}
+      >
+        {content}
+      </a>
+    )
+  }
+
+  return (
+    <button
+      className={styles.item}
+      type="button"
+      role="menuitem"
+      tabIndex={-1}
+      onClick={() => {
+        onClose()
+        item.onSelect()
+      }}
+    >
+      {content}
+    </button>
   )
 }
 
@@ -138,11 +167,17 @@ function onMenuKeyDown(event: KeyboardEvent<HTMLDivElement>, close: (restoreFocu
     return
   }
 
+  if (event.key === ' ' && event.target instanceof HTMLAnchorElement) {
+    event.preventDefault()
+    event.target.click()
+    return
+  }
+
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
 
   event.preventDefault()
 
-  const menuItems = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
+  const menuItems = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')]
   const index = menuItems.findIndex((item) => item === document.activeElement)
   const step = event.key === 'ArrowDown' ? 1 : -1
 

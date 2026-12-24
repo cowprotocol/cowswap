@@ -19,7 +19,7 @@ import {
 import { useHasHookBridgeProvidersEnabled } from 'entities/bridgeProvider'
 import { captchaCanQuoteAtom } from 'entities/captcha/state/captchaCanQuoteAtom'
 import { captchaInteractionRequiredAtom } from 'entities/captcha/state/captchaInteractionRequiredAtom'
-import { useInjectedWidgetParams } from 'entities/injectedWidget'
+import { useInjectedWidgetParams, useIsWidgetParamsPending } from 'entities/injectedWidget'
 
 import { useCurrentAccountProxy } from 'modules/accountProxy'
 import { useTokensBalancesCombined } from 'modules/combinedBalances'
@@ -60,6 +60,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
   const injectedWidgetParams = useInjectedWidgetParams()
   const tradePriceImpact = useTradePriceImpact()
   const isProviderNetworkUnsupported = useIsProviderNetworkUnsupported()
+  const isWidgetParamsPending = useIsWidgetParamsPending()
   const isProviderNetworkDeprecated = useIsProviderNetworkDeprecated()
   const isOnline = useIsOnline()
   const featureFlagsStatus = useAtomValue(featureFlagsStatusAtom)
@@ -170,6 +171,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
         featureFlagsStatus === 'loading' ||
         (featureFlagsStatus === 'ready' && !canQuote && !captchaInteractionRequired),
       isCaptchaRequired: featureFlagsStatus === 'ready' && !canQuote && captchaInteractionRequired,
+      isWidgetParamsPending,
       isCanonicalBatchScheduleLoading,
       swapMaximumSellAmount,
       solanaNativeShortfall,
@@ -187,6 +189,7 @@ export function useTradeFormValidationContext(): TradeFormValidationCommonContex
     isInsufficientBalanceOrderAllowed,
     isOnline,
     isProviderNetworkUnsupported,
+    isWidgetParamsPending,
     isProviderNetworkDeprecated,
     isRestrictedForCountry,
     isSafeReadonlyUser,

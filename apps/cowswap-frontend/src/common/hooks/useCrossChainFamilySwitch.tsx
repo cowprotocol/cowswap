@@ -13,6 +13,7 @@ import {
 
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { useConfirmationRequest } from './useConfirmationRequest'
 import { useLegacySetChainIdToUrl } from './useLegacySetChainIdToUrl'
@@ -35,6 +36,7 @@ export enum CrossChainFamilySwitchState {
  */
 export function useCrossChainFamilySwitch(): (targetChainId: SupportedChainId) => Promise<CrossChainFamilySwitchState> {
   const { chainId: currentChainId, account } = useWalletInfo()
+  const { standaloneMode } = useInjectedWidgetParams()
   const setChainIdToUrl = useLegacySetChainIdToUrl()
   const disconnectWallet = useDisconnectWallet()
   const openWalletConnectionModal = useOpenWalletConnectionModal()
@@ -43,6 +45,12 @@ export function useCrossChainFamilySwitch(): (targetChainId: SupportedChainId) =
   return useCallback(
     async (targetChainId: SupportedChainId) => {
       if (!account || isSameChainFamily(currentChainId, targetChainId)) {
+        return CrossChainFamilySwitchState.NOT_NEEDED
+      }
+
+      // A widget in dapp mode does not own the wallet: the host lends it, holds both namespaces
+      // side by side, and the widget's own connect modal must never open there.
+      if (standaloneMode === false) {
         return CrossChainFamilySwitchState.NOT_NEEDED
       }
 
@@ -97,6 +105,14 @@ export function useCrossChainFamilySwitch(): (targetChainId: SupportedChainId) =
 
       return CrossChainFamilySwitchState.FINISHED
     },
-    [account, currentChainId, triggerConfirmation, disconnectWallet, openWalletConnectionModal, setChainIdToUrl],
+    [
+      account,
+      currentChainId,
+      standaloneMode,
+      triggerConfirmation,
+      disconnectWallet,
+      openWalletConnectionModal,
+      setChainIdToUrl,
+    ],
   )
 }

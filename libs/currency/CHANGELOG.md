@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.2.1](https://github.com/cowprotocol/cowswap/compare/currency-v2.2.0...currency-v2.2.1) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
 ## [2.2.0](https://github.com/cowprotocol/cowswap/compare/currency-v2.1.0...currency-v2.2.0) (2026-12-15)
 
 ### Minor Changes

@@ -1,7 +1,7 @@
 import { TokenWithLogo } from '@cowprotocol/common-const'
 import { getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { Field } from 'legacy/state/types'
+import { Field } from 'entities/trade'
 
 import { filterChainsForSelector, filterTokensForSelector, getTokenSelectorFilter } from './filterTokensForSelector'
 

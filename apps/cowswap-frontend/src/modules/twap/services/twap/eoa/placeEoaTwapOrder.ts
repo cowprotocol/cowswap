@@ -357,7 +357,7 @@ export async function placeEoaTwapOrder({
 
   eoaTwapDebugLog('Setup transaction', setupTx)
 
-  onSigningStep({ step: EoaTwapSigningSteps.TwapSign, phase: EoaTwapSigningPhase.Sign })
+  onSigningStep({ step: EoaTwapSigningSteps.TwapSign, phase: EoaTwapSigningPhase.Sign, startTime: twapOrder.startTime })
 
   const transaction = {
     to: setupTx.to as Hex,

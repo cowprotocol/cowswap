@@ -17,6 +17,10 @@ import { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
 import * as styledEl from './MultipleCancellationMenu.styled'
 
+import { useGetShowCancellationModal } from '../../hooks/useGetShowCancellationModal'
+import { ordersTableStateAtom } from '../../state/ordersTable.atoms'
+import { getCancelAllMenuRoute, getCancelSelectedMenuRoute } from '../../utils/getMenuCancellationRoute'
+
 interface MultipleCancellationMenuProps {
   pendingOrders: ParsedOrder[]
 }
@@ -24,8 +28,10 @@ interface MultipleCancellationMenuProps {
 export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellationMenuProps): ReactNode {
   const { chainId } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
+  const { orders: tableOrders } = useAtomValue(ordersTableStateAtom)
   const ordersToCancel = useAtomValue(ordersToCancelAtom)
   const updateOrdersToCancel = useSetAtom(updateOrdersToCancelAtom)
+  const getShowCancellationModal = useGetShowCancellationModal()
   const multipleCancellation = useMultipleOrdersCancellation()
 
   const isSolana = isSolanaChain(chainId)
@@ -37,15 +43,41 @@ export function MultipleCancellationMenu({ pendingOrders }: MultipleCancellation
     ? pendingOrders.filter(isOrderCancellable)
     : pendingOrders.filter(isOrderOffChainCancellable)
 
-  // Solana batch cancellation bundles the orders into a single transaction, so "cancel all" is capped
-  // the same way manual selection is (see useOrderActions) to keep that transaction from overflowing.
+  const openSingleCancellation = useCallback(
+    (order: ParsedOrder): boolean => {
+      const showCancellationModal = getShowCancellationModal(order)
+
+      if (!showCancellationModal) return false
+
+      showCancellationModal()
+      return true
+    },
+    [getShowCancellationModal],
+  )
+
   const cancelAllPendingOrders = useCallback(() => {
-    multipleCancellation(isSolana ? cancellableOrders.slice(0, MAX_SOLANA_BATCH_CANCEL_ORDERS) : pendingOrders)
-  }, [multipleCancellation, pendingOrders, cancellableOrders, isSolana])
+    const { singleOrder, bulkOrders } = getCancelAllMenuRoute({
+      pendingOrders,
+      cancellableOrders,
+      isSolana,
+    })
+
+    if (singleOrder && openSingleCancellation(singleOrder)) return
+
+    multipleCancellation(bulkOrders)
+  }, [cancellableOrders, isSolana, multipleCancellation, openSingleCancellation, pendingOrders])
 
   const cancelSelectedOrders = useCallback(() => {
-    multipleCancellation(ordersToCancel)
-  }, [ordersToCancel, multipleCancellation])
+    const { singleOrder, bulkOrders } = getCancelSelectedMenuRoute({
+      ordersToCancel,
+      pendingOrders,
+      tableOrders,
+    })
+
+    if (singleOrder && openSingleCancellation(singleOrder)) return
+
+    multipleCancellation(bulkOrders)
+  }, [multipleCancellation, openSingleCancellation, ordersToCancel, pendingOrders, tableOrders])
 
   const clearSelection = useCallback(() => {
     updateOrdersToCancel([])

@@ -7,7 +7,7 @@ import { mapCandlesToTradingViewBars, mapResolutionToCandleInterval } from './pr
 import { getExecutionMarks } from './priceChartAdvancedExecutionMarkers.utils'
 import { createPriceChartSubscriptions } from './priceChartAdvancedSubscriptions.service'
 import { findChartSymbol } from './priceChartAdvancedSymbols.utils'
-import { priceHistoryQueryOptions } from './priceHistoryQuery.utils'
+import { fetchPriceChartBars } from './priceHistoryQuery.utils'
 
 import {
   ADVANCED_CHART_DISABLE_BACKFILL_REQUESTS,
@@ -231,9 +231,7 @@ async function fetchHistory(
   const to = Math.min(periodParams.to, Math.floor(Date.now() / 1000))
   if (periodParams.from >= to) return []
 
-  const bars = await queryClient.fetchQuery(
-    priceHistoryQueryOptions(symbol.currency, periodParams.from, periodParams.to, resolution),
-  )
+  const bars = await fetchPriceChartBars(queryClient, symbol, periodParams.from, periodParams.to, resolution)
   return symbol.metric === 'price' ? bars : toMarketCapBars(symbol.currency, bars, symbol.supplyVariant)
 }
 
