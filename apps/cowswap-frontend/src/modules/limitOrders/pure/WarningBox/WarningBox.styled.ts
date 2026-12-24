@@ -4,7 +4,7 @@ import styled from 'styled-components/macro'
 
 export const Wrapper = styled.div<{ $withAcknowledge: boolean }>`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   border-radius: ${({ $withAcknowledge }) => ($withAcknowledge ? '18px 18px 0 0' : '18px')};
   padding: 16px;
   gap: 16px;

@@ -1,7 +1,7 @@
 import { ReactNode } from 'react'
 
 import { Currency } from '@cowprotocol/currency'
-import { InlineBanner, StatusColorVariant, TokenSymbol } from '@cowprotocol/ui'
+import { BannerOrientation, InlineBanner, StatusColorVariant, TokenSymbol } from '@cowprotocol/ui'
 
 import { Trans } from '@lingui/react/macro'
 
@@ -31,7 +31,7 @@ export function OrderExpiryWarning({
   if (tier === OrderExpiryWarningTier.Subtle) {
     return (
       <div data-testid="order-expiry-warning-subtle">
-        <InlineBanner bannerType={StatusColorVariant.Info} iconSize={24}>
+        <InlineBanner bannerType={StatusColorVariant.Info} orientation={BannerOrientation.Horizontal} iconSize={24}>
           <p>
             <Trans>
               Until it expires, this order can fill whenever enough {token} is in your wallet, including funds added
