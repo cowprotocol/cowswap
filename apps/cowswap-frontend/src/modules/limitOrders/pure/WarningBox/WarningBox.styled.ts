@@ -1,4 +1,4 @@
-import { UI } from '@cowprotocol/ui'
+import { font, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
@@ -10,7 +10,5 @@ export const Wrapper = styled.div<{ $withAcknowledge: boolean }>`
   gap: 16px;
   color: var(${UI.COLOR_DANGER_TEXT});
   background: var(${UI.COLOR_DANGER_BG});
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
+  ${font('FONT_NORMAL', 'medium')}
 `
