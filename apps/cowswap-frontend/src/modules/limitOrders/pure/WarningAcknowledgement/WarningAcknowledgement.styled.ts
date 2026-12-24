@@ -6,7 +6,7 @@ export const AcknowledgeBox = styled.div`
   color: var(${UI.COLOR_DANGER_TEXT});
   background: var(${UI.COLOR_DANGER_BG});
   ${font('FONT_SMALL', 'medium')}
-  text-align: center;
+  text-align: left;
   padding: 12px 16px 16px;
   border-radius: 0 0 16px 16px;
 
@@ -14,7 +14,6 @@ export const AcknowledgeBox = styled.div`
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    text-align: left;
     cursor: pointer;
   }
 `
