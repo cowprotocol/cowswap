@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { Config, useConnection, UseConnectionReturnType } from 'wagmi'
 
-import { getCurrentChainIdFromUrl } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { UseAppKitAccountReturn } from '@reown/appkit'
 
 import { CAIP_TO_SUPPORTED_CHAIN_ID } from '../../constants'
+import { getInitialChainId } from '../../utils/getInitialChainId'
 import { reownAppKit } from '../config'
 import { isNetworkSwitchPendingFor, subscribeNetworkSwitchSettled } from '../networkSwitchInFlight'
 
@@ -33,7 +33,7 @@ const DISCONNECTED_ACCOUNT: UseAppKitAccountReturn = {
 }
 
 export function useAccountState(): AccountState {
-  const [chainId, setChainId] = useState<SupportedChainId>(getCurrentChainIdFromUrl())
+  const [chainId, setChainId] = useState<SupportedChainId>(getInitialChainId)
   const [solanaAccountState, setSolanaAccountState] = useState<UseAppKitAccountReturn | null>(null)
 
   const evmState = useConnection()

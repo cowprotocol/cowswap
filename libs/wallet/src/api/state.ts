@@ -1,11 +1,13 @@
 import { atom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 
-import { getCurrentChainIdFromUrl, shortenAddress } from '@cowprotocol/common-utils'
+import { shortenAddress } from '@cowprotocol/common-utils'
 
 import { GnosisSafeInfo, WalletDetails, WalletInfo } from './types'
 
-export const walletInfoAtom = atom<WalletInfo>({ chainId: getCurrentChainIdFromUrl() })
+import { getInitialChainId } from '../utils/getInitialChainId'
+
+export const walletInfoAtom = atom<WalletInfo>({ chainId: getInitialChainId() })
 
 export const walletDetailsAtom = atom<WalletDetails>({
   // Account details
