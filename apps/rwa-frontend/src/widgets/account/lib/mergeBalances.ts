@@ -1,61 +1,84 @@
+import type { ChainBalancesResult } from './chainBalances'
 import type { BalancesMap } from '@/shared/api'
 
 export interface BalancesRead {
   /** Grows with every started read */
   id: number
+  /** Milliseconds */
+  startedAt: number
   balances: BalancesMap
   /** Read at a block that is known to include the last trade */
   isConfirmed: boolean
 }
 
 export interface MergedBalances {
-  /** `undefined` until the first balances arrive */
-  latest?: BalancesMap
+  latest: BalancesMap
   streamed: BalancesMap
   /** Balances the stream has moved on from, by token, until an RPC read returns another one */
   replaced: Partial<Record<string, string[]>>
-  /** Tokens the stream has updated since the start of each running read, by read id */
-  updatedDuringReads: Record<number, string[]>
-  lastReadId: number
+  /** Id of the last read that was started before the stream changed a token */
+  streamedAfterRead: Partial<Record<string, number>>
+  /** The newest read in `latest` */
+  lastRead: Pick<BalancesRead, 'id' | 'startedAt'>
 }
 
-const NO_BALANCES: MergedBalances = { streamed: {}, replaced: {}, updatedDuringReads: {}, lastReadId: 0 }
-
-export function endBalancesRead(current: MergedBalances = NO_BALANCES, id: number): MergedBalances {
-  const { [id]: _, ...updatedDuringReads } = current.updatedDuringReads
-
-  return { ...current, updatedDuringReads }
+const NO_BALANCES: MergedBalances = {
+  latest: {},
+  streamed: {},
+  replaced: {},
+  streamedAfterRead: {},
+  lastRead: { id: 0, startedAt: 0 },
 }
 
 /** An RPC node can be behind the stream, and neither tells the block of a balance */
 export function mergeReadBalances(
   current: MergedBalances = NO_BALANCES,
-  { id, balances, isConfirmed }: BalancesRead,
+  { id, startedAt, balances, isConfirmed }: BalancesRead,
 ): MergedBalances {
-  const ended = endBalancesRead(current, id)
-
-  if (id < current.lastReadId) return ended
+  if (id < current.lastRead.id) return current
 
   const isOutdated = (token: string, balance: string): boolean =>
-    isConfirmed ? !!current.updatedDuringReads[id]?.includes(token) : !!current.replaced[token]?.includes(balance)
+    (current.streamedAfterRead[token] ?? 0) >= id || (!isConfirmed && !!current.replaced[token]?.includes(balance))
   const read = Object.fromEntries(Object.entries(balances).filter(([token, balance]) => !isOutdated(token, balance)))
 
   return {
-    ...ended,
+    ...current,
     latest: { ...current.latest, ...read },
     replaced: omitTokens(current.replaced, read),
-    lastReadId: id,
+    lastRead: { id, startedAt },
   }
 }
 
-export function mergeStreamedBalances(current: MergedBalances = NO_BALANCES, update: BalancesMap): MergedBalances {
-  const replaced = { ...current.replaced }
-  const changedTokens = Object.keys(update).filter((token) => current.streamed[token] !== update[token])
+/** A snapshot loaded after the last read was started replaces its balances */
+export function mergeSnapshotBalances(
+  snapshot: ChainBalancesResult,
+  current: MergedBalances | undefined,
+): ChainBalancesResult {
+  if (!current) return snapshot
 
-  changedTokens.forEach((token) => {
+  const isSnapshotNewer = snapshot.dataUpdatedAt >= current.lastRead.startedAt
+
+  return {
+    ...snapshot,
+    data: isSnapshotNewer ? { ...current.latest, ...snapshot.data } : { ...snapshot.data, ...current.latest },
+  }
+}
+
+/** `lastReadId` is the id of the last started read */
+export function mergeStreamedBalances(
+  current: MergedBalances = NO_BALANCES,
+  update: BalancesMap,
+  lastReadId: number,
+): MergedBalances {
+  const replaced = { ...current.replaced }
+  const streamedAfterRead = { ...current.streamedAfterRead }
+
+  Object.entries(update).forEach(([token, balance]) => {
     const previous = current.streamed[token]
 
+    if (previous === balance) return
     if (previous !== undefined) replaced[token] = [...(replaced[token] ?? []), previous]
+    streamedAfterRead[token] = lastReadId
   })
 
   return {
@@ -63,14 +86,8 @@ export function mergeStreamedBalances(current: MergedBalances = NO_BALANCES, upd
     latest: { ...current.latest, ...update },
     streamed: { ...current.streamed, ...update },
     replaced,
-    updatedDuringReads: Object.fromEntries(
-      Object.entries(current.updatedDuringReads).map(([id, tokens]) => [id, [...tokens, ...changedTokens]]),
-    ),
+    streamedAfterRead,
   }
-}
-
-export function startBalancesRead(current: MergedBalances = NO_BALANCES, id: number): MergedBalances {
-  return { ...current, updatedDuringReads: { ...current.updatedDuringReads, [id]: [] } }
 }
 
 function omitTokens(replaced: MergedBalances['replaced'], tokens: BalancesMap): MergedBalances['replaced'] {

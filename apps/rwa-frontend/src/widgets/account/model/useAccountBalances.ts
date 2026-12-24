@@ -1,7 +1,16 @@
 'use client'
 
 import { type Atom, atom, useAtom, useAtomValue } from 'jotai'
-import { type Dispatch, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import { chainsBalancesQueryAtomFamily, type FilledOrder, filledOrdersAtom } from './balanceSnapshotAtoms'
 import { watchChainBalances } from './watchChainBalances'
@@ -10,11 +19,10 @@ import { holdWatcherConnection, splitWatchedChains } from './watcherConnections'
 import { getLastTradeBlock } from '../api/tradeBlock'
 import { type ChainBalancesResult, combineChainBalances, type Position } from '../lib/chainBalances'
 import {
-  endBalancesRead,
   type MergedBalances,
   mergeReadBalances,
+  mergeSnapshotBalances,
   mergeStreamedBalances,
-  startBalancesRead,
 } from '../lib/mergeBalances'
 import { getSupportedChainIds } from '../lib/tradeLeg'
 
@@ -37,6 +45,13 @@ export interface AccountBalances<T extends RwaTokenSummary = RwaTokenSummary> {
 
 type BalanceReads = Pick<AccountBalances, 'isFetching' | 'readAt' | 'refresh'>
 type ChainsBalances = Partial<Record<number, MergedBalances>>
+type ReadChain = (chainId: number, isConfirmed?: boolean) => Promise<void>
+
+interface RunningRead {
+  readChain: ReadChain
+  minBlock: bigint | undefined
+  promise: Promise<void>
+}
 
 const NO_CHAIN_RESULTS: Atom<ChainBalancesResult[]> = atom([])
 
@@ -56,7 +71,8 @@ export function useAccountBalances<T extends RwaTokenSummary>(
   )
   const [balances, setBalances] = useState<ChainsBalances>({})
   const [errors, setErrors] = useState<Partial<Record<number, Error>>>({})
-  const reads = useBalanceReads(owner, tokens, chainIds, setBalances)
+  const lastReadIdRef = useRef(0)
+  const reads = useBalanceReads(owner, tokens, chainIds, lastReadIdRef, setBalances)
 
   useEffect(() => {
     setBalances({})
@@ -68,7 +84,12 @@ export function useAccountBalances<T extends RwaTokenSummary>(
       holdWatcherConnection(() =>
         watchChainBalances(chainId, owner, tokenList, {
           onBalances: (update) => {
-            setBalances((current) => ({ ...current, [chainId]: mergeStreamedBalances(current[chainId], update) }))
+            const lastReadId = lastReadIdRef.current
+
+            setBalances((current) => ({
+              ...current,
+              [chainId]: mergeStreamedBalances(current[chainId], update, lastReadId),
+            }))
             setErrors((current) => (current[chainId] ? withoutKey(current, chainId) : current))
           },
           onError: (error) => setErrors((current) => ({ ...current, [chainId]: error })),
@@ -89,11 +110,9 @@ export function useAccountBalances<T extends RwaTokenSummary>(
         errorUpdatedAt: 0,
       }),
     )
-    const refreshedSnapshotResults = snapshotResults.map((result, index) => {
-      const update = balances[snapshot[index]]?.latest
-
-      return update ? { ...result, data: { ...result.data, ...update } } : result
-    })
+    const refreshedSnapshotResults = snapshotResults.map((result, index) =>
+      mergeSnapshotBalances(result, balances[snapshot[index]]),
+    )
     const { positions, error, failedChainIds } = combineChainBalances(
       tokens,
       [...streamed, ...snapshot],
@@ -115,40 +134,57 @@ function useBalanceReads(
   owner: string | undefined,
   tokens: RwaTokenSummary[],
   chainIds: number[],
+  lastReadIdRef: RefObject<number>,
   setBalances: Dispatch<SetStateAction<ChainsBalances>>,
 ): BalanceReads {
   const [readsCount, setReadsCount] = useState(0)
   const [readAt, setReadAt] = useState(0)
-  const ownerRef = useRef(owner)
-  const lastReadIdRef = useRef(0)
+  const session = useMemo(() => ({ owner }), [owner])
+  const sessionRef = useRef(session)
+  const runningReadsRef = useRef<Partial<Record<number, RunningRead>>>({})
   const tradeBlocksRef = useRef<Partial<Record<number, bigint>>>({})
   const [filledOrders, setFilledOrders] = useAtom(filledOrdersAtom)
 
   useEffect(() => {
-    ownerRef.current = owner
-  }, [owner])
+    sessionRef.current = session
+  }, [session])
 
-  const readChain = useCallback(
-    async (chainId: number, isConfirmed = false): Promise<void> => {
+  const readChain = useCallback<ReadChain>(
+    async (chainId, isConfirmed = false) => {
+      const { owner } = session
+
       if (!owner) return
 
       const id = ++lastReadIdRef.current
-      const update = (merge: (current?: MergedBalances) => MergedBalances): void => {
-        if (ownerRef.current === owner) setBalances((current) => ({ ...current, [chainId]: merge(current[chainId]) }))
-      }
+      const startedAt = Date.now()
       const addresses = tokens.filter((token) => token.chainId === chainId).map((token) => token.address)
+      const balances = await readTokenBalances(chainId, owner, addresses, tradeBlocksRef.current[chainId])
 
-      update((current) => startBalancesRead(current, id))
+      if (sessionRef.current !== session) return
 
-      try {
-        const balances = await readTokenBalances(chainId, owner, addresses, tradeBlocksRef.current[chainId])
-        update((current) => mergeReadBalances(current, { id, balances, isConfirmed }))
-      } catch (err: unknown) {
-        update((current) => endBalancesRead(current, id))
-        throw err
-      }
+      setBalances((current) => ({
+        ...current,
+        [chainId]: mergeReadBalances(current[chainId], { id, startedAt, balances, isConfirmed }),
+      }))
     },
-    [owner, setBalances, tokens],
+    [lastReadIdRef, session, setBalances, tokens],
+  )
+
+  const refreshChain = useCallback(
+    (chainId: number): Promise<void> => {
+      const running = runningReadsRef.current[chainId]
+      const minBlock = tradeBlocksRef.current[chainId]
+
+      if (running?.readChain === readChain && running.minBlock === minBlock) return running.promise
+
+      const promise = readChain(chainId).finally(() => {
+        if (runningReadsRef.current[chainId]?.promise === promise) delete runningReadsRef.current[chainId]
+      })
+      runningReadsRef.current[chainId] = { readChain, minBlock, promise }
+
+      return promise
+    },
+    [readChain],
   )
 
   const trackReads = useCallback((reads: Promise<void>[]) => {
@@ -161,10 +197,7 @@ function useBalanceReads(
     })
   }, [])
 
-  const refresh = useCallback(
-    () => trackReads(chainIds.map((chainId) => readChain(chainId))),
-    [chainIds, readChain, trackReads],
-  )
+  const refresh = useCallback(() => trackReads(chainIds.map(refreshChain)), [chainIds, refreshChain, trackReads])
 
   useEffect(() => {
     if (!filledOrders.length) return
@@ -182,7 +215,7 @@ function useBalanceReads(
       return read().catch(read)
     }
 
-    setFilledOrders([])
+    setFilledOrders((orders) => orders.filter((order) => !filledOrders.includes(order)))
     trackReads(filledOrders.map(readFilledOrder))
   }, [filledOrders, readChain, setFilledOrders, trackReads])
 
