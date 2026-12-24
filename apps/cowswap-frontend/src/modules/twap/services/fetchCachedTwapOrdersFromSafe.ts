@@ -36,16 +36,6 @@ export async function fetchCachedTwapOrdersFromSafe(
 
   if (!fresh) return cached?.orders || []
 
-  if (!fresh.complete && cached) {
-    logTwap.warn('Keeping cached Safe TWAP orders after incomplete scan', {
-      cachedOrderCount: cached.orders.length,
-      chainId,
-      freshOrderCount: fresh.orders.length,
-      safeAddress,
-    })
-    return cached.orders
-  }
-
   const merged = await mergeAndCacheTwapOrders(chainId, safeAddress, fresh, cached)
 
   setData(merged)
