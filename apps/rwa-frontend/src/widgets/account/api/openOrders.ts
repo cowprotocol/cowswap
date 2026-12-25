@@ -58,7 +58,18 @@ export async function getOpenOrders({ owner, tokens }: OpenOrdersQuery): Promise
     getChainOpenOrders(chainId, owner, tokens),
   )
 
-  return orders.sort((a, b) => b.creationDate.localeCompare(a.creationDate))
+  return sortNewestFirst(orders)
+}
+
+export async function refreshOpenOrders({ owner, tokens }: OpenOrdersQuery, known: OpenOrder[]): Promise<OpenOrder[]> {
+  const chainIds = getSupportedChainIds(tokens).filter((id) => known.some(({ chainId }) => chainId === id))
+  const orders = await Promise.all(
+    chainIds.map((id) =>
+      getChainOpenOrders(id, owner, tokens).catch(() => known.filter(({ chainId }) => chainId === id)),
+    ),
+  )
+
+  return sortNewestFirst(orders.flat())
 }
 
 function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: RwaTokenSummary[]): Promise<OpenOrder[]> {
@@ -162,6 +173,10 @@ function isBeingCancelled(order: EnrichedOrder): boolean {
     getFilledFraction(order) < 1 &&
     Date.now() - Date.parse(order.creationDate) <= CANCELLATION_BUFFER_MS
   )
+}
+
+function sortNewestFirst(orders: OpenOrder[]): OpenOrder[] {
+  return orders.sort((a, b) => b.creationDate.localeCompare(a.creationDate))
 }
 
 function toFraction(executed: bigint, total: bigint): number {

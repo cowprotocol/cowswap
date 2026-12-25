@@ -4,19 +4,19 @@ import { QueryClient } from '@tanstack/react-query'
 
 import { queryClientAtom } from 'jotai-tanstack-query'
 
-import { openOrdersQueryAtomFamily, openOrdersTableMountAtom } from './accountQueryAtoms'
+import { openOrdersQueryAtomFamily } from './accountQueryAtoms'
 import { getBalancesQueryKey } from './balanceSnapshotAtoms'
 import { applyOrderCancellations, orderCancellationsAtom, setOrderCancellationAtom } from './orderCancellations'
 import { readStoredCancellations } from './storedCancellations'
 
 import { isOrderClosed } from '../api/isOrderClosed'
-import { getOpenOrders } from '../api/openOrders'
+import { getOpenOrders, refreshOpenOrders } from '../api/openOrders'
 import { waitForCancellation } from '../api/waitForCancellation'
 import { AAPLX_MAINNET, OWNER } from '../lib/fixtures'
 
 import type { OpenOrder } from '../api/openOrders'
 
-jest.mock('../api/openOrders', () => ({ getOpenOrders: jest.fn() }))
+jest.mock('../api/openOrders', () => ({ getOpenOrders: jest.fn(), refreshOpenOrders: jest.fn() }))
 jest.mock('../api/isOrderClosed', () => ({ isOrderClosed: jest.fn() }))
 jest.mock('../api/waitForCancellation', () => ({
   ...jest.requireActual('../api/waitForCancellation'),
@@ -94,31 +94,86 @@ describe('openOrdersQueryAtomFamily', () => {
     queryClient.clear()
   })
 
-  it.each([
-    ['every 3 seconds while an order is open', [{ uid: 'limit' }], false, 3_000],
-    ['every 3 seconds while the empty table is shown', [], true, 3_000],
-    ['every 15 seconds without open orders on other tabs', [], false, 15_000],
-  ])('polls %s', async (label, orders, isTableShown, interval) => {
-    jest.useFakeTimers()
-    const getOpenOrdersMock = (getOpenOrders as jest.Mock).mockReset().mockResolvedValue(orders)
-    const queryClient = new QueryClient()
-    const store = createStore()
-    store.set(queryClientAtom, queryClient)
-    const unsubscribeTable = isTableShown ? store.sub(openOrdersTableMountAtom, () => undefined) : undefined
-    const queryAtom = openOrdersQueryAtomFamily({ owner: OWNER, scope: `poll-${label}`, tokens: [AAPLX_MAINNET] })
-    const unsubscribe = store.sub(queryAtom, () => undefined)
-    await jest.advanceTimersByTimeAsync(100)
-    const loadsCount = getOpenOrdersMock.mock.calls.length
+  describe('polling', () => {
+    const LIMIT = { uid: 'limit', filledFraction: 0 }
+    const getOpenOrdersMock = getOpenOrders as jest.Mock
+    const refreshOpenOrdersMock = refreshOpenOrders as jest.Mock
+    let queryClient: QueryClient
+    let unsubscribe: () => void
 
-    await jest.advanceTimersByTimeAsync(interval - 200)
-    expect(getOpenOrdersMock).toHaveBeenCalledTimes(loadsCount)
-    await jest.advanceTimersByTimeAsync(300)
-    expect(getOpenOrdersMock).toHaveBeenCalledTimes(loadsCount + 1)
+    function openPage(scope: string, orders: object[]): () => string[] | undefined {
+      getOpenOrdersMock.mockReset().mockResolvedValue(orders)
+      refreshOpenOrdersMock.mockReset().mockImplementation(async (_query, known) => [...known])
+      queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const store = createStore()
+      store.set(queryClientAtom, queryClient)
+      const queryAtom = openOrdersQueryAtomFamily({ owner: OWNER, scope, tokens: [AAPLX_MAINNET] })
+      unsubscribe = store.sub(queryAtom, () => undefined)
 
-    unsubscribe()
-    unsubscribeTable?.()
-    queryClient.clear()
-    jest.useRealTimers()
+      return () => store.get(queryAtom).data?.map(({ uid }) => uid)
+    }
+
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => {
+      unsubscribe()
+      queryClient.clear()
+      jest.useRealTimers()
+    })
+
+    it('refreshes the chains with open orders every 2 seconds and every chain every 15 seconds', async () => {
+      openPage('poll-open', [LIMIT])
+      await jest.advanceTimersByTimeAsync(100)
+      const loadsCount = getOpenOrdersMock.mock.calls.length
+
+      await jest.advanceTimersByTimeAsync(14_000)
+      expect(refreshOpenOrdersMock.mock.calls.length).toBeGreaterThanOrEqual(6)
+      expect(getOpenOrdersMock).toHaveBeenCalledTimes(loadsCount)
+
+      await jest.advanceTimersByTimeAsync(1_100)
+      expect(getOpenOrdersMock).toHaveBeenCalledTimes(loadsCount + 1)
+    })
+
+    it('only loads every chain without open orders', async () => {
+      openPage('poll-empty', [])
+      await jest.advanceTimersByTimeAsync(10_000)
+
+      expect(refreshOpenOrdersMock).not.toHaveBeenCalled()
+    })
+
+    it('removes an order that is closed between the full loads', async () => {
+      const getUids = openPage('poll-closed', [LIMIT])
+      await jest.advanceTimersByTimeAsync(100)
+      refreshOpenOrdersMock.mockResolvedValue([])
+      await jest.advanceTimersByTimeAsync(2_100)
+
+      expect(getUids()).toEqual([])
+    })
+
+    it('drops a refresh that is older than an update of the orders', async () => {
+      const getUids = openPage('poll-race', [LIMIT, { uid: 'filled', filledFraction: 0 }])
+      await jest.advanceTimersByTimeAsync(100)
+      let resolveRefresh: (orders: object[]) => void = () => undefined
+      refreshOpenOrdersMock.mockReturnValue(new Promise((resolve) => (resolveRefresh = resolve)))
+      await jest.advanceTimersByTimeAsync(2_000)
+
+      queryClient.setQueriesData({ queryKey: ['rwa', 'open-orders'] }, [LIMIT])
+      resolveRefresh([
+        { ...LIMIT, filledFraction: 0.5 },
+        { uid: 'filled', filledFraction: 0 },
+      ])
+      await jest.advanceTimersByTimeAsync(100)
+
+      expect(getUids()).toEqual(['limit'])
+    })
+
+    it('keeps the known orders after the full load fails', async () => {
+      const getUids = openPage('poll-failed', [LIMIT])
+      await jest.advanceTimersByTimeAsync(100)
+      getOpenOrdersMock.mockRejectedValue(new Error('failed'))
+      await jest.advanceTimersByTimeAsync(40_000)
+
+      expect(getUids()).toEqual(['limit'])
+    })
   })
 })
 

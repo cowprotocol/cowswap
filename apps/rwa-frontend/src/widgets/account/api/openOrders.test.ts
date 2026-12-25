@@ -1,6 +1,6 @@
 import { getAddressKey, OrderKind, OrderStatus, SigningScheme } from '@cowprotocol/cow-sdk'
 
-import { getOpenOrders } from './openOrders'
+import { getOpenOrders, refreshOpenOrders } from './openOrders'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
 
@@ -250,5 +250,30 @@ describe('getOpenOrders', () => {
       ['safe', undefined],
       ['eoa', { eventId: 'eoa', hash: TWAP_HASH, cowShedAddress: COW_SHED }],
     ])
+  })
+})
+
+describe('refreshOpenOrders', () => {
+  const query = { owner: OWNER, tokens: [AAPLX_MAINNET, AAPLX_ARBITRUM] }
+
+  beforeEach(() => {
+    getOrdersMock.mockReset().mockImplementation(async (_params, { chainId }) => (chainId === 1 ? [order({})] : []))
+    getTwapOrdersMock.mockReset().mockImplementation(twapPage(1, []))
+    readTokensMetadataMock.mockReset().mockResolvedValue({})
+  })
+
+  it('loads only the chains with known orders', async () => {
+    const known = await getOpenOrders(query)
+    getOrdersMock.mockClear()
+
+    expect(await refreshOpenOrders(query, known)).toEqual(known)
+    expect(getOrdersMock.mock.calls.map(([, { chainId }]) => chainId)).toEqual([1])
+  })
+
+  it('keeps the known orders of a chain that fails', async () => {
+    const known = await getOpenOrders(query)
+    getOrdersMock.mockRejectedValue(new Error('failed'))
+
+    expect(await refreshOpenOrders(query, known)).toEqual(known)
   })
 })
