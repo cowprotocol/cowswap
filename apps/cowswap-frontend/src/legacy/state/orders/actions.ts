@@ -1,7 +1,7 @@
+import type { SafeTransactionInfo } from '@cowprotocol/core'
 import { EnrichedOrder, OrderCreation, SupportedChainId as ChainId, UID } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount, type SerializedFraction, Token } from '@cowprotocol/currency'
 import { OrderClass } from '@cowprotocol/types'
-import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
 import { createAction } from '@reduxjs/toolkit'
 import { OrderStatus } from 'entities/orders/orderStatus'
@@ -78,7 +78,7 @@ export interface BaseOrder extends OrderCreation {
 
   // Wallet specific
   presignGnosisSafeTxHash?: string // Gnosis Safe tx
-  presignGnosisSafeTx?: SafeMultisigTransactionResponse // Gnosis Safe transaction info
+  presignGnosisSafeTx?: SafeTransactionInfo // Gnosis Safe transaction info
 
   // Sell amount before the fee applied - necessary for later calculations (unfilled orders)
   sellAmountBeforeFee: string
@@ -173,7 +173,7 @@ export interface UpdateOrderParams {
 export interface UpdatePresignGnosisSafeTxParams {
   orderId: UID
   chainId: ChainId
-  safeTransaction: SafeMultisigTransactionResponse
+  safeTransaction: SafeTransactionInfo
 }
 
 /** Waived volume fee snapshotted from the trade form. A fraction keeps a sub-atom fee above zero. */

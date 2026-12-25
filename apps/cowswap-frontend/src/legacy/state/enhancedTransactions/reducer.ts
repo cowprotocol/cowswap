@@ -1,5 +1,5 @@
+import type { SafeTransactionInfo } from '@cowprotocol/core'
 import { OrderClass } from '@cowprotocol/types'
-import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
 import { createReducer } from '@reduxjs/toolkit'
 
@@ -57,7 +57,7 @@ export interface EnhancedTransactionDetails {
   // so a creation that never lands has to fail its order from here — nothing else links the two.
   solanaOrderCreation?: { orderId: string }
   // Wallet specific
-  safeTransaction?: SafeMultisigTransactionResponse // Gnosis Safe transaction info
+  safeTransaction?: SafeTransactionInfo // Gnosis Safe transaction info
 
   // Cancelling/Replacing
   replacementType?: ReplacementType // if the user cancelled or speedup the tx it will be reflected here

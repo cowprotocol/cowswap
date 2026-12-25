@@ -742,12 +742,9 @@ importers:
       '@reown/appkit-controllers':
         specifier: 1.8.19
         version: 1.8.19(patch_hash=451403154498a6d93d261fd413027711691e91dc82ec6e60827822b226fa00f5)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(react@19.1.2)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
-      '@safe-global/api-kit':
-        specifier: 4.2.0
-        version: 4.2.0(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@safe-global/types-kit':
-        specifier: 3.0.0
-        version: 3.0.0(typescript@5.9.3)(zod@3.25.76)
+        specifier: 5.0.0
+        version: 5.0.0(typescript@5.9.3)(zod@3.25.76)
       '@sentry/browser':
         specifier: 7.80.0
         version: 7.80.0
@@ -1956,14 +1953,14 @@ importers:
         specifier: 10.0.3
         version: 10.0.3(@openzeppelin/merkle-tree@1.0.8)(ajv@8.17.1)(cross-fetch@4.0.0(encoding@0.1.13))(encoding@0.1.13)(multiformats@14.0.0)
       '@safe-global/api-kit':
-        specifier: 4.2.0
-        version: 4.2.0(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
+        specifier: 6.0.0
+        version: 6.0.0(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@safe-global/protocol-kit':
         specifier: 1.3.0
         version: 1.3.0(bufferutil@4.0.8)(encoding@0.1.13)(ethers@6.16.0(bufferutil@4.0.8)(utf-8-validate@5.0.10))(utf-8-validate@5.0.10)
       '@safe-global/types-kit':
-        specifier: 3.0.0
-        version: 3.0.0(typescript@5.9.3)(zod@3.25.76)
+        specifier: 5.0.0
+        version: 5.0.0(typescript@5.9.3)(zod@3.25.76)
       jotai:
         specifier: 2.16.2
         version: 2.16.2(@babel/core@7.28.4)(@babel/template@7.28.6)(@types/react@19.1.3)(react@19.1.2)
@@ -1983,6 +1980,9 @@ importers:
       '@types/qs':
         specifier: 6.9.7
         version: 6.9.7
+      abitype:
+        specifier: 1.2.3
+        version: 1.2.3(typescript@5.9.3)(zod@3.25.76)
 
   libs/currency:
     dependencies:
@@ -2473,8 +2473,8 @@ importers:
         specifier: 1.8.19
         version: 1.8.19(patch_hash=451403154498a6d93d261fd413027711691e91dc82ec6e60827822b226fa00f5)(@types/react@19.1.3)(bufferutil@4.0.8)(encoding@0.1.13)(react@19.1.2)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@safe-global/api-kit':
-        specifier: 4.2.0
-        version: 4.2.0(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
+        specifier: 6.0.0
+        version: 6.0.0(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@safe-global/safe-apps-react-sdk':
         specifier: 4.7.2
         version: 4.7.2(bufferutil@4.0.8)(encoding@0.1.13)(react@19.1.2)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
@@ -2482,8 +2482,8 @@ importers:
         specifier: 9.1.0
         version: 9.1.0(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
       '@safe-global/types-kit':
-        specifier: 3.0.0
-        version: 3.0.0(typescript@5.9.3)(zod@3.25.76)
+        specifier: 5.0.0
+        version: 5.0.0(typescript@5.9.3)(zod@3.25.76)
       '@solana/wallet-standard-features':
         specifier: 1.3.0
         version: 1.3.0
@@ -7600,14 +7600,16 @@ packages:
   '@rushstack/ts-command-line@5.0.1':
     resolution: {integrity: sha512-bsbUucn41UXrQK7wgM8CNM/jagBytEyJqXw/umtI8d68vFm1Jwxh1OtLrlW7uGZgjCWiiPH6ooUNa1aVsuVr3Q==}
 
-  '@safe-global/api-kit@4.2.0':
-    resolution: {integrity: sha512-K65OCsIXq70y19qliu6cjpzCGYpOQ7gsBClLTxktDBNayk/G8udef23Di162jv4xWNf3KQ2+OX844/80g6wQ/A==}
+  '@safe-global/api-kit@6.0.0':
+    resolution: {integrity: sha512-qprg4je9pY6hd8iIl2lA9rwMFYD6Fes2EhE8n9dYJ6GIifKyuvQCguQEqoUwxOTjRc+gDxQ5atgUa6rtjF3mBg==}
+    engines: {node: '>=22.0.0'}
 
   '@safe-global/protocol-kit@1.3.0':
     resolution: {integrity: sha512-zBhwHpaUggywmnR1Xm5RV22DpyjmVWYP3pnOl4rcf9LAc1k7IVmw6WIt2YVhHRaWGxVYMd4RitJX8Dx2+8eLZQ==}
 
-  '@safe-global/protocol-kit@7.2.0':
-    resolution: {integrity: sha512-ALYkC2UmtZRdz7nFf55d1lcXcrTAZNS1bNDnyeBqCCLVKy/VEFU6orAi1+hdQGaaxoAPx5KsqH6LmOC40RLvWQ==}
+  '@safe-global/protocol-kit@9.0.0':
+    resolution: {integrity: sha512-VNIgyzIvOXqhKhYvNlDQDFYzw9FPnFUR4RbY3r1AyPQsmd90M/3J8apWzQybT+AGNalcsRgEIbr31op7z9T3Yw==}
+    engines: {node: '>=22.0.0'}
 
   '@safe-global/safe-apps-provider@0.18.6':
     resolution: {integrity: sha512-4LhMmjPWlIO8TTDC2AwLk44XKXaK6hfBTWyljDm0HQ6TWlOEijVWNrt2s3OCVMSxlXAcEzYfqyu1daHZooTC2Q==}
@@ -7623,20 +7625,19 @@ packages:
   '@safe-global/safe-deployments@1.37.50':
     resolution: {integrity: sha512-WUgH0YeVmHm0Uv5dQ8QW4nEAMs8Pm6DhObglBSUlW8ur+RGDd4/xmhFJKm8up/qbDVB/n5Skf+5d+eWZIPRClg==}
 
-  '@safe-global/safe-deployments@1.37.56':
-    resolution: {integrity: sha512-HF3ETre/KSP3nCOZ72XEbq5U56gOGgYLJ22LxOAnR8+YzMjzZ8cpnHpx5Z31Zt1xkUTGSCMi9XF950lJt6WbsQ==}
+  '@safe-global/safe-deployments@1.37.68':
+    resolution: {integrity: sha512-K6NgZzUX+DULEpZ1ScEWemRSpP9ixpg8GBXfuGc4o64qMGUYPJKkcl8N/IXKt1t14mLAr1yofxIReVHfiywRSQ==}
+    engines: {node: '>=22.0.0', pnpm: '>=10.16.0'}
 
   '@safe-global/safe-gateway-typescript-sdk@3.8.0':
     resolution: {integrity: sha512-CiGWIHgIaOdICpDxp05Jw3OPslWTu8AnL0PhrCT1xZgIO86NlMMLzkGbeycJ4FHpTjA999O791Oxp4bZPIjgHA==}
 
-  '@safe-global/safe-modules-deployments@3.0.4':
-    resolution: {integrity: sha512-aOFcv5tLPA/CS50Lknuo0QyB+zbwTCLKhnwzOoHRU9az6YDhB1q7ppq3jYk7+xhvzluhpPEfDd8HGKAOxHpLoQ==}
+  '@safe-global/safe-modules-deployments@3.1.0':
+    resolution: {integrity: sha512-IZcBmHFqfwzILgA+8ftyDkDgvr04c7vZe51WgAwobYJyuhuDmU0hjIxKf5aMlXkIZIM98lmDFLfWbmZTo3zwtg==}
 
-  '@safe-global/types-kit@3.0.0':
-    resolution: {integrity: sha512-AZWIlR5MguDPdGiOj7BB4JQPY2afqmWQww1mu8m8Oi16HHBW99G01kFOu4NEHBwEU1cgwWOMY19hsI5KyL4W2w==}
-
-  '@safe-global/types-kit@3.1.0':
-    resolution: {integrity: sha512-uI6lFV8wOji4rb7juu0/LRMND0rq2NWaqH4zFzE2FUjO8lTvbCT+/5W/+flUUfkcaqyLDlJ1OPjasa2bEakrbw==}
+  '@safe-global/types-kit@5.0.0':
+    resolution: {integrity: sha512-6lvZEdfSoYLYEc506TEMyFU47qt52zX2m/WpOnD7O/YO1yzrDCs/lSD8Cea4RGxfhRYyLCSs3waPRBiDLorYJQ==}
+    engines: {node: '>=22.0.0'}
 
   '@scure/base@1.1.9':
     resolution: {integrity: sha512-8YKhl8GHiNI/pU2VMaofa2Tor7PJRAjwQLBBuilkJ9L5+13yVbC7JO/wS7piioAvPSwR3JKM1IJ/u4xQzbcXKg==}
@@ -26574,15 +26575,13 @@ snapshots:
       - '@types/node'
     optional: true
 
-  '@safe-global/api-kit@4.2.0(bufferutil@4.0.8)(encoding@0.1.13)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)':
+  '@safe-global/api-kit@6.0.0(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)':
     dependencies:
-      '@safe-global/protocol-kit': 7.2.0(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
-      '@safe-global/types-kit': 3.1.0(typescript@5.9.3)(zod@3.25.76)
-      node-fetch: 2.7.0(encoding@0.1.13)
+      '@safe-global/protocol-kit': 9.0.0(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
+      '@safe-global/types-kit': 5.0.0(typescript@5.9.3)(zod@3.25.76)
       viem: 2.55.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
-      - encoding
       - typescript
       - utf-8-validate
       - zod
@@ -26606,11 +26605,11 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@safe-global/protocol-kit@7.2.0(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)':
+  '@safe-global/protocol-kit@9.0.0(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)':
     dependencies:
-      '@safe-global/safe-deployments': 1.37.56
-      '@safe-global/safe-modules-deployments': 3.0.4
-      '@safe-global/types-kit': 3.1.0(typescript@5.9.3)(zod@3.25.76)
+      '@safe-global/safe-deployments': 1.37.68
+      '@safe-global/safe-modules-deployments': 3.1.0
+      '@safe-global/types-kit': 5.0.0(typescript@5.9.3)(zod@3.25.76)
       abitype: 1.2.3(typescript@5.9.3)(zod@3.25.76)
       semver: 7.8.0
       viem: 2.55.19(bufferutil@4.0.8)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
@@ -26661,7 +26660,7 @@ snapshots:
     dependencies:
       semver: 7.8.0
 
-  '@safe-global/safe-deployments@1.37.56':
+  '@safe-global/safe-deployments@1.37.68':
     dependencies:
       semver: 7.8.0
 
@@ -26671,16 +26670,9 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@safe-global/safe-modules-deployments@3.0.4': {}
+  '@safe-global/safe-modules-deployments@3.1.0': {}
 
-  '@safe-global/types-kit@3.0.0(typescript@5.9.3)(zod@3.25.76)':
-    dependencies:
-      abitype: 1.2.3(typescript@5.9.3)(zod@3.25.76)
-    transitivePeerDependencies:
-      - typescript
-      - zod
-
-  '@safe-global/types-kit@3.1.0(typescript@5.9.3)(zod@3.25.76)':
+  '@safe-global/types-kit@5.0.0(typescript@5.9.3)(zod@3.25.76)':
     dependencies:
       abitype: 1.2.3(typescript@5.9.3)(zod@3.25.76)
     transitivePeerDependencies:

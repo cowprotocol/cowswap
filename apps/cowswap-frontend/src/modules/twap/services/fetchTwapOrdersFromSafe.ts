@@ -2,10 +2,16 @@ import { decodeFunctionData } from 'viem'
 import type { Hex } from 'viem'
 
 import { delay, isTruthy, logSafeApi } from '@cowprotocol/common-utils'
-import { getSafeApiUrl, normalizeSafeError, SAFE_RATE_LIMIT_MSG } from '@cowprotocol/core'
+import {
+  fetchPendingSafeTransactions,
+  fetchSafeApi,
+  getSafeApiUrl,
+  normalizeSafeError,
+  SAFE_RATE_LIMIT_MSG,
+  SafeTransactionInfo,
+  SafeTransactionsPage,
+} from '@cowprotocol/core'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
-import type { AllTransactionsListResponse } from '@safe-global/api-kit'
-import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
 import ms from 'ms.macro'
 
@@ -24,8 +30,6 @@ const SAFE_TX_REQUEST_DELAY = ms`100ms`
 
 const HISTORY_TX_COUNT_LIMIT = 100
 
-const SAFE_API_AUTH_TOKEN = process.env.REACT_APP_SAFE_API_AUTH_TOKEN
-
 export type FetchTwapOrdersFromSafeResult = {
   orders: TwapDataArray
   newestSubmissionDate?: string
@@ -34,7 +38,7 @@ export type FetchTwapOrdersFromSafeResult = {
 
 export type TwapDataArray = TwapOrdersSafeData[]
 
-type SafeTransactionsChunk = AllTransactionsListResponse & { fetchError?: boolean }
+type SafeTransactionsChunk = SafeTransactionsPage & { fetchError?: boolean }
 
 export async function fetchTwapOrdersFromSafe(
   chainId: SupportedChainId,
@@ -121,10 +125,9 @@ async function fetchRecentlyExecutedTransactions(
 ): Promise<FetchTwapOrdersFromSafeResult> {
   try {
     const url = getExecutedTransactionsUrl(chainId, safeAddress, since, nextUrl)
-    const headers = getSafeApiHeaders()
 
     logExecutedTransactionsFetch(nextUrl, since)
-    const response = await fetchWithFallback<AllTransactionsListResponse>(url, headers)
+    const response = await fetchSafeApi<SafeTransactionsPage>(url)
     const results = response?.results || []
     const parsedResults = parseSafeTransactionsResult(composableCowContract, results)
     const nextNewestSubmissionDate = getNewestSubmissionDate([
@@ -169,64 +172,27 @@ async function fetchSafeTransactionsChunk(
   safeAddress: string,
   nextUrl?: string,
 ): Promise<SafeTransactionsChunk> {
-  const headers = getSafeApiHeaders()
-
-  if (nextUrl) {
-    try {
-      logSafeApi.debug('Fetch TWAP pending orders (next page)')
-      const response = await fetchWithFallback<AllTransactionsListResponse>(nextUrl, headers)
-
-      await delay(SAFE_TX_REQUEST_DELAY)
-
-      return response
-    } catch (err: unknown) {
-      const error = normalizeSafeError(err)
-      if (error.statusCode === 429) {
-        logSafeApi.error(new Error(SAFE_RATE_LIMIT_MSG))
-      } else {
-        logSafeApi.error(new Error('Failed to fetch Safe transactions', { cause: error }), undefined, { nextUrl })
-      }
-
-      return { results: [], count: 0, fetchError: true }
-    }
-  }
-
-  const url = getSafeHistoryRequestUrl(chainId, safeAddress, false)
-
   try {
-    logSafeApi.debug('Fetch TWAP pending orders (first page)')
-    return await fetchWithFallback(url, headers)
+    logSafeApi.debug(`Fetch TWAP pending orders (${nextUrl ? 'next' : 'first'} page)`)
+    const response = await fetchPendingSafeTransactions(chainId, safeAddress, nextUrl)
+
+    if (nextUrl) await delay(SAFE_TX_REQUEST_DELAY)
+
+    return response
   } catch (err: unknown) {
     const error = normalizeSafeError(err)
     if (error.statusCode === 429) {
       logSafeApi.error(new Error(SAFE_RATE_LIMIT_MSG))
     } else {
-      logSafeApi.error(new Error('Failed to fetch Safe transactions', { cause: error }))
+      logSafeApi.error(
+        new Error('Failed to fetch Safe transactions', { cause: error }),
+        undefined,
+        nextUrl ? { nextUrl } : undefined,
+      )
     }
 
-    return { results: [], count: 0, fetchError: true }
+    return { results: [], fetchError: true }
   }
-}
-
-function fetchWithFallback<T>(url: string, headers: HeadersInit): Promise<T> {
-  return fetch(url, { headers })
-    .then((res) => {
-      if (res.status === 429 || res.status === 403) {
-        logSafeApi.debug('Fetching without API Key (fallback)')
-        return fetch(url)
-      }
-      return res
-    })
-    .then((res) => {
-      if (res.status === 429) {
-        const error = new Error('Safe API rate limited') as Error & { statusCode: number }
-        error.statusCode = 429
-        throw error
-      }
-
-      return res
-    })
-    .then((res) => res.json())
 }
 
 function getExecutedTransactionsUrl(
@@ -235,30 +201,20 @@ function getExecutedTransactionsUrl(
   since?: string,
   nextUrl?: string,
 ): string {
-  return nextUrl || getSafeHistoryRequestUrl(chainId, safeAddress, true, since)
+  return nextUrl || getSafeHistoryRequestUrl(chainId, safeAddress, since)
 }
 
 function getNewestSubmissionDate(dates: (string | undefined)[]): string {
   return dates.filter(isTruthy).reduce((latest, date) => (date > latest ? date : latest), '')
 }
 
-function getNextExecutedPage(response: AllTransactionsListResponse, accumulator: TwapDataArray[]): string | undefined {
+function getNextExecutedPage(response: SafeTransactionsPage, accumulator: TwapDataArray[]): string | undefined {
   return accumulator.length < SAFE_TX_HISTORY_DEPTH ? response.next || undefined : undefined
 }
 
-function getSafeApiHeaders(): HeadersInit {
-  if (!SAFE_API_AUTH_TOKEN) return {}
-  return { Authorization: `Bearer ${SAFE_API_AUTH_TOKEN}` }
-}
-
-function getSafeHistoryRequestUrl(
-  chainId: SupportedChainId,
-  safeAddress: string,
-  executed: boolean,
-  since?: string,
-): string {
+function getSafeHistoryRequestUrl(chainId: SupportedChainId, safeAddress: string, since?: string): string {
   const params = new URLSearchParams({
-    executed: String(executed),
+    executed: 'true',
     limit: String(HISTORY_TX_COUNT_LIMIT),
     ordering: '-submissionDate',
     trusted: 'true',
@@ -266,20 +222,16 @@ function getSafeHistoryRequestUrl(
 
   if (since) params.set('submission_date__gte', since)
 
-  if (!executed) {
-    params.set('queued', 'true')
-  }
-
   return `${getSafeApiUrl(chainId)}/v2/safes/${safeAddress}/multisig-transactions/?${params.toString()}`
 }
 
-function getSafeTransactionParams(result: SafeMultisigTransactionResponse): SafeTransactionParams {
+function getSafeTransactionParams(result: SafeTransactionInfo): SafeTransactionParams {
   const { isExecuted, submissionDate, executionDate, nonce, confirmationsRequired, confirmations, safeTxHash } = result
 
   return {
     isExecuted,
     submissionDate,
-    executionDate,
+    executionDate: executionDate ?? null,
     confirmationsRequired,
     confirmations: confirmations?.length || 0,
     safeTxHash,
@@ -287,14 +239,8 @@ function getSafeTransactionParams(result: SafeMultisigTransactionResponse): Safe
   }
 }
 
-function getTransactionSubmissionDate(transaction: unknown): string | undefined {
-  return isSafeMultisigTransactionListResponse(transaction) ? transaction.submissionDate : undefined
-}
-
-// TODO: Replace any with proper type definitions
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function isSafeMultisigTransactionListResponse(response: any): response is SafeMultisigTransactionResponse {
-  return !!response.data && !!response.submissionDate
+function getTransactionSubmissionDate(transaction: SafeTransactionInfo): string | undefined {
+  return transaction.data ? transaction.submissionDate : undefined
 }
 
 function logExecutedTransactionsFetch(nextUrl?: string, since?: string): void {
@@ -324,11 +270,11 @@ function parseConditionalOrderParams(
 
 function parseSafeTransactionsResult(
   composableCowContract: ComposableCowContractData,
-  results: AllTransactionsListResponse['results'],
+  results: SafeTransactionInfo[],
 ): TwapOrdersSafeData[] {
   return results
     .map<TwapOrdersSafeData | null>((result) => {
-      if (!result.data || !isSafeMultisigTransactionListResponse(result)) return null
+      if (!result.data) return null
 
       const selectorIndex = result.data.indexOf(CREATE_COMPOSABLE_ORDER_SELECTOR)
 
