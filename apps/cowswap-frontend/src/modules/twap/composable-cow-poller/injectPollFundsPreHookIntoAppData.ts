@@ -1,6 +1,6 @@
 import type { Hex } from 'viem'
 
-import { type AccountAddress, type SupportedChainId } from '@cowprotocol/cow-sdk'
+import { type AccountAddress, isStateGasChain, type SupportedChainId } from '@cowprotocol/cow-sdk'
 import { EOA_TWAP_POLL_FUNDS_DAPP_ID } from '@cowprotocol/hook-dapp-lib'
 import { ComposableCowPoller } from '@cowprotocol/sdk-composable'
 
@@ -11,8 +11,6 @@ import {
 
 import { replaceHooksOnAppData } from 'modules/appData'
 import type { AppDataInfo, CowHook } from 'modules/appData'
-
-import { isStateGasChain } from 'common/utils/stateGasChains.utils'
 
 /**
  * Injects `pollFunds(scheduleId)` as a TWAP pre-hook and re-hashes appData.

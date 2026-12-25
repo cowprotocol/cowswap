@@ -4,12 +4,11 @@ import { parseGwei } from 'viem'
 
 import { AVG_APPROVE_COST_GWEI } from '@cowprotocol/common-const'
 import { getIsNativeToken } from '@cowprotocol/common-utils'
+import { isStateGasChain } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useGasPrices } from 'legacy/state/gas/hooks'
-
-import { isStateGasChain } from 'common/utils/stateGasChains.utils'
 
 import { BalanceChecks } from '../../../pure/EthFlowModalContent/EthFlowModalTopContent'
 

@@ -1,11 +1,9 @@
 import { ZERO_ADDRESS } from '@cowprotocol/common-const'
-import { isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { isEvmChain, isStateGasChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { POLL_FUNDS_QUOTE_GAS, STATE_GAS_POLL_FUNDS_QUOTE_GAS } from 'entities/twap/composable-cow-poller.constants'
 
 import type { CowHook } from 'modules/appData'
-
-import { isStateGasChain } from 'common/utils/stateGasChains.utils'
 
 /**
  * EOA TWAP `pollFunds` pre-hook placeholder.
