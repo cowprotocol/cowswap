@@ -14,6 +14,7 @@ const TARGET = { owner: OWNER, tokens: [AAPLX_MAINNET, AAPLX_ARBITRUM] }
 function payload(overrides: object = {}): OnPostedOrderPayload {
   return {
     chainId: 1,
+    owner: OWNER,
     orderUid: ID,
     orderType: 'LIMIT',
     inputToken: USDC_TOKEN,
@@ -26,7 +27,7 @@ function payload(overrides: object = {}): OnPostedOrderPayload {
 
 describe('getPostedOpenOrders', () => {
   it('shows a swap or limit order from the data of the trade form', () => {
-    const [order] = getPostedOpenOrders([toPostedOrder(payload(), OWNER, NOW)], TARGET)
+    const [order] = getPostedOpenOrders([toPostedOrder(payload(), NOW)], TARGET)
 
     expect(order).toMatchObject({
       uid: ID,
@@ -44,17 +45,17 @@ describe('getPostedOpenOrders', () => {
     ['another wallet', { ...TARGET, owner: USDC }],
     ['another asset', { ...TARGET, tokens: [{ ...AAPLX_MAINNET, address: OWNER }] }],
   ])('does not show it for %s', (_, target) => {
-    expect(getPostedOpenOrders([toPostedOrder(payload(), OWNER, NOW)], target)).toEqual([])
+    expect(getPostedOpenOrders([toPostedOrder(payload(), NOW)], target)).toEqual([])
   })
 })
 
 describe('getAwaitedOrders', () => {
-  const twap = toPostedOrder(payload({ orderType: 'TWAP' }), OWNER, NOW)
+  const twap = toPostedOrder(payload({ orderType: 'TWAP' }), NOW)
 
   it.each([{ orderType: 'TWAP' }, { isEthFlow: true }, { isSafeWallet: true }])(
     'waits for an order with %s, which only the server can list',
     (overrides) => {
-      const posted = [toPostedOrder(payload(overrides), OWNER, NOW)]
+      const posted = [toPostedOrder(payload(overrides), NOW)]
 
       expect(getPostedOpenOrders(posted, TARGET)).toEqual([])
       expect(getAwaitedOrders(posted, TARGET, [], NOW + 59_000)).toEqual(posted)
@@ -70,12 +71,8 @@ describe('getAwaitedOrders', () => {
   })
 
   it('waits for a cross-chain order that sells the asset, but not for one that buys it', () => {
-    const buy = toPostedOrder(payload({ isCrossChain: true }), OWNER, NOW)
-    const sell = toPostedOrder(
-      payload({ isCrossChain: true, inputToken: AAPLX_MAINNET, outputToken: USDC_TOKEN }),
-      OWNER,
-      NOW,
-    )
+    const buy = toPostedOrder(payload({ isCrossChain: true }), NOW)
+    const sell = toPostedOrder(payload({ isCrossChain: true, inputToken: AAPLX_MAINNET, outputToken: USDC_TOKEN }), NOW)
 
     expect(getAwaitedOrders([buy, sell], TARGET, [], NOW)).toEqual([sell])
   })

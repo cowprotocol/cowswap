@@ -63,6 +63,7 @@ const LIMIT = {
   creationDate: new Date(LIMIT_CREATED_AT * 1000).toISOString(),
   signingScheme: SigningScheme.EIP712,
 } as unknown as EnrichedOrder
+const OTHER_ASSET = { ...AAPLX_MAINNET, address: '0x00000000000000000000000000000000000000A1' }
 const EXPIRED = { ...LIMIT, status: OrderStatus.EXPIRED }
 const FILLED = {
   ...LIMIT,
@@ -83,6 +84,7 @@ const TRADE = {
 }
 const POSTED = {
   chainId: 1,
+  owner: OWNER,
   orderUid: 'posted',
   orderType: 'LIMIT',
   inputToken: { address: USDC, symbol: 'USDC', decimals: 6 },
@@ -152,7 +154,7 @@ async function openPage(scope: string): Promise<() => string[] | undefined> {
 }
 
 function postInAnotherTab(): { key: string; value: string | null } {
-  createStore().set(addPostedOrderAtom, OWNER, POSTED)
+  createStore().set(addPostedOrderAtom, POSTED)
 
   return { key: POSTED_ORDERS_STORAGE_KEY, value: localStorage.getItem(POSTED_ORDERS_STORAGE_KEY) }
 }
@@ -229,7 +231,7 @@ describe('open orders polling', () => {
     const getUids = await openPage('posted')
     expect(getUids()).toEqual([])
 
-    store.set(addPostedOrderAtom, OWNER, POSTED)
+    store.set(addPostedOrderAtom, POSTED)
     await jest.advanceTimersByTimeAsync(0)
     expect(getUids()).toEqual(['posted'])
     await jest.advanceTimersByTimeAsync(20_000)
@@ -243,13 +245,13 @@ describe('open orders polling', () => {
     expect(getUids()).toEqual([])
 
     mockOrders(async () => [])
-    store.set(addPostedOrderAtom, OWNER, POSTED)
+    store.set(addPostedOrderAtom, POSTED)
     await jest.advanceTimersByTimeAsync(76_000)
     expect(getUids()).toEqual([])
   })
 
   it('shows a posted order at once on a page that is not loaded yet, while its networks are still loading', async () => {
-    store.set(addPostedOrderAtom, OWNER, POSTED)
+    store.set(addPostedOrderAtom, POSTED)
     mockOrders(() => new Promise(() => undefined))
     const getUids = await openPage('posted-not-loaded')
 
@@ -260,7 +262,7 @@ describe('open orders polling', () => {
     mockOrders(async () => [])
     await openPage('posted-portfolio')
     unsubscribe()
-    store.set(addPostedOrderAtom, OWNER, POSTED)
+    store.set(addPostedOrderAtom, POSTED)
     mockOrders(() => new Promise(() => undefined))
     const getUids = await openPage('posted-portfolio')
 
@@ -298,7 +300,7 @@ describe('open orders polling', () => {
     mockOrders(async () => [])
     await openPage('posted-twap')
     const queryAtom = openOrdersQueryAtomFamily(getParams('posted-twap'))
-    store.set(addPostedOrderAtom, OWNER, { ...POSTED, orderType: 'TWAP', orderUid: 'twap' } as OnPostedOrderPayload)
+    store.set(addPostedOrderAtom, { ...POSTED, orderType: 'TWAP', orderUid: 'twap' } as OnPostedOrderPayload)
     await jest.advanceTimersByTimeAsync(100)
     expect(store.get(queryAtom).isAwaitingOrder).toBe(true)
 
@@ -318,6 +320,16 @@ describe('open orders polling', () => {
     expect(getUids()).toEqual(['limit'])
   })
 
+  it('keeps the TWAP parts between the full loads while the TWAP service fails', async () => {
+    const fullAppData = JSON.stringify({ metadata: { orderClass: { orderClass: 'twap' } } })
+    mockOrders(async () => [{ ...LIMIT, uid: 'part', fullAppData }, LIMIT])
+    getTwapOrdersMock.mockRejectedValue(new Error('failed'))
+    const getUids = await openPage('twap-parts')
+    await jest.advanceTimersByTimeAsync(5_000)
+
+    expect(getUids()).toEqual(['part', 'limit'])
+  })
+
   it('adds an order that is placed elsewhere within 2 seconds on a network with open orders', async () => {
     mockOrders(async () => [LIMIT])
     const getUids = await openPage('elsewhere')
@@ -333,7 +345,7 @@ describe('open orders polling', () => {
     await openPage('posted-filled-portfolio')
     unsubscribe()
     await openPage('posted-filled-asset')
-    store.set(addPostedOrderAtom, OWNER, { ...POSTED, orderUid })
+    store.set(addPostedOrderAtom, { ...POSTED, orderUid })
     unsubscribe()
 
     getOrderMock.mockResolvedValue({ ...FILLED, uid: orderUid })
@@ -523,6 +535,30 @@ describe('when an order is filled', () => {
       { owner: OWNER, uid: 'limit', chainId: 1, executedBuyAmount: '1000000' },
     ])
     expect(store.get(knownBalancesAtom)[knownKey]?.[1]?.balances).toEqual({ [tokenKey]: '1000000' })
+  })
+
+  it('updates the balances of both assets when one is swapped for another on an asset page', async () => {
+    const sold = getAddressKey(AAPLX_MAINNET.address)
+    const bought = getAddressKey(OTHER_ASSET.address)
+    const executed = { executedBuyAmount: '1000000', executedSellAmount: '5', executedSellAmountBeforeFees: '5' }
+    const order = { ...FILLED, ...executed, sellToken: AAPLX_MAINNET.address, buyToken: OTHER_ASSET.address }
+    jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({ [sold]: '5', [bought]: '0' })
+    jest
+      .mocked(readTokenBalances)
+      .mockImplementation(async (_chainId, _owner, addresses) =>
+        Object.fromEntries(addresses.map(getAddressKey).map((key) => [key, key === bought ? '1000000' : '0'])),
+      )
+    getTradesMock.mockResolvedValue([TRADE])
+    mockOrders(async () => [])
+    await openPage('fill-two-assets')
+    store.set(addFilledOrderAtom, getParams('fill-two-assets'), { chainId: 1, order })
+    await jest.advanceTimersByTimeAsync(100)
+
+    const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
+    const stop = store.sub(balancesAtom, () => undefined)
+    await jest.advanceTimersByTimeAsync(100)
+    expect(store.get(balancesAtom).data).toEqual({ [sold]: '0', [bought]: '1000000' })
+    stop()
   })
 
   it('updates the balances after a partial fill without waiting for them', async () => {

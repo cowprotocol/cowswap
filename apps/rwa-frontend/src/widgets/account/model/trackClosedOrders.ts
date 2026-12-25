@@ -3,7 +3,9 @@ import { atom, type Setter } from 'jotai'
 import type { QueryClient } from '@tanstack/react-query'
 
 import {
+  areAddressesEqual,
   type EnrichedOrder,
+  EVM_NATIVE_CURRENCY_ADDRESS,
   getAddressKey,
   isSupportedChain,
   OrderStatus,
@@ -26,7 +28,6 @@ import { getLastTradeBlock } from '../api/tradeBlock'
 import { getFilledFraction } from '../lib/filledFraction'
 import { updateKnownBalances } from '../lib/knownBalances'
 import { pollUntil } from '../lib/pollUntil'
-import { findAssetToken } from '../lib/tradeLeg'
 
 import type { OpenOrder } from '../api/openOrders'
 import type { FilledOrderData } from '../lib/filledActivity'
@@ -140,12 +141,14 @@ async function trackClosedOrder(
 async function updateTradedBalances(
   queryClient: QueryClient,
   set: Setter,
-  { owner, tokens }: FilledOrderParams,
+  { owner }: FilledOrderParams,
   chainId: SupportedChainId,
   order: FilledOrderData,
 ): Promise<void> {
   const balancesKey = getChainBalancesQueryKey(owner, chainId)
-  const addresses = [order.sellToken, order.buyToken].filter((address) => findAssetToken(tokens, chainId, address))
+  const addresses = [order.sellToken, order.buyToken].filter(
+    (address) => !areAddressesEqual(address, EVM_NATIVE_CURRENCY_ADDRESS),
+  )
 
   const traded = await pollUntil(
     async () => {

@@ -102,9 +102,10 @@ export async function refreshOpenOrders(
     orderBookApi.getOrders({ owner, offset: 0, limit: NEWEST_ORDERS_LIMIT }, { chainId }),
     getNewestTwapOrders(chainId, owner, NEWEST_ORDERS_LIMIT).catch((): TwapOrder[] => []),
   ])
-  const newestUids = [...bookOrders.map(({ uid }) => uid), ...twaps.map(({ eventId }) => eventId)]
+  const wholeOrders = bookOrders.filter((order) => getOrderType(order) !== 'twap')
+  const newestUids = [...wholeOrders.map(({ uid }) => uid), ...twaps.map(({ eventId }) => eventId)]
   const newestOrders = [
-    ...bookOrders.map((order) => toBookOpenOrder(chainId, tokens, order)).filter((order) => order?.type !== 'twap'),
+    ...wholeOrders.map((order) => toBookOpenOrder(chainId, tokens, order)),
     ...twaps.map((twap) => toTwapOpenOrder(chainId, tokens, twap)),
   ].flatMap((order) => order ?? [])
   const olderOrders = await loadOrdersById(

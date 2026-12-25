@@ -55,7 +55,7 @@ export function useWidgetOrderEventListeners({
         event: CowWidgetEvents.ON_POSTED_ORDER,
         handler: (payload) => {
           if (!payload.isSafeWallet) store.set(assetAccountTabAtomFamily(ticker), 'orders')
-          if (address) store.set(addPostedOrderAtom, address, payload)
+          if (address) store.set(addPostedOrderAtom, payload)
           refreshAccount()
         },
       },

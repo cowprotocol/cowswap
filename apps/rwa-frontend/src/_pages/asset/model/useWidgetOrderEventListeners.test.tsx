@@ -54,6 +54,7 @@ function outcome(uid: string, buyToken = XAUT.address): object {
 function posted(overrides: object = {}): object {
   return {
     chainId: 1,
+    owner: OWNER,
     orderUid: ORDER_UID,
     orderType: 'LIMIT',
     inputToken: { address: USDC, symbol: 'USDC', decimals: 6 },
@@ -103,7 +104,7 @@ describe('useWidgetOrderEventListeners', () => {
 
   it('keeps a filled order in the open orders until the order book closes it, and refreshes them at once', () => {
     const { store, invalidateQueries, emit } = renderListeners()
-    const queryKey = [RWA_QUERY_KEY_ROOT, 'open-orders', OWNER, TICKER]
+    const queryKey = [RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(OWNER), TICKER]
     store.get(queryClientAtom).setQueryData(queryKey, [{ uid: ORDER_UID }, { uid: 'other' }])
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
@@ -121,6 +122,14 @@ describe('useWidgetOrderEventListeners', () => {
       { id: ORDER_UID, owner: OWNER, type: 'limit', inputAmount: '10', outputAmount: '5' },
     ])
     expect(localStorage.getItem('rwaPostedOrders:v1')).toContain(ORDER_UID)
+  })
+
+  it('remembers a posted order for the wallet that placed it, also after another one is connected', () => {
+    const { store, emit } = renderListeners(USDC)
+
+    emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
+
+    expect(store.get(postedOrdersAtom)).toMatchObject([{ id: ORDER_UID, owner: OWNER }])
   })
 
   it('adds a filled order to the activity at once', () => {

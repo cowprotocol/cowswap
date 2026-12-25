@@ -94,8 +94,9 @@ export function keepPostedOrders(
   return posted.length ? sortNewestFirst([...loaded, ...posted]) : loaded
 }
 
-export function toPostedOrder(payload: OnPostedOrderPayload, owner: string, now: number): PostedOrder {
-  const { orderUid, chainId, orderType, inputToken, outputToken, inputAmount, outputAmount, isCrossChain } = payload
+export function toPostedOrder(payload: OnPostedOrderPayload, now: number): PostedOrder {
+  const { orderUid, owner, chainId, orderType, inputToken, outputToken, inputAmount, outputAmount, isCrossChain } =
+    payload
   const isListedByServerOnly = payload.isSafeWallet || payload.isEthFlow || isCrossChain
 
   return {

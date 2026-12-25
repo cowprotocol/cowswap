@@ -17,8 +17,8 @@ const storedPostedOrdersAtom = atomWithStorage<PostedOrder[]>(POSTED_ORDERS_STOR
 
 export const postedOrdersAtom = atom((get) => get(storedPostedOrdersAtom))
 
-export const addPostedOrderAtom = atom(null, (_get, set, owner: string, payload: OnPostedOrderPayload) => {
-  const order = toPostedOrder(payload, owner, Date.now())
+export const addPostedOrderAtom = atom(null, (_get, set, payload: OnPostedOrderPayload) => {
+  const order = toPostedOrder(payload, Date.now())
   const others = readPostedOrders().filter(({ id }) => id !== order.id)
 
   set(storedPostedOrdersAtom, [order, ...others].slice(0, MAX_POSTED_ORDERS))
