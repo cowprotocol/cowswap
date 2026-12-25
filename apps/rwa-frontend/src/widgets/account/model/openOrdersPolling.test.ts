@@ -14,12 +14,16 @@ import {
   addPostedOrderAtom,
   openOrdersQueryAtomFamily,
 } from './accountQueryAtoms'
-import { awaitedFillsQueryAtomFamily, chainBalancesQueryAtomFamily } from './balanceSnapshotAtoms'
+import { awaitedFillsQueryAtomFamily, chainBalancesQueryAtomFamily, filledOrdersAtom } from './balanceSnapshotAtoms'
+import { knownBalancesAtom } from './knownBalancesAtom'
 import { loadChainBalanceSnapshot } from './loadChainBalances'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
+import { getKnownBalancesKey } from '../lib/knownBalances'
 
-import { orderBookApi, programmaticOrderApi, readTokenBalances } from '@/shared/api'
+import type { OpenOrder } from '../api/openOrders'
+
+import { orderBookApi, programmaticOrderApi, readTokenBalances, RWA_QUERY_KEY_ROOT } from '@/shared/api'
 
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
@@ -128,6 +132,12 @@ describe('open orders polling', () => {
     return () => store.get(queryAtom).data?.map(({ uid }) => uid)
   }
 
+  function getCachedUids(scope: string): string[] | undefined {
+    return queryClient
+      .getQueryData<OpenOrder[]>([RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(OWNER), scope])
+      ?.map(({ uid }) => uid)
+  }
+
   async function countFullLoads(ms: number): Promise<number> {
     const countArbitrumLoads = (): number => getOrdersMock.mock.calls.filter(([, { chainId }]) => chainId !== 1).length
     const before = countArbitrumLoads()
@@ -208,6 +218,38 @@ describe('open orders polling', () => {
     store.set(addPostedOrderAtom, getParams('posted'), POSTED)
     await jest.advanceTimersByTimeAsync(76_000)
     expect(getUids()).toEqual([])
+  })
+
+  it('adds a posted order to the lists of the same wallet that are loaded already and list its token', async () => {
+    mockOrders(async () => [])
+    await openPage('posted-portfolio')
+    unsubscribe()
+    const otherAsset = { ...getParams('posted-other-asset'), tokens: [{ ...AAPLX_MAINNET, address: OWNER }] }
+    unsubscribe = store.sub(openOrdersQueryAtomFamily(otherAsset), () => undefined)
+    await jest.advanceTimersByTimeAsync(100)
+    unsubscribe()
+    openOrdersQueryAtomFamily(getParams('posted-not-loaded'))
+    await openPage('posted-asset')
+
+    store.set(addPostedOrderAtom, getParams('posted-asset'), POSTED)
+
+    expect(getCachedUids('posted-asset')).toEqual(['posted'])
+    expect(getCachedUids('posted-portfolio')).toEqual(['posted'])
+    expect(getCachedUids('posted-other-asset')).toEqual([])
+    expect(getCachedUids('posted-not-loaded')).toBeUndefined()
+  })
+
+  it('removes a closed order from the lists of the other pages, and keeps a partially filled one', async () => {
+    mockOrders(async () => [LIMIT, { ...LIMIT, uid: 'partial' }])
+    await openPage('closed-asset')
+    unsubscribe()
+    await openPage('closed-portfolio')
+
+    mockOrders(async () => [{ ...LIMIT, uid: 'partial', executedBuyAmount: '400000' }])
+    await jest.advanceTimersByTimeAsync(2_100)
+
+    expect(getCachedUids('closed-portfolio')).toEqual(['partial'])
+    expect(getCachedUids('closed-asset')).toEqual(['partial'])
   })
 
   describe('when an order is filled', () => {
@@ -315,6 +357,23 @@ describe('open orders polling', () => {
       await jest.advanceTimersByTimeAsync(0)
       expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '1000000' })
       unsubscribes.forEach((stop) => stop())
+    })
+
+    it('has the balances of an asset page read when no balance snapshot is shown', async () => {
+      const tokenKey = getAddressKey(AAPLX_MAINNET.address)
+      const knownKey = getKnownBalancesKey(OWNER, [AAPLX_MAINNET])
+      jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '1000000' })
+      store.set(knownBalancesAtom, { [knownKey]: { 1: { balances: { [tokenKey]: '0' }, updatedAt: 1 } } })
+      getTradesMock.mockResolvedValue([TRADE])
+      mockOrders(async () => [LIMIT])
+      await openPage('fill-streamed')
+
+      mockOrders(async () => [])
+      getOrderMock.mockResolvedValue(FILLED)
+      await jest.advanceTimersByTimeAsync(2_100)
+
+      expect(store.get(filledOrdersAtom)).toEqual([{ uid: 'limit', chainId: 1, executedBuyAmount: '1000000' }])
+      expect(store.get(knownBalancesAtom)[knownKey]?.[1]?.balances).toEqual({ [tokenKey]: '1000000' })
     })
 
     it('updates the balances after a partial fill without waiting for them', async () => {

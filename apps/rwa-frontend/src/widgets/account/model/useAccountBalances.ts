@@ -276,7 +276,7 @@ function useKnownBalances(
     return () =>
       store.set(knownBalancesAtom, (known) => ({
         ...known,
-        [key]: saveKnownBalances(known[key], balancesRef.current, Date.now()),
+        [key]: saveKnownBalances(known[key], balancesRef.current),
       }))
   }, [owner, store, tokens])
 

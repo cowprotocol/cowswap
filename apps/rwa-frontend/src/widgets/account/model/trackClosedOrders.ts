@@ -1,9 +1,12 @@
+import type { Setter } from 'jotai'
+
 import type { QueryClient } from '@tanstack/react-query'
 
 import { getAddressKey, isSupportedChain, OrderStatus, type SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { AWAIT_ORDER_MS, AWAITED_ORDER_REFRESH_INTERVAL_MS } from './awaitedOrders'
 import {
+  filledOrdersAtom,
   getAwaitedFillsQueryKey,
   getBalancesQueryKey,
   getChainBalancesQueryKey,
@@ -11,9 +14,11 @@ import {
   type TradedBalances,
 } from './balanceSnapshotAtoms'
 import { addFilledActivity, type FilledOrderParams } from './filledActivityRows'
+import { knownBalancesAtom } from './knownBalancesAtom'
 
 import { getLastTradeBlock } from '../api/tradeBlock'
 import { getFilledFraction } from '../lib/filledFraction'
+import { updateKnownBalances } from '../lib/knownBalances'
 import { pollUntil } from '../lib/pollUntil'
 import { findAssetToken } from '../lib/tradeLeg'
 
@@ -24,6 +29,7 @@ import { type BalancesMap, orderBookApi, readTokenBalances, RWA_QUERY_KEY_ROOT }
 
 export async function awaitFilledBalances(
   queryClient: QueryClient,
+  set: Setter,
   params: FilledOrderParams,
   chainId: SupportedChainId,
   order: FilledOrderData,
@@ -31,15 +37,20 @@ export async function awaitFilledBalances(
   const awaitedKey = getAwaitedFillsQueryKey(params.owner)
 
   queryClient.setQueryData<string[]>(awaitedKey, (uids = []) => [...uids, order.uid])
-  await updateTradedBalances(queryClient, params, chainId, order)
+  await updateTradedBalances(queryClient, set, params, chainId, order)
   queryClient.setQueryData<string[]>(awaitedKey, (uids = []) => removeFirst(uids, order.uid))
 }
 
-export function trackClosedOrders(queryClient: QueryClient, params: FilledOrderParams, closed: OpenOrder[]): void {
+export function trackClosedOrders(
+  queryClient: QueryClient,
+  set: Setter,
+  params: FilledOrderParams,
+  closed: OpenOrder[],
+): void {
   const activityKey = [RWA_QUERY_KEY_ROOT, 'activity', getAddressKey(params.owner)]
 
   void queryClient.invalidateQueries({ queryKey: activityKey }, { cancelRefetch: false })
-  closed.forEach((order) => void trackClosedOrder(queryClient, params, order))
+  closed.forEach((order) => void trackClosedOrder(queryClient, set, params, order))
 }
 
 function mergeTradedBalances(known: TradedBalances | undefined, traded: TradedBalances): TradedBalances {
@@ -63,6 +74,7 @@ function removeFirst(items: string[], item: string): string[] {
 
 async function trackClosedOrder(
   queryClient: QueryClient,
+  set: Setter,
   params: FilledOrderParams,
   { uid, chainId, type, filledFraction, counterToken }: OpenOrder,
 ): Promise<void> {
@@ -83,15 +95,21 @@ async function trackClosedOrder(
   const balancesKey = getChainBalancesQueryKey(params.owner, chainId)
   const areBalancesShown = queryClient.getQueryCache().find({ queryKey: balancesKey })?.isActive()
 
-  if (!areBalancesShown) return
+  if (order.status !== OrderStatus.FULFILLED) {
+    if (areBalancesShown) await updateTradedBalances(queryClient, set, params, chainId, order)
+    return
+  }
 
-  const updateBalances = order.status === OrderStatus.FULFILLED ? awaitFilledBalances : updateTradedBalances
+  if (!areBalancesShown) {
+    set(filledOrdersAtom, (orders) => [...orders, { uid, chainId, executedBuyAmount: order.executedBuyAmount }])
+  }
 
-  await updateBalances(queryClient, params, chainId, order)
+  await awaitFilledBalances(queryClient, set, params, chainId, order)
 }
 
 async function updateTradedBalances(
   queryClient: QueryClient,
+  set: Setter,
   { owner, tokens }: FilledOrderParams,
   chainId: SupportedChainId,
   order: FilledOrderData,
@@ -115,6 +133,7 @@ async function updateTradedBalances(
     queryClient.setQueryData<BalancesMap>(balancesKey, (balances) => balances && { ...balances, ...traded.balances }, {
       updatedAt: queryClient.getQueryState(balancesKey)?.dataUpdatedAt,
     })
+    set(knownBalancesAtom, (known) => updateKnownBalances(known, owner, chainId, traded.balances))
   } else {
     refreshBalances(queryClient, owner)
   }

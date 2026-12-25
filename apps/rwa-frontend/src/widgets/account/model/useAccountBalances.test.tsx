@@ -225,6 +225,29 @@ describe('useAccountBalances', () => {
     await waitFor(() => expect(getSnapshotBalance()).toBe(expected))
   })
 
+  it('shows the newest loaded balance on return, not an older balance read', async () => {
+    const resolveSnapshots: ((balances: Record<string, string>) => void)[] = []
+    loadChainBalanceSnapshotMock.mockImplementation(() => new Promise((resolve) => resolveSnapshots.push(resolve)))
+    jest.mocked(readTokenBalances).mockResolvedValue({ [TOKEN_KEY]: '7' })
+    const store = createStore()
+    store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
+    const getSnapshotBalance = ({ positions }: AccountBalances): string | undefined =>
+      positions?.find(({ token }) => token.chainId === 42161)?.balance
+
+    const { result, unmount } = renderHook(() => useAccountBalances(OWNER, TOKENS), { wrapper })
+    await waitFor(() => expect(resolveSnapshots).toHaveLength(2))
+    act(() => result.current.refresh())
+    await waitFor(() => expect(getSnapshotBalance(result.current)).toBe('7'))
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await act(async () => resolveSnapshots.forEach((resolve) => resolve({ [TOKEN_KEY]: '2' })))
+    await waitFor(() => expect(getSnapshotBalance(result.current)).toBe('2'))
+    unmount()
+
+    const { result: reopened } = renderHook(() => useAccountBalances(OWNER, TOKENS), { wrapper })
+    expect(getSnapshotBalance(reopened.current)).toBe('2')
+  })
+
   describe('with reads that overlap a filled order', () => {
     type Balances = Record<string, string>
 

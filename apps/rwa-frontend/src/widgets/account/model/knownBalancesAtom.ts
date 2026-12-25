@@ -1,5 +1,5 @@
 import { atom } from 'jotai'
 
-import { type KnownBalances } from '../lib/knownBalances'
+import type { KnownBalancesByKey } from '../lib/knownBalances'
 
-export const knownBalancesAtom = atom<Partial<Record<string, KnownBalances>>>({})
+export const knownBalancesAtom = atom<KnownBalancesByKey>({})

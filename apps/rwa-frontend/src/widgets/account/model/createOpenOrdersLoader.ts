@@ -8,16 +8,14 @@ import { getClosedOrFilledOrders } from '../lib/getClosedOrFilledOrders'
 import { keepPostedOrders } from '../lib/postedOrder'
 import { getSupportedChainIds } from '../lib/tradeLeg'
 
+export type OnClosedOrFilled = (closedOrFilled: OpenOrder[], latest: OpenOrder[]) => void
+
 export interface OpenOrdersLoader {
-  loadAll(queryClient: QueryClient): Promise<OpenOrder[]>
-  refreshKnown(queryClient: QueryClient): void
+  loadAll(queryClient: QueryClient, onClosedOrFilled: OnClosedOrFilled): Promise<OpenOrder[]>
+  refreshKnown(queryClient: QueryClient, onClosedOrFilled: OnClosedOrFilled): void
 }
 
-export function createOpenOrdersLoader(
-  query: OpenOrdersQuery,
-  queryKey: QueryKey,
-  onClosedOrFilled: (queryClient: QueryClient, orders: OpenOrder[]) => void,
-): OpenOrdersLoader {
+export function createOpenOrdersLoader(query: OpenOrdersQuery, queryKey: QueryKey): OpenOrdersLoader {
   const runningChainIds = new Set<number>()
   const refreshStartedAt = new Map<number, number>()
 
@@ -25,7 +23,11 @@ export function createOpenOrdersLoader(
     return queryClient.getQueryData<OpenOrder[]>(queryKey) ?? []
   }
 
-  async function refreshChain(queryClient: QueryClient, chainId: SupportedChainId): Promise<void> {
+  async function refreshChain(
+    queryClient: QueryClient,
+    chainId: SupportedChainId,
+    onClosedOrFilled: OnClosedOrFilled,
+  ): Promise<void> {
     const startedAt = Date.now()
     const knownChainOrders = getChainOrders(getKnownOrders(queryClient), chainId)
     const loaded = await getChainOpenOrders(chainId, query, () => getKnownOrders(queryClient))
@@ -41,17 +43,11 @@ export function createOpenOrdersLoader(
     queryClient.setQueryData(queryKey, replaceChainOrders(state.data, chainId, chainOrders), {
       updatedAt: state.dataUpdatedAt,
     })
-    reportClosedOrFilled(queryClient, knownChainOrders, chainOrders)
-  }
-
-  function reportClosedOrFilled(queryClient: QueryClient, known: OpenOrder[], latest: OpenOrder[]): void {
-    const orders = getClosedOrFilledOrders(known, latest)
-
-    if (orders.length) onClosedOrFilled(queryClient, orders)
+    reportClosedOrFilled(knownChainOrders, chainOrders, onClosedOrFilled)
   }
 
   return {
-    loadAll: async (queryClient) => {
+    loadAll: async (queryClient, onClosedOrFilled) => {
       const startedAt = Date.now()
       const loaded = await getOpenOrders(query, () => getKnownOrders(queryClient))
       const known = getKnownOrders(queryClient)
@@ -61,18 +57,18 @@ export function createOpenOrdersLoader(
 
       const orders = keepPostedOrders(known, refreshed, Date.now())
 
-      reportClosedOrFilled(queryClient, known, orders)
+      reportClosedOrFilled(known, orders, onClosedOrFilled)
 
       return orders
     },
-    refreshKnown: (queryClient) => {
+    refreshKnown: (queryClient, onClosedOrFilled) => {
       const known = getKnownOrders(queryClient)
 
       getSupportedChainIds(query.tokens)
         .filter((chainId) => !runningChainIds.has(chainId) && getChainOrders(known, chainId).length)
         .forEach((chainId) => {
           runningChainIds.add(chainId)
-          void refreshChain(queryClient, chainId)
+          void refreshChain(queryClient, chainId, onClosedOrFilled)
             .catch(() => undefined)
             .finally(() => runningChainIds.delete(chainId))
         })
@@ -82,4 +78,10 @@ export function createOpenOrdersLoader(
 
 function areOrdersEqual(a: OpenOrder[], b: OpenOrder[]): boolean {
   return replaceEqualDeep(a, b) === a
+}
+
+function reportClosedOrFilled(known: OpenOrder[], latest: OpenOrder[], onClosedOrFilled: OnClosedOrFilled): void {
+  const orders = getClosedOrFilledOrders(known, latest)
+
+  if (orders.length) onClosedOrFilled(orders, latest)
 }
