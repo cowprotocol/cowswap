@@ -29,6 +29,7 @@ import { gnosisSafeInfoAtom, isKnownNotSafeAtom, walletDetailsAtom, walletInfoAt
 import { ConnectionType, GnosisSafeInfo, WalletDetails, WalletInfo } from '../api/types'
 import { getWalletType } from '../api/utils/getWalletType'
 import { getWalletTypeLabel } from '../api/utils/getWalletTypeLabel'
+import { getInitialChainId } from '../utils/getInitialChainId'
 
 const SAFE_INFO_SHORT_INTERVAL = ms`5s`
 // getSafeInfo call does network requests, so we use a longer interval to not spam the servers too much
@@ -55,7 +56,7 @@ function useWalletInfo(): WalletInfo {
   const { address, chainId, isConnected, connector } = useAccountState()
   const isChainIdUnsupported = !!chainId && !isSupportedChainId(chainId)
   const [lastStableChainId, setLastStableChainId] = useState<SupportedChainId | undefined>(undefined)
-  const [lastResolvedChainId, setLastResolvedChainId] = useState<SupportedChainId>(() => getCurrentChainIdFromUrl())
+  const [lastResolvedChainId, setLastResolvedChainId] = useState<SupportedChainId>(getInitialChainId)
 
   useEffect(() => {
     if (!isConnected) {
