@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { QueryClient } from '@tanstack/react-query'
 import { useConnection } from 'wagmi'
 
+import { getAddressKey } from '@cowprotocol/cow-sdk'
 import { type CowWidgetEventListeners, CowWidgetEvents } from '@cowprotocol/events'
 
 import { renderHook } from '@testing-library/react'
@@ -18,6 +19,12 @@ import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
 import { awaitedActivityOrderAtom, awaitedOpenOrderAtom, filledOrdersAtom } from '@/widgets/account'
 
 jest.mock('@/features/connect-wallet', () => ({ ConnectButton: () => null }))
+jest.mock('@/shared/api', () => ({
+  ...jest.requireActual('@/shared/api'),
+  orderBookApi: { getTrades: jest.fn().mockResolvedValue([{ blockNumber: 1, buyAmount: '5' }]) },
+  readTokenBalances: jest.fn().mockResolvedValue({}),
+  readTokensMetadata: jest.fn().mockResolvedValue({}),
+}))
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
 
 const TICKER = 'XAU'
@@ -33,8 +40,28 @@ interface RenderedListeners {
   emit(event: CowWidgetEvents, payload: object): void
 }
 
+function getRows(store: ReturnType<typeof createStore>, list: string, scope = [TICKER]): unknown {
+  return store.get(queryClientAtom).getQueryData([RWA_QUERY_KEY_ROOT, list, getAddressKey(OWNER), ...scope])
+}
+
 function outcome(uid: string, buyToken = XAUT.address): object {
-  return { chainId: 1, order: { uid, sellToken: USDC, buyToken } }
+  return {
+    chainId: 1,
+    order: { uid, sellToken: USDC, buyToken, executedSellAmount: '10', executedBuyAmount: '5' },
+  }
+}
+
+function posted(overrides: object = {}): object {
+  return {
+    chainId: 1,
+    orderUid: ORDER_UID,
+    orderType: 'LIMIT',
+    inputToken: { address: USDC, symbol: 'USDC', decimals: 6 },
+    outputToken: { address: XAUT.address },
+    inputAmount: 10n,
+    outputAmount: 5n,
+    ...overrides,
+  }
 }
 
 function renderListeners(address: string | null = OWNER): RenderedListeners {
@@ -66,7 +93,7 @@ describe('useWidgetOrderEventListeners', () => {
     const { store, invalidateQueries, emit } = renderListeners()
     store.set(assetAccountTabAtomFamily(TICKER), 'activity')
 
-    emit(CowWidgetEvents.ON_POSTED_ORDER, { orderType, orderUid: ORDER_UID })
+    emit(CowWidgetEvents.ON_POSTED_ORDER, posted({ orderType }))
 
     expect(store.get(assetAccountTabAtomFamily(TICKER))).toBe('orders')
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
@@ -82,11 +109,44 @@ describe('useWidgetOrderEventListeners', () => {
     expect(store.get(queryClientAtom).getQueryData(queryKey)).toEqual([{ uid: 'other' }])
   })
 
+  it('lists a posted order at once', () => {
+    const { store, emit } = renderListeners()
+
+    emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
+
+    expect(getRows(store, 'open-orders')).toMatchObject([
+      { uid: ORDER_UID, assetAmount: '5', counterAmount: '10', counterToken: { symbol: 'USDC' } },
+    ])
+  })
+
+  it.each([{ orderType: 'TWAP' }, { isEthFlow: true }, { isCrossChain: true }, { isSafeWallet: true }])(
+    'does not list a posted order with %s before the order book does',
+    (overrides) => {
+      const { store, emit } = renderListeners()
+
+      emit(CowWidgetEvents.ON_POSTED_ORDER, posted(overrides))
+
+      expect(getRows(store, 'open-orders')).toBeUndefined()
+    },
+  )
+
+  it('moves a filled order to the activity at once', () => {
+    const { store, emit } = renderListeners()
+    emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
+
+    emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
+
+    expect(getRows(store, 'open-orders')).toEqual([])
+    expect(getRows(store, 'filled-activity', [])).toMatchObject([
+      { orderUid: ORDER_UID, assetAmount: '5', counterAmount: '10', counterToken: { symbol: 'USDC' } },
+    ])
+  })
+
   it('keeps the tab after a Safe posts an order', () => {
     const { store, invalidateQueries, emit } = renderListeners()
     store.set(assetAccountTabAtomFamily(TICKER), 'activity')
 
-    emit(CowWidgetEvents.ON_POSTED_ORDER, { orderUid: ORDER_UID, isSafeWallet: true })
+    emit(CowWidgetEvents.ON_POSTED_ORDER, posted({ isSafeWallet: true }))
 
     expect(store.get(assetAccountTabAtomFamily(TICKER))).toBe('activity')
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
@@ -95,7 +155,7 @@ describe('useWidgetOrderEventListeners', () => {
   it('awaits the posted order in the open orders of the wallet and asset', () => {
     const { store, emit } = renderListeners()
 
-    emit(CowWidgetEvents.ON_POSTED_ORDER, { orderUid: ORDER_UID })
+    emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
 
     expect(store.get(awaitedOpenOrderAtom)).toEqual({
       id: ORDER_UID,
@@ -123,7 +183,7 @@ describe('useWidgetOrderEventListeners', () => {
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
-    expect(store.get(filledOrdersAtom)).toEqual([{ uid: ORDER_UID, chainId: 1 }])
+    expect(store.get(filledOrdersAtom)).toEqual([{ uid: ORDER_UID, chainId: 1, executedBuyAmount: '5' }])
   })
 
   it.each([
@@ -152,7 +212,7 @@ describe('useWidgetOrderEventListeners', () => {
   it('awaits nothing without a connected wallet', () => {
     const { store, emit } = renderListeners(null)
 
-    emit(CowWidgetEvents.ON_POSTED_ORDER, { orderUid: ORDER_UID })
+    emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
     expect(store.get(awaitedOpenOrderAtom)).toBeNull()
@@ -179,7 +239,7 @@ describe('useWidgetOrderEventListeners', () => {
     'stops awaiting the posted order on %s',
     (event) => {
       const { store, emit } = renderListeners()
-      emit(CowWidgetEvents.ON_POSTED_ORDER, { orderUid: ORDER_UID })
+      emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
 
       emit(event, outcome('other'))
       expect(store.get(awaitedOpenOrderAtom)).not.toBeNull()

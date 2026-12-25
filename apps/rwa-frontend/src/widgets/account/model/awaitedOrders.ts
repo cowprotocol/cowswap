@@ -5,6 +5,9 @@ import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 import type { Activity } from '../api/activity'
 import type { OpenOrder } from '../api/openOrders'
 
+export const AWAIT_ORDER_MS = 60_000
+export const AWAITED_ORDER_REFRESH_INTERVAL_MS = 2_000
+
 export interface AwaitedOrder {
   /** Order UID, or the ComposableCoW order hash for a TWAP */
   id: string

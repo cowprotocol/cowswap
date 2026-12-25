@@ -44,6 +44,7 @@ export interface Portfolio {
   /** Chains whose balances are missing or outdated in `holdings` */
   failedChainIds: number[]
   balancesProgress: BalancesProgress
+  isAwaitingFill: boolean
   refreshBalances(): void
   orders: TabData<OpenOrder>
   refreshOrders(): void
@@ -82,6 +83,7 @@ interface PortfolioInput {
   filter: PortfolioFilter
   heldTickersKey: string
   holdings: Holding[] | null
+  isAwaitingFill: boolean
   markets: RwaAssetWithMarket[] | undefined
   marketsData:
     | {
@@ -111,7 +113,7 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
   const params = useMemo((): AccountQueryParams => ({ owner, scope: PORTFOLIO_SCOPE, tokens }), [owner, tokens])
 
   const balances = useAccountBalanceSnapshots(owner, tokens)
-  const { positions, error: balancesError, failedChainIds, refresh: refreshBalances } = balances
+  const { positions, error: balancesError, failedChainIds, isAwaitingFill, refresh: refreshBalances } = balances
   const { loadedChains, totalChains, isFetching, updatedAt, settledAt } = balances
   const balancesProgress = useMemo(
     (): BalancesProgress => ({ loaded: loadedChains, total: totalChains, isLoading: isFetching, updatedAt, settledAt }),
@@ -148,6 +150,7 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
         filter,
         heldTickersKey,
         holdings,
+        isAwaitingFill,
         markets,
         marketsData,
         marketsError,
@@ -170,6 +173,7 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
       filter,
       heldTickersKey,
       holdings,
+      isAwaitingFill,
       markets,
       marketsData,
       marketsError,
@@ -238,6 +242,7 @@ function toPortfolio({
   filter,
   heldTickersKey,
   holdings,
+  isAwaitingFill,
   markets,
   marketsData,
   marketsError,
@@ -276,6 +281,7 @@ function toPortfolio({
     balancesError,
     failedChainIds,
     balancesProgress,
+    isAwaitingFill,
     refreshBalances,
     orders: toTabData(orders, filterLegs),
     refreshOrders,

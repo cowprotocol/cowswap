@@ -12,6 +12,7 @@ import {
   useState,
 } from 'react'
 
+import { AWAIT_ORDER_MS, AWAITED_ORDER_REFRESH_INTERVAL_MS } from './awaitedOrders'
 import { chainsBalancesQueryAtomFamily, type FilledOrder, filledOrdersAtom } from './balanceSnapshotAtoms'
 import { watchChainBalances } from './watchChainBalances'
 import { holdWatcherConnection, splitWatchedChains } from './watcherConnections'
@@ -24,6 +25,7 @@ import {
   mergeSnapshotBalances,
   mergeStreamedBalances,
 } from '../lib/mergeBalances'
+import { pollUntil } from '../lib/pollUntil'
 import { getSupportedChainIds } from '../lib/tradeLeg'
 
 import { type RwaTokenSummary, tokenListQueryAtom } from '@/entities/asset'
@@ -37,13 +39,14 @@ export interface AccountBalances<T extends RwaTokenSummary = RwaTokenSummary> {
   failedChainIds: number[]
   /** Balances are being read over RPC */
   isFetching: boolean
+  isAwaitingFill: boolean
   /** Milliseconds, start of the last finished RPC read, `0` without one */
   readAt: number
   /** Reads the balances over RPC, the stream can be late after a trade */
   refresh(): void
 }
 
-type BalanceReads = Pick<AccountBalances, 'isFetching' | 'readAt' | 'refresh'>
+type BalanceReads = Pick<AccountBalances, 'isFetching' | 'isAwaitingFill' | 'readAt' | 'refresh'>
 type ChainsBalances = Partial<Record<number, MergedBalances>>
 type ReadChain = (chainId: number, isConfirmed?: boolean) => Promise<void>
 
@@ -51,6 +54,10 @@ interface RunningRead {
   readChain: ReadChain
   minBlock: bigint | undefined
   promise: Promise<void>
+}
+
+interface Session {
+  owner: string | undefined
 }
 
 const NO_CHAIN_RESULTS: Atom<ChainBalancesResult[]> = atom([])
@@ -140,13 +147,16 @@ function useBalanceReads(
   const [readsCount, setReadsCount] = useState(0)
   const [readAt, setReadAt] = useState(0)
   const session = useMemo(() => ({ owner }), [owner])
-  const sessionRef = useRef(session)
+  const sessionRef = useRef<Session | null>(session)
   const runningReadsRef = useRef<Partial<Record<number, RunningRead>>>({})
   const tradeBlocksRef = useRef<Partial<Record<number, bigint>>>({})
-  const [filledOrders, setFilledOrders] = useAtom(filledOrdersAtom)
 
   useEffect(() => {
     sessionRef.current = session
+
+    return () => {
+      sessionRef.current = null
+    }
   }, [session])
 
   const readChain = useCallback<ReadChain>(
@@ -199,27 +209,57 @@ function useBalanceReads(
 
   const refresh = useCallback(() => trackReads(chainIds.map(refreshChain)), [chainIds, refreshChain, trackReads])
 
+  const isAwaitingFill = useFilledOrderReads(session, sessionRef, tradeBlocksRef, readChain, trackReads)
+
+  return useMemo(
+    () => ({ isFetching: readsCount > 0, isAwaitingFill, readAt, refresh }),
+    [isAwaitingFill, readAt, readsCount, refresh],
+  )
+}
+
+function useFilledOrderReads(
+  session: Session,
+  sessionRef: RefObject<Session | null>,
+  tradeBlocksRef: RefObject<Partial<Record<number, bigint>>>,
+  readChain: ReadChain,
+  trackReads: (reads: Promise<void>[]) => void,
+): boolean {
+  const [awaitedSessions, setAwaitedSessions] = useState<Session[]>([])
+  const [filledOrders, setFilledOrders] = useAtom(filledOrdersAtom)
+
   useEffect(() => {
     if (!filledOrders.length) return
 
-    const readFilledOrder = async ({ uid, chainId }: FilledOrder): Promise<void> => {
-      const block = await getLastTradeBlock(chainId, uid).catch(() => undefined)
-      const knownBlock = tradeBlocksRef.current[chainId]
+    const readFilledOrder = async ({ uid, chainId, executedBuyAmount }: FilledOrder): Promise<void> => {
+      const isActive = (): boolean => sessionRef.current === session
+      const isRead = await pollUntil(
+        async () => {
+          const block = await getLastTradeBlock(chainId, uid, executedBuyAmount)
+          const knownBlock = tradeBlocksRef.current[chainId]
 
-      if (block !== undefined && (knownBlock === undefined || block > knownBlock)) {
-        tradeBlocksRef.current[chainId] = block
-      }
+          if (knownBlock === undefined || block > knownBlock) tradeBlocksRef.current[chainId] = block
 
-      const read = (): Promise<void> => readChain(chainId, block !== undefined)
+          await readChain(chainId, true).catch(() => readChain(chainId, true))
 
-      return read().catch(read)
+          return true
+        },
+        { intervalMs: AWAITED_ORDER_REFRESH_INTERVAL_MS, until: Date.now() + AWAIT_ORDER_MS, isActive },
+      )
+
+      if (!isRead && isActive()) await readChain(chainId)
     }
 
+    const awaited = filledOrders.map(() => ({ ...session }))
+    const reads = filledOrders.map(readFilledOrder)
     setFilledOrders((orders) => orders.filter((order) => !filledOrders.includes(order)))
-    trackReads(filledOrders.map(readFilledOrder))
-  }, [filledOrders, readChain, setFilledOrders, trackReads])
+    setAwaitedSessions((sessions) => [...sessions, ...awaited])
+    void Promise.allSettled(reads).then(() =>
+      setAwaitedSessions((sessions) => sessions.filter((item) => !awaited.includes(item))),
+    )
+    trackReads(reads)
+  }, [filledOrders, readChain, session, sessionRef, setFilledOrders, trackReads, tradeBlocksRef])
 
-  return useMemo(() => ({ isFetching: readsCount > 0, readAt, refresh }), [readAt, readsCount, refresh])
+  return awaitedSessions.some(({ owner }) => owner === session.owner)
 }
 
 function withoutKey<T>(record: Partial<Record<number, T>>, key: number): Partial<Record<number, T>> {

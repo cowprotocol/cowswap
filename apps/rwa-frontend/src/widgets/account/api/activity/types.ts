@@ -13,6 +13,7 @@ export interface Activity extends TradeLeg {
   timestamp: number | null
   txHash: string | null
   orderUid: string | null
+  filledOrder?: FilledOrderTotals
 }
 
 export type ActivityKind = 'trade'
@@ -28,4 +29,10 @@ export interface ActivityQuery {
   /** Only the activity involving these tokens is returned */
   tokens: RwaTokenSummary[]
   limit: number
+}
+
+export interface FilledOrderTotals {
+  until: number
+  assetAmount: string
+  counterAmount: string
 }

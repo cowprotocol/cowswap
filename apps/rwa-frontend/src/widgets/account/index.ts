@@ -2,10 +2,22 @@ export type { Activity } from './api/activity'
 export type { OpenOrder } from './api/openOrders'
 export { formatAssetAmount } from './lib/formatTradeLeg'
 export type { TradeLeg } from './lib/tradeLeg'
-export { activityQueryAtomFamily, type AccountQueryParams, openOrdersQueryAtomFamily } from './model/accountQueryAtoms'
-export { awaitedActivityOrderAtom, awaitedOpenOrderAtom, type AwaitedOrder } from './model/awaitedOrders'
+export {
+  activityQueryAtomFamily,
+  type AccountQueryParams,
+  addFilledOrderAtom,
+  addPostedOrderAtom,
+  openOrdersQueryAtomFamily,
+} from './model/accountQueryAtoms'
+export {
+  AWAIT_ORDER_MS,
+  awaitedActivityOrderAtom,
+  awaitedOpenOrderAtom,
+  type AwaitedOrder,
+  isAwaitingOpenOrder,
+} from './model/awaitedOrders'
 export type { Position } from './lib/chainBalances'
-export { isWaitingForTabData, type TabDataState } from './lib/isWaitingForTabData'
+export { isWaitingForActivity, isWaitingForTabData, type TabDataState } from './lib/isWaitingForTabData'
 export { filledOrdersAtom } from './model/balanceSnapshotAtoms'
 export { type AccountBalanceSnapshots, useAccountBalanceSnapshots } from './model/useAccountBalanceSnapshots'
 export { type AccountBalances, useAccountBalances } from './model/useAccountBalances'

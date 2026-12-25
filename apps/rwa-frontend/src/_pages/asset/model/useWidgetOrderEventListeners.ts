@@ -15,14 +15,15 @@ import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
 import {
+  addFilledOrderAtom,
+  addPostedOrderAtom,
+  AWAIT_ORDER_MS,
   awaitedActivityOrderAtom,
   awaitedOpenOrderAtom,
   type AwaitedOrder,
   filledOrdersAtom,
   type OpenOrder,
 } from '@/widgets/account'
-
-const AWAIT_ORDER_MS = 60_000
 
 const ORDER_CLOSED_EVENTS = [
   CowWidgetEvents.ON_FULFILLED_ORDER,
@@ -61,9 +62,12 @@ export function useWidgetOrderEventListeners({
     return [
       {
         event: CowWidgetEvents.ON_POSTED_ORDER,
-        handler: ({ orderUid, isSafeWallet }) => {
+        handler: (payload) => {
+          const { orderUid, isSafeWallet } = payload
+
           if (!isSafeWallet) store.set(assetAccountTabAtomFamily(ticker), 'orders')
           store.set(awaitedOpenOrderAtom, getAwaitedOrder(orderUid, address, ticker))
+          if (address) store.set(addPostedOrderAtom, { owner: address, scope: ticker, tokens }, payload)
           refreshAccount()
         },
       },
@@ -73,11 +77,15 @@ export function useWidgetOrderEventListeners({
           const { order } = payload
 
           store.set(awaitedOpenOrderAtom, (awaited) => (awaited?.id === order.uid ? null : awaited))
-          if (event === CowWidgetEvents.ON_FULFILLED_ORDER) removeOpenOrder(order.uid)
           if (event === CowWidgetEvents.ON_FULFILLED_ORDER && isAssetSwap(tokens, payload)) {
+            if (address) store.set(addFilledOrderAtom, { owner: address, scope: ticker, tokens }, payload)
             store.set(awaitedActivityOrderAtom, getAwaitedOrder(order.uid, address, ticker))
-            store.set(filledOrdersAtom, (orders) => [...orders, { uid: order.uid, chainId: payload.chainId }])
+            store.set(filledOrdersAtom, (orders) => [
+              ...orders,
+              { uid: order.uid, chainId: payload.chainId, executedBuyAmount: order.executedBuyAmount },
+            ])
           }
+          removeOpenOrder(order.uid)
           refreshAccount()
         },
       })),

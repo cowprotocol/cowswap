@@ -22,6 +22,10 @@ jest.mock('../api/waitForCancellation', () => ({
   ...jest.requireActual('../api/waitForCancellation'),
   waitForCancellation: jest.fn(),
 }))
+jest.mock('@/shared/api', () => ({
+  ...jest.requireActual('@/shared/api'),
+  orderBookApi: { getOrder: jest.fn().mockRejectedValue(new Error('failed')) },
+}))
 jest.mock('../api/activity', () => ({ activityProvider: { getActivity: jest.fn() } }))
 
 describe('openOrdersQueryAtomFamily', () => {
@@ -75,7 +79,7 @@ describe('openOrdersQueryAtomFamily', () => {
       false,
     ],
   ])('%s balances after %s', async (_result, change, latest, isRefreshed) => {
-    ;(getOpenOrders as jest.Mock).mockResolvedValue([{ uid: 'limit', filledFraction: 0 }])
+    ;(getOpenOrders as jest.Mock).mockResolvedValue([{ uid: 'limit', chainId: 1, filledFraction: 0 }])
     const queryClient = new QueryClient()
     const store = createStore()
     store.set(queryClientAtom, queryClient)
@@ -87,6 +91,7 @@ describe('openOrdersQueryAtomFamily', () => {
     expect(queryClient.getQueryState(balancesKey)?.isInvalidated).toBe(false)
     ;(getOpenOrders as jest.Mock).mockResolvedValue(latest)
     await store.get(queryAtom).refetch()
+    await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(queryClient.getQueryState(balancesKey)?.isInvalidated).toBe(isRefreshed)
 

@@ -1,7 +1,6 @@
 import {
   areAddressesEqual,
   type EnrichedOrder,
-  OrderKind,
   OrderStatus,
   SigningScheme,
   type SupportedChainId,
@@ -12,6 +11,7 @@ import { collectTwapOrders } from './twapOrders'
 
 import { getChainOrders, sortNewestFirst } from '../lib/chainOrders'
 import { collectPages } from '../lib/collectPages'
+import { getFilledFraction, toFraction } from '../lib/filledFraction'
 import { getOrderType, type OrderType } from '../lib/orderType'
 import { getSupportedChainIds, resolveCounterTokens, settleChains, type TradeLeg, toTradeLeg } from '../lib/tradeLeg'
 
@@ -45,6 +45,7 @@ export interface OpenOrder extends TradeLeg {
   cowShedTwap?: CowShedTwap
   /** Set for a TWAP */
   twapSchedule?: TwapSchedule
+  postedUntil?: number
 }
 
 export interface OpenOrdersQuery {
@@ -101,15 +102,6 @@ function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: Rwa
     },
     { pageSize: ORDERS_PAGE_SIZE, maxPages: MAX_ORDERS_PAGES },
   )
-}
-
-function getFilledFraction(order: EnrichedOrder): number {
-  const [executed, total] =
-    order.kind === OrderKind.SELL
-      ? [order.executedSellAmountBeforeFees, order.sellAmount]
-      : [order.executedBuyAmount, order.buyAmount]
-
-  return toFraction(BigInt(executed), BigInt(total))
 }
 
 function getOrderDetails(order: EnrichedOrder): Omit<OpenOrder, keyof TradeLeg> {
@@ -175,13 +167,6 @@ function isBeingCancelled(order: EnrichedOrder): boolean {
     getFilledFraction(order) < 1 &&
     Date.now() - Date.parse(order.creationDate) <= CANCELLATION_BUFFER_MS
   )
-}
-
-function toFraction(executed: bigint, total: bigint): number {
-  if (total === 0n) return 0
-
-  // Basis points keep the bigint division exact enough for a percentage
-  return Number((executed * 10_000n) / total) / 10_000
 }
 
 function toTwapSchedule({

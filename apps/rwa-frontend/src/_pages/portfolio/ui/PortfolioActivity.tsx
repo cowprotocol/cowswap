@@ -2,7 +2,7 @@ import { type ReactNode, useEffect } from 'react'
 
 import type { Portfolio } from '../model/usePortfolio'
 
-import { ActivityTable, isWaitingForTabData } from '@/widgets/account'
+import { ActivityTable, isWaitingForActivity } from '@/widgets/account'
 
 interface PortfolioActivityProps {
   portfolio: Portfolio
@@ -16,7 +16,7 @@ export function PortfolioActivity({ portfolio, openedAt }: PortfolioActivityProp
 
   return (
     <ActivityTable
-      activity={isWaitingForTabData(activity, openedAt) ? undefined : activity.data}
+      activity={isWaitingForActivity(activity, openedAt) ? undefined : activity.data}
       error={activity.isFetching ? null : activity.error}
       emptyText="No activity yet"
       getLogoUrl={getTokenLogoUrl}

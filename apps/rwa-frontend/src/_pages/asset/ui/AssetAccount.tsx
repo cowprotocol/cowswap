@@ -22,7 +22,10 @@ import {
   AccountTabs,
   ActivityTable,
   activityQueryAtomFamily,
+  awaitedOpenOrderAtom,
   ConnectPrompt,
+  isAwaitingOpenOrder,
+  isWaitingForActivity,
   isWaitingForTabData,
   OpenOrdersTable,
   openOrdersQueryAtomFamily,
@@ -60,10 +63,14 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
   // Kept here rather than in the tab so switching tabs doesn't reopen the balance streams
   const balances = useAccountBalances(address, asset.tokens)
   const orders = useOpenOrders(address, asset)
+  const isPostedOrderMissing = useIsPostedOrderMissing(address, asset.ticker, orders)
   const [openedAt] = useState(() => Date.now())
   const arePositionsLoading =
-    !!address && ((balances.isFetching && balances.readAt < openedAt) || (!balances.positions && !balances.error))
-  const areOrdersLoading = isWaitingForTabData(orders, openedAt)
+    !!address &&
+    (balances.isAwaitingFill ||
+      (balances.isFetching && balances.readAt < openedAt) ||
+      (!balances.positions && !balances.error))
+  const areOrdersLoading = isPostedOrderMissing || isWaitingForTabData(orders, openedAt)
   const tabs: AccountTab<AssetAccountTab>[] = [
     { id: 'overview', title: 'Overview' },
     {
@@ -121,7 +128,7 @@ function AssetActivity({ asset, params, openedAt }: AssetActivityProps): ReactNo
 
   return (
     <ActivityTable
-      activity={isWaitingForTabData(activity, openedAt) ? undefined : activity.data}
+      activity={isWaitingForActivity(activity, openedAt) ? undefined : activity.data}
       error={activity.isFetching ? null : activity.error}
       emptyText={`You have no ${params.scope} activity yet`}
       getLogoUrl={useTokenLogoUrl(asset)}
@@ -143,6 +150,12 @@ function AssetOpenOrders({ asset, params, isLoading }: AssetOpenOrdersProps): Re
       getLogoUrl={useTokenLogoUrl(asset)}
     />
   )
+}
+
+function useIsPostedOrderMissing(address: string | undefined, scope: string, { data }: TabDataState): boolean {
+  const awaitedOrder = useAtomValue(awaitedOpenOrderAtom)
+
+  return !!address && !data?.length && isAwaitingOpenOrder(awaitedOrder, { owner: address, scope }, undefined)
 }
 
 function useOpenOrders(address: string | undefined, asset: RwaAsset): TabDataState {

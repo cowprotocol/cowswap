@@ -129,16 +129,9 @@ describe('useAccountBalances', () => {
     },
   )
 
-  it.each([
-    ['at the block of its trade', '1', 123n],
-    ['without the block when the trade is not found', '9', undefined],
-  ])('reads the balance of a filled order %s', async (_, expected, block) => {
+  it('reads the balance of a filled order at the block of its trade, once the trade is listed', async () => {
     const tokens = TOKENS.slice(0, 1)
-    jest.mocked(getLastTradeBlock).mockImplementation(async () => {
-      if (block === undefined) throw new Error('No trades')
-
-      return block
-    })
+    jest.mocked(getLastTradeBlock).mockReset().mockRejectedValueOnce(new Error('No trades')).mockResolvedValue(123n)
     jest
       .mocked(readTokenBalances)
       .mockReset()
@@ -157,12 +150,14 @@ describe('useAccountBalances', () => {
     const { result } = renderHook(() => useAccountBalances(OWNER, tokens), { wrapper })
     await waitFor(() => expect(result.current.positions).toHaveLength(1))
 
-    act(() => store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 1 }]))
-    await waitFor(() => expect(result.current.readAt).toBeGreaterThan(0))
+    act(() => store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 1, executedBuyAmount: '1' }]))
+    expect(result.current.isAwaitingFill).toBe(true)
+    expect(readTokenBalances).not.toHaveBeenCalled()
+    await waitFor(() => expect(result.current.isAwaitingFill).toBe(false), { timeout: 4_000 })
 
     expect(readTokenBalances).toHaveBeenCalledTimes(1)
-    expect(readTokenBalances).toHaveBeenCalledWith(1, OWNER, [AAPLX_MAINNET.address], block)
-    expect(result.current.positions?.[0].balance).toBe(expected)
+    expect(readTokenBalances).toHaveBeenCalledWith(1, OWNER, [AAPLX_MAINNET.address], 123n)
+    expect(result.current.positions?.[0].balance).toBe('1')
     expect(store.get(filledOrdersAtom)).toEqual([])
   })
 
@@ -191,7 +186,7 @@ describe('useAccountBalances', () => {
       await new Promise((resolve) => setTimeout(resolve, 5))
     }
     await act(async () => {
-      if (kind === 'fill') store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 42161 }])
+      if (kind === 'fill') store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 42161, executedBuyAmount: '1' }])
       else result.current.refresh()
     })
     await waitFor(() => expect(result.current.readAt).toBeGreaterThan(0))
@@ -255,7 +250,8 @@ describe('useAccountBalances', () => {
       return {
         connect: (owner) => rerender({ owner }),
         reads,
-        fillOrder: () => act(async () => store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 1 }])),
+        fillOrder: () =>
+          act(async () => store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 1, executedBuyAmount: '1' }])),
         getBalance: () => result.current.positions?.[0]?.balance,
         refresh: () => act(() => result.current.refresh()),
         stream: (balance) => act(() => callbacks?.onBalances({ [TOKEN_KEY]: balance })),

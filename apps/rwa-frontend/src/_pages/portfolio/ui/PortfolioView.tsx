@@ -75,7 +75,7 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
   const { filteredHoldings, balancesProgress, orders, activity } = portfolio
   const [openedAt] = useState(() => Date.now())
   const arePositionsLoading = filteredHoldings
-    ? balancesProgress.isLoading && balancesProgress.settledAt < openedAt
+    ? portfolio.isAwaitingFill || (balancesProgress.isLoading && balancesProgress.settledAt < openedAt)
     : !portfolio.balancesError
   const areOrdersLoading = isWaitingForTabData(orders, openedAt)
 
