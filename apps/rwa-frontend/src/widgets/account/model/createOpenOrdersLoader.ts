@@ -75,12 +75,11 @@ export function createOpenOrdersLoader(query: OpenOrdersQuery, queryKey: QueryKe
 
       added.forEach(({ uid }) => addedPostedUids.add(uid))
       addOrders(queryClient, added.filter(isRecent))
-      added
-        .filter((order) => !isRecent(order))
-        .slice(0, MAX_POSTED_ORDERS_BY_ID)
-        .forEach(
-          (order) => void addOlderPosted(queryClient, order, onClosed).catch(() => addedPostedUids.delete(order.uid)),
-        )
+      void loadInBatches(
+        added.filter((order) => !isRecent(order)),
+        ({ uid }) => getKnownOrders(queryClient).some((order) => order.uid === uid),
+        (order) => addOlderPosted(queryClient, order, onClosed).catch(() => void addedPostedUids.delete(order.uid)),
+      )
     },
     loadAll: async (queryClient, onClosedOrFilled) => {
       const startedAt = Date.now()
@@ -123,6 +122,18 @@ async function loadClosedPostedUids(known: OpenOrder[], loaded: OpenOrder[]): Pr
   )
 
   return uids.flat()
+}
+
+async function loadInBatches(
+  orders: OpenOrder[],
+  isKnown: (order: OpenOrder) => boolean,
+  load: (order: OpenOrder) => Promise<void>,
+): Promise<void> {
+  for (let start = 0; start < orders.length; start += MAX_POSTED_ORDERS_BY_ID) {
+    const batch = orders.slice(start, start + MAX_POSTED_ORDERS_BY_ID)
+
+    await Promise.all(batch.filter((order) => !isKnown(order)).map(load))
+  }
 }
 
 function reportClosedOrFilled(known: OpenOrder[], latest: OpenOrder[], onClosedOrFilled: OnClosedOrFilled): void {

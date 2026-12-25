@@ -121,7 +121,7 @@ describe('useWidgetOrderEventListeners', () => {
     expect(store.get(postedOrdersAtom)).toMatchObject([
       { id: ORDER_UID, owner: OWNER, type: 'limit', inputAmount: '10', outputAmount: '5' },
     ])
-    expect(localStorage.getItem('rwaPostedOrders:v1')).toContain(ORDER_UID)
+    expect(localStorage.getItem('rwaPostedOrders:prod:v1')).toContain(ORDER_UID)
   })
 
   it('remembers a posted order for the wallet that placed it, also after another one is connected', () => {
@@ -145,7 +145,7 @@ describe('useWidgetOrderEventListeners', () => {
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
     expect(getRows(store, 'filled-activity', [])).toMatchObject([
-      { orderUid: ORDER_UID, assetAmount: '5', counterAmount: '10', counterToken: { symbol: 'USDC' } },
+      { order: { uid: ORDER_UID }, tradedTokens: [{ chainId: 1 }, { symbol: 'USDC' }] },
     ])
   })
 
@@ -177,7 +177,9 @@ describe('useWidgetOrderEventListeners', () => {
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
-    expect(store.get(filledOrdersAtom)).toEqual([{ owner: OWNER, uid: ORDER_UID, chainId: 1, executedBuyAmount: '5' }])
+    expect(store.get(filledOrdersAtom)).toMatchObject([
+      { owner: OWNER, uid: ORDER_UID, chainId: 1, executedBuyAmount: '5' },
+    ])
   })
 
   it.each([

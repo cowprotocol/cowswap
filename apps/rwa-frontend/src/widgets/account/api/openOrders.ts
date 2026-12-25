@@ -100,13 +100,18 @@ export async function refreshOpenOrders(
 ): Promise<OrdersRefresh> {
   const [bookOrders, twaps] = await Promise.all([
     orderBookApi.getOrders({ owner, offset: 0, limit: NEWEST_ORDERS_LIMIT }, { chainId }),
-    getNewestTwapOrders(chainId, owner, NEWEST_ORDERS_LIMIT).catch((): TwapOrder[] => []),
+    getNewestTwapOrders(chainId, owner, NEWEST_ORDERS_LIMIT).catch(() => null),
   ])
   const wholeOrders = bookOrders.filter((order) => getOrderType(order) !== 'twap')
-  const newestUids = [...wholeOrders.map(({ uid }) => uid), ...twaps.map(({ eventId }) => eventId)]
+  const replacedParts = twaps ? known.filter(isTwapPart) : []
+  const newestUids = [
+    ...wholeOrders.map(({ uid }) => uid),
+    ...(twaps ?? []).map(({ eventId }) => eventId),
+    ...replacedParts.map(({ uid }) => uid),
+  ]
   const newestOrders = [
     ...wholeOrders.map((order) => toBookOpenOrder(chainId, tokens, order)),
-    ...twaps.map((twap) => toTwapOpenOrder(chainId, tokens, twap)),
+    ...(twaps ?? []).map((twap) => toTwapOpenOrder(chainId, tokens, twap)),
   ].flatMap((order) => order ?? [])
   const olderOrders = await loadOrdersById(
     chainId,
@@ -226,6 +231,10 @@ function isBeingCancelled(order: EnrichedOrder): boolean {
   )
 }
 
+function isTwapPart({ type, twapSchedule }: OpenOrder): boolean {
+  return type === 'twap' && !twapSchedule
+}
+
 async function loadOrdersById(
   chainId: SupportedChainId,
   known: OpenOrder[],
@@ -233,7 +242,7 @@ async function loadOrdersById(
 ): Promise<OrdersRefresh> {
   const results = await Promise.all(
     known
-      .filter(({ type, twapSchedule }) => type !== 'twap' || twapSchedule)
+      .filter((order) => !isTwapPart(order))
       .slice(0, MAX_ORDERS_BY_ID)
       .map((order) =>
         getOpenOrder(chainId, order, tokens).then(

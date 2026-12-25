@@ -178,7 +178,11 @@ describe('useAccountBalances', () => {
     const { result } = renderHook(() => useAccountBalances(OWNER, tokens), { wrapper })
     await waitFor(() => expect(result.current.positions).toHaveLength(1))
 
-    act(() => store.set(filledOrdersAtom, [{ owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1' }]))
+    act(() =>
+      store.set(filledOrdersAtom, [
+        { owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1', until: Infinity },
+      ]),
+    )
     expect(result.current.isAwaitingFill).toBe(true)
     expect(readTokenBalances).not.toHaveBeenCalled()
     await waitFor(() => expect(result.current.isAwaitingFill).toBe(false), { timeout: 4_000 })
@@ -215,7 +219,9 @@ describe('useAccountBalances', () => {
     }
     await act(async () => {
       if (kind === 'fill')
-        store.set(filledOrdersAtom, [{ owner: OWNER, uid: '0xorder', chainId: 42161, executedBuyAmount: '1' }])
+        store.set(filledOrdersAtom, [
+          { owner: OWNER, uid: '0xorder', chainId: 42161, executedBuyAmount: '1', until: Infinity },
+        ])
       else result.current.refresh()
     })
     await waitFor(() => expect(result.current.isFetching).toBe(false))
@@ -234,8 +240,24 @@ describe('useAccountBalances', () => {
 
     act(() =>
       store.set(filledOrdersAtom, [
-        { owner: AAPLX_MAINNET.address, uid: '0xorder', chainId: 1, executedBuyAmount: '1' },
+        { owner: AAPLX_MAINNET.address, uid: '0xorder', chainId: 1, executedBuyAmount: '1', until: Infinity },
       ]),
+    )
+
+    expect(result.current.isAwaitingFill).toBe(false)
+    expect(store.get(filledOrdersAtom)).toHaveLength(1)
+  })
+
+  it('does not wait for a filled order that is found again too late', async () => {
+    const tokens = TOKENS.slice(0, 1)
+    const store = createStore()
+    store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
+    const { result } = renderHook(() => useAccountBalances(OWNER, tokens), { wrapper })
+    await waitFor(() => expect(result.current.positions).toHaveLength(1))
+
+    act(() =>
+      store.set(filledOrdersAtom, [{ owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1', until: 0 }]),
     )
 
     expect(result.current.isAwaitingFill).toBe(false)
@@ -321,9 +343,12 @@ describe('useAccountBalances with reads that overlap a filled order', () => {
       reads,
       fillOrder: () =>
         act(async () =>
-          store.set(filledOrdersAtom, [{ owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1' }]),
+          store.set(filledOrdersAtom, [
+            { owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1', until: Infinity },
+          ]),
         ),
       getBalance: () => result.current.positions?.[0]?.balance,
+      isAwaitingFill: () => result.current.isAwaitingFill,
       refresh: () => act(() => result.current.refresh()),
       stream: (balance) => act(() => callbacks?.onBalances({ [TOKEN_KEY]: balance })),
     }
@@ -377,6 +402,17 @@ describe('useAccountBalances with reads that overlap a filled order', () => {
     await reads[0].resolve('5')
 
     expect(getBalance()).toBe('9')
+  })
+
+  it('does not wait for the read of a fill from before the same wallet was connected again', async () => {
+    const { connect, fillOrder, isAwaitingFill } = await openBalances()
+    await fillOrder()
+    expect(isAwaitingFill()).toBe(true)
+
+    connect(undefined)
+    connect(OWNER)
+
+    expect(isAwaitingFill()).toBe(false)
   })
 
   it.each(['a refresh', 'the read of the fill'])('keeps a balance streamed during %s', async (kind) => {

@@ -10,10 +10,9 @@ import { atomWithQuery } from 'jotai-tanstack-query'
 import { AWAIT_ORDER_MS } from './awaitedOrders'
 import { awaitedFillsQueryAtomFamily } from './balanceSnapshotAtoms'
 
-import { type FilledOrderData, toFilledActivity } from '../lib/filledActivity'
+import { type FilledOrderData, type FilledTrade, toFilledActivity } from '../lib/filledActivity'
 import { findAssetToken, resolveCounterTokens } from '../lib/tradeLeg'
 
-import type { Activity } from '../api/activity'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT, type TokenMetadata } from '@/shared/api'
@@ -33,7 +32,7 @@ export const filledActivityQueryAtomFamily = atomFamily(
   (owner: string) =>
     atomWithQuery(() => ({
       queryKey: getFilledActivityQueryKey(owner),
-      queryFn: (): Activity[] => [],
+      queryFn: (): FilledTrade[] => [],
       initialData: [],
       enabled: false,
       staleTime: Infinity,
@@ -46,25 +45,27 @@ export async function addFilledActivity(
   { owner, tokens }: FilledOrderParams,
   { chainId, order, counterToken }: FilledOrderInfo,
 ): Promise<void> {
-  const now = Date.now()
-  const item = toFilledActivity(chainId, order, tokens, now, now + AWAIT_ORDER_MS)
+  const filledAt = Date.now()
+  const trade: FilledTrade = {
+    chainId,
+    order,
+    tradedTokens: counterToken ? [counterToken] : [],
+    filledAt,
+    until: filledAt + AWAIT_ORDER_MS,
+  }
+  const item = toFilledActivity(trade, tokens)
 
   if (!item) return
 
-  const isKnown = !!counterToken && areAddressesEqual(counterToken.address, item.counterTokenAddress)
-  const add = (added: Activity): void =>
-    void queryClient.setQueryData<Activity[]>(getFilledActivityQueryKey(owner), (filled = []) => [
-      added,
-      ...filled.filter(({ id }) => id !== added.id),
-    ])
+  const [{ assetToken, counterToken: counter }] = item.counterToken
+    ? [item]
+    : await resolveCounterTokens(chainId, [item])
+  const added = { ...trade, tradedTokens: counter ? [assetToken, counter] : [assetToken] }
 
-  if (isKnown) {
-    add({ ...item, counterToken })
-    return
-  }
-
-  const [resolved] = await resolveCounterTokens(chainId, [item])
-  add(resolved)
+  queryClient.setQueryData<FilledTrade[]>(getFilledActivityQueryKey(owner), (filled = []) => [
+    added,
+    ...filled.filter((known) => known.order.uid !== order.uid),
+  ])
 }
 
 export function createIsAwaitingFillAtom(owner: string | undefined, tokens: RwaTokenSummary[]): Atom<boolean> {
@@ -74,8 +75,9 @@ export function createIsAwaitingFillAtom(owner: string | undefined, tokens: RwaT
     const awaited = get(awaitedFillsQueryAtomFamily(owner)).data
 
     return get(filledActivityQueryAtomFamily(owner)).data.some(
-      ({ assetToken, orderUid }) =>
-        !!orderUid && awaited.includes(orderUid) && !!findAssetToken(tokens, assetToken.chainId, assetToken.address),
+      ({ chainId, order }) =>
+        awaited.includes(order.uid) &&
+        [order.sellToken, order.buyToken].some((address) => findAssetToken(tokens, chainId, address)),
     )
   })
 }

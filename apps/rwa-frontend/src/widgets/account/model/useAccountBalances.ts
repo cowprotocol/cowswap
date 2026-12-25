@@ -220,7 +220,7 @@ function useFilledOrderReads(
   readChain: ReadChain,
   trackReads: (reads: Promise<void>[]) => void,
 ): boolean {
-  const [awaitedSessions, setAwaitedSessions] = useState<Session[]>([])
+  const [awaitedReads, setAwaitedReads] = useState<{ session: Session }[]>([])
   const [filledOrders, setFilledOrders] = useAtom(filledOrdersAtom)
 
   useEffect(() => {
@@ -247,20 +247,21 @@ function useFilledOrderReads(
 
     const { owner } = session
     const ownOrders = filledOrders.filter((order) => !!owner && areAddressesEqual(order.owner, owner))
-    setFilledOrders((orders) => orders.filter((order) => !filledOrders.includes(order)))
-
     if (!ownOrders.length) return
 
-    const awaited = ownOrders.map(() => ({ ...session }))
-    const reads = ownOrders.map(readFilledOrder)
-    setAwaitedSessions((sessions) => [...sessions, ...awaited])
+    setFilledOrders((orders) => orders.filter((order) => !ownOrders.includes(order)))
+
+    const recentOrders = ownOrders.filter(({ until }) => until > Date.now())
+    const awaited = recentOrders.map(() => ({ session }))
+    const reads = recentOrders.map(readFilledOrder)
+    setAwaitedReads((items) => [...items, ...awaited])
     void Promise.allSettled(reads).then(() =>
-      setAwaitedSessions((sessions) => sessions.filter((item) => !awaited.includes(item))),
+      setAwaitedReads((items) => items.filter((item) => !awaited.includes(item))),
     )
     trackReads(reads)
   }, [filledOrders, readChain, session, sessionRef, setFilledOrders, trackReads, tradeBlocksRef])
 
-  return awaitedSessions.some(({ owner }) => owner === session.owner)
+  return awaitedReads.some((read) => read.session === session)
 }
 
 function useKnownBalances(

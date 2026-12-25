@@ -15,6 +15,8 @@ export interface FilledOrder {
   uid: string
   chainId: SupportedChainId
   executedBuyAmount: string
+  /** ms */
+  until: number
 }
 
 export interface TradedBalances {

@@ -16,7 +16,12 @@ import {
 import { awaitedFillsQueryAtomFamily, chainBalancesQueryAtomFamily, filledOrdersAtom } from './balanceSnapshotAtoms'
 import { knownBalancesAtom } from './knownBalancesAtom'
 import { loadChainBalanceSnapshot } from './loadChainBalances'
-import { addPostedOrderAtom, POSTED_ORDERS_STORAGE_KEY } from './postedOrdersAtom'
+import {
+  addPostedOrderAtom,
+  POSTED_ORDERS_STORAGE_KEY,
+  postedOrdersAtom,
+  removePostedOrdersAtom,
+} from './postedOrdersAtom'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
 import { getKnownBalancesKey } from '../lib/knownBalances'
@@ -330,6 +335,53 @@ describe('open orders polling', () => {
     expect(getUids()).toEqual(['part', 'limit'])
   })
 
+  it('replaces the TWAP parts with the TWAP at once when the TWAP service works again', async () => {
+    const fullAppData = JSON.stringify({ metadata: { orderClass: { orderClass: 'twap' } } })
+    mockOrders(async () => [{ ...LIMIT, uid: 'part', fullAppData }, LIMIT])
+    getTwapOrdersMock.mockRejectedValue(new Error('failed'))
+    const getUids = await openPage('twap-recovery')
+    expect(getUids()).toEqual(['part', 'limit'])
+
+    getTwapOrdersMock.mockImplementation(async ({ chainId }) => ({ items: chainId === 1 ? [NEWER_TWAP] : [] }))
+    await jest.advanceTimersByTimeAsync(2_100)
+    expect(getUids()).toEqual(['twap', 'limit'])
+  })
+
+  it('checks every order that was posted long ago, 5 at a time, while the networks are still loading', async () => {
+    const orderUids = Array.from({ length: 12 }, (_, index) => `posted-${index}`)
+    orderUids.forEach((orderUid) => store.set(addPostedOrderAtom, { ...POSTED, orderUid }))
+    await jest.advanceTimersByTimeAsync(61_000)
+    mockOrders(() => new Promise(() => undefined))
+    getOrderMock.mockImplementation(async (uid) => {
+      await new Promise((resolve) => setTimeout(resolve, 300))
+
+      return { ...LIMIT, uid }
+    })
+    const getUids = await openPage('posted-batches')
+    expect(getOrderMock).toHaveBeenCalledTimes(5)
+
+    await jest.advanceTimersByTimeAsync(900)
+    expect(getUids()?.sort()).toEqual([...orderUids].sort())
+  })
+
+  it('keeps the posted orders in memory while the browser blocks the storage', () => {
+    const blocked = jest.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const getIds = (): string[] => store.get(postedOrdersAtom).map(({ id }) => id)
+    store.set(addPostedOrderAtom, { ...POSTED, orderUid: 'first' })
+    store.set(addPostedOrderAtom, { ...POSTED, orderUid: 'second' })
+    const added = getIds()
+    store.set(removePostedOrdersAtom, ['second'])
+    const rest = getIds()
+    blocked.mockRestore()
+    warn.mockRestore()
+
+    expect(added).toEqual(['second', 'first'])
+    expect(rest).toEqual(['first'])
+  })
+
   it('adds an order that is placed elsewhere within 2 seconds on a network with open orders', async () => {
     mockOrders(async () => [LIMIT])
     const getUids = await openPage('elsewhere')
@@ -442,6 +494,23 @@ describe('when an order is filled', () => {
     expect(getOtherActivity()).toEqual([['limit:filled', '1000000']])
   })
 
+  it('shows a swap of one asset for another in the activity of both', async () => {
+    const executed = { executedBuyAmount: '7', executedSellAmount: '5', executedSellAmountBeforeFees: '5' }
+    const order = { ...FILLED, ...executed, sellToken: OTHER_ASSET.address, buyToken: AAPLX_MAINNET.address }
+    const other = { owner: OWNER, scope: 'swap-other', tokens: [OTHER_ASSET] }
+    mockOrders(async () => [])
+    await openPage('swap-asset')
+    store.set(addFilledOrderAtom, getParams('swap-asset'), { chainId: 1, order })
+    await jest.advanceTimersByTimeAsync(100)
+
+    expect(store.get(activityQueryAtomFamily(getParams('swap-asset'))).data).toMatchObject([
+      { side: 'buy', assetAmount: '7', counterAmount: '5' },
+    ])
+    expect(store.get(activityQueryAtomFamily(other)).data).toMatchObject([
+      { side: 'sell', assetAmount: '5', counterAmount: '7', counterToken: { symbol: AAPLX_MAINNET.symbol } },
+    ])
+  })
+
   it('shows only the part of it that is not listed yet', async () => {
     const listed = { ...TRADE, buyAmount: '400000', sellAmount: '91600000' }
     getTradesMock.mockImplementation(async (_params, { chainId }) => (chainId === 1 ? [listed] : []))
@@ -531,7 +600,7 @@ describe('when an order is filled', () => {
     getOrderMock.mockResolvedValue(FILLED)
     await jest.advanceTimersByTimeAsync(2_100)
 
-    expect(store.get(filledOrdersAtom)).toEqual([
+    expect(store.get(filledOrdersAtom)).toMatchObject([
       { owner: OWNER, uid: 'limit', chainId: 1, executedBuyAmount: '1000000' },
     ])
     expect(store.get(knownBalancesAtom)[knownKey]?.[1]?.balances).toEqual({ [tokenKey]: '1000000' })

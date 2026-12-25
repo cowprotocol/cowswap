@@ -1,32 +1,43 @@
-import type { EnrichedOrder } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, type EnrichedOrder } from '@cowprotocol/cow-sdk'
 
 import { getOrderType } from './orderType'
-import { findAssetToken, toTradeLeg } from './tradeLeg'
+import { toTradeLeg } from './tradeLeg'
 
 import type { Activity } from '../api/activity'
 import type { RwaTokenSummary } from '@/entities/asset'
+import type { TokenMetadata } from '@/shared/api'
 
 export type FilledOrderData = Omit<EnrichedOrder, 'settlementContract'>
 
+export interface FilledTrade {
+  chainId: number
+  order: FilledOrderData
+  /** Metadata of the traded tokens */
+  tradedTokens: TokenMetadata[]
+  /** ms */
+  filledAt: number
+  /** ms */
+  until: number
+}
+
 export function mergeFilledActivity(
   loaded: Activity[],
-  filled: Activity[],
+  filled: FilledTrade[],
   tokens: RwaTokenSummary[],
   now: number,
 ): Activity[] {
-  const missing = filled.flatMap((item) => {
-    const { assetToken, filledOrder, orderUid } = item
+  const missing = filled.flatMap((filledTrade) => {
+    const item = filledTrade.until > now ? toFilledActivity(filledTrade, tokens) : null
 
-    if (!filledOrder || filledOrder.until <= now) return []
-    if (!findAssetToken(tokens, assetToken.chainId, assetToken.address)) return []
+    if (!item) return []
 
-    const trades = loaded.filter((trade) => trade.orderUid === orderUid)
+    const trades = loaded.filter((trade) => trade.orderUid === item.orderUid)
     const assetAmount = subtractAmounts(
-      filledOrder.assetAmount,
+      item.assetAmount,
       trades.map((trade) => trade.assetAmount),
     )
     const counterAmount = subtractAmounts(
-      filledOrder.counterAmount,
+      item.counterAmount,
       trades.map((trade) => trade.counterAmount),
     )
 
@@ -39,11 +50,8 @@ export function mergeFilledActivity(
 }
 
 export function toFilledActivity(
-  chainId: number,
-  order: FilledOrderData,
+  { chainId, order, tradedTokens, filledAt }: FilledTrade,
   tokens: RwaTokenSummary[],
-  now: number,
-  until: number,
 ): Activity | null {
   const leg = toTradeLeg(chainId, tokens, {
     sellToken: order.sellToken,
@@ -56,14 +64,14 @@ export function toFilledActivity(
 
   return {
     ...leg,
+    counterToken: tradedTokens.find(({ address }) => areAddressesEqual(address, leg.counterTokenAddress)) ?? null,
     id: `${order.uid}:filled`,
     kind: 'trade',
     orderType: getOrderType(order),
     twapPart: null,
-    timestamp: Math.floor(now / 1000),
+    timestamp: Math.floor(filledAt / 1000),
     txHash: null,
     orderUid: order.uid,
-    filledOrder: { until, assetAmount: leg.assetAmount, counterAmount: leg.counterAmount },
   }
 }
 

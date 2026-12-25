@@ -8,7 +8,7 @@ import type { OnFulfilledOrderPayload } from '@cowprotocol/events'
 import { atomFamily } from 'jotai-family'
 import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
 
-import { awaitedActivityOrderAtom, isAwaitingActivityOrder } from './awaitedOrders'
+import { AWAIT_ORDER_MS, awaitedActivityOrderAtom, isAwaitingActivityOrder } from './awaitedOrders'
 import { filledOrdersAtom } from './balanceSnapshotAtoms'
 import { createOpenOrdersLoader, type OnClosedOrFilled } from './createOpenOrdersLoader'
 import { addFilledActivity, filledActivityQueryAtomFamily } from './filledActivityRows'
@@ -197,7 +197,8 @@ export const addFilledOrderAtom = atom(
       ?.find((known) => known.uid === uid)
 
     void addFilledActivity(queryClient, params, { chainId, order, counterToken: openOrder?.counterToken })
-    set(filledOrdersAtom, (orders) => [...orders, { owner: params.owner, uid, chainId, executedBuyAmount }])
+    const until = Date.now() + AWAIT_ORDER_MS
+    set(filledOrdersAtom, (orders) => [...orders, { owner: params.owner, uid, chainId, executedBuyAmount, until }])
     void awaitFilledBalances(queryClient, set, params, chainId, order)
   },
 )
