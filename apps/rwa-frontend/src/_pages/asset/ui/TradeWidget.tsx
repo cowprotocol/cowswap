@@ -104,6 +104,7 @@ export function TradeWidget({ asset }: { asset: RwaAsset }): ReactNode {
       disableSwitchingTokens: true,
       disableFeatureTips: true,
       disableToastMessages: true,
+      hideOrdersTable: true,
       standaloneMode: false,
       theme: isDark ? 'dark' : 'light',
       locale: WIDGET_LOCALE,
