@@ -302,6 +302,7 @@ describe('useAccountBalances with reads that overlap a filled order', () => {
     reads: PendingRead[]
     fillOrder(): Promise<void>
     getBalance(): string | undefined
+    isAwaitingFill(): boolean
     refresh(): void
     stream(balance: string): void
   }
