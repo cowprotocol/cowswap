@@ -147,6 +147,27 @@ describe('CowSwapWidget', () => {
   })
 })
 
+describe('CowSwapWidget onIframeReady', () => {
+  beforeEach(() => {
+    createCowSwapWidgetMock.mockReset()
+    createCowSwapWidgetMock.mockImplementation(createWidgetHandler)
+  })
+
+  it('calls the latest onIframeReady without recreating the widget', () => {
+    const params: CowSwapWidgetParams = { appCode: 'test-app' }
+    const first = jest.fn()
+    const latest = jest.fn()
+
+    const { rerender } = render(<CowSwapWidget params={params} onIframeReady={first} />)
+    rerender(<CowSwapWidget params={params} onIframeReady={latest} />)
+    createCowSwapWidgetMock.mock.calls[0]?.[1].onIframeReady?.()
+
+    expect(createCowSwapWidgetMock).toHaveBeenCalledTimes(1)
+    expect(first).not.toHaveBeenCalled()
+    expect(latest).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('CowSwapWidget Solana provider', () => {
   beforeEach(() => {
     createCowSwapWidgetMock.mockReset()

@@ -28,7 +28,15 @@ export interface CowSwapWidgetProps {
    */
   solanaProvider?: SolanaProvider
   listeners?: CowWidgetEventListeners
+  /** Called once per widget, the first time it comes up. */
   onReady?(): void
+  /**
+   * Called every time the iframe comes up: on the first load and after each reload, such as the one a
+   * new `solanaProvider` causes. Until the current `params` land, a reloaded widget can report the
+   * trade it booted on through `ON_CHANGE_TRADE_PARAMS`, so a host that copies those reports into
+   * `params` should ignore the ones naming a chain it has just left.
+   */
+  onIframeReady?(): void
   onLoadingError?(): void
   enableSafeSdkBridge?: boolean
 }
