@@ -193,6 +193,7 @@ export async function tradeFlow(
       outputAmount,
       owner: account,
       uiOrderType: UiOrderType.LIMIT,
+      isSafeWallet,
     })
 
     logTradeFlow('LIMIT ORDER FLOW', 'STEP 8: Sign order')

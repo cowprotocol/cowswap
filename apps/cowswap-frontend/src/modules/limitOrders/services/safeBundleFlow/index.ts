@@ -176,6 +176,7 @@ export async function safeBundleFlow(
       outputAmount,
       owner: account,
       uiOrderType: UiOrderType.LIMIT,
+      isSafeWallet: true,
     })
 
     logTradeFlow(LOG_PREFIX, 'STEP 7: add safe tx hash and unhide order')

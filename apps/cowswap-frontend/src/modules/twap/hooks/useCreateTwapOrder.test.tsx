@@ -323,7 +323,9 @@ describe('useCreateTwapOrder', () => {
       expect.objectContaining({ action: 'Place Order', category, isEoaTwap: true }),
     )
     expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Sign', isEoaTwap: true }))
-    expect(mockedEmitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isEoaTwap: true }))
+    expect(mockedEmitPostedOrderEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ isEoaTwap: true, isSafeWallet: false }),
+    )
   })
 
   it('tracks isEoaTwap false on Safe WalletConnect TWAP placement events', async () => {
@@ -344,7 +346,9 @@ describe('useCreateTwapOrder', () => {
     expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Conversion', isEoaTwap: false }))
     expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Place Order', isEoaTwap: false }))
     expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Sign', isEoaTwap: false }))
-    expect(mockedEmitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isEoaTwap: false }))
+    expect(mockedEmitPostedOrderEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ isEoaTwap: false, isSafeWallet: true }),
+    )
   })
 
   it('uses the amount from useGetAmountToSignApprove for the Safe approval tx, not an unlimited amount', async () => {

@@ -1,6 +1,6 @@
 import { atom } from 'jotai'
 
-import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, getAddressKey, type SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { atomFamily } from 'jotai-family'
 import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
@@ -9,6 +9,11 @@ import { loadChainBalanceSnapshot } from './loadChainBalances'
 
 import { tokenListQueryOptions } from '@/entities/asset'
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
+
+export interface FilledOrder {
+  uid: string
+  chainId: SupportedChainId
+}
 
 interface ChainBalancesParams {
   owner: string
@@ -20,13 +25,14 @@ interface ChainsBalancesParams {
   chainIds: number[]
 }
 
-const BALANCES_STALE_TIME_MS = 60_000
+/** Filled orders of the open asset whose balances are not read yet */
+export const filledOrdersAtom = atom<FilledOrder[]>([])
 
 export function getBalancesQueryKey(owner: string): readonly unknown[] {
   return [RWA_QUERY_KEY_ROOT, 'balances', getAddressKey(owner)]
 }
 
-/** Loaded on mount once stale, never polled: `refetchQueries` with `getBalancesQueryKey` refreshes them */
+/** Loaded on every mount, never polled: `refetchQueries` with `getBalancesQueryKey` refreshes them */
 export const chainBalancesQueryAtomFamily = atomFamily(
   ({ owner, chainId }: ChainBalancesParams) =>
     atomWithQuery((get) => {
@@ -41,7 +47,7 @@ export const chainBalancesQueryAtomFamily = atomFamily(
 
           return loadChainBalanceSnapshot(chainId, owner, tokenList, signal)
         },
-        staleTime: BALANCES_STALE_TIME_MS,
+        staleTime: 0,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
       }

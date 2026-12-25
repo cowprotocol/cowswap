@@ -474,6 +474,7 @@ export function useCreateTwapOrder() {
           owner: account,
           uiOrderType: orderType,
           isEoaTwap,
+          isSafeWallet: !isEoaTwap,
         })
 
         sendOrderAnalytics(`${orderType}|${twapFlowAnalyticsContext.marketLabel}`, isEoaTwap)

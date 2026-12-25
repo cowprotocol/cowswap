@@ -7,7 +7,7 @@ import type { BalancesProgress } from '../model/usePortfolio'
 import { formatLocalTime } from '@/shared/lib/format'
 
 const UPDATED_AT = Date.UTC(2026, 9, 5, 12, 0)
-const LOADED: BalancesProgress = { loaded: 8, total: 8, isLoading: false, updatedAt: UPDATED_AT }
+const LOADED: BalancesProgress = { loaded: 8, total: 8, isLoading: false, updatedAt: UPDATED_AT, settledAt: UPDATED_AT }
 
 describe('BalancesStatus', () => {
   it('shows how many networks have loaded', () => {

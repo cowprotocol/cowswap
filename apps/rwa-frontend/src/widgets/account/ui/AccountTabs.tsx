@@ -9,6 +9,7 @@ export interface AccountTab<T extends string> {
   title: string
   /** Shown next to the title, omitted while unknown */
   count?: number
+  isCountLoading?: boolean
 }
 
 interface AccountTabsProps<T extends string> {
@@ -31,7 +32,7 @@ export function AccountTabs<T extends string>({
     <section className={styles.card}>
       <div className={styles.toolbar}>
         <div className={styles.tabs} role="tablist" aria-label="Your account">
-          {tabs.map(({ id, title, count }) => (
+          {tabs.map(({ id, title, count, isCountLoading }) => (
             <button
               key={id}
               id={`account-tab-${id}`}
@@ -43,7 +44,11 @@ export function AccountTabs<T extends string>({
               onClick={() => onChange(id)}
             >
               {title}
-              {count !== undefined && <span className={styles.count}>{count}</span>}
+              {isCountLoading ? (
+                <span className={styles.countSkeleton} aria-hidden="true" />
+              ) : (
+                count !== undefined && <span className={styles.count}>{count}</span>
+              )}
             </button>
           ))}
         </div>

@@ -10,6 +10,8 @@ export interface ChainBalancesResult {
   isFetching: boolean
   /** ms, `0` without data */
   dataUpdatedAt: number
+  /** ms, the last failed load, `0` without one */
+  errorUpdatedAt: number
 }
 
 export interface ChainBalancesSnapshot<T extends RwaTokenSummary = RwaTokenSummary> {
@@ -24,6 +26,8 @@ export interface ChainBalancesSnapshot<T extends RwaTokenSummary = RwaTokenSumma
   isFetching: boolean
   /** ms, the oldest snapshot of the chains with data, `null` without any */
   updatedAt: number | null
+  /** ms, every chain has finished a load since then, successfully or not */
+  settledAt: number
 }
 
 export interface Position<T extends RwaTokenSummary = RwaTokenSummary> {
@@ -52,6 +56,7 @@ export function combineChainBalances<T extends RwaTokenSummary>(
     totalChains: chainIds.length,
     isFetching: results.some(({ isFetching }) => isFetching),
     updatedAt: updatedAts.length ? Math.min(...updatedAts) : null,
+    settledAt: Math.min(...results.map(({ dataUpdatedAt, errorUpdatedAt }) => Math.max(dataUpdatedAt, errorUpdatedAt))),
   }
 }
 

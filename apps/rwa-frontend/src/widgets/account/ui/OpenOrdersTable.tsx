@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { useRemainingSeconds } from '@cowprotocol/common-hooks/useRemainingSeconds'
 
 import styles from './AccountTable.module.css'
+import { AccountTableSkeleton } from './AccountTableSkeleton'
 import { OrderActionsCell } from './OrderActionsCell'
 import { StatusBadge } from './StatusBadge'
 import { TokenCell } from './TokenCell'
@@ -53,7 +54,11 @@ export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOr
   const now = useNow(NOW_REFRESH_INTERVAL_MS)
 
   if (!orders) {
-    return <StatusMessage>{error ? `Failed to load orders: ${error.message}` : 'Loading orders…'}</StatusMessage>
+    return error ? (
+      <StatusMessage>Failed to load orders: {error.message}</StatusMessage>
+    ) : (
+      <AccountTableSkeleton label="Loading orders" />
+    )
   }
 
   if (!orders.length) return <StatusMessage>{emptyText}</StatusMessage>
