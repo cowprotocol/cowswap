@@ -1,5 +1,23 @@
 # Changelog
 
+## [5.4.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.3.0...widget-lib-v5.4.0) (2026-12-25)
+
+### Minor Changes
+
+- feat(widget): support Solana in dapp mode via a host-provided wallet (#8706)
+
+- feat(solana): charge the widget partner fee on Solana (#8816)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- fix(rwa): keep the trade widget visible and block trading off the asset's network (#8764)
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.1.3
+  - @cowprotocol/iframe-transport@2.4.0
+
 ## [5.3.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.2.0...widget-lib-v5.3.0) (2026-12-21)
 
 ### Minor Changes

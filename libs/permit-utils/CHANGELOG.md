@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.1.3](https://github.com/cowprotocol/cowswap/compare/permit-utils-v4.1.2...permit-utils-v4.1.3) (2026-12-25)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- fix(glamsterdam): bump hardcoded limits in preparation for ethereum hardfork (#8858)
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.10
+
 ## [4.1.2](https://github.com/cowprotocol/cowswap/compare/permit-utils-v4.1.1...permit-utils-v4.1.2) (2026-12-21)
 
 ### Patch Changes

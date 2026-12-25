@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.10](https://github.com/cowprotocol/cowswap/compare/hook-dapp-lib-v2.5.9...hook-dapp-lib-v2.5.10) (2026-12-25)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/iframe-transport@2.4.0
+
 ## [2.5.9](https://github.com/cowprotocol/cowswap/compare/hook-dapp-lib-v2.5.8...hook-dapp-lib-v2.5.9) (2026-12-21)
 
 ### Patch Changes
