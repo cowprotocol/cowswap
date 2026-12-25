@@ -1,21 +1,18 @@
 import { useConnection } from 'wagmi'
 
-import { getCurrentChainIdFromUrl } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { act, renderHook } from '@testing-library/react'
 
 import { useAccountState } from './useAccountState'
 
+import { getInitialChainId } from '../../utils/getInitialChainId'
 import { reownAppKit } from '../config'
 import { withNetworkSwitchInFlight } from '../networkSwitchInFlight'
 
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
 
-jest.mock('@cowprotocol/common-utils', () => ({
-  ...jest.requireActual('@cowprotocol/common-utils'),
-  getCurrentChainIdFromUrl: jest.fn(),
-}))
+jest.mock('../../utils/getInitialChainId', () => ({ getInitialChainId: jest.fn() }))
 
 jest.mock('../config', () => ({
   reownAppKit: {
@@ -27,7 +24,7 @@ jest.mock('../config', () => ({
 }))
 
 const useConnectionMock = useConnection as jest.Mock
-const getCurrentChainIdFromUrlMock = getCurrentChainIdFromUrl as jest.Mock
+const getInitialChainIdMock = getInitialChainId as jest.Mock
 const getAccountMock = reownAppKit.getAccount as jest.Mock
 const getCaipNetworkMock = reownAppKit.getCaipNetwork as jest.Mock
 const subscribeAccountMock = reownAppKit.subscribeAccount as jest.Mock
@@ -61,7 +58,7 @@ describe('useAccountState', () => {
   })
 
   it('reports the EVM account while an EVM chain is active', () => {
-    getCurrentChainIdFromUrlMock.mockReturnValue(SupportedChainId.MAINNET)
+    getInitialChainIdMock.mockReturnValue(SupportedChainId.MAINNET)
 
     const { result } = renderHook(() => useAccountState())
 
@@ -70,7 +67,7 @@ describe('useAccountState', () => {
   })
 
   it('does not report a connected EVM wallet as an account on Solana', () => {
-    getCurrentChainIdFromUrlMock.mockReturnValue(SupportedChainId.SOLANA)
+    getInitialChainIdMock.mockReturnValue(SupportedChainId.SOLANA)
 
     const { result } = renderHook(() => useAccountState())
 
@@ -79,7 +76,7 @@ describe('useAccountState', () => {
   })
 
   it('reports the Solana account once its wallet is connected', () => {
-    getCurrentChainIdFromUrlMock.mockReturnValue(SupportedChainId.SOLANA)
+    getInitialChainIdMock.mockReturnValue(SupportedChainId.SOLANA)
 
     const { result } = renderHook(() => useAccountState())
 
@@ -90,7 +87,7 @@ describe('useAccountState', () => {
   })
 
   it('reports a Solana wallet that connected before this hook mounted', () => {
-    getCurrentChainIdFromUrlMock.mockReturnValue(SupportedChainId.SOLANA)
+    getInitialChainIdMock.mockReturnValue(SupportedChainId.SOLANA)
     getAccountMock.mockReturnValue({ address: SOLANA_ADDRESS, isConnected: true })
 
     const { result } = renderHook(() => useAccountState())
@@ -100,7 +97,7 @@ describe('useAccountState', () => {
   })
 
   it('follows a network change the wallet made on its own', () => {
-    getCurrentChainIdFromUrlMock.mockReturnValue(SupportedChainId.SOLANA)
+    getInitialChainIdMock.mockReturnValue(SupportedChainId.SOLANA)
 
     const { result } = renderHook(() => useAccountState())
 
@@ -129,7 +126,7 @@ describe('useAccountState', () => {
 
     beforeEach(() => {
       startedSwitches = []
-      getCurrentChainIdFromUrlMock.mockReturnValue(SupportedChainId.SOLANA)
+      getInitialChainIdMock.mockReturnValue(SupportedChainId.SOLANA)
     })
 
     afterEach(async () => {
@@ -173,7 +170,7 @@ describe('useAccountState', () => {
     })
 
     it('still follows a change to another chain made in the wallet', () => {
-      getCurrentChainIdFromUrlMock.mockReturnValue(SupportedChainId.MAINNET)
+      getInitialChainIdMock.mockReturnValue(SupportedChainId.MAINNET)
       const { result } = renderHook(() => useAccountState())
 
       startSwitch(SOLANA_CAIP)

@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.4.0](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.13...widget-react-v3.4.0) (2026-12-25)
+
+### Minor Changes
+
+- feat(widget): support Solana in dapp mode via a host-provided wallet (#8706)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.1.3
+  - @cowprotocol/types@5.1.3
+  - @cowprotocol/widget-lib@5.4.0
+
 ## [3.3.13](https://github.com/cowprotocol/cowswap/compare/widget-react-v3.3.12...widget-react-v3.3.13) (2026-12-21)
 
 ### Patch Changes
