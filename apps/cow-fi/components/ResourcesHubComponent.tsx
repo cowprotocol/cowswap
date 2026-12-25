@@ -80,13 +80,11 @@ const CampaignCount = styled.div`
   white-space: nowrap;
 `
 
-/** Props for {@link ResourcesHubComponent}. */
 interface ResourcesHubComponentProps {
   campaigns: CampaignSummary[]
   allCategories: { name: string; slug: string }[]
 }
 
-/** Resources hub page: category links, search, and a list of campaigns with page counts. */
 export function ResourcesHubComponent({ campaigns, allCategories }: ResourcesHubComponentProps): ReactNode {
   return (
     <Wrapper>
@@ -109,12 +107,14 @@ export function ResourcesHubComponent({ campaigns, allCategories }: ResourcesHub
 
           <ContainerCardSection>
             <PageDescription>
-              <p>Guides and reference pages from CoW DAO, grouped by topic.</p>
+              <p>
+                {campaigns.length === 0
+                  ? 'No resources have been published yet.'
+                  : 'Guides and reference pages from CoW DAO, grouped by topic.'}
+              </p>
             </PageDescription>
 
-            {campaigns.length === 0 ? (
-              <p>No resources have been published yet.</p>
-            ) : (
+            {campaigns.length > 0 && (
               <LinkSection bgColor="transparent" columns={1} padding="0">
                 <LinkColumn>
                   {campaigns.map(({ campaign, count }) => (

@@ -88,20 +88,19 @@ const ResourceDescription = styled.div`
   white-space: normal;
 `
 
-/** Props for {@link ResourcesCampaignComponent}. */
 interface ResourcesCampaignComponentProps {
   campaign: string
   resources: Resource[]
   allCategories: { name: string; slug: string }[]
 }
 
-/** Campaign page body: category links, search, resource count, and the resource list. */
 export function ResourcesCampaignComponent({
   campaign,
   resources,
   allCategories,
 }: ResourcesCampaignComponentProps): ReactNode {
   const campaignLabel = getCampaignLabel(campaign)
+  const linkableResources = resources.filter((resource) => resource.attributes?.slug)
 
   return (
     <Wrapper>
@@ -127,13 +126,13 @@ export function ResourcesCampaignComponent({
           <ContainerCardSection>
             <PageDescription>
               <i>
-                {resources.length} {resources.length === 1 ? 'page' : 'pages'}
+                {linkableResources.length} {linkableResources.length === 1 ? 'page' : 'pages'}
               </i>
             </PageDescription>
 
             <LinkSection bgColor="transparent" columns={1} padding="0">
               <LinkColumn>
-                {resources.map((resource) => {
+                {linkableResources.map((resource) => {
                   const attributes = resource.attributes
                   if (!attributes?.slug) return null
 

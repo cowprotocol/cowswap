@@ -1,3 +1,7 @@
+import { normalizeError } from '@cowprotocol/common-utils/errors'
+
+import { isValidCmsSlug } from './cmsValidation'
+
 import { Category, getCategories } from '../services/cms'
 
 export interface CategoryLink {
@@ -5,24 +9,24 @@ export interface CategoryLink {
   slug: string
 }
 
-/**
- * Loads CMS categories for the Resources pages.
- * Entries missing a name or slug are dropped so no empty links or React keys are rendered.
- * Returns an empty list if the CMS request fails.
- */
+/** Drops entries without a name or a routable slug. Returns an empty list if the CMS request fails. */
 export async function loadAllCategories(): Promise<CategoryLink[]> {
   try {
     const categories = await getCategories()
 
     return (categories ?? []).reduce<CategoryLink[]>((acc, category: Category) => {
-      const name = category?.attributes?.name
-      const slug = category?.attributes?.slug
+      const name: unknown = category?.attributes?.name
+      const slug: unknown = category?.attributes?.slug
 
-      if (name && slug) acc.push({ name, slug })
+      if (typeof name === 'string' && name.trim() && typeof slug === 'string' && isValidCmsSlug(slug)) {
+        acc.push({ name, slug })
+      }
 
       return acc
     }, [])
-  } catch (error) {
+  } catch (err: unknown) {
+    const error = normalizeError(err)
+
     console.error('Error loading categories for resources page:', error)
     return []
   }
