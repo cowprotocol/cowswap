@@ -1,13 +1,14 @@
 import { type QueryClient, type QueryKey, replaceEqualDeep } from '@tanstack/react-query'
 
-import { isSupportedChain, type SupportedChainId } from '@cowprotocol/cow-sdk'
+import { isSupportedChain } from '@cowprotocol/cow-sdk'
 
 import { isOrderClosed } from '../api/isOrderClosed'
-import { getChainOpenOrders, getOpenOrders, type OpenOrder, type OpenOrdersQuery } from '../api/openOrders'
-import { getChainOrders, replaceChainOrders } from '../lib/chainOrders'
+import { getOpenOrder, getOpenOrders, type OpenOrder, type OpenOrdersQuery } from '../api/openOrders'
+import { mergeCheckedOrders } from '../lib/chainOrders'
 import { getClosedOrFilledOrders } from '../lib/getClosedOrFilledOrders'
 import { getUnlistedPostedOrders, keepPostedOrders } from '../lib/postedOrder'
-import { getSupportedChainIds } from '../lib/tradeLeg'
+
+const MAX_ORDERS_PER_REFRESH = 5
 
 export type OnClosedOrFilled = (closedOrFilled: OpenOrder[], latest: OpenOrder[]) => void
 
@@ -17,35 +18,39 @@ export interface OpenOrdersLoader {
 }
 
 export function createOpenOrdersLoader(query: OpenOrdersQuery, queryKey: QueryKey): OpenOrdersLoader {
-  const runningChainIds = new Set<number>()
-  const refreshStartedAt = new Map<number, number>()
+  const runningUids = new Set<string>()
+  const checkedAt = new Map<string, number>()
 
   function getKnownOrders(queryClient: QueryClient): OpenOrder[] {
     return queryClient.getQueryData<OpenOrder[]>(queryKey) ?? []
   }
 
-  async function refreshChain(
+  async function refreshOrder(
     queryClient: QueryClient,
-    chainId: SupportedChainId,
+    order: OpenOrder,
     onClosedOrFilled: OnClosedOrFilled,
   ): Promise<void> {
+    const { uid, chainId } = order
+
+    if (!isSupportedChain(chainId)) return
+
     const startedAt = Date.now()
-    const knownChainOrders = getChainOrders(getKnownOrders(queryClient), chainId)
-    const loaded = await getChainOpenOrders(chainId, query, () => getKnownOrders(queryClient))
-    const closedUids = await loadClosedPostedUids(knownChainOrders, loaded)
-    const chainOrders = keepPostedOrders(knownChainOrders, loaded, closedUids, Date.now())
-    const state = queryClient.getQueryState<OpenOrder[]>(queryKey)
+    const latest = await getOpenOrder(chainId, order, query.tokens)
+    const orders = getKnownOrders(queryClient)
+    const known = orders.find((item) => item.uid === uid)
 
-    if (!state?.data || !areOrdersEqual(knownChainOrders, getChainOrders(state.data, chainId))) return
+    if (!known || !areOrdersEqual(order, known)) return
 
-    refreshStartedAt.set(chainId, startedAt)
+    checkedAt.set(uid, startedAt)
 
-    if (areOrdersEqual(knownChainOrders, chainOrders)) return
+    if (latest && areOrdersEqual(order, latest)) return
 
-    queryClient.setQueryData(queryKey, replaceChainOrders(state.data, chainId, chainOrders), {
-      updatedAt: state.dataUpdatedAt,
-    })
-    reportClosedOrFilled(knownChainOrders, chainOrders, onClosedOrFilled)
+    queryClient.setQueryData<OpenOrder[]>(
+      queryKey,
+      orders.flatMap((item) => (item.uid === uid ? (latest ?? []) : item)),
+      { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt },
+    )
+    reportClosedOrFilled([order], latest ? [latest] : [], onClosedOrFilled)
   }
 
   return {
@@ -54,32 +59,29 @@ export function createOpenOrdersLoader(query: OpenOrdersQuery, queryKey: QueryKe
       const loaded = await getOpenOrders(query, () => getKnownOrders(queryClient))
       const closedUids = await loadClosedPostedUids(getKnownOrders(queryClient), loaded)
       const known = getKnownOrders(queryClient)
-      const refreshed = [...refreshStartedAt]
-        .filter(([, refreshedAt]) => refreshedAt >= startedAt)
-        .reduce((result, [chainId]) => replaceChainOrders(result, chainId, getChainOrders(known, chainId)), loaded)
-
-      const orders = keepPostedOrders(known, refreshed, closedUids, Date.now())
+      const latest = mergeCheckedOrders(loaded, known, ({ uid }) => (checkedAt.get(uid) ?? 0) >= startedAt)
+      const orders = keepPostedOrders(known, latest, closedUids, Date.now())
 
       reportClosedOrFilled(known, orders, onClosedOrFilled)
 
       return orders
     },
     refreshKnown: (queryClient, onClosedOrFilled) => {
-      const known = getKnownOrders(queryClient)
-
-      getSupportedChainIds(query.tokens)
-        .filter((chainId) => !runningChainIds.has(chainId) && getChainOrders(known, chainId).length)
-        .forEach((chainId) => {
-          runningChainIds.add(chainId)
-          void refreshChain(queryClient, chainId, onClosedOrFilled)
+      getKnownOrders(queryClient)
+        .filter(({ type, twapSchedule }) => type !== 'twap' || twapSchedule)
+        .slice(0, MAX_ORDERS_PER_REFRESH)
+        .filter(({ uid }) => !runningUids.has(uid))
+        .forEach((order) => {
+          runningUids.add(order.uid)
+          void refreshOrder(queryClient, order, onClosedOrFilled)
             .catch(() => undefined)
-            .finally(() => runningChainIds.delete(chainId))
+            .finally(() => runningUids.delete(order.uid))
         })
     },
   }
 }
 
-function areOrdersEqual(a: OpenOrder[], b: OpenOrder[]): boolean {
+function areOrdersEqual(a: OpenOrder, b: OpenOrder): boolean {
   return replaceEqualDeep(a, b) === a
 }
 

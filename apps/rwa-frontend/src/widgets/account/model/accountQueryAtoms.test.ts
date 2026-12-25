@@ -10,13 +10,13 @@ import { applyOrderCancellations, orderCancellationsAtom, setOrderCancellationAt
 import { readStoredCancellations } from './storedCancellations'
 
 import { isOrderClosed } from '../api/isOrderClosed'
-import { getChainOpenOrders, getOpenOrders } from '../api/openOrders'
+import { getOpenOrder, getOpenOrders } from '../api/openOrders'
 import { waitForCancellation } from '../api/waitForCancellation'
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER } from '../lib/fixtures'
 
 import type { OpenOrder } from '../api/openOrders'
 
-jest.mock('../api/openOrders', () => ({ getChainOpenOrders: jest.fn(), getOpenOrders: jest.fn() }))
+jest.mock('../api/openOrders', () => ({ getOpenOrder: jest.fn(), getOpenOrders: jest.fn() }))
 jest.mock('../api/isOrderClosed', () => ({ isOrderClosed: jest.fn() }))
 jest.mock('../api/waitForCancellation', () => ({
   ...jest.requireActual('../api/waitForCancellation'),
@@ -103,17 +103,13 @@ describe('openOrdersQueryAtomFamily', () => {
     const LIMIT = { uid: 'limit', chainId: 1, creationDate: '2026-12-01', filledFraction: 0 }
     const OTHER_CHAIN = { ...LIMIT, uid: 'other-chain', chainId: 42161, creationDate: '2026-11-01' }
     const getOpenOrdersMock = getOpenOrders as jest.Mock
-    const getChainOpenOrdersMock = getChainOpenOrders as jest.Mock
+    const getOpenOrderMock = getOpenOrder as jest.Mock
     let queryClient: QueryClient
     let unsubscribe: () => void
 
     function openPage(scope: string, orders: object[]): () => string[] | undefined {
       getOpenOrdersMock.mockReset().mockResolvedValue(orders)
-      getChainOpenOrdersMock
-        .mockReset()
-        .mockImplementation(async (chainId, _query, getKnownOrders) =>
-          getKnownOrders().filter((order: OpenOrder) => order.chainId === chainId),
-        )
+      getOpenOrderMock.mockReset().mockImplementation(async (_chainId, order) => order)
       queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       const store = createStore()
       store.set(queryClientAtom, queryClient)
@@ -130,13 +126,13 @@ describe('openOrdersQueryAtomFamily', () => {
       jest.useRealTimers()
     })
 
-    it('refreshes the chains with open orders every 2 seconds and every chain every 15 seconds', async () => {
+    it('checks the open orders every 2 seconds and every chain every 15 seconds', async () => {
       openPage('poll-open', [LIMIT])
       await jest.advanceTimersByTimeAsync(100)
       const loadsCount = getOpenOrdersMock.mock.calls.length
 
       await jest.advanceTimersByTimeAsync(14_000)
-      expect(getChainOpenOrdersMock.mock.calls.length).toBeGreaterThanOrEqual(6)
+      expect(getOpenOrderMock.mock.calls.length).toBeGreaterThanOrEqual(6)
       expect(getOpenOrdersMock).toHaveBeenCalledTimes(loadsCount)
 
       await jest.advanceTimersByTimeAsync(1_100)
@@ -147,13 +143,13 @@ describe('openOrdersQueryAtomFamily', () => {
       openPage('poll-empty', [])
       await jest.advanceTimersByTimeAsync(10_000)
 
-      expect(getChainOpenOrdersMock).not.toHaveBeenCalled()
+      expect(getOpenOrderMock).not.toHaveBeenCalled()
     })
 
     it('removes an order that is closed between the full loads', async () => {
       const getUids = openPage('poll-closed', [LIMIT])
       await jest.advanceTimersByTimeAsync(100)
-      getChainOpenOrdersMock.mockResolvedValue([])
+      getOpenOrderMock.mockResolvedValue(null)
       await jest.advanceTimersByTimeAsync(2_100)
 
       expect(getUids()).toEqual([])
@@ -162,43 +158,54 @@ describe('openOrdersQueryAtomFamily', () => {
     it('drops a refresh that is older than an update of the orders', async () => {
       const getUids = openPage('poll-race', [LIMIT, { ...LIMIT, uid: 'filled' }])
       await jest.advanceTimersByTimeAsync(100)
-      let resolveRefresh: (orders: object[]) => void = () => undefined
-      getChainOpenOrdersMock.mockReturnValue(new Promise((resolve) => (resolveRefresh = resolve)))
+      let resolveCheck: (order: object) => void = () => undefined
+      getOpenOrderMock.mockImplementation(async (_chainId, order) =>
+        order.uid === 'filled' ? new Promise((resolve) => (resolveCheck = resolve)) : order,
+      )
       await jest.advanceTimersByTimeAsync(2_000)
 
       queryClient.setQueriesData({ queryKey: ['rwa', 'open-orders'] }, [LIMIT])
-      resolveRefresh([
-        { ...LIMIT, filledFraction: 0.5 },
-        { ...LIMIT, uid: 'filled' },
-      ])
+      resolveCheck({ ...LIMIT, uid: 'filled', filledFraction: 0.5 })
       await jest.advanceTimersByTimeAsync(100)
 
       expect(getUids()).toEqual(['limit'])
     })
 
-    it('refreshes a chain while the full load and another chain do not finish', async () => {
-      const getUids = openPage('poll-stuck', [LIMIT, OTHER_CHAIN])
+    it('checks the orders while the full load and another check do not finish, and combines the results', async () => {
+      const CLOSED = { ...LIMIT, uid: 'closed', creationDate: '2026-11-15' }
+      const getUids = openPage('poll-stuck', [LIMIT, CLOSED, OTHER_CHAIN])
       await jest.advanceTimersByTimeAsync(100)
       let resolveLoad: (orders: object[]) => void = () => undefined
       getOpenOrdersMock.mockReturnValue(new Promise((resolve) => (resolveLoad = resolve)))
-      getChainOpenOrdersMock.mockImplementation(async (chainId) =>
-        chainId === 1 ? [LIMIT] : new Promise(() => undefined),
+      getOpenOrderMock.mockImplementation(async (chainId, order) =>
+        chainId === 1 ? order : new Promise(() => undefined),
       )
       await jest.advanceTimersByTimeAsync(16_000)
 
-      getChainOpenOrdersMock.mockResolvedValue([{ ...LIMIT, uid: 'new', creationDate: '2026-12-02' }, LIMIT])
+      getOpenOrderMock.mockImplementation(async (_chainId, order) => (order.uid === 'closed' ? null : order))
       await jest.advanceTimersByTimeAsync(2_100)
-      expect(getUids()).toEqual(['new', 'limit', 'other-chain'])
+      expect(getUids()).toEqual(['limit', 'other-chain'])
 
-      resolveLoad([LIMIT])
+      resolveLoad([{ ...LIMIT, uid: 'new', creationDate: '2026-12-02' }, LIMIT, CLOSED])
       await jest.advanceTimersByTimeAsync(100)
       expect(getUids()).toEqual(['new', 'limit'])
     })
 
-    it('keeps the orders of a chain whose refresh fails', async () => {
+    it('checks only the 5 newest orders between the full loads', async () => {
+      const uids = ['1', '2', '3', '4', '5', '6', '7']
+      openPage(
+        'poll-many',
+        uids.map((uid) => ({ ...LIMIT, uid })),
+      )
+      await jest.advanceTimersByTimeAsync(5_000)
+
+      expect([...new Set(getOpenOrderMock.mock.calls.map(([, { uid }]) => uid))]).toEqual(uids.slice(0, 5))
+    })
+
+    it('keeps an order whose check fails', async () => {
       const getUids = openPage('poll-chain-failed', [LIMIT])
       await jest.advanceTimersByTimeAsync(100)
-      getChainOpenOrdersMock.mockRejectedValue(new Error('failed'))
+      getOpenOrderMock.mockRejectedValue(new Error('failed'))
       await jest.advanceTimersByTimeAsync(5_000)
 
       expect(getUids()).toEqual(['limit'])

@@ -63,6 +63,7 @@ const LIMIT = {
   creationDate: new Date(LIMIT_CREATED_AT * 1000).toISOString(),
   signingScheme: SigningScheme.EIP712,
 } as unknown as EnrichedOrder
+const EXPIRED = { ...LIMIT, status: OrderStatus.EXPIRED }
 const FILLED = {
   ...LIMIT,
   status: OrderStatus.FULFILLED,
@@ -134,6 +135,11 @@ function mockOrders(getMainnetOrders: () => Promise<EnrichedOrder[]>, twaps: obj
   getOrdersMock.mockReset().mockImplementation((_params, { chainId }) => {
     return chainId === 1 ? getMainnetOrders() : Promise.resolve([])
   })
+  getOrderMock.mockReset().mockImplementation(async (uid) => {
+    const order = (await getMainnetOrders()).find((item) => item.uid === uid)
+
+    return order ?? Promise.reject(new Error('failed'))
+  })
   getTwapOrdersMock.mockReset().mockImplementation(async ({ chainId }) => ({ items: chainId === 1 ? twaps : [] }))
 }
 
@@ -194,8 +200,20 @@ describe('open orders polling', () => {
     expect(getUids()).toEqual(['limit'])
 
     mockOrders(async () => [])
+    getOrderMock.mockResolvedValue(EXPIRED)
     await jest.advanceTimersByTimeAsync(2_100)
     expect(getUids()).toEqual([])
+  })
+
+  it('does not load the order history between the full loads', async () => {
+    mockOrders(async () => [LIMIT])
+    await openPage('no-history')
+    getOrdersMock.mockClear()
+    getOrderMock.mockClear()
+    await jest.advanceTimersByTimeAsync(14_000)
+
+    expect(getOrdersMock).not.toHaveBeenCalled()
+    expect(getOrderMock.mock.calls.length).toBeGreaterThanOrEqual(6)
   })
 
   it('shows a posted order until the order book lists it, for a minute at most', async () => {
@@ -212,9 +230,11 @@ describe('open orders polling', () => {
     mockOrders(async () => [{ ...LIMIT, uid: 'posted' }])
     await jest.advanceTimersByTimeAsync(2_100)
     mockOrders(async () => [])
+    getOrderMock.mockResolvedValue({ ...EXPIRED, uid: 'posted' })
     await jest.advanceTimersByTimeAsync(2_100)
     expect(getUids()).toEqual([])
 
+    mockOrders(async () => [])
     store.set(addPostedOrderAtom, getParams('posted'), POSTED)
     await jest.advanceTimersByTimeAsync(76_000)
     expect(getUids()).toEqual([])
@@ -282,7 +302,9 @@ describe('open orders polling', () => {
     unsubscribe()
     await openPage('closed-portfolio')
 
-    mockOrders(async () => [{ ...LIMIT, uid: 'partial', executedBuyAmount: '400000' }])
+    const partial = { ...LIMIT, uid: 'partial', executedBuyAmount: '400000' }
+    mockOrders(async () => [partial])
+    getOrderMock.mockImplementation(async (uid) => (uid === 'partial' ? partial : EXPIRED))
     await jest.advanceTimersByTimeAsync(2_100)
 
     expect(getCachedUids('closed-portfolio')).toEqual(['partial'])
@@ -410,6 +432,7 @@ describe('when an order is filled', () => {
     expect(store.get(awaitedAtom).data).toEqual([])
 
     mockOrders(async () => [])
+    getOrderMock.mockResolvedValue(FILLED)
     await jest.advanceTimersByTimeAsync(2_100)
 
     expect(getUids()).toEqual([])

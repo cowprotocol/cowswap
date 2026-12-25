@@ -1,14 +1,14 @@
 import { getAddressKey, OrderKind, OrderStatus, SigningScheme } from '@cowprotocol/cow-sdk'
 
-import { getOpenOrders } from './openOrders'
+import { getOpenOrder, getOpenOrders, type OpenOrder } from './openOrders'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
 
 import { orderBookApi, programmaticOrderApi, readTokensMetadata } from '@/shared/api'
 
 jest.mock('@/shared/api', () => ({
-  orderBookApi: { getOrders: jest.fn() },
-  programmaticOrderApi: { getTwapOrders: jest.fn() },
+  orderBookApi: { getOrder: jest.fn(), getOrders: jest.fn() },
+  programmaticOrderApi: { getTwapOrder: jest.fn(), getTwapOrders: jest.fn() },
   readTokensMetadata: jest.fn(),
 }))
 
@@ -303,5 +303,44 @@ describe('getOpenOrders when a network fails', () => {
     getOrdersMock.mockRejectedValue(new Error('failed'))
 
     await expect(getOpenOrders(query, () => known)).rejects.toThrow('failed')
+  })
+})
+
+describe('getOpenOrder', () => {
+  const tokens = [AAPLX_MAINNET]
+  const getOrderMock = orderBookApi.getOrder as jest.Mock
+  const getTwapOrderMock = programmaticOrderApi.getTwapOrder as jest.Mock
+
+  async function loadKnown(bookOrders: object[], twaps: Record<string, unknown>[]): Promise<OpenOrder> {
+    getOrdersMock.mockReset().mockResolvedValue(bookOrders)
+    getTwapOrdersMock.mockReset().mockImplementation(twapPage(1, twaps))
+    readTokensMetadataMock.mockReset().mockResolvedValue({
+      [getAddressKey(USDC)]: { chainId: 1, address: USDC, symbol: 'USDC', decimals: 6 },
+    })
+    const [known] = await getOpenOrders({ owner: OWNER, tokens })
+
+    return known
+  }
+
+  it('returns the same order as the full load, and nothing once it is closed', async () => {
+    const known = await loadKnown([order({})], [])
+    getOrderMock.mockResolvedValue(order({}))
+    expect(await getOpenOrder(1, known, tokens)).toEqual(known)
+
+    getOrderMock.mockResolvedValue(order({ status: OrderStatus.FULFILLED }))
+    expect(await getOpenOrder(1, known, tokens)).toBeNull()
+  })
+
+  it('loads a TWAP by its event, and rejects when it is not found', async () => {
+    const known = await loadKnown([], [twap({})])
+    getTwapOrderMock.mockResolvedValue(twap({}))
+    expect(await getOpenOrder(1, known, tokens)).toEqual(known)
+    expect(getTwapOrderMock).toHaveBeenCalledWith({ eventId: 'event-1', chainId: 1 })
+
+    getTwapOrderMock.mockResolvedValue(twap({ status: 'filled' }))
+    expect(await getOpenOrder(1, known, tokens)).toBeNull()
+
+    getTwapOrderMock.mockResolvedValue(null)
+    await expect(getOpenOrder(1, known, tokens)).rejects.toThrow()
   })
 })
