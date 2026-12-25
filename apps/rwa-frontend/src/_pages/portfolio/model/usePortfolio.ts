@@ -31,8 +31,6 @@ export interface BalancesProgress {
   isLoading: boolean
   /** ms, the oldest network snapshot */
   updatedAt: number | null
-  /** ms, every network has finished a load since then, successfully or not */
-  settledAt: number
 }
 
 export interface Portfolio {
@@ -68,7 +66,6 @@ export interface TabData<T> {
   data: T[] | undefined
   dataUpdatedAt: number
   error: Error | null
-  errorUpdatedAt: number
   isFetching: boolean
 }
 
@@ -114,10 +111,10 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
 
   const balances = useAccountBalanceSnapshots(owner, tokens)
   const { positions, error: balancesError, failedChainIds, isAwaitingFill, refresh: refreshBalances } = balances
-  const { loadedChains, totalChains, isFetching, updatedAt, settledAt } = balances
+  const { loadedChains, totalChains, isFetching, updatedAt } = balances
   const balancesProgress = useMemo(
-    (): BalancesProgress => ({ loaded: loadedChains, total: totalChains, isLoading: isFetching, updatedAt, settledAt }),
-    [isFetching, loadedChains, settledAt, totalChains, updatedAt],
+    (): BalancesProgress => ({ loaded: loadedChains, total: totalChains, isLoading: isFetching, updatedAt }),
+    [isFetching, loadedChains, totalChains, updatedAt],
   )
   const heldTickersKey = useMemo(
     () => getHeldTickersKey(positions, (token) => assetsByTokenKey.get(getTokenKey(token))),
@@ -297,8 +294,8 @@ function toPortfolio({
 }
 
 function toTabData<T>(
-  { data, dataUpdatedAt, error, errorUpdatedAt, isFetching }: TabData<T>,
+  { data, dataUpdatedAt, error, isFetching }: TabData<T>,
   filter: (items: T[] | undefined) => T[] | undefined,
 ): TabData<T> {
-  return { data: filter(data), dataUpdatedAt, error, errorUpdatedAt, isFetching }
+  return { data: filter(data), dataUpdatedAt, error, isFetching }
 }

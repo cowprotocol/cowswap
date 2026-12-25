@@ -1,6 +1,6 @@
 'use client'
 
-import { type Atom, atom, useAtom, useAtomValue } from 'jotai'
+import { type Atom, atom, useAtom, useAtomValue, useStore } from 'jotai'
 import {
   type Dispatch,
   type RefObject,
@@ -14,11 +14,14 @@ import {
 
 import { AWAIT_ORDER_MS, AWAITED_ORDER_REFRESH_INTERVAL_MS } from './awaitedOrders'
 import { chainsBalancesQueryAtomFamily, type FilledOrder, filledOrdersAtom } from './balanceSnapshotAtoms'
+import { createIsAwaitingFillAtom } from './filledActivityRows'
+import { knownBalancesAtom } from './knownBalancesAtom'
 import { watchChainBalances } from './watchChainBalances'
 import { holdWatcherConnection, splitWatchedChains } from './watcherConnections'
 
 import { getLastTradeBlock } from '../api/tradeBlock'
 import { type ChainBalancesResult, combineChainBalances, type Position } from '../lib/chainBalances'
+import { getKnownBalancesKey, type KnownBalances, saveKnownBalances, withKnownBalances } from '../lib/knownBalances'
 import {
   type MergedBalances,
   mergeReadBalances,
@@ -40,13 +43,11 @@ export interface AccountBalances<T extends RwaTokenSummary = RwaTokenSummary> {
   /** Balances are being read over RPC */
   isFetching: boolean
   isAwaitingFill: boolean
-  /** Milliseconds, start of the last finished RPC read, `0` without one */
-  readAt: number
   /** Reads the balances over RPC, the stream can be late after a trade */
   refresh(): void
 }
 
-type BalanceReads = Pick<AccountBalances, 'isFetching' | 'isAwaitingFill' | 'readAt' | 'refresh'>
+type BalanceReads = Pick<AccountBalances, 'isFetching' | 'isAwaitingFill' | 'refresh'>
 type ChainsBalances = Partial<Record<number, MergedBalances>>
 type ReadChain = (chainId: number, isConfirmed?: boolean) => Promise<void>
 
@@ -78,6 +79,8 @@ export function useAccountBalances<T extends RwaTokenSummary>(
   )
   const [balances, setBalances] = useState<ChainsBalances>({})
   const [errors, setErrors] = useState<Partial<Record<number, Error>>>({})
+  const known = useKnownBalances(owner, tokens, balances)
+  const isAwaitingFill = useAtomValue(useMemo(() => createIsAwaitingFillAtom(owner, tokens), [owner, tokens]))
   const lastReadIdRef = useRef(0)
   const reads = useBalanceReads(owner, tokens, chainIds, lastReadIdRef, setBalances)
 
@@ -110,15 +113,14 @@ export function useAccountBalances<T extends RwaTokenSummary>(
   return useMemo((): AccountBalances<T> => {
     const streamedResults = streamed.map(
       (chainId): ChainBalancesResult => ({
-        data: balances[chainId]?.latest,
+        data: balances[chainId]?.latest ?? known?.[chainId]?.balances,
         error: errors[chainId] ?? null,
         isFetching: false,
         dataUpdatedAt: 0,
-        errorUpdatedAt: 0,
       }),
     )
     const refreshedSnapshotResults = snapshotResults.map((result, index) =>
-      mergeSnapshotBalances(result, balances[snapshot[index]]),
+      mergeSnapshotBalances(withKnownBalances(result, known?.[snapshot[index]]), balances[snapshot[index]]),
     )
     const { positions, error, failedChainIds } = combineChainBalances(
       tokens,
@@ -132,8 +134,9 @@ export function useAccountBalances<T extends RwaTokenSummary>(
       error: tokenListError ?? (positions ? error : null),
       failedChainIds,
       ...reads,
+      isAwaitingFill: reads.isAwaitingFill || isAwaitingFill,
     }
-  }, [balances, errors, reads, snapshot, snapshotResults, streamed, tokenListError, tokens])
+  }, [balances, errors, isAwaitingFill, known, reads, snapshot, snapshotResults, streamed, tokenListError, tokens])
 }
 
 /** Reads the balances over RPC on `refresh` and after a filled order */
@@ -145,7 +148,6 @@ function useBalanceReads(
   setBalances: Dispatch<SetStateAction<ChainsBalances>>,
 ): BalanceReads {
   const [readsCount, setReadsCount] = useState(0)
-  const [readAt, setReadAt] = useState(0)
   const session = useMemo(() => ({ owner }), [owner])
   const sessionRef = useRef<Session | null>(session)
   const runningReadsRef = useRef<Partial<Record<number, RunningRead>>>({})
@@ -198,23 +200,15 @@ function useBalanceReads(
   )
 
   const trackReads = useCallback((reads: Promise<void>[]) => {
-    const startedAt = Date.now()
-
     setReadsCount((count) => count + 1)
-    void Promise.allSettled(reads).then(() => {
-      setReadsCount((count) => count - 1)
-      setReadAt((current) => Math.max(current, startedAt))
-    })
+    void Promise.allSettled(reads).then(() => setReadsCount((count) => count - 1))
   }, [])
 
   const refresh = useCallback(() => trackReads(chainIds.map(refreshChain)), [chainIds, refreshChain, trackReads])
 
   const isAwaitingFill = useFilledOrderReads(session, sessionRef, tradeBlocksRef, readChain, trackReads)
 
-  return useMemo(
-    () => ({ isFetching: readsCount > 0, isAwaitingFill, readAt, refresh }),
-    [isAwaitingFill, readAt, readsCount, refresh],
-  )
+  return useMemo(() => ({ isFetching: readsCount > 0, isAwaitingFill, refresh }), [isAwaitingFill, readsCount, refresh])
 }
 
 function useFilledOrderReads(
@@ -260,6 +254,36 @@ function useFilledOrderReads(
   }, [filledOrders, readChain, session, sessionRef, setFilledOrders, trackReads, tradeBlocksRef])
 
   return awaitedSessions.some(({ owner }) => owner === session.owner)
+}
+
+function useKnownBalances(
+  owner: string | undefined,
+  tokens: RwaTokenSummary[],
+  balances: ChainsBalances,
+): KnownBalances | undefined {
+  const store = useStore()
+  const balancesRef = useRef(balances)
+
+  useEffect(() => {
+    balancesRef.current = balances
+  }, [balances])
+
+  useEffect(() => {
+    if (!owner) return
+
+    const key = getKnownBalancesKey(owner, tokens)
+
+    return () =>
+      store.set(knownBalancesAtom, (known) => ({
+        ...known,
+        [key]: saveKnownBalances(known[key], balancesRef.current, Date.now()),
+      }))
+  }, [owner, store, tokens])
+
+  return useMemo(
+    () => (owner ? store.get(knownBalancesAtom)[getKnownBalancesKey(owner, tokens)] : undefined),
+    [owner, store, tokens],
+  )
 }
 
 function withoutKey<T>(record: Partial<Record<number, T>>, key: number): Partial<Record<number, T>> {

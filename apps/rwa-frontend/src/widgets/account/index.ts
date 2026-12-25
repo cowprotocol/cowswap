@@ -17,7 +17,7 @@ export {
   isAwaitingOpenOrder,
 } from './model/awaitedOrders'
 export type { Position } from './lib/chainBalances'
-export { isWaitingForActivity, isWaitingForTabData, type TabDataState } from './lib/isWaitingForTabData'
+export { isWaitingForTabData, type TabDataState } from './lib/isWaitingForTabData'
 export { filledOrdersAtom } from './model/balanceSnapshotAtoms'
 export { type AccountBalanceSnapshots, useAccountBalanceSnapshots } from './model/useAccountBalanceSnapshots'
 export { type AccountBalances, useAccountBalances } from './model/useAccountBalances'

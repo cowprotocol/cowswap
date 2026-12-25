@@ -87,6 +87,7 @@ export const chainBalancesQueryAtomFamily = atomFamily(
           return { ...balances, ...tradedBalances }
         },
         staleTime: 0,
+        gcTime: Infinity,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
       }

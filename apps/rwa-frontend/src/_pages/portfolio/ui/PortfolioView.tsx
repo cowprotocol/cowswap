@@ -72,11 +72,9 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
   const [activeTab, setActiveTab] = useAtom(portfolioTabAtom)
   const [filter, setFilter] = useState<PortfolioFilter>(NO_PORTFOLIO_FILTER)
   const portfolio = usePortfolio(owner, assets, filter)
-  const { filteredHoldings, balancesProgress, orders, activity } = portfolio
+  const { filteredHoldings, orders, activity } = portfolio
   const [openedAt] = useState(() => Date.now())
-  const arePositionsLoading = filteredHoldings
-    ? portfolio.isAwaitingFill || (balancesProgress.isLoading && balancesProgress.settledAt < openedAt)
-    : !portfolio.balancesError
+  const arePositionsLoading = filteredHoldings ? portfolio.isAwaitingFill : !portfolio.balancesError
   const areOrdersLoading = isWaitingForTabData(orders, openedAt)
 
   const isWalletEmpty = isEmptyWallet(portfolio.holdings, portfolio.failedChainIds)

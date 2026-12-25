@@ -10,7 +10,7 @@ import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { filledOrdersAtom } from './balanceSnapshotAtoms'
 import { loadChainBalanceSnapshot } from './loadChainBalances'
-import { useAccountBalances } from './useAccountBalances'
+import { type AccountBalances, useAccountBalances } from './useAccountBalances'
 import { type ChainBalancesCallbacks, watchChainBalances } from './watchChainBalances'
 
 import { getLastTradeBlock } from '../api/tradeBlock'
@@ -86,6 +86,36 @@ describe('useAccountBalances', () => {
     resolveRead({ [TOKEN_KEY]: '7' })
     await waitFor(() => expect(result.current.isFetching).toBe(false))
     expect(result.current.positions?.map(({ balance }) => balance)).toEqual(CHAIN_IDS.map(() => '7'))
+  })
+
+  it('shows the balances of the last visit until new ones are streamed or loaded', async () => {
+    const store = createStore()
+    store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
+    const openPage = (owner: string, tokens = TOKENS): ReturnType<typeof renderHook<AccountBalances, unknown>> =>
+      renderHook(() => useAccountBalances(owner, tokens), { wrapper })
+    const getBalances = ({ positions }: AccountBalances): string[] | undefined => positions?.map((p) => p.balance)
+    const first = openPage(OWNER)
+    await waitFor(() => expect(first.result.current.positions).toHaveLength(CHAIN_IDS.length))
+    first.unmount()
+
+    const streams: ChainBalancesCallbacks[] = []
+    watchChainBalancesMock.mockImplementation((_chainId, _owner, _list, callbacks: ChainBalancesCallbacks) => {
+      streams.push(callbacks)
+
+      return jest.fn()
+    })
+    loadChainBalanceSnapshotMock.mockReturnValue(new Promise(() => undefined))
+    const second = openPage(OWNER)
+    expect(getBalances(second.result.current)).toEqual(['1', '1', '1', '1', '1', '2', '2'])
+
+    await waitFor(() => expect(streams).toHaveLength(5))
+    act(() => streams[0].onBalances({ [TOKEN_KEY]: '9' }))
+    expect(getBalances(second.result.current)).toEqual(['9', '1', '1', '1', '1', '2', '2'])
+    second.unmount()
+
+    expect(openPage('0x00000000000000000000000000000000000000bB').result.current.positions).toBeNull()
+    expect(openPage(OWNER, TOKENS.slice(0, 1)).result.current.positions).toBeNull()
   })
 
   it.each(['before', 'during'])(
@@ -189,7 +219,7 @@ describe('useAccountBalances', () => {
       if (kind === 'fill') store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 42161, executedBuyAmount: '1' }])
       else result.current.refresh()
     })
-    await waitFor(() => expect(result.current.readAt).toBeGreaterThan(0))
+    await waitFor(() => expect(result.current.isFetching).toBe(false))
     if (!isAfter) await loadSnapshot()
 
     await waitFor(() => expect(getSnapshotBalance()).toBe(expected))

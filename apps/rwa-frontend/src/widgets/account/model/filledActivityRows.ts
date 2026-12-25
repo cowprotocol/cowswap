@@ -1,3 +1,5 @@
+import { type Atom, atom } from 'jotai'
+
 import type { QueryClient } from '@tanstack/react-query'
 
 import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
@@ -6,9 +8,10 @@ import { atomFamily } from 'jotai-family'
 import { atomWithQuery } from 'jotai-tanstack-query'
 
 import { AWAIT_ORDER_MS } from './awaitedOrders'
+import { awaitedFillsQueryAtomFamily } from './balanceSnapshotAtoms'
 
 import { type FilledOrderData, toFilledActivity } from '../lib/filledActivity'
-import { resolveCounterTokens } from '../lib/tradeLeg'
+import { findAssetToken, resolveCounterTokens } from '../lib/tradeLeg'
 
 import type { Activity } from '../api/activity'
 import type { RwaTokenSummary } from '@/entities/asset'
@@ -62,6 +65,19 @@ export async function addFilledActivity(
 
   const [resolved] = await resolveCounterTokens(chainId, [item])
   add(resolved)
+}
+
+export function createIsAwaitingFillAtom(owner: string | undefined, tokens: RwaTokenSummary[]): Atom<boolean> {
+  return atom((get) => {
+    if (!owner) return false
+
+    const awaited = get(awaitedFillsQueryAtomFamily(owner)).data
+
+    return get(filledActivityQueryAtomFamily(owner)).data.some(
+      ({ assetToken, orderUid }) =>
+        !!orderUid && awaited.includes(orderUid) && !!findAssetToken(tokens, assetToken.chainId, assetToken.address),
+    )
+  })
 }
 
 function getFilledActivityQueryKey(owner: string): readonly unknown[] {

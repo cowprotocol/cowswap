@@ -25,14 +25,13 @@ import {
   awaitedOpenOrderAtom,
   ConnectPrompt,
   isAwaitingOpenOrder,
-  isWaitingForActivity,
   isWaitingForTabData,
   OpenOrdersTable,
   openOrdersQueryAtomFamily,
   useAccountBalances,
 } from '@/widgets/account'
 
-const noOpenOrdersAtom = atom({ data: undefined, dataUpdatedAt: 0, error: null, errorUpdatedAt: 0, isFetching: false })
+const noOpenOrdersAtom = atom({ data: undefined, dataUpdatedAt: 0, error: null, isFetching: false })
 
 const CONNECT_HINTS: Record<Exclude<AssetAccountTab, 'overview'>, string> = {
   positions: 'see your positions',
@@ -65,11 +64,7 @@ export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): React
   const orders = useOpenOrders(address, asset)
   const isPostedOrderMissing = useIsPostedOrderMissing(address, asset.ticker, orders)
   const [openedAt] = useState(() => Date.now())
-  const arePositionsLoading =
-    !!address &&
-    (balances.isAwaitingFill ||
-      (balances.isFetching && balances.readAt < openedAt) ||
-      (!balances.positions && !balances.error))
+  const arePositionsLoading = !!address && (balances.isAwaitingFill || (!balances.positions && !balances.error))
   const areOrdersLoading = isPostedOrderMissing || isWaitingForTabData(orders, openedAt)
   const tabs: AccountTab<AssetAccountTab>[] = [
     { id: 'overview', title: 'Overview' },
@@ -128,7 +123,7 @@ function AssetActivity({ asset, params, openedAt }: AssetActivityProps): ReactNo
 
   return (
     <ActivityTable
-      activity={isWaitingForActivity(activity, openedAt) ? undefined : activity.data}
+      activity={isWaitingForTabData(activity, openedAt) ? undefined : activity.data}
       error={activity.isFetching ? null : activity.error}
       emptyText={`You have no ${params.scope} activity yet`}
       getLogoUrl={useTokenLogoUrl(asset)}

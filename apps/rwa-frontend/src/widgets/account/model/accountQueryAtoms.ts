@@ -77,6 +77,7 @@ export const openOrdersQueryAtomFamily = atomFamily((params: AccountQueryParams)
           Date.now(),
         ),
       staleTime: 0,
+      gcTime: Infinity,
     }
   })
 
@@ -117,6 +118,7 @@ export const activityQueryAtomFamily = atomFamily(({ owner, scope, tokens }: Acc
         isAwaitingActivityOrder(awaited, { owner, scope }, state.data)
           ? AWAITED_ACTIVITY_REFRESH_INTERVAL_MS
           : ACTIVITY_REFRESH_INTERVAL_MS,
+      gcTime: Infinity,
     }
   })
 
