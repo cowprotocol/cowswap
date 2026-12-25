@@ -90,8 +90,8 @@ describe('fetchSolanaTokenAccounts — balances', () => {
     )
 
     expect(result).toEqual([
-      { mint: CLASSIC_MINT.toBase58(), balance: 500n, delegatedAmount: undefined },
-      { mint: TOKEN_2022_MINT.toBase58(), balance: 1234n, delegatedAmount: undefined },
+      { mint: CLASSIC_MINT.toBase58(), balance: 500n, delegatedAmount: 0n },
+      { mint: TOKEN_2022_MINT.toBase58(), balance: 1234n, delegatedAmount: 0n },
     ])
   })
 
@@ -105,7 +105,7 @@ describe('fetchSolanaTokenAccounts — balances', () => {
       AUTHORITY,
     )
 
-    expect(result).toEqual([{ mint: CLASSIC_MINT.toBase58(), balance: 0n, delegatedAmount: undefined }])
+    expect(result).toEqual([{ mint: CLASSIC_MINT.toBase58(), balance: 0n, delegatedAmount: 0n }])
   })
 
   it('isolates a malformed mint so valid entries still load', async () => {
@@ -129,8 +129,8 @@ describe('fetchSolanaTokenAccounts — balances', () => {
     )
 
     expect(result).toEqual([
-      { mint: BAD_MINT, balance: 0n, delegatedAmount: undefined },
-      { mint: CLASSIC_MINT.toBase58(), balance: 500n, delegatedAmount: undefined },
+      { mint: BAD_MINT, balance: 0n, delegatedAmount: 0n },
+      { mint: CLASSIC_MINT.toBase58(), balance: 500n, delegatedAmount: 0n },
     ])
   })
 
@@ -151,7 +151,7 @@ describe('fetchSolanaTokenAccounts — balances', () => {
       AUTHORITY,
     )
 
-    expect(result).toEqual([{ mint: CLASSIC_MINT.toBase58(), balance: 777n, delegatedAmount: undefined }])
+    expect(result).toEqual([{ mint: CLASSIC_MINT.toBase58(), balance: 777n, delegatedAmount: 0n }])
   })
 })
 
@@ -181,12 +181,12 @@ describe('fetchSolanaTokenAccounts — delegation', () => {
       AUTHORITY,
     )
 
-    expect(result[0].delegatedAmount).toBeUndefined()
+    expect(result[0].delegatedAmount).toBe(0n)
   })
 
   it('reports no delegation when there is no delegate', async () => {
     const result = await fetchSolanaTokenAccounts(connectionWith(null, 0n), OWNER.toBase58(), TOKENS, AUTHORITY)
 
-    expect(result[0].delegatedAmount).toBeUndefined()
+    expect(result[0].delegatedAmount).toBe(0n)
   })
 })

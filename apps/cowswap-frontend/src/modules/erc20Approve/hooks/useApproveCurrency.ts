@@ -2,13 +2,14 @@ import { useCallback } from 'react'
 
 import { useTradeSpenderAddress } from '@cowprotocol/balances-and-allowances'
 import { currencyAmountToTokenAmount } from '@cowprotocol/common-utils'
+import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { Nullish } from '@cowprotocol/types'
 import { useWalletInfo } from '@cowprotocol/wallet'
 import { WidgetHookEvents } from '@cowprotocol/widget-lib'
 import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
-import { GenerecTradeApproveResult, useTradeApproveCallback } from 'modules/erc20Approve'
+import { GenerecTradeApproveResult, useSolanaTradeApproveCallback, useTradeApproveCallback } from 'modules/erc20Approve'
 import { callWidgetHook } from 'modules/injectedWidget'
 import { useShouldZeroApprove, useZeroApprove } from 'modules/zeroApproval'
 
@@ -25,6 +26,7 @@ export function useApproveCurrency(
   const { account } = useWalletInfo()
   const tradeSpenderAddress = useTradeSpenderAddress()
   const tradeApproveCallback = useTradeApproveCallback(currency)
+  const solanaTradeApproveCallback = useSolanaTradeApproveCallback(currency)
   const shouldZeroApprove = useShouldZeroApprove(amountToApprove, true)
   const zeroApprove = useZeroApprove(currency)
 
@@ -47,12 +49,26 @@ export function useApproveCurrency(
 
       if (!isWidgetHookPassed) return null
 
+      if (isSolanaChain(tokenAmount.currency.chainId)) {
+        await solanaTradeApproveCallback(amount, { useModals })
+        return null
+      }
+
       if (await shouldZeroApprove()) {
         await zeroApprove()
       }
 
       return tradeApproveCallback(amount, { useModals, waitForTxConfirmation: true })
     },
-    [account, tradeSpenderAddress, amountToApprove, useModals, tradeApproveCallback, zeroApprove, shouldZeroApprove],
+    [
+      account,
+      tradeSpenderAddress,
+      amountToApprove,
+      useModals,
+      tradeApproveCallback,
+      solanaTradeApproveCallback,
+      zeroApprove,
+      shouldZeroApprove,
+    ],
   )
 }

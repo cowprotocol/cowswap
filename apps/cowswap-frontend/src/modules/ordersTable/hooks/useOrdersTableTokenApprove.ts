@@ -1,20 +1,26 @@
-import { Dispatch, SetStateAction, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
-import { maxUint256 } from 'viem'
+import { Token } from '@cowprotocol/currency'
 
-import { CurrencyAmount, Token } from '@cowprotocol/currency'
-
-import { useApproveCurrency } from 'modules/erc20Approve'
+import { useApproveCurrency, useIsInfiniteApproveDisabled } from 'modules/erc20Approve'
 
 import { useSafeEffect } from 'common/hooks/useSafeMemo'
 
-export function useOrdersTableTokenApprove(): Dispatch<SetStateAction<Token | undefined>> {
-  const [tokenToApprove, setTokenToApprove] = useState<Token | undefined>(undefined)
+import { OrderActions } from '../state/ordersTable.types'
+import { getOrderTokenApproveAmount } from '../utils/getOrderTokenApproveAmount'
 
-  // Infinite amount
+interface OrderTokenToApprove {
+  token: Token
+  sellAmount: string | undefined
+}
+
+export function useOrdersTableTokenApprove(): OrderActions['approveOrderToken'] {
+  const [tokenToApprove, setTokenToApprove] = useState<OrderTokenToApprove | undefined>(undefined)
+  const isInfiniteApproveDisabled = useIsInfiniteApproveDisabled()
+
   const amountToApprove = useMemo(() => {
-    return tokenToApprove ? CurrencyAmount.fromRawAmount(tokenToApprove, maxUint256.toString()) : undefined
-  }, [tokenToApprove])
+    return tokenToApprove ? getOrderTokenApproveAmount({ ...tokenToApprove, isInfiniteApproveDisabled }) : undefined
+  }, [tokenToApprove, isInfiniteApproveDisabled])
 
   const tradeApproveCallback = useApproveCurrency(amountToApprove)
 
@@ -26,5 +32,5 @@ export function useOrdersTableTokenApprove(): Dispatch<SetStateAction<Token | un
     }
   }, [amountToApprove, tradeApproveCallback])
 
-  return setTokenToApprove
+  return useCallback((token, sellAmount) => setTokenToApprove({ token, sellAmount }), [])
 }

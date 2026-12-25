@@ -1,5 +1,6 @@
 import { ReactNode } from 'react'
 
+import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import { useIsTxBundlingSupported, useWalletDetails } from '@cowprotocol/wallet'
 
 import { usePermitInfo } from 'modules/permit'
@@ -50,8 +51,14 @@ export function TradeApproveWithAffectedOrderList({
     isApproveRequired === ApproveRequiredReason.Eip2612PermitRequired ||
     isApproveRequired === ApproveRequiredReason.BundleApproveRequired
 
+  const isSolanaDelegationRequired =
+    isApproveRequired === ApproveRequiredReason.BundleApproveRequired &&
+    !!partialAmountToApprove &&
+    isSolanaChain(partialAmountToApprove.currency.chainId)
+
   const showAffectedOrders =
     (isApproveRequired === ApproveRequiredReason.Eip2612PermitRequired ||
+      isSolanaDelegationRequired ||
       (approvalTarget === 'poller' && isApproveOrPartialPermitRequired)) &&
     !isMaxAmountToApprove(finalAmountToApprove)
 

@@ -9,6 +9,7 @@ import { isSafeViaWcAtom, isSafeWalletAtom, useWalletInfo } from '@cowprotocol/w
 
 import { useSetOptimisticAllowance } from 'entities/optimisticAllowance/useSetOptimisticAllowance'
 
+import { claimApproveAttempt, whenLatest } from './approveAttempt.utils'
 import { processApprovalTransaction, toApprovalTxReceipt } from './approveUtils'
 import { useApprovalAnalytics } from './useApprovalAnalytics'
 import { useHandleApprovalError } from './useHandleApprovalError'
@@ -65,10 +66,6 @@ interface ProcessTransactionConfirmationParams {
     chainId: number
   }) => void
 }
-
-// An older approval can settle (its wallet request finally answers) while a newer one owns the shared progress modal.
-// Only modal approvals claim it, so a modal-less one never strands a pending modal.
-let latestApproveAttempt = 0
 
 export function useTradeApproveCallback(currency: Currency | undefined): TradeApproveCallback {
   const symbol = currency?.symbol
@@ -162,10 +159,6 @@ export function useTradeApproveCallback(currency: Currency | undefined): TradeAp
   ) as TradeApproveCallback
 }
 
-function claimApproveAttempt(useModals: boolean): number {
-  return useModals ? ++latestApproveAttempt : latestApproveAttempt
-}
-
 async function processTransactionConfirmation({
   hash,
   currency,
@@ -199,10 +192,4 @@ async function processTransactionConfirmation({
   }
 
   return { txResponse: receipt, approvedAmount: approvedAmount?.amount }
-}
-
-function whenLatest<Args extends unknown[]>(attempt: number, fn: (...args: Args) => void): (...args: Args) => void {
-  return (...args) => {
-    if (attempt === latestApproveAttempt) fn(...args)
-  }
 }
