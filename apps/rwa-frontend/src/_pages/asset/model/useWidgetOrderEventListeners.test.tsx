@@ -165,6 +165,17 @@ describe('useWidgetOrderEventListeners', () => {
     })
   })
 
+  it('awaits a posted cross-chain order that sells the asset, but not one that buys it', () => {
+    const { store, emit } = renderListeners()
+    const usdc = { address: USDC, symbol: 'USDC', decimals: 6 }
+
+    emit(CowWidgetEvents.ON_POSTED_ORDER, posted({ isCrossChain: true }))
+    expect(store.get(awaitedOpenOrderAtom)).toBeNull()
+
+    emit(CowWidgetEvents.ON_POSTED_ORDER, posted({ isCrossChain: true, inputToken: XAUT, outputToken: usdc }))
+    expect(store.get(awaitedOpenOrderAtom)).toMatchObject({ id: ORDER_UID })
+  })
+
   it('awaits the filled order in the activity of the wallet and asset', () => {
     const { store, emit } = renderListeners()
 

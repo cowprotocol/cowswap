@@ -9,7 +9,7 @@ import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { assetAccountTabAtomFamily } from './assetAccountTabAtom'
 
-import { isAssetSwap } from '../lib/assetOrder'
+import { isAssetSwap, isPostedAssetSwap } from '../lib/assetOrder'
 
 import type { RwaTokenSummary } from '@/entities/asset'
 
@@ -66,7 +66,9 @@ export function useWidgetOrderEventListeners({
           const { orderUid, isSafeWallet } = payload
 
           if (!isSafeWallet) store.set(assetAccountTabAtomFamily(ticker), 'orders')
-          store.set(awaitedOpenOrderAtom, getAwaitedOrder(orderUid, address, ticker))
+          if (isPostedAssetSwap(tokens, payload)) {
+            store.set(awaitedOpenOrderAtom, getAwaitedOrder(orderUid, address, ticker))
+          }
           if (address) store.set(addPostedOrderAtom, { owner: address, scope: ticker, tokens }, payload)
           refreshAccount()
         },

@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
-import { getAddressKey, isSupportedChain, type SupportedChainId } from '@cowprotocol/cow-sdk'
+import { getAddressKey, isSupportedChain, OrderStatus, type SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { AWAIT_ORDER_MS, AWAITED_ORDER_REFRESH_INTERVAL_MS } from './awaitedOrders'
 import {
@@ -22,47 +22,24 @@ import type { FilledOrderData } from '../lib/filledActivity'
 
 import { type BalancesMap, orderBookApi, readTokenBalances, RWA_QUERY_KEY_ROOT } from '@/shared/api'
 
+export async function awaitFilledBalances(
+  queryClient: QueryClient,
+  params: FilledOrderParams,
+  chainId: SupportedChainId,
+  order: FilledOrderData,
+): Promise<void> {
+  const awaitedKey = getAwaitedFillsQueryKey(params.owner)
+
+  queryClient.setQueryData<string[]>(awaitedKey, (uids = []) => [...uids, order.uid])
+  await updateTradedBalances(queryClient, params, chainId, order)
+  queryClient.setQueryData<string[]>(awaitedKey, (uids = []) => removeFirst(uids, order.uid))
+}
+
 export function trackClosedOrders(queryClient: QueryClient, params: FilledOrderParams, closed: OpenOrder[]): void {
   const activityKey = [RWA_QUERY_KEY_ROOT, 'activity', getAddressKey(params.owner)]
 
   void queryClient.invalidateQueries({ queryKey: activityKey }, { cancelRefetch: false })
   closed.forEach((order) => void trackClosedOrder(queryClient, params, order))
-}
-
-export async function updateTradedBalances(
-  queryClient: QueryClient,
-  { owner, tokens }: FilledOrderParams,
-  chainId: SupportedChainId,
-  order: FilledOrderData,
-): Promise<void> {
-  const balancesKey = getChainBalancesQueryKey(owner, chainId)
-
-  const awaitedKey = getAwaitedFillsQueryKey(owner)
-  const addresses = [order.sellToken, order.buyToken].filter((address) => findAssetToken(tokens, chainId, address))
-
-  queryClient.setQueryData<string[]>(awaitedKey, (uids = []) => [...uids, order.uid])
-
-  const traded = await pollUntil(
-    async () => {
-      const block = await getLastTradeBlock(chainId, order.uid, order.executedBuyAmount)
-
-      return { block, balances: await readTokenBalances(chainId, owner, addresses, block) }
-    },
-    { intervalMs: AWAITED_ORDER_REFRESH_INTERVAL_MS, until: Date.now() + AWAIT_ORDER_MS },
-  )
-
-  if (traded) {
-    queryClient.setQueryData<TradedBalances>(getTradedBalancesQueryKey(owner, chainId), (known) =>
-      mergeTradedBalances(known, { block: traded.block, addresses }),
-    )
-    queryClient.setQueryData<BalancesMap>(balancesKey, (balances) => balances && { ...balances, ...traded.balances }, {
-      updatedAt: queryClient.getQueryState(balancesKey)?.dataUpdatedAt,
-    })
-  } else {
-    refreshBalances(queryClient, owner)
-  }
-
-  queryClient.setQueryData<string[]>(awaitedKey, (uids = []) => removeFirst(uids, order.uid))
 }
 
 function mergeTradedBalances(known: TradedBalances | undefined, traded: TradedBalances): TradedBalances {
@@ -106,5 +83,39 @@ async function trackClosedOrder(
   const balancesKey = getChainBalancesQueryKey(params.owner, chainId)
   const areBalancesShown = queryClient.getQueryCache().find({ queryKey: balancesKey })?.isActive()
 
-  if (areBalancesShown) await updateTradedBalances(queryClient, params, chainId, order)
+  if (!areBalancesShown) return
+
+  const updateBalances = order.status === OrderStatus.FULFILLED ? awaitFilledBalances : updateTradedBalances
+
+  await updateBalances(queryClient, params, chainId, order)
+}
+
+async function updateTradedBalances(
+  queryClient: QueryClient,
+  { owner, tokens }: FilledOrderParams,
+  chainId: SupportedChainId,
+  order: FilledOrderData,
+): Promise<void> {
+  const balancesKey = getChainBalancesQueryKey(owner, chainId)
+  const addresses = [order.sellToken, order.buyToken].filter((address) => findAssetToken(tokens, chainId, address))
+
+  const traded = await pollUntil(
+    async () => {
+      const block = await getLastTradeBlock(chainId, order.uid, order.executedBuyAmount)
+
+      return { block, balances: await readTokenBalances(chainId, owner, addresses, block) }
+    },
+    { intervalMs: AWAITED_ORDER_REFRESH_INTERVAL_MS, until: Date.now() + AWAIT_ORDER_MS },
+  )
+
+  if (traded) {
+    queryClient.setQueryData<TradedBalances>(getTradedBalancesQueryKey(owner, chainId), (known) =>
+      mergeTradedBalances(known, { block: traded.block, addresses }),
+    )
+    queryClient.setQueryData<BalancesMap>(balancesKey, (balances) => balances && { ...balances, ...traded.balances }, {
+      updatedAt: queryClient.getQueryState(balancesKey)?.dataUpdatedAt,
+    })
+  } else {
+    refreshBalances(queryClient, owner)
+  }
 }

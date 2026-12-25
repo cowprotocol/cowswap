@@ -317,6 +317,31 @@ describe('open orders polling', () => {
       unsubscribes.forEach((stop) => stop())
     })
 
+    it('updates the balances after a partial fill without waiting for them', async () => {
+      const tokenKey = getAddressKey(AAPLX_MAINNET.address)
+      const partial = { executedBuyAmount: '400000', executedSellAmount: '91600000' }
+      jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({ [tokenKey]: '0' })
+      jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '400000' })
+      mockOrders(async () => [LIMIT])
+      const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
+      const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
+      const unsubscribes = [balancesAtom, awaitedAtom].map((item) => store.sub(item, () => undefined))
+      await openPage('partial-balances')
+
+      mockOrders(async () => [{ ...LIMIT, ...partial }])
+      getOrderMock.mockResolvedValue({ ...LIMIT, ...partial })
+      await jest.advanceTimersByTimeAsync(5_000)
+      expect(getOrderMock).toHaveBeenCalled()
+      expect(store.get(awaitedAtom).data).toEqual([])
+      expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '0' })
+
+      getTradesMock.mockResolvedValue([{ ...TRADE, buyAmount: '400000', sellAmount: '91600000' }])
+      await jest.advanceTimersByTimeAsync(2_100)
+      expect(store.get(awaitedAtom).data).toEqual([])
+      expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '400000' })
+      unsubscribes.forEach((stop) => stop())
+    })
+
     it('waits for a trade of the asset page in balances that are opened later', async () => {
       const tokenKey = getAddressKey(AAPLX_MAINNET.address)
       jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({ [tokenKey]: '0' })

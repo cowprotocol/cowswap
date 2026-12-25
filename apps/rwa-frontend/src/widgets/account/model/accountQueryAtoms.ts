@@ -18,7 +18,7 @@ import {
 import { createOpenOrdersLoader } from './createOpenOrdersLoader'
 import { addFilledActivity, filledActivityQueryAtomFamily } from './filledActivityRows'
 import { applyOrderCancellations, orderCancellationsAtom } from './orderCancellations'
-import { trackClosedOrders, updateTradedBalances } from './trackClosedOrders'
+import { awaitFilledBalances, trackClosedOrders } from './trackClosedOrders'
 
 import { type Activity, activityProvider } from '../api/activity'
 import { mergeFilledActivity } from '../lib/filledActivity'
@@ -155,6 +155,6 @@ export const addFilledOrderAtom = atom(
       ?.find(({ uid }) => uid === order.uid)
 
     void addFilledActivity(queryClient, params, { chainId, order, counterToken: openOrder?.counterToken })
-    void updateTradedBalances(queryClient, params, chainId, order)
+    void awaitFilledBalances(queryClient, params, chainId, order)
   },
 )
