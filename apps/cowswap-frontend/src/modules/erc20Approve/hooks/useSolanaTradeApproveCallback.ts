@@ -6,7 +6,7 @@ import { useTokensByAddressMap, useTokensByAddressMapForChain } from '@cowprotoc
 
 import { useSolanaApproveCallback } from 'modules/trade'
 
-import { claimApproveAttempt, whenLatest } from '../containers/TradeApproveModal/approveAttempt.utils'
+import { startApproveAttempt } from '../containers/TradeApproveModal/approveAttempt.utils'
 import { useHandleApprovalError } from '../containers/TradeApproveModal/useHandleApprovalError'
 import { useUpdateApproveProgressModalState } from '../state'
 import { getSolanaTokenToApprove } from '../utils/getSolanaTokenToApprove'
@@ -32,25 +32,25 @@ export function useSolanaTradeApproveCallback(currency: Currency | undefined): S
     async (amount, { useModals }) => {
       if (!currency || !solanaApprove) return
 
-      const attempt = claimApproveAttempt(useModals)
-      const updateProgress = whenLatest(attempt, updateApproveProgressModalState)
-      const handleError = whenLatest(attempt, handleApprovalError)
+      const ifLatest = startApproveAttempt(useModals)
 
       if (useModals) {
-        updateProgress({
-          currency,
-          approveInProgress: true,
-          amountToApprove: CurrencyAmount.fromRawAmount(currency, amount.toString()),
-        })
+        ifLatest(() =>
+          updateApproveProgressModalState({
+            currency,
+            approveInProgress: true,
+            amountToApprove: CurrencyAmount.fromRawAmount(currency, amount.toString()),
+          }),
+        )
       }
 
       try {
         await solanaApprove(amount)
       } catch (err: unknown) {
-        handleError(err)
+        ifLatest(() => handleApprovalError(err))
       } finally {
         if (useModals) {
-          updateProgress({ approveInProgress: false, amountToApprove: undefined })
+          ifLatest(() => updateApproveProgressModalState({ approveInProgress: false, amountToApprove: undefined }))
         }
       }
     },

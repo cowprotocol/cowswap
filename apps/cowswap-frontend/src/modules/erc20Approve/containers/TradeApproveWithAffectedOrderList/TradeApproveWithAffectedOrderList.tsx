@@ -1,6 +1,5 @@
 import { ReactNode } from 'react'
 
-import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import { useIsTxBundlingSupported, useWalletDetails } from '@cowprotocol/wallet'
 
 import { usePermitInfo } from 'modules/permit'
@@ -16,7 +15,7 @@ import {
   useIsPartialApprovalModeSelected,
 } from '../../hooks'
 import { useSetUserApproveAmountModalState } from '../../state'
-import { isMaxAmountToApprove } from '../../utils'
+import { getShouldShowAffectedOrders } from '../../utils/getShouldShowAffectedOrders'
 import { ActiveOrdersWithAffectedPermit } from '../ActiveOrdersWithAffectedPermit'
 import { TradeApproveToggle } from '../TradeApproveToggle'
 
@@ -51,16 +50,11 @@ export function TradeApproveWithAffectedOrderList({
     isApproveRequired === ApproveRequiredReason.Eip2612PermitRequired ||
     isApproveRequired === ApproveRequiredReason.BundleApproveRequired
 
-  const isSolanaDelegationRequired =
-    isApproveRequired === ApproveRequiredReason.BundleApproveRequired &&
-    !!partialAmountToApprove &&
-    isSolanaChain(partialAmountToApprove.currency.chainId)
-
-  const showAffectedOrders =
-    (isApproveRequired === ApproveRequiredReason.Eip2612PermitRequired ||
-      isSolanaDelegationRequired ||
-      (approvalTarget === 'poller' && isApproveOrPartialPermitRequired)) &&
-    !isMaxAmountToApprove(finalAmountToApprove)
+  const showAffectedOrders = getShouldShowAffectedOrders({
+    reason: isApproveRequired,
+    amountToApprove: finalAmountToApprove,
+    approvalTarget,
+  })
 
   const showApproveToggle = !isDaiLikePermit && (isApproveOrPartialPermitRequired || showAffectedOrders)
 

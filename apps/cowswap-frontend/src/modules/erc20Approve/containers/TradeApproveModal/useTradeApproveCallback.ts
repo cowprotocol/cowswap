@@ -9,7 +9,7 @@ import { isSafeViaWcAtom, isSafeWalletAtom, useWalletInfo } from '@cowprotocol/w
 
 import { useSetOptimisticAllowance } from 'entities/optimisticAllowance/useSetOptimisticAllowance'
 
-import { claimApproveAttempt, whenLatest } from './approveAttempt.utils'
+import { startApproveAttempt } from './approveAttempt.utils'
 import { processApprovalTransaction, toApprovalTxReceipt } from './approveUtils'
 import { useApprovalAnalytics } from './useApprovalAnalytics'
 import { useHandleApprovalError } from './useHandleApprovalError'
@@ -86,14 +86,11 @@ export function useTradeApproveCallback(currency: Currency | undefined): TradeAp
 
   return useCallback(
     async (amount, { useModals = true, waitForTxConfirmation } = DEFAULT_APPROVE_PARAMS) => {
-      const attempt = claimApproveAttempt(useModals)
-      const updateProgress = whenLatest(attempt, updateApproveProgressModalState)
-      const resetProgress = whenLatest(attempt, resetApproveProgressModalState)
-      const handleError = whenLatest(attempt, handleApprovalError)
+      const ifLatest = startApproveAttempt(useModals)
 
       if (useModals) {
         const amountToApprove = currency ? CurrencyAmount.fromRawAmount(currency, amount.toString()) : undefined
-        updateProgress({ currency, approveInProgress: true, amountToApprove })
+        ifLatest(() => updateApproveProgressModalState({ currency, approveInProgress: true, amountToApprove }))
       }
 
       approvalAnalytics('Send', symbol)
@@ -102,11 +99,11 @@ export function useTradeApproveCallback(currency: Currency | undefined): TradeAp
         const response = await approveCallback(amount)
 
         if (!response) {
-          resetProgress()
+          ifLatest(() => resetApproveProgressModalState())
           return undefined
         }
 
-        updateProgress({ isPendingInProgress: true })
+        ifLatest(() => updateApproveProgressModalState({ isPendingInProgress: true }))
 
         approvalAnalytics('Sign', symbol)
 
@@ -130,15 +127,17 @@ export function useTradeApproveCallback(currency: Currency | undefined): TradeAp
           return { txResponse: { hash: response.hash }, approvedAmount: undefined }
         }
       } catch (err: unknown) {
-        handleError(err)
+        ifLatest(() => handleApprovalError(err))
         return undefined
       } finally {
-        updateProgress({
-          currency,
-          approveInProgress: false,
-          amountToApprove: undefined,
-          isPendingInProgress: false,
-        })
+        ifLatest(() =>
+          updateApproveProgressModalState({
+            currency,
+            approveInProgress: false,
+            amountToApprove: undefined,
+            isPendingInProgress: false,
+          }),
+        )
       }
     },
     [

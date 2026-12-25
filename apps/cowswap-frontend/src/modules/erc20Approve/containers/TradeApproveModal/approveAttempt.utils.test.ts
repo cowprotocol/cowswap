@@ -1,14 +1,14 @@
-import { claimApproveAttempt, whenLatest } from './approveAttempt.utils'
+import { startApproveAttempt } from './approveAttempt.utils'
 
-describe('approveAttempt', () => {
+describe('startApproveAttempt', () => {
   it('silences an older attempt once a newer modal approval starts', () => {
     const older = jest.fn()
     const newer = jest.fn()
-    const updateOlder = whenLatest(claimApproveAttempt(true), older)
-    const updateNewer = whenLatest(claimApproveAttempt(true), newer)
+    const ifOlderIsLatest = startApproveAttempt(true)
+    const ifNewerIsLatest = startApproveAttempt(true)
 
-    updateOlder()
-    updateNewer()
+    ifOlderIsLatest(older)
+    ifNewerIsLatest(newer)
 
     expect(older).not.toHaveBeenCalled()
     expect(newer).toHaveBeenCalledTimes(1)
@@ -16,10 +16,10 @@ describe('approveAttempt', () => {
 
   it('does not let a modal-less approval take over a pending modal', () => {
     const update = jest.fn()
-    const updatePending = whenLatest(claimApproveAttempt(true), update)
+    const ifLatest = startApproveAttempt(true)
 
-    claimApproveAttempt(false)
-    updatePending()
+    startApproveAttempt(false)
+    ifLatest(update)
 
     expect(update).toHaveBeenCalledTimes(1)
   })

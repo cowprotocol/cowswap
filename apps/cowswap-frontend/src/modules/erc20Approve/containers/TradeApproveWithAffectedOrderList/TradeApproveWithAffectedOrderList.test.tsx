@@ -1,4 +1,3 @@
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { render, screen } from '@testing-library/react'
@@ -66,15 +65,6 @@ jest.mock('../ActiveOrdersWithAffectedPermit', () => ({
 
 const TOKEN = new Token(1, '0x0000000000000000000000000000000000000001', 18, 'COW', 'CoW')
 const PARTIAL_AMOUNT = CurrencyAmount.fromRawAmount(TOKEN, '1000000000000000000')
-const SOLANA_TOKEN = new Token(
-  SupportedChainId.SOLANA,
-  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-  6,
-  'USDC',
-  'USD Coin',
-)
-const SOLANA_PARTIAL_AMOUNT = CurrencyAmount.fromRawAmount(SOLANA_TOKEN, '1000000')
-const SOLANA_MAX_AMOUNT = CurrencyAmount.fromRawAmount(SOLANA_TOKEN, MAX_APPROVE_AMOUNT.toString())
 const MAX_AMOUNT = CurrencyAmount.fromRawAmount(TOKEN, MAX_APPROVE_AMOUNT.toString())
 
 describe('TradeApproveWithAffectedOrderList', () => {
@@ -146,32 +136,6 @@ describe('TradeApproveWithAffectedOrderList', () => {
     render(<TradeApproveWithAffectedOrderList />)
 
     expect(screen.getByTestId('trade-approve-toggle')).not.toBeNull()
-    expect(screen.queryByTestId('affected-permit-warning')).toBeNull()
-  })
-
-  it('shows the warning for a partial Solana delegation', () => {
-    mockUseGetPartialAmountToSignApprove.mockReturnValue(SOLANA_PARTIAL_AMOUNT)
-    mockUseGetAmountToSignApprove.mockReturnValue(SOLANA_PARTIAL_AMOUNT)
-    mockUseIsApprovalOrPermitRequired.mockReturnValue({
-      reason: ApproveRequiredReason.BundleApproveRequired,
-      currentAllowance: 0n,
-    })
-
-    render(<TradeApproveWithAffectedOrderList />)
-
-    expect(screen.getByTestId('affected-permit-warning').textContent).toBe('USDC:vault-relayer')
-  })
-
-  it('does not show the warning for an unlimited Solana delegation', () => {
-    mockUseGetPartialAmountToSignApprove.mockReturnValue(SOLANA_PARTIAL_AMOUNT)
-    mockUseGetAmountToSignApprove.mockReturnValue(SOLANA_MAX_AMOUNT)
-    mockUseIsApprovalOrPermitRequired.mockReturnValue({
-      reason: ApproveRequiredReason.BundleApproveRequired,
-      currentAllowance: 0n,
-    })
-
-    render(<TradeApproveWithAffectedOrderList />)
-
     expect(screen.queryByTestId('affected-permit-warning')).toBeNull()
   })
 
