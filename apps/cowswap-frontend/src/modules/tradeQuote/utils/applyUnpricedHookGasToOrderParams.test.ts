@@ -26,12 +26,16 @@ const ORDER_PARAMS = {
 
 describe('applyUnpricedHookGasToOrderParams', () => {
   it('returns the same quote when there is no extra hook gas', () => {
-    expect(applyUnpricedHookGasToOrderParams(ORDER_PARAMS, undefined)).toBe(ORDER_PARAMS)
-    expect(applyUnpricedHookGasToOrderParams(ORDER_PARAMS, [])).toBe(ORDER_PARAMS)
+    expect(applyUnpricedHookGasToOrderParams(ORDER_PARAMS, undefined, true)).toBe(ORDER_PARAMS)
+    expect(applyUnpricedHookGasToOrderParams(ORDER_PARAMS, [], true)).toBe(ORDER_PARAMS)
+  })
+
+  it('returns an unverified quote as is, because its fee already includes the hook gas limit', () => {
+    expect(applyUnpricedHookGasToOrderParams(ORDER_PARAMS, [QUOTE_HOOK], false)).toBe(ORDER_PARAMS)
   })
 
   it('adds ceil(hookGas * gasPrice / sellTokenPrice) to the fee and takes it out of the swapped amounts', () => {
-    const result = applyUnpricedHookGasToOrderParams(ORDER_PARAMS, [QUOTE_HOOK])
+    const result = applyUnpricedHookGasToOrderParams(ORDER_PARAMS, [QUOTE_HOOK], true)
     const extraFee = (POLL_FUNDS_GAS * 3n + 1n) / 2n
 
     expect(extraFee).toBe(525_000n)
@@ -42,7 +46,7 @@ describe('applyUnpricedHookGasToOrderParams', () => {
   })
 
   it('keeps the sell amount the user entered and lowers the after-fee buy amount', () => {
-    const adjusted = applyUnpricedHookGasToOrderParams(ORDER_PARAMS, [QUOTE_HOOK])
+    const adjusted = applyUnpricedHookGasToOrderParams(ORDER_PARAMS, [QUOTE_HOOK], true)
     const before = getQuoteAmountsAndCosts({
       orderParams: ORDER_PARAMS,
       slippagePercentBps: 0,
@@ -63,7 +67,7 @@ describe('applyUnpricedHookGasToOrderParams', () => {
 
   it('subtracts hook gas even when the extra fee consumes the sell and buy amounts', () => {
     const tinySell = { ...ORDER_PARAMS, sellAmount: '1', buyAmount: '1' }
-    const result = applyUnpricedHookGasToOrderParams(tinySell, [QUOTE_HOOK])
+    const result = applyUnpricedHookGasToOrderParams(tinySell, [QUOTE_HOOK], true)
     const extraFee = (POLL_FUNDS_GAS * 3n + 1n) / 2n
     const extraFeeBuy = (1n * extraFee) / 1n
 
@@ -86,7 +90,7 @@ describe('applyUnpricedHookGasToOrderParams', () => {
       gasPrice: '15000000000',
       sellTokenPrice: '0.0004',
     }
-    const result = applyUnpricedHookGasToOrderParams(fractional, [QUOTE_HOOK])
+    const result = applyUnpricedHookGasToOrderParams(fractional, [QUOTE_HOOK], true)
     const extraFee = 13_125_000_000_000_000_000n
     const sellAmount = 20_000_000_000_000_000_000n
     const buyAmount = 40_000_000_000_000_000_000n
@@ -102,7 +106,7 @@ describe('applyUnpricedHookGasToOrderParams', () => {
       gasPrice: '10000000.5',
       sellTokenPrice: '501011728.05327892303466796875',
     }
-    const precise = applyUnpricedHookGasToOrderParams(fractionalGasPrice, [QUOTE_HOOK])
+    const precise = applyUnpricedHookGasToOrderParams(fractionalGasPrice, [QUOTE_HOOK], true)
     const preciseExtraFee = 6986n
 
     expect(precise.feeAmount).toBe((1000n + preciseExtraFee).toString())
@@ -115,8 +119,8 @@ describe('applyUnpricedHookGasToOrderParams', () => {
     const negative = { ...ORDER_PARAMS, gasPrice: '-1.5' }
     const invalid = { ...ORDER_PARAMS, sellTokenPrice: 'not-a-price' }
 
-    expect(applyUnpricedHookGasToOrderParams(zero, [QUOTE_HOOK])).toBe(zero)
-    expect(applyUnpricedHookGasToOrderParams(negative, [QUOTE_HOOK])).toBe(negative)
-    expect(applyUnpricedHookGasToOrderParams(invalid, [QUOTE_HOOK])).toBe(invalid)
+    expect(applyUnpricedHookGasToOrderParams(zero, [QUOTE_HOOK], true)).toBe(zero)
+    expect(applyUnpricedHookGasToOrderParams(negative, [QUOTE_HOOK], true)).toBe(negative)
+    expect(applyUnpricedHookGasToOrderParams(invalid, [QUOTE_HOOK], true)).toBe(invalid)
   })
 })

@@ -21,6 +21,7 @@ interface UseTwapConfirmCurrencyPreviewReturn {
   inputCurrencyInfo: CurrencyPreviewInfo
   inputSymbolLabel: string
   isConfirmDisabled: boolean
+  isEoaTwap: boolean
   isInsufficientBalance: boolean
   localFormValidation: ReturnType<typeof useTwapFormState>
   outputCurrencyInfo: CurrencyPreviewInfo
@@ -54,7 +55,7 @@ export function useTwapConfirmCurrencyPreview(): UseTwapConfirmCurrencyPreviewRe
 
   const inputSymbolLabel = inputCurrencyAmount?.currency?.symbol || t`token`
   const isConfirmDisabled = !!localFormValidation || isInsufficientBalance
-  const isEoaTwap = isTwapEoaEnabled && !isSafeWallet && !isSafeViaWc
+  const isEoaTwap = !!isTwapEoaEnabled && !isSafeWallet && !isSafeViaWc
   const showExpectedToReceive = isEoaTwap && (isConfirming || !!pendingTrade || !!eoaTwapSigningStep)
 
   const inputCurrencyInfo = {
@@ -94,6 +95,7 @@ export function useTwapConfirmCurrencyPreview(): UseTwapConfirmCurrencyPreviewRe
     inputCurrencyInfo,
     inputSymbolLabel,
     isConfirmDisabled,
+    isEoaTwap,
     isInsufficientBalance,
     localFormValidation,
     outputCurrencyInfo,

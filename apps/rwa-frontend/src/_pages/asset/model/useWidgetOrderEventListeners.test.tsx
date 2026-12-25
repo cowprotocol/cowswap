@@ -15,7 +15,12 @@ import { useWidgetOrderEventListeners } from './useWidgetOrderEventListeners'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
-import { awaitedActivityOrderAtom, awaitedOpenOrderAtom } from '@/widgets/account'
+import {
+  awaitedActivityOrderAtom,
+  awaitedOpenOrderAtom,
+  filledOrdersAtom,
+  ordersChangedAtAtom,
+} from '@/widgets/account'
 
 jest.mock('@/features/connect-wallet', () => ({ ConnectButton: () => null }))
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
@@ -72,6 +77,29 @@ describe('useWidgetOrderEventListeners', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
   })
 
+  it.each([
+    [CowWidgetEvents.ON_POSTED_ORDER, { orderUid: ORDER_UID }],
+    [CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID)],
+    [CowWidgetEvents.ON_CANCELLED_ORDER, outcome(ORDER_UID)],
+    [CowWidgetEvents.ON_EXPIRED_ORDER, outcome(ORDER_UID)],
+  ])('marks the loaded account data as out of date on %s', (event, payload) => {
+    const { store, emit } = renderListeners()
+
+    emit(event, payload)
+
+    expect(store.get(ordersChangedAtAtom)).toBeGreaterThan(0)
+  })
+
+  it('keeps the tab after a Safe posts an order', () => {
+    const { store, invalidateQueries, emit } = renderListeners()
+    store.set(assetAccountTabAtomFamily(TICKER), 'activity')
+
+    emit(CowWidgetEvents.ON_POSTED_ORDER, { orderUid: ORDER_UID, isSafeWallet: true })
+
+    expect(store.get(assetAccountTabAtomFamily(TICKER))).toBe('activity')
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
+  })
+
   it('awaits the posted order in the open orders of the wallet and asset', () => {
     const { store, emit } = renderListeners()
 
@@ -98,15 +126,24 @@ describe('useWidgetOrderEventListeners', () => {
     })
   })
 
+  it('reads the balances again after a fill of the asset', () => {
+    const { store, emit } = renderListeners()
+
+    emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
+
+    expect(store.get(filledOrdersAtom)).toEqual([{ uid: ORDER_UID, chainId: 1 }])
+  })
+
   it.each([
     ['another asset', outcome(ORDER_UID, '0x00000000000000000000000000000000000000cC')],
     ['a bridged buy', { chainId: 8453, order: { uid: ORDER_UID, sellToken: USDC, buyToken: USDC } }],
-  ])('does not await activity for a fill of %s', (_, payload) => {
+  ])('does not await activity or read balances for a fill of %s', (_, payload) => {
     const { store, emit } = renderListeners()
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, payload)
 
     expect(store.get(awaitedActivityOrderAtom)).toBeNull()
+    expect(store.get(filledOrdersAtom)).toEqual([])
   })
 
   it.each([CowWidgetEvents.ON_CANCELLED_ORDER, CowWidgetEvents.ON_EXPIRED_ORDER])(

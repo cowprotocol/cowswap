@@ -63,6 +63,7 @@ export interface TradeFormValidationCommonContext {
   isRestoringConnection: boolean
   isCaptchaPending: boolean
   isCaptchaRequired: boolean
+  isWidgetParamsPending: boolean
   /** Swap + Wait & Save, while the canonical batch schedule has not produced `nextBatchValidTo`. */
   isCanonicalBatchScheduleLoading: boolean
   /**
@@ -110,6 +111,7 @@ export enum TradeFormValidation {
   CaptchaPending,
   CaptchaRequired,
   QuoteLoading,
+  WidgetParamsPending,
   CanonicalBatchScheduleLoading,
   ImpactLoading,
   QuoteExpired,

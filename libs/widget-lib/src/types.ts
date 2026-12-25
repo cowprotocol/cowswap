@@ -5,6 +5,7 @@ import {
   CowWidgetEvents,
   OnTradeParamsPayload,
 } from '@cowprotocol/events'
+import type { SolanaProvider } from '@cowprotocol/iframe-transport'
 
 import type * as CSS from 'csstype'
 
@@ -16,6 +17,16 @@ export type CowSwapTheme = 'dark' | 'light'
 export interface CowSwapWidgetProps {
   params: CowSwapWidgetParams
   provider?: EthereumProvider
+  /**
+   * The host's Solana wallet, for dapp mode (`standaloneMode: false`) together with
+   * {@link CowSwapWidgetParams.enableSolana}. Ignored in standalone mode, where the widget
+   * connects its own wallet.
+   *
+   * Wrap a Wallet Standard wallet with {@link solanaProviderFromStandardWallet}, or implement
+   * {@link SolanaProvider} directly. Keep the reference stable: handing over a different object
+   * reloads the iframe, because the widget reads the wallet once while its bundle loads.
+   */
+  solanaProvider?: SolanaProvider
   listeners?: CowWidgetEventListeners
   onReady?(): void
   onLoadingError?(): void
@@ -72,7 +83,8 @@ export interface PartnerFee {
   bps: FlexibleConfig<number>
 
   /**
-   * The Ethereum address of the partner to receive the fee.
+   * The address of the partner to receive the fee: an EVM address on EVM chains, a base58 public key
+   * on Solana. A trade charges no fee when the address resolved for its chain is of the other kind.
    */
   recipient: FlexibleConfig<string>
 }
@@ -309,14 +321,23 @@ export interface CowSwapWidgetParams {
   chainId?: SupportedChainId
 
   /**
+   * Treats a wallet on another network than `chainId` as on an unsupported network, so trading stays blocked until
+   * the wallet switches to `chainId`.
+   * Requires `standaloneMode: false` and `chainId`.
+   * Defaults to `false`.
+   */
+  lockChainId?: boolean
+
+  /**
    * An id of a network to bridge the output token.
    */
   targetChainId?: number
 
   /**
-   * Lists Solana among the widget's networks. Requires standalone mode.
-   * `partnerFee` is not charged on Solana trades, so a partner who sets one still earns nothing
-   * there until Solana partner fees ship.
+   * Lists Solana among the widget's networks.
+   * In dapp mode it additionally requires {@link CowSwapWidgetProps.solanaProvider}, since the
+   * widget has no wallet of its own there and the EIP-1193 provider cannot sign Solana.
+   * A Solana trade charges `partnerFee` only when its `recipient` resolves to a base58 public key.
    * The Solana wallet connector is built from the iframe URL as the widget boots, so changing this
    * through `updateParams` reloads the iframe and discards whatever the user had in progress.
    * Defaults to `false`.

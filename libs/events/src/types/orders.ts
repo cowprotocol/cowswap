@@ -51,6 +51,7 @@ export type OnPostedOrderPayload = {
   orderCreationHash?: string
   isEthFlow?: boolean
   isEoaTwap?: boolean
+  isSafeWallet?: boolean
 }
 
 export type OnPresignedOrderPayload = BaseOrderPayload & {

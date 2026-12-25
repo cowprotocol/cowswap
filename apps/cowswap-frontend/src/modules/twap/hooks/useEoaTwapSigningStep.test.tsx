@@ -15,6 +15,7 @@ import {
 } from './useEoaTwapSigningStep'
 
 import { EoaTwapSigningPhase, EoaTwapSigningSteps, eoaTwapSigningStepAtom } from '../state/eoaTwapSigningStepAtom'
+import { startEoaTwapPlacement } from '../utils/eoaTwapPlacementCancel'
 
 jest.mock('@cowprotocol/wallet', () => ({
   useWalletInfo: jest.fn(),
@@ -88,6 +89,20 @@ describe('useEoaTwapFlowUpdater', () => {
     })
 
     expect(store.get(eoaTwapSigningStepAtom)).toBeNull()
+  })
+
+  it('keeps the signed start time through the later steps', () => {
+    const store = createStore()
+    const { result } = renderHook(useEoaTwapFlowUpdater, { wrapper: createWrapper(store) })
+    startEoaTwapPlacement()
+
+    act(() => {
+      result.current({ step: EoaTwapSigningSteps.TwapSign, phase: EoaTwapSigningPhase.Sign, startTime: 1797868800 })
+      result.current({ step: EoaTwapSigningSteps.SubmitTwap, phase: EoaTwapSigningPhase.WaitingForTx })
+      result.current({ step: EoaTwapSigningSteps.Success, phase: EoaTwapSigningPhase.Confirmed, eventId: EVENT_ID })
+    })
+
+    expect(store.get(eoaTwapSigningStepAtom)?.startTime).toBe(1797868800)
   })
 
   it('does not clear signing state on initial render', () => {

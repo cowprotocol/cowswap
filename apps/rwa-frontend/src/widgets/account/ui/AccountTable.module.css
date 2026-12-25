@@ -160,9 +160,17 @@
   color: var(--color-positive);
 }
 
+.negativeBadge {
+  background: color-mix(in srgb, var(--color-negative) 15%, transparent);
+  color: var(--color-negative);
+}
+
 .link {
-  color: var(--color-accent);
-  text-decoration: none;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-underline-offset: 3px;
 }
 
 .error {
@@ -173,6 +181,32 @@
   font-weight: 400;
   line-height: 16px;
   text-align: right;
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 24px;
+}
+
+.skeletonRow {
+  height: 56px;
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonRow {
+    animation: none;
+  }
 }
 
 .visuallyHidden {

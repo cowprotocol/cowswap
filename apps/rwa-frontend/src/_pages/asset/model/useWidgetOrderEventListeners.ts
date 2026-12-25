@@ -14,7 +14,13 @@ import { isAssetSwap } from '../lib/assetOrder'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
-import { awaitedActivityOrderAtom, awaitedOpenOrderAtom, type AwaitedOrder } from '@/widgets/account'
+import {
+  awaitedActivityOrderAtom,
+  awaitedOpenOrderAtom,
+  type AwaitedOrder,
+  filledOrdersAtom,
+  ordersChangedAtAtom,
+} from '@/widgets/account'
 
 const AWAIT_ORDER_MS = 60_000
 
@@ -47,9 +53,10 @@ export function useWidgetOrderEventListeners({
     return [
       {
         event: CowWidgetEvents.ON_POSTED_ORDER,
-        handler: ({ orderUid }) => {
-          store.set(assetAccountTabAtomFamily(ticker), 'orders')
+        handler: ({ orderUid, isSafeWallet }) => {
+          if (!isSafeWallet) store.set(assetAccountTabAtomFamily(ticker), 'orders')
           store.set(awaitedOpenOrderAtom, getAwaitedOrder(orderUid, address, ticker))
+          store.set(ordersChangedAtAtom, Date.now())
           refreshAccount()
         },
       },
@@ -58,9 +65,11 @@ export function useWidgetOrderEventListeners({
         handler: (payload: OrderOutcome) => {
           const { order } = payload
 
+          store.set(ordersChangedAtAtom, Date.now())
           store.set(awaitedOpenOrderAtom, (awaited) => (awaited?.id === order.uid ? null : awaited))
           if (event === CowWidgetEvents.ON_FULFILLED_ORDER && isAssetSwap(tokens, payload)) {
             store.set(awaitedActivityOrderAtom, getAwaitedOrder(order.uid, address, ticker))
+            store.set(filledOrdersAtom, (orders) => [...orders, { uid: order.uid, chainId: payload.chainId }])
           }
           refreshAccount()
         },

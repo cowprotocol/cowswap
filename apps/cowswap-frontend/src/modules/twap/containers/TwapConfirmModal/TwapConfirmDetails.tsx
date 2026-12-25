@@ -1,5 +1,9 @@
 import React from 'react'
 
+import { i18n } from '@lingui/core'
+
+import { formatDateTime } from '@cowprotocol/common-utils'
+
 import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 
@@ -20,7 +24,7 @@ export type TwapConfirmDetailsProps = {
 }
 
 export const TwapConfirmDetails = React.memo(function TwapConfirmDetails(props: TwapConfirmDetailsProps) {
-  const { partDuration, totalDuration, numOfParts } = props
+  const { startTime, partDuration, totalDuration, numOfParts } = props
 
   const partsCount = numOfParts ?? 0
   const sellLabel = t`Sell amount per part (1/${partsCount})`
@@ -29,6 +33,7 @@ export const TwapConfirmDetails = React.memo(function TwapConfirmDetails(props: 
 
   const partDurationDisplay = partDuration ? deadlinePartsDisplay(partDuration, true) : ''
   const totalDurationDisplay = totalDuration ? deadlinePartsDisplay(totalDuration, true) : ''
+  const startTimeDisplay = startTime ? formatDateTime(startTime * 1000, i18n.locale) : undefined
 
   const receiveAmountInfo = useGetReceiveAmountInfo()
   const { sellAmount: inputPartAmountToSign, buyAmount: outputPartAmountToSign } =
@@ -75,11 +80,15 @@ export const TwapConfirmDetails = React.memo(function TwapConfirmDetails(props: 
 
       {/* Start time */}
       <ConfirmDetailsItem
-        tooltip={t`The first part of your TWAP order will become active as soon as you confirm the order below.`}
+        tooltip={
+          startTimeDisplay
+            ? t`The first part of your TWAP order will become active with the next batch, at ${startTimeDisplay}.`
+            : t`The first part of your TWAP order will become active as soon as you confirm the order below.`
+        }
         label={startTimeLabel}
         withArrow={false}
       >
-        <Trans>Now</Trans>
+        {startTimeDisplay ?? <Trans>Now</Trans>}
       </ConfirmDetailsItem>
 
       {/* Part duration */}

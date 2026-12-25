@@ -4,6 +4,7 @@ import { parseGwei } from 'viem'
 
 import { AVG_APPROVE_COST_GWEI } from '@cowprotocol/common-const'
 import { getIsNativeToken } from '@cowprotocol/common-utils'
+import { isStateGasChain } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
@@ -13,6 +14,7 @@ import { BalanceChecks } from '../../../pure/EthFlowModalContent/EthFlowModalTop
 
 export const MINIMUM_TXS = 10
 export const DEFAULT_GAS_FEE = parseGwei('50')
+const STATE_GAS_AVG_APPROVE_COST = 150_000n
 
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
@@ -24,7 +26,8 @@ export function _estimateTxCost(gasPrice: ReturnType<typeof useGasPrices>, nativ
   // when/if implemented
   const gas = gasPrice?.average ?? DEFAULT_GAS_FEE
 
-  const amount = BigInt(gas) * BigInt(MINIMUM_TXS) * BigInt(AVG_APPROVE_COST_GWEI)
+  const approveGas = isStateGasChain(native.chainId) ? STATE_GAS_AVG_APPROVE_COST : AVG_APPROVE_COST_GWEI
+  const amount = BigInt(gas) * BigInt(MINIMUM_TXS) * approveGas
 
   return {
     multiTxCost: CurrencyAmount.fromRawAmount(native, amount.toString()),

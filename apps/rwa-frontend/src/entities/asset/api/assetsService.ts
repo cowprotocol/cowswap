@@ -3,7 +3,12 @@ import 'server-only'
 import { normalizeError } from '@cowprotocol/common-utils/errors'
 import type { SupportedChainId } from '@cowprotocol/cow-sdk'
 
-import { coingeckoProvider, type MarketDataProvider } from './marketData'
+import {
+  coingeckoProvider,
+  getTokenMarketsRequestUrls,
+  type MarketDataProvider,
+  RWA_MARKETS_RETRY_KEY,
+} from './marketData'
 import { ondoStockDataProvider } from './ondoStockData'
 import { getTokenQuotes, QUOTE_AMOUNT_USD } from './quotes'
 import { loadSharesPerToken, loadTradingPause, type SharesPerTokenLoadResult } from './sharesMultipliers'
@@ -49,6 +54,8 @@ import type {
   RwaTokenNetworkStats,
 } from '../model/types'
 
+import { getLatestRetryAt, getRetryAt } from '@/shared/api/index.server'
+
 const marketDataProvider: MarketDataProvider = coingeckoProvider
 /** FinancialData.net is the planned fallback for assets without an Ondo token */
 const stockDataProvider: StockDataProvider = withStockDataFallback([ondoStockDataProvider])
@@ -56,6 +63,9 @@ const stockDataProvider: StockDataProvider = withStockDataFallback([ondoStockDat
 const MARKET_OVERVIEW_LIST_LIMIT = 3
 
 const NO_SHARES_PER_TOKEN: SharesPerTokenLoadResult = { byKey: {}, degraded: false }
+
+let lastRwaMarkets: Map<string, RwaAggregateMarket> | null = null
+let lastTokenMarkets: Record<string, RwaTokenMarketData> = {}
 
 export interface ListAssetsParams extends RwaAssetsFilter {
   page: number
@@ -72,6 +82,11 @@ interface ListedMarket {
 interface RwaMarketsLoadResult {
   /** Keyed by `RwaAsset.coingeckoId` */
   byId: Map<string, RwaAggregateMarket>
+  degraded: boolean
+}
+
+interface TokenMarketsLoadResult {
+  byId: Record<string, RwaTokenMarketData>
   degraded: boolean
 }
 
@@ -98,9 +113,9 @@ export async function getAsset(ticker: string): Promise<RwaAssetResponse | null>
 
   return {
     ...asset,
-    market: toMarketData(byId.get(asset.coingeckoId), tokenMarkets ?? {}, sharesPerToken.byKey),
+    market: toMarketData(byId.get(asset.coingeckoId), tokenMarkets.byId, sharesPerToken.byKey),
     tradingPause,
-    degraded: degraded || tokenMarkets === null || sharesPerToken.degraded,
+    degraded: degraded || tokenMarkets.degraded || sharesPerToken.degraded,
   }
 }
 
@@ -257,14 +272,14 @@ export async function listAssets({ page, pageSize, sort, order, ...filter }: Lis
   const filteredTokens = filtered.flatMap((asset) => asset.tokens)
   const [{ byId, degraded: marketsDegraded }, tokenMarkets, sharesPerToken] = await Promise.all([
     loadRwaMarkets(),
-    withTokens ? loadTokenMarkets(filteredTokens) : {},
+    withTokens ? loadTokenMarkets(filteredTokens) : { byId: {}, degraded: false },
     withTokens ? loadSharesPerToken(filteredTokens) : NO_SHARES_PER_TOKEN,
   ])
-  const degraded = marketsDegraded || tokenMarkets === null || sharesPerToken.degraded
+  const degraded = marketsDegraded || tokenMarkets.degraded || sharesPerToken.degraded
   const listed = filtered.map((asset): RwaAssetListItem => {
     return {
       ...asset,
-      market: toListedMarketData(asset, byId.get(asset.coingeckoId), tokenMarkets ?? {}, sharesPerToken.byKey),
+      market: toListedMarketData(asset, byId.get(asset.coingeckoId), tokenMarkets.byId, sharesPerToken.byKey),
       series: null,
     }
   })
@@ -283,7 +298,18 @@ export async function listAssets({ page, pageSize, sort, order, ...filter }: Lis
       (a, b) => a - b,
     ),
     degraded,
+    marketsDegraded,
+    tokenMarketsDegraded: tokenMarkets.degraded,
+    marketsRetryAt: marketsDegraded ? toRetryAtIso(getRetryAt(RWA_MARKETS_RETRY_KEY)) : null,
+    tokenMarketsRetryAt: tokenMarkets.degraded
+      ? toRetryAtIso(getLatestRetryAt(getTokenMarketsRequestUrls(filteredTokens)))
+      : null,
   }
+}
+
+export function resetLastKnownMarkets(): void {
+  lastRwaMarkets = null
+  lastTokenMarkets = {}
 }
 
 /**
@@ -346,10 +372,16 @@ async function loadNetworkStats(chainId: number, tokens: RwaToken[]): Promise<Rw
 // Always requested in full, so every route hits the same cached upstream requests
 async function loadRwaMarkets(): Promise<RwaMarketsLoadResult> {
   try {
-    return { byId: await marketDataProvider.getRwaMarkets(getAllAssets().length), degraded: false }
+    const { byId, stale } = await marketDataProvider.getRwaMarkets(getAllAssets().length)
+
+    lastRwaMarkets = byId
+
+    return { byId, degraded: stale }
   } catch (err: unknown) {
     const error = normalizeError(err)
     console.error('[rwa] Failed to load RWA markets', error)
+
+    if (lastRwaMarkets) return { byId: lastRwaMarkets, degraded: true }
 
     return { byId: new Map(), degraded: true }
   }
@@ -387,16 +419,33 @@ async function loadSeries(
   }
 }
 
-/** `null` when the provider failed */
-async function loadTokenMarkets(tokens: RwaToken[]): Promise<Record<string, RwaTokenMarketData> | null> {
+async function loadTokenMarkets(tokens: RwaToken[]): Promise<TokenMarketsLoadResult> {
   try {
-    return await marketDataProvider.getTokenMarkets(tokens)
+    const { byId, stale } = await marketDataProvider.getTokenMarkets(tokens)
+
+    lastTokenMarkets = { ...lastTokenMarkets, ...byId }
+
+    return { byId, degraded: stale }
   } catch (err: unknown) {
     const error = normalizeError(err)
     console.error('[rwa] Failed to load token markets', error)
 
-    return null
+    return { byId: pickRequestedTokenMarkets(tokens, lastTokenMarkets), degraded: true }
   }
+}
+
+/** Markets for `tokens` only. Tokens without a CoinGecko id, or with no entry in `markets`, are left out */
+function pickRequestedTokenMarkets(
+  tokens: RwaToken[],
+  markets: Record<string, RwaTokenMarketData>,
+): Record<string, RwaTokenMarketData> {
+  return Object.fromEntries(
+    tokens.flatMap(({ coingeckoId }) => {
+      const market = coingeckoId ? markets[coingeckoId] : undefined
+
+      return coingeckoId && market ? [[coingeckoId, market] as const] : []
+    }),
+  )
 }
 
 /** Market data with the asset's own token data, kept without the RWA market so holdings can still be valued */
@@ -455,6 +504,10 @@ function toMarketData(
     tokens,
     sharesPerToken,
   }
+}
+
+function toRetryAtIso(retryAt: number | null): string | null {
+  return retryAt === null ? null : new Date(retryAt).toISOString()
 }
 
 async function withSeries(

@@ -24,8 +24,8 @@
     }
   },
   "dependencies": {
-    "@cowprotocol/cow-sdk": "10.0.3",
-    "@cowprotocol/sdk-bridging": "6.0.0",
+    "@cowprotocol/cow-sdk": "10.0.4",
+    "@cowprotocol/sdk-bridging": "6.1.0",
     "@cowprotocol/currency": "workspace:*",
     "eventemitter3": "4.0.7"
   }

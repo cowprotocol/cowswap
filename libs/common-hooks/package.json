@@ -10,6 +10,12 @@
       "import": "./src/index.ts",
       "require": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./useRemainingSeconds": {
+      "types": "./src/useRemainingSeconds.ts",
+      "import": "./src/useRemainingSeconds.ts",
+      "require": "./src/useRemainingSeconds.ts",
+      "default": "./src/useRemainingSeconds.ts"
     }
   },
   "publishConfig": {
@@ -20,11 +26,16 @@
         "types": "./index.d.ts",
         "import": "./index.mjs",
         "require": "./index.js"
+      },
+      "./useRemainingSeconds": {
+        "types": "./useRemainingSeconds.d.ts",
+        "import": "./useRemainingSeconds.mjs",
+        "require": "./useRemainingSeconds.js"
       }
     }
   },
   "dependencies": {
-    "@cowprotocol/cow-sdk": "10.0.3",
+    "@cowprotocol/cow-sdk": "10.0.4",
     "@cowprotocol/common-const": "workspace:*",
     "@cowprotocol/common-utils": "workspace:*",
     "@cowprotocol/types": "workspace:*",

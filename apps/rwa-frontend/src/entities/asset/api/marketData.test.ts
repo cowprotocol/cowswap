@@ -3,8 +3,23 @@
  */
 import { coingeckoProvider, toCandles, toCandlesFromPoints, toChartPoints } from './marketData'
 
+const mockCacheEntries = new Map<string, unknown>()
+
+// Like the Next data cache, keeps the first successful entry and serves it however old it is
 jest.mock('next/cache', () => ({
-  unstable_cache: <T extends unknown[], R>(load: (...args: T) => Promise<R>) => load,
+  unstable_cache: <T extends unknown[], R>(load: (...args: T) => Promise<R>, keyParts: string[]) => {
+    return async (...args: T): Promise<R> => {
+      const key = JSON.stringify([keyParts, args])
+      const cached = mockCacheEntries.get(key)
+
+      if (cached !== undefined) return cached as R
+
+      const result = await load(...args)
+      mockCacheEntries.set(key, result)
+
+      return result
+    }
+  },
 }))
 
 jest.mock('@/shared/api/coingecko/retryBackoff', () => ({
@@ -80,6 +95,7 @@ function fillerAsset(count: number): RwaAsset {
 
 beforeEach(() => {
   mockRegistryAssets = [NVDA]
+  mockCacheEntries.clear()
 })
 
 function mockFetch(body: unknown, ok = true): jest.Mock {
@@ -340,8 +356,9 @@ describe('coingeckoProvider.getRwaMarkets', () => {
       .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve(lastPage) })
     global.fetch = fetchMock
 
-    const markets = await coingeckoProvider.getRwaMarkets(1)
+    const { byId: markets, stale } = await coingeckoProvider.getRwaMarkets(1)
 
+    expect(stale).toBe(false)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(String(fetchMock.mock.calls[0][0])).toContain('/rwas/markets?per_page=250&page=1&sparkline=true')
     expect(String(fetchMock.mock.calls[1][0])).toContain('/rwas/markets?per_page=250&page=2&sparkline=true')
@@ -387,7 +404,7 @@ describe('coingeckoProvider.getRwaMarkets', () => {
     pending[0]?.(FULL_RWA_PAGE)
     pending[1]?.([{ id: 'nvidia', image: null, tokenized_market_data: null }])
 
-    expect((await result).size).toBe(251)
+    expect((await result).byId.size).toBe(251)
   })
 
   it('continues past the expected pages while the last page is full', async () => {
@@ -397,7 +414,7 @@ describe('coingeckoProvider.getRwaMarkets', () => {
       .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve([]) })
     global.fetch = fetchMock
 
-    const markets = await coingeckoProvider.getRwaMarkets(250)
+    const { byId: markets } = await coingeckoProvider.getRwaMarkets(250)
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(markets.size).toBe(250)
@@ -406,7 +423,7 @@ describe('coingeckoProvider.getRwaMarkets', () => {
   it('maps keys missing inside tokenized_market_data to null', async () => {
     mockFetch([{ id: 'sparse', tokenized_market_data: { current_price: 5 } }] as unknown as Record<string, unknown>[])
 
-    const markets = await coingeckoProvider.getRwaMarkets(1)
+    const { byId: markets } = await coingeckoProvider.getRwaMarkets(1)
 
     expect(markets.get('sparse')).toEqual({
       price: 5,
@@ -424,6 +441,47 @@ describe('coingeckoProvider.getRwaMarkets', () => {
     mockFetch({}, false)
 
     await expect(coingeckoProvider.getRwaMarkets(1)).rejects.toThrow('responded with 429')
+  })
+
+  it('serves a snapshot younger than two revalidate periods', async () => {
+    const now = 1_790_000_000_000
+    jest.spyOn(Date, 'now').mockReturnValue(now)
+    const fetchMock = mockFetch([{ id: 'nvidia', tokenized_market_data: { current_price: 180 } }])
+
+    await coingeckoProvider.getRwaMarkets(1)
+    jest.spyOn(Date, 'now').mockReturnValue(now + 360_000)
+
+    const { byId, stale } = await coingeckoProvider.getRwaMarkets(1)
+
+    expect(stale).toBe(false)
+    expect(byId.get('nvidia')?.price).toBe(180)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    jest.restoreAllMocks()
+  })
+
+  it('marks a snapshot stale when its aged refresh fails', async () => {
+    const now = 1_790_000_000_000
+    jest.spyOn(Date, 'now').mockReturnValue(now)
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve([{ id: 'nvidia', tokenized_market_data: { current_price: 180 } }]),
+      })
+      .mockResolvedValue({ ok: false, status: 429, json: () => Promise.resolve({}) })
+    global.fetch = fetchMock
+
+    await coingeckoProvider.getRwaMarkets(1)
+    jest.spyOn(Date, 'now').mockReturnValue(now + 360_001)
+
+    const { byId, stale } = await coingeckoProvider.getRwaMarkets(1)
+
+    expect(stale).toBe(true)
+    expect(byId.get('nvidia')?.price).toBe(180)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    jest.restoreAllMocks()
   })
 })
 
@@ -458,8 +516,9 @@ describe('coingeckoProvider.getTokenMarkets', () => {
       },
     ])
 
-    const markets = await coingeckoProvider.getTokenMarkets(NVDA.tokens)
+    const { byId: markets, stale } = await coingeckoProvider.getTokenMarkets(NVDA.tokens)
 
+    expect(stale).toBe(false)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(String(fetchMock.mock.calls[0][0])).toContain('ids=apple-xstock,nvidia-ondo-tokenized-stock,nvidia-xstock')
     expect(markets).toEqual({ 'nvidia-xstock': { price: 231.8, marketCap: 43, volume24h: 5, logoUrl: 'xstock.png' } })
@@ -479,8 +538,42 @@ describe('coingeckoProvider.getTokenMarkets', () => {
   it('makes no request when no token has a coingeckoId', async () => {
     const fetchMock = mockFetch([])
 
-    expect(await coingeckoProvider.getTokenMarkets(NO_DATA.tokens)).toEqual({})
+    expect(await coingeckoProvider.getTokenMarkets(NO_DATA.tokens)).toEqual({ byId: {}, stale: false })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('marks token markets stale when an aged refresh fails', async () => {
+    const now = 1_790_000_000_000
+    jest.spyOn(Date, 'now').mockReturnValue(now)
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve([
+            {
+              id: 'nvidia-xstock',
+              current_price: 231.8,
+              market_cap: 43,
+              total_volume: 5,
+              image: 'xstock.png',
+            },
+          ]),
+      })
+      .mockResolvedValue({ ok: false, status: 429, json: () => Promise.resolve({}) })
+    global.fetch = fetchMock
+
+    await coingeckoProvider.getTokenMarkets(NVDA.tokens)
+    jest.spyOn(Date, 'now').mockReturnValue(now + 120_001)
+
+    const { byId, stale } = await coingeckoProvider.getTokenMarkets(NVDA.tokens)
+
+    expect(stale).toBe(true)
+    expect(byId['nvidia-xstock']?.price).toBe(231.8)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    jest.restoreAllMocks()
   })
 })
 

@@ -1,4 +1,4 @@
-import { SOLANA_TOKEN_LIST_URL } from '@cowprotocol/common-const'
+import { SOLANA_TOKEN_LIST_URL, USDC, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { TradeType } from '@cowprotocol/widget-lib'
 
@@ -12,9 +12,9 @@ import {
   buildConfiguratorState,
   getCrossChainBlockedReason,
   getDefaultCustomColorsByTheme,
+  getDefaultTokenPair,
+  getSolanaDappModeNotice,
   isTradeTypeAvailableOnChain,
-  getSolanaBlockedReason,
-  getSolanaFeeNotice,
   isSolanaSelectable,
   resolveConfiguratorCustomColorsByTheme,
   resolveConfiguratorFormValues,
@@ -41,6 +41,35 @@ jest.mock('@cowprotocol/common-const', () => {
 describe('configurator.utils', () => {
   beforeEach(() => {
     localStorage.clear()
+  })
+
+  it('keeps the default pair on a chain where COW is deployed', () => {
+    expect(getDefaultTokenPair(SupportedChainId.MAINNET)).toEqual({
+      sellToken: DEFAULT_CONFIGURATOR_FORM_VALUES.sellToken,
+      buyToken: DEFAULT_CONFIGURATOR_FORM_VALUES.buyToken,
+    })
+  })
+
+  it('falls back to wrapped native / USDC where COW has no deployment', () => {
+    const { sellToken, buyToken } = getDefaultTokenPair(SupportedChainId.SOLANA)
+
+    expect(sellToken).toBe(WRAPPED_NATIVE_CURRENCIES[SupportedChainId.SOLANA].address)
+    expect(buyToken).toBe(USDC[SupportedChainId.SOLANA]?.address)
+    expect(buyToken).not.toBe(DEFAULT_CONFIGURATOR_FORM_VALUES.buyToken)
+  })
+
+  it('covers every chain the configurator can select', () => {
+    const chainIds = Object.values(SupportedChainId).filter((value): value is SupportedChainId =>
+      Number.isInteger(value),
+    )
+
+    const incomplete = chainIds.filter((chainId) => {
+      const { sellToken, buyToken } = getDefaultTokenPair(chainId)
+
+      return !sellToken || !buyToken
+    })
+
+    expect(incomplete).toEqual([])
   })
 
   it('blocks advanced and yield on Solana, which cannot run them', () => {
@@ -205,6 +234,10 @@ describe('Solana availability', () => {
     partnerFeeBps: 0,
   } as const
 
+  // `sdkVersion` pinned rather than inherited: the default resolves from an env flag, and the
+  // notice now depends on it, so leaving it loose makes these expectations flip with the workspace.
+  const OPTED_IN_DAPP = { ...OPTED_IN, widgetMode: 'dapp', sdkVersion: 'local' } as const
+
   it('is off in the shipped defaults, which the API docs promise', () => {
     expect(isSolanaSelectable(DEFAULT_CONFIGURATOR_FORM_VALUES)).toBe(false)
     expect(DEFAULT_CONFIGURATOR_FORM_VALUES.enableSolana).toBe(false)
@@ -212,29 +245,55 @@ describe('Solana availability', () => {
 
   it('is selectable once a standalone widget opts in', () => {
     expect(isSolanaSelectable(OPTED_IN)).toBe(true)
-    expect(getSolanaBlockedReason(OPTED_IN)).toBeUndefined()
-    expect(getSolanaFeeNotice(OPTED_IN)).toBeUndefined()
+    expect(getSolanaDappModeNotice(OPTED_IN, false)).toBeUndefined()
   })
 
   it('is not selectable until the partner opts in, but the switch stays usable', () => {
     const values = { ...OPTED_IN, enableSolana: false }
 
     expect(isSolanaSelectable(values)).toBe(false)
-    expect(getSolanaBlockedReason(values)).toBeUndefined()
+    expect(getSolanaDappModeNotice(values, false)).toBeUndefined()
   })
 
-  it('stays selectable with a partner fee set, and warns that Solana earns none', () => {
+  it('stays selectable with a partner fee set', () => {
     const values = { ...OPTED_IN, partnerFeeBps: 50 }
 
     expect(isSolanaSelectable(values)).toBe(true)
-    expect(getSolanaBlockedReason(values)).toBeUndefined()
-    expect(getSolanaFeeNotice(values)).toEqual(expect.any(String))
+    expect(getSolanaDappModeNotice(values, false)).toBeUndefined()
   })
 
-  it('blocks the opt-in in dapp mode', () => {
-    const values = { ...OPTED_IN, widgetMode: 'dapp' } as const
+  it('lists a recipient per chain, so a switch to Solana inside the widget still pays a base58 one', () => {
+    const state = buildConfiguratorState({
+      formValues: { ...OPTED_IN, partnerFeeBps: 50 },
+      effectiveChainId: SupportedChainId.MAINNET,
+      colorPalette: DEFAULT_LIGHT_PALETTE,
+      defaultPalette: DEFAULT_DARK_PALETTE,
+      disableToastMessages: false,
+    })
 
-    expect(getSolanaBlockedReason(values)).toEqual(expect.any(String))
-    expect(isSolanaSelectable(values)).toBe(false)
+    expect(state.partnerFeeRecipient).toEqual(
+      expect.objectContaining({
+        [SupportedChainId.MAINNET]: MAINNET_PARTNER_FEE_RECIPIENT,
+        [SupportedChainId.SOLANA]: '587C1h79Cht1q689DrUtWajBFPFLNh81azqYZCuB2GxD',
+      }),
+    )
+  })
+
+  it('tells a dapp-mode integrator to connect a Solana wallet, while Solana stays selectable', () => {
+    expect(getSolanaDappModeNotice(OPTED_IN_DAPP, false)).toEqual(expect.any(String))
+    expect(isSolanaSelectable(OPTED_IN_DAPP)).toBe(true)
+  })
+
+  it('drops the notice in dapp mode once the host wallet is connected', () => {
+    expect(getSolanaDappModeNotice(OPTED_IN_DAPP, true)).toBeUndefined()
+  })
+
+  it('says a pinned SDK cannot take the host wallet, connected or not', () => {
+    const pinned = { ...OPTED_IN_DAPP, sdkVersion: '0.19.0' } as const
+
+    // With a wallet connected above all: that is the case where the preview silently runs without
+    // one, so staying quiet reads as the handoff having worked.
+    expect(getSolanaDappModeNotice(pinned, true)).toMatch(/Pinned SDK versions/)
+    expect(getSolanaDappModeNotice(pinned, false)).toMatch(/Pinned SDK versions/)
   })
 })

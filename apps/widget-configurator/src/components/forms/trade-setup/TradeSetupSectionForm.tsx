@@ -9,11 +9,11 @@ import { TradeType } from '@cowprotocol/widget-lib'
 import { TRADE_MODES_OPTIONS, TRADE_TYPE_OPTIONS } from '../../../configurator.constants'
 import {
   getCrossChainBlockedReason,
-  getSolanaBlockedReason,
-  getSolanaFeeNotice,
+  getSolanaDappModeNotice,
   isSolanaSelectable,
   isTradeTypeAvailableOnChain,
 } from '../../../configurator.utils'
+import { useHostSolanaWallet } from '../../../hooks/useHostSolanaWallet'
 import { MultiSelectInput } from '../../ui/inputs/Select/multi/MultiSelectInput.component'
 import { SelectInput } from '../../ui/inputs/Select/single/SelectInput.component'
 import { SwitchInput } from '../../ui/inputs/SwitchInput/SwitchInput'
@@ -22,10 +22,10 @@ import type { SelectInputOption } from '../../ui/inputs/Select/base/BaseSelectIn
 import type { SidebarSectionFormProps } from '../forms.types'
 
 export function TradeSetupSectionForm({ values, onChange }: SidebarSectionFormProps): ReactNode {
+  const { solanaProvider } = useHostSolanaWallet()
   const availableChains = useAvailableChains({ excludeSolana: !isSolanaSelectable(values) })
-  const solanaBlockedReason = getSolanaBlockedReason(values)
   const crossChainBlockedReason = getCrossChainBlockedReason(values)
-  const solanaHelperText = solanaBlockedReason ?? getSolanaFeeNotice(values)
+  const solanaHelperText = getSolanaDappModeNotice(values, !!solanaProvider)
 
   const tradeTypeOptions = useMemo(() => withChainAvailability(TRADE_TYPE_OPTIONS, values.chainId), [values.chainId])
   const tradeModesOptions = useMemo(() => withChainAvailability(TRADE_MODES_OPTIONS, values.chainId), [values.chainId])
@@ -96,8 +96,7 @@ export function TradeSetupSectionForm({ values, onChange }: SidebarSectionFormPr
       />
 
       <SwitchInput
-        checked={!solanaBlockedReason && values.enableSolana}
-        disabled={!!solanaBlockedReason}
+        checked={values.enableSolana}
         label="Enable Solana"
         helperText={solanaHelperText}
         onChange={(enabled) => onChange('enableSolana', enabled)}

@@ -64,3 +64,23 @@
   font-weight: 500;
   line-height: 14px;
 }
+
+.countSkeleton {
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--color-border);
+  animation: count-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes count-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countSkeleton {
+    animation: none;
+  }
+}

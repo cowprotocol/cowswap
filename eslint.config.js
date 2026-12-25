@@ -13,6 +13,105 @@ const reactHooks = require('eslint-plugin-react-hooks')
 const reactRefresh = require('eslint-plugin-react-refresh')
 const unusedImports = require('eslint-plugin-unused-imports')
 
+const SHARED_RESTRICTED_SYNTAX = [
+  {
+    selector: 'ImportExpression[source.value="@1inch/permit-signed-approvals-utils"]',
+    message: 'Please import dynamically from @cowprotocol/permit-utils',
+  },
+  {
+    selector:
+      'ImportDeclaration[source.value=/\\.svg$/] > ImportDefaultSpecifier:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
+    message:
+      'Default import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
+  },
+  {
+    selector:
+      'ImportDeclaration[source.value=/\\.svg$/] > ImportNamespaceSpecifier:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
+    message:
+      'Namespace import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
+  },
+  {
+    selector:
+      'ImportDeclaration[source.value=/\\.svg$/] ImportSpecifier[imported.type=Identifier][imported.name=default]:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
+    message:
+      'Default re-export import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
+  },
+]
+
+/**
+ * Value imports of `legacy/state` under `state/` and `utils/`.
+ *
+ * Prevents new Redux coupling in pure helpers and Jotai atoms. Absolute and
+ * relative paths that contain `legacy/state` (path segment) are banned.
+ * `import type { Order } from 'legacy/state/…'` is allowed — types do not load
+ * the store. Prefer `import type` over `import { type Order }` so the whole
+ * declaration is type-only.
+ *
+ * Implemented with `no-restricted-syntax` (not core `no-restricted-imports`
+ * patterns) so type-only imports stay legal without replacing the frontend
+ * `@typescript-eslint/no-restricted-imports` list (no `allowTypeImports` there).
+ */
+const LEGACY_STATE_VALUE_IMPORT_MESSAGE =
+  'Do not import the legacy Redux store from state/ or utils/. Read or write a Jotai atom instead. Type-only imports (`import type`) are allowed.'
+
+const LEGACY_STATE_VALUE_IMPORT_SYNTAX = [
+  {
+    // \x2f is `/` — esquery regex literals cannot contain an unescaped `/` in the body.
+    selector: 'ImportDeclaration[importKind!="type"][source.value=/legacy\\x2fstate(\\x2f|$)/]',
+    message: LEGACY_STATE_VALUE_IMPORT_MESSAGE,
+  },
+]
+
+/**
+ * Existing `state/` / `utils/` files that still import React or value `legacy/state`.
+ * Do not add paths — new files must stay framework-agnostic.
+ */
+const STATE_UTILS_FRAMEWORK_IMPORT_ALLOWLIST = [
+  'apps/cowswap-frontend/src/common/state/HydrateAtom.tsx',
+  'apps/cowswap-frontend/src/common/state/receiverWalletBannerVisibility/hooks.ts',
+  'apps/cowswap-frontend/src/common/state/totalSurplusState/hooks.ts',
+  'apps/cowswap-frontend/src/common/state/totalSurplusState/updaters.ts',
+  'apps/cowswap-frontend/src/common/utils/startTypingAnimation.ts',
+  'apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx',
+  'apps/cowswap-frontend/src/entities/twap/state/eoaTwapOrdersAtom.ts',
+  'apps/cowswap-frontend/src/modules/erc20Approve/state/customApproveAmountInputState.ts',
+  'apps/cowswap-frontend/src/modules/hooksStore/utils/urlValidation.tsx',
+  'apps/cowswap-frontend/src/modules/orders/state/spotPricesAtom.ts',
+  'apps/cowswap-frontend/src/modules/ordersTable/state/ordersTable.atoms.ts',
+  'apps/cowswap-frontend/src/modules/ordersTable/state/ordersTable.utils.ts',
+  'apps/cowswap-frontend/src/modules/ordersTable/state/permit/pendingOrdersPermitValidity.atom.ts',
+  'apps/cowswap-frontend/src/modules/ordersTable/state/permit/updaters/LimitOrdersPermit.updater.tsx',
+  'apps/cowswap-frontend/src/modules/ordersTable/state/permit/updaters/OrderPermit.updater.tsx',
+  'apps/cowswap-frontend/src/modules/ordersTable/state/permit/updaters/OrdersPermit.updater.tsx',
+  'apps/cowswap-frontend/src/modules/ordersTable/state/permit/updaters/TradeOrdersPermit.updater.tsx',
+  'apps/cowswap-frontend/src/modules/ordersTable/state/redux/reduxOrders.atom.ts',
+  'apps/cowswap-frontend/src/modules/ordersTable/state/redux/reduxOrders.utils.ts',
+  'apps/cowswap-frontend/src/modules/ordersTable/utils/getOrdersTableList.ts',
+  'apps/cowswap-frontend/src/modules/ordersTable/utils/groupOrdersTable.ts',
+  'apps/cowswap-frontend/src/modules/sounds/utils/sound.ts',
+  'apps/cowswap-frontend/src/modules/trade/state/alternativeOrder/hooks.ts',
+  'apps/cowswap-frontend/src/modules/trade/state/signedOrderValidToAtom.ts',
+  'apps/cowswap-frontend/src/modules/trade/utils/addPendingOrderStep.ts',
+  'apps/cowswap-frontend/src/modules/trade/utils/takeProfit.utils.ts',
+  'apps/cowswap-frontend/src/modules/trade/utils/tradeFlowAnalytics.ts',
+  'apps/cowswap-frontend/src/modules/twap/state/emulatedPartOrdersAtom.ts',
+  'apps/cowswap-frontend/src/modules/twap/state/emulatedTwapOrdersAtom.ts',
+  'apps/cowswap-frontend/src/modules/twap/state/twapOrdersListAtom.ts',
+  'apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx',
+  'apps/cowswap-frontend/src/modules/twap/utils/getPartOrderStatus.ts',
+  'apps/cowswap-frontend/src/modules/twap/utils/mapPartOrderToStoreOrder.ts',
+  'apps/cowswap-frontend/src/utils/orderUtils/getIsCustomRecipient.ts',
+  'apps/cowswap-frontend/src/utils/orderUtils/getIsFinalizedOrder.ts',
+  'apps/cowswap-frontend/src/utils/orderUtils/getOrderExecutedAmounts.ts',
+  'apps/cowswap-frontend/src/utils/orderUtils/getOrderFilledAmount.ts',
+  'apps/cowswap-frontend/src/utils/orderUtils/getOrderSurplus.ts',
+  'apps/cowswap-frontend/src/utils/orderUtils/getUiOrderType.ts',
+  'apps/cowswap-frontend/src/utils/orderUtils/isOrderFilled.ts',
+  'apps/cowswap-frontend/src/utils/orderUtils/isPartiallyFilled.ts',
+  'apps/cowswap-frontend/src/utils/orderUtils/parseOrder.ts',
+  'apps/cowswap-frontend/src/utils/withModalProvider.tsx',
+]
+
 const compat = new FlatCompat({
   baseDirectory: __dirname,
   recommendedConfig: js.configs.recommended,
@@ -191,31 +290,7 @@ module.exports = [
           ],
         },
       ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'ImportExpression[source.value="@1inch/permit-signed-approvals-utils"]',
-          message: 'Please import dynamically from @cowprotocol/permit-utils',
-        },
-        {
-          selector:
-            'ImportDeclaration[source.value=/\\.svg$/] > ImportDefaultSpecifier:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
-          message:
-            'Default import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
-        },
-        {
-          selector:
-            'ImportDeclaration[source.value=/\\.svg$/] > ImportNamespaceSpecifier:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
-          message:
-            'Namespace import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
-        },
-        {
-          selector:
-            'ImportDeclaration[source.value=/\\.svg$/] ImportSpecifier[imported.type=Identifier][imported.name=default]:not([local.name=/^(icon|svg)[A-Za-z0-9]+Src$/])',
-          message:
-            'Default re-export import from .svg must be named iconSomethingSrc or svgSomethingSrc (camelCase body + Src suffix).',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...SHARED_RESTRICTED_SYNTAX],
       'no-unused-vars': 'off',
       'unused-imports/no-unused-imports': 'error',
       'unused-imports/no-unused-vars': [
@@ -467,6 +542,68 @@ module.exports = [
     ...config,
     files: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx'],
   })),
+  /**
+   * Framework-agnostic `state/` and `utils/` (`.ts`/`.tsx` only).
+   *
+   * Prevents React/Redux in pure functions and Jotai atoms so derivations stay
+   * testable without the tree. Skips `*.test.ts(x)`, `src/legacy/**`, and the
+   * allowlist above. `react` / `react-redux` use core `no-restricted-imports` so
+   * the global `@typescript-eslint/no-restricted-imports` list is not replaced.
+   * Value `legacy/state` uses `LEGACY_STATE_VALUE_IMPORT_SYNTAX`. Thin-hook and
+   * alias debt are ratcheted by `pnpm arch:check`, not by raising hook complexity here.
+   */
+  {
+    files: ['apps/cowswap-frontend/src/**/state/**/*.{ts,tsx}', 'apps/cowswap-frontend/src/**/utils/**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      'apps/cowswap-frontend/src/legacy/**',
+      ...STATE_UTILS_FRAMEWORK_IMPORT_ALLOWLIST,
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react',
+              message:
+                'State and utils modules must stay framework-agnostic. Use pure functions or Jotai atoms (`get`/`set`) instead of React hooks or Redux.',
+            },
+            {
+              name: 'react-redux',
+              message:
+                'State and utils modules must stay framework-agnostic. Use pure functions or Jotai atoms (`get`/`set`) instead of React hooks or Redux.',
+            },
+          ],
+        },
+      ],
+      // Re-list shared selectors: a later no-restricted-syntax entry replaces the global one for these files.
+      'no-restricted-syntax': ['error', ...SHARED_RESTRICTED_SYNTAX, ...LEGACY_STATE_VALUE_IMPORT_SYNTAX],
+    },
+  },
+  /**
+   * Soft nudge away from RTL mounts in unit tests. Hard limit (mock count +
+   * render) is the `highMockRenderTests` ratchet in `pnpm arch:check`.
+   */
+  {
+    files: ['apps/cowswap-frontend/src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'warn',
+        {
+          paths: [
+            {
+              name: '@testing-library/react',
+              importNames: ['render', 'renderHook'],
+              message:
+                'Prefer testing pure functions or Jotai atoms via createStore() in .test.ts. Only use render/renderHook for complex stateful containers or browser-API hooks.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   { ignores: ['.next/**/*'] },
   prettierConfig,
 ]

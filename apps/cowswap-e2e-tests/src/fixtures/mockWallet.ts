@@ -8,8 +8,16 @@ import { sharedFixtures, type SharedFixtures } from './shared'
 
 import { getWalletInfo, injectedShim, type WalletBrand, type WalletInfo } from '../mockWallet/injectedShim'
 import { seedAutoConnect } from '../mockWallet/seedAutoConnect'
+import { seedSolanaAutoConnect } from '../mockWallet/seedSolanaAutoConnect'
 import { E2E_SOLANA_WALLET_INFO, solanaStandardShim } from '../mockWallet/solanaStandardShim'
+import {
+  createSolanaWalletEngine,
+  type SolanaSignCallRecord,
+  type SolanaWalletEngine,
+} from '../mockWallet/solanaWalletEngine'
 import { createWalletEngine, type RpcCallRecord, type RpcStub, type WalletEngine } from '../mockWallet/walletEngine'
+
+const SOLANA_CAIP_NETWORK_ID = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'
 
 export interface MockWalletApi {
   readonly address: string
@@ -24,16 +32,15 @@ export interface MockWalletApi {
   stubRpc(method: string, handler: RpcStub | unknown): void
   restoreRpc(method: string): void
   rpcCalls(method?: string): RpcCallRecord[]
+  /** Drops the Solana account the way a user disconnecting inside their extension would. */
+  disconnectSolanaInWallet(): Promise<void>
+  /** Empty unless `solanaWalletSecretKey` gave the wallet a key to sign with. */
+  solanaSignCalls(): SolanaSignCallRecord[]
 }
 
 /**
- * Which chain families the mock wallet covers — the thing AppKit inspects when the app asks
- * whether the connected wallet can sign on the family it is switching to.
- *
- * - `eip155`: an EVM-only wallet (Rabby-shaped), announced over EIP-6963.
- * - `solana`: a Solana-only wallet (Squads-shaped), registered over the Wallet Standard.
- * - `both`: one wallet registering in both namespaces under a single name, which is what makes
- *   AppKit merge them into one multi-chain connector (Phantom-shaped).
+ * `eip155` announces over EIP-6963, `solana` over the Wallet Standard, and `both` registers under
+ * one name in each — the shared name is what makes AppKit merge them into a multi-chain connector.
  */
 export type MockWalletNamespaces = 'eip155' | 'solana' | 'both'
 
@@ -43,30 +50,31 @@ interface MockWalletFixtures extends SharedFixtures {
 
 interface MockWalletOptions {
   mockWalletKey: Hex | undefined
-  // When false, the fixture does not pre-seed reconnect state — the app boots
-  // disconnected and specs drive `wallet.connectViaModal()` themselves.
+  // When false the app boots disconnected and specs drive `wallet.connectViaModal()` themselves.
   mockWalletAutoConnect: boolean
   mockWalletNamespaces: MockWalletNamespaces
-  /**
-   * Which wallet the mock presents itself as. `metamask` gives it MetaMask's EIP-6963 `rdns` and
-   * name, which is what `connectSameWalletForNamespace` matches to decide whether MetaMask can
-   * carry its connection into the other chain family.
-   */
+  /** `metamask` gives it the `rdns` and name `connectSameWalletForNamespace` matches on. */
   mockWalletBrand: WalletBrand
+  /** Base58 or a JSON array. Without one the Solana half holds fixed bytes and refuses to sign. */
+  solanaWalletSecretKey: string | undefined
+  /** Registering inside the iframe too would let the widget connect directly, past the host. */
+  mockWalletTopWindowOnly: boolean
+  /** Defaults to EVM where the wallet has it. `both` + `solana` is the shape a Phantom user arrives in. */
+  mockWalletAutoConnectNamespace: 'eip155' | 'solana' | undefined
 }
 
 function createMockWalletApi(
   engine: WalletEngine,
   page: Page,
   context: BrowserContext,
-  opts: { hasEvm: boolean; isBootingConnected: boolean; walletInfo: WalletInfo },
+  opts: { hasEvm: boolean; isBootingConnected: boolean; walletInfo: WalletInfo; solanaEngine?: SolanaWalletEngine },
 ): MockWalletApi {
   return {
     get address() {
       return engine.address
     },
     get solanaAddress() {
-      return E2E_SOLANA_WALLET_INFO.address
+      return opts.solanaEngine?.address ?? E2E_SOLANA_WALLET_INFO.address
     },
     async openApp({ chainId, sell = '', buy = '' }) {
       engine.setChainId(chainId)
@@ -122,7 +130,35 @@ function createMockWalletApi(
     rpcCalls(method) {
       return engine.rpcCalls(method)
     },
+    async disconnectSolanaInWallet() {
+      await page.evaluate(() =>
+        (window as never as { __e2eSolanaWalletDisconnect?(): void }).__e2eSolanaWalletDisconnect?.(),
+      )
+    },
+    solanaSignCalls() {
+      return opts.solanaEngine?.signCalls() ?? []
+    },
   }
+}
+
+async function registerSolanaWallet(
+  context: BrowserContext,
+  opts: { engine: SolanaWalletEngine | undefined; name: string; topWindowOnly: boolean },
+): Promise<void> {
+  const { engine } = opts
+
+  if (engine) {
+    await context.exposeBinding('__e2eSolanaWalletSign', (_source, transactionsBase64: string[]) =>
+      engine.signTransactions(transactionsBase64),
+    )
+  }
+
+  await context.addInitScript(solanaStandardShim, {
+    ...E2E_SOLANA_WALLET_INFO,
+    ...(engine ? { address: engine.address, publicKey: engine.publicKey } : {}),
+    name: opts.name,
+    topWindowOnly: opts.topWindowOnly,
+  })
 }
 
 function resolvePrivateKey(mockWalletKey: Hex | undefined): Hex {
@@ -133,24 +169,64 @@ function resolvePrivateKey(mockWalletKey: Hex | undefined): Hex {
   return (raw.startsWith('0x') ? raw : `0x${raw}`) as Hex
 }
 
+async function seedReconnectState(
+  context: BrowserContext,
+  opts: { namespace: 'eip155' | 'solana'; rdns: string; solanaWalletName: string },
+): Promise<void> {
+  if (opts.namespace === 'eip155') {
+    await context.addInitScript(seedAutoConnect, { rdns: opts.rdns, defaultChainId: SupportedChainId.SEPOLIA })
+
+    return
+  }
+
+  // Solana is not managed by wagmi, so its reconnect state lives under AppKit's own key.
+  await context.addInitScript(seedSolanaAutoConnect, {
+    connectorId: opts.solanaWalletName,
+    caipNetworkId: SOLANA_CAIP_NETWORK_ID,
+  })
+}
+
 export const test = base.extend<MockWalletFixtures & MockWalletOptions>({
   ...sharedFixtures,
   mockWalletKey: [undefined, { option: true }],
   mockWalletAutoConnect: [true, { option: true }],
   mockWalletNamespaces: ['eip155', { option: true }],
   mockWalletBrand: ['e2e', { option: true }],
+  solanaWalletSecretKey: [undefined, { option: true }],
+  mockWalletTopWindowOnly: [false, { option: true }],
+  mockWalletAutoConnectNamespace: [undefined, { option: true }],
   // `auto: true` so the injected provider and auto-connect seeding are installed for every
   // test using this entrypoint — the app boots connected whether or not the test body ever
   // touches the `wallet` handle (Playwright instantiates fixtures lazily otherwise).
   wallet: [
-    async ({ context, page, mockWalletKey, mockWalletAutoConnect, mockWalletNamespaces, mockWalletBrand }, use) => {
+    async (
+      {
+        context,
+        page,
+        mockWalletKey,
+        mockWalletAutoConnect,
+        mockWalletNamespaces,
+        mockWalletBrand,
+        solanaWalletSecretKey,
+        mockWalletTopWindowOnly,
+        mockWalletAutoConnectNamespace,
+      },
+      use,
+    ) => {
       const hasEvm = mockWalletNamespaces !== 'solana'
       const hasSolana = mockWalletNamespaces !== 'eip155'
       const walletInfo = getWalletInfo(mockWalletBrand)
+      const solanaEngine =
+        hasSolana && solanaWalletSecretKey ? createSolanaWalletEngine({ secretKey: solanaWalletSecretKey }) : undefined
+
+      const bootNamespace = mockWalletAutoConnectNamespace ?? (hasEvm ? 'eip155' : 'solana')
 
       const engine = createWalletEngine({
         privateKey: resolvePrivateKey(mockWalletKey),
         chainId: SupportedChainId.SEPOLIA,
+        // A wallet the user connected on Solana alone has not approved this site for EVM yet, so
+        // wagmi must see it as unauthorized until something asks for accounts.
+        isEvmApproved: hasEvm && bootNamespace === 'eip155',
         emit: (event, payload) => {
           page
             .evaluate(
@@ -172,25 +248,29 @@ export const test = base.extend<MockWalletFixtures & MockWalletOptions>({
           chainIdHex: toHex(SupportedChainId.SEPOLIA),
         })
       }
+      // Sharing the EVM shim's name is the whole of what makes AppKit treat the two registrations
+      // as one dual-namespace wallet.
+      const solanaWalletName = mockWalletNamespaces === 'both' ? walletInfo.name : E2E_SOLANA_WALLET_INFO.name
+
       if (hasSolana) {
-        await context.addInitScript(solanaStandardShim, {
-          ...E2E_SOLANA_WALLET_INFO,
-          // Sharing the EVM shim's name is the whole of what makes AppKit treat the two
-          // registrations as one dual-namespace wallet.
-          name: mockWalletNamespaces === 'both' ? walletInfo.name : E2E_SOLANA_WALLET_INFO.name,
+        await registerSolanaWallet(context, {
+          engine: solanaEngine,
+          name: solanaWalletName,
+          topWindowOnly: mockWalletTopWindowOnly,
         })
       }
 
-      const isBootingConnected = mockWalletAutoConnect && hasEvm
+      const isBootingConnected = mockWalletAutoConnect
 
       if (isBootingConnected) {
-        await context.addInitScript(seedAutoConnect, {
+        await seedReconnectState(context, {
+          namespace: bootNamespace,
           rdns: walletInfo.rdns,
-          defaultChainId: SupportedChainId.SEPOLIA,
+          solanaWalletName,
         })
       }
 
-      await use(createMockWalletApi(engine, page, context, { hasEvm, isBootingConnected, walletInfo }))
+      await use(createMockWalletApi(engine, page, context, { hasEvm, isBootingConnected, walletInfo, solanaEngine }))
     },
     { auto: true },
   ],

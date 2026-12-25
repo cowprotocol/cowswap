@@ -17,7 +17,7 @@ export interface AccountBalanceSnapshots<T extends RwaTokenSummary = RwaTokenSum
   refresh(): void
 }
 
-/** One balances snapshot per chain, cached for a minute, instead of the live stream of `useAccountBalances` */
+/** One balances snapshot per chain, loaded on every mount, instead of the live stream of `useAccountBalances` */
 export function useAccountBalanceSnapshots<T extends RwaTokenSummary>(
   owner: string,
   tokens: T[],
@@ -28,7 +28,7 @@ export function useAccountBalanceSnapshots<T extends RwaTokenSummary>(
 
   // Each balances query loads a missing token list first, so this also retries a failed one
   const refresh = useCallback(() => {
-    void queryClient.refetchQueries({ queryKey: getBalancesQueryKey(owner) })
+    void queryClient.refetchQueries({ queryKey: getBalancesQueryKey(owner) }, { cancelRefetch: false })
   }, [owner, queryClient])
 
   return useMemo(

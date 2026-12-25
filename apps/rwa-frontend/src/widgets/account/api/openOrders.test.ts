@@ -103,6 +103,25 @@ describe('getOpenOrders', () => {
     })
   })
 
+  it('keeps an order cancelled within a minute of its creation as cancelling, unless it is filled', async () => {
+    const ago = (seconds: number): string => new Date(Date.now() - seconds * 1000).toISOString()
+    const cancelled = { status: OrderStatus.CANCELLED }
+
+    getOrdersMock.mockResolvedValue([
+      order({ uid: 'open', creationDate: ago(10) }),
+      order({ uid: 'recent', creationDate: ago(30), ...cancelled }),
+      order({ uid: 'old', creationDate: ago(90), ...cancelled }),
+      order({ uid: 'filled', creationDate: ago(30), executedBuyAmount: '2000000000000000000', ...cancelled }),
+    ])
+
+    const orders = await getOpenOrders({ owner: OWNER, tokens: [AAPLX_MAINNET] })
+
+    expect(orders.map(({ uid, isCancelling }) => [uid, isCancelling])).toEqual([
+      ['open', false],
+      ['recent', true],
+    ])
+  })
+
   it('finds open orders beyond the first page', async () => {
     const unrelated = order({ buyToken: '0x0000000000000000000000000000000000000001' })
 
@@ -203,7 +222,7 @@ describe('getOpenOrders', () => {
       counterToken: { symbol: 'USDC' },
       filledFraction: 0.5,
       validTo: 1_790_001_200,
-      twapSchedule: { startTime: 1_790_000_000, interval: 600, partsCount: 2 },
+      twapSchedule: { startTime: 1_790_000_000, interval: 600, partDuration: 600, partsCount: 2 },
       isSoftCancellable: false,
     })
   })

@@ -11,7 +11,7 @@ import {
   isAwaitingActivityOrder,
   isAwaitingOpenOrder,
 } from './awaitedOrders'
-import { orderCancellationsAtom } from './orderCancellations'
+import { applyOrderCancellations, orderCancellationsAtom } from './orderCancellations'
 
 import { type Activity, activityProvider } from '../api/activity'
 import { getOpenOrders, type OpenOrder } from '../api/openOrders'
@@ -46,12 +46,12 @@ export const openOrdersQueryAtomFamily = atomFamily(
       return {
         queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(owner), scope],
         queryFn: () => getOpenOrders({ owner, tokens }),
-        // The TWAP indexer notices a cancellation up to 100 blocks late: ComposableCoW.remove() emits no event
-        select: (orders: OpenOrder[]) => orders.filter(({ uid }) => cancellations[uid]?.status !== 'cancelled'),
+        select: (orders: OpenOrder[]) => applyOrderCancellations(orders, cancellations),
         refetchInterval: ({ state }: Query<OpenOrder[], Error>) =>
           isAwaitingOpenOrder(awaited, { owner, scope }, state.data)
             ? AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS
             : OPEN_ORDERS_REFRESH_INTERVAL_MS,
+        staleTime: 0,
       }
     }),
   areParamsEqual,

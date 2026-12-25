@@ -23,6 +23,7 @@ import { CurrencyInfo } from 'common/pure/CurrencyInputPanel/types'
 import { CurrencySelectButton } from 'common/pure/CurrencySelectButton'
 import { FiatValue } from 'common/pure/FiatValue'
 
+import { shouldHideCurrencyButton } from './shouldHideCurrencyButton'
 import * as styledEl from './styled'
 
 import { useConvertUsdToTokenValue } from '../../hooks/useConvertUsdToTokenValue'
@@ -35,6 +36,7 @@ export interface CurrencyInputPanelProps extends Partial<BuiltItProps> {
   bothCurrenciesSet: boolean
   isProviderNetworkUnsupported: boolean
   isProviderNetworkDeprecated: boolean
+  showCurrencyOnUnsupportedNetwork?: boolean
   isBridging?: boolean
   disabled?: boolean
   inputDisabled?: boolean
@@ -90,6 +92,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
     allowsOffchainSigning,
     isProviderNetworkUnsupported,
     isProviderNetworkDeprecated,
+    showCurrencyOnUnsupportedNetwork = false,
     openTokenSelectWidget,
     onCurrencySelection,
     subsidyAndBalance = {
@@ -115,6 +118,12 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
     isUsdValuesMode = false,
   } = currencyInfo
   const disabled = !!props.disabled || isProviderNetworkUnsupported || isProviderNetworkDeprecated
+  const hideCurrency = shouldHideCurrencyButton({
+    propsDisabled: !!props.disabled,
+    isProviderNetworkUnsupported,
+    isProviderNetworkDeprecated,
+    showCurrencyOnUnsupportedNetwork,
+  })
 
   const { value: usdAmount } = useUsdAmount(amount)
   const { value: maxBalanceUsdAmount } = useUsdAmount(maxBalance)
@@ -277,8 +286,8 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
           <div>
             <CurrencySelectButton
               onClick={onTokenSelectClick}
-              currency={disabled ? undefined : currency || undefined}
-              loading={areCurrenciesLoading || disabled}
+              currency={hideCurrency ? undefined : currency || undefined}
+              loading={areCurrenciesLoading || hideCurrency}
               readonlyMode={tokenSelectorDisabled}
               displayTokenName={displayTokenName}
               displayChainName={displayChainName}

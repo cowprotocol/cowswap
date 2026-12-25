@@ -1,7 +1,7 @@
 import { ReactNode } from 'react'
 
 import { Currency } from '@cowprotocol/currency'
-import { InlineBanner, StatusColorVariant, TokenSymbol } from '@cowprotocol/ui'
+import { BannerOrientation, InlineBanner, StatusColorVariant, TokenSymbol } from '@cowprotocol/ui'
 
 import { Trans } from '@lingui/react/macro'
 
@@ -9,6 +9,7 @@ import * as styledEl from './OrderExpiryWarning.styled'
 
 import { OrderExpiryWarningTier } from '../../utils/getOrderExpiryWarningTier.utils'
 import { WarningAcknowledgement } from '../WarningAcknowledgement/WarningAcknowledgement.pure'
+import { WarningBox } from '../WarningBox/WarningBox.pure'
 
 export interface OrderExpiryWarningProps {
   tier: OrderExpiryWarningTier
@@ -30,7 +31,7 @@ export function OrderExpiryWarning({
   if (tier === OrderExpiryWarningTier.Subtle) {
     return (
       <div data-testid="order-expiry-warning-subtle">
-        <InlineBanner bannerType={StatusColorVariant.Info} iconSize={24}>
+        <InlineBanner bannerType={StatusColorVariant.Info} orientation={BannerOrientation.Horizontal} iconSize={24}>
           <p>
             <Trans>
               Until it expires, this order can fill whenever enough {token} is in your wallet, including funds added
@@ -44,23 +45,17 @@ export function OrderExpiryWarning({
 
   return (
     <styledEl.ProminentWrapper data-testid="order-expiry-warning-prominent">
-      <InlineBanner
-        bannerType={StatusColorVariant.Danger}
-        iconSize={32}
-        borderRadius="16px 16px 0 0"
-        margin="0"
-        width="100%"
-      >
+      <WarningBox withAcknowledge>
         <strong>
           <Trans>This order stays active for more than a week</Trans>
         </strong>
-        <p>
+        <styledEl.Description>
           <Trans>
             Running out of {token} doesn't cancel this order. If {token} returns to your wallet before it expires, the
             order can fill, possibly at a price you no longer want.
           </Trans>
-        </p>
-      </InlineBanner>
+        </styledEl.Description>
+      </WarningBox>
       <WarningAcknowledgement
         isAccepted={isAccepted}
         onAcknowledgeChange={onAcknowledgeChange}

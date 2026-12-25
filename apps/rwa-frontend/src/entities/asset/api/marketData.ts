@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { normalizeError } from '@cowprotocol/common-utils/errors'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 
 import { unstable_cache } from 'next/cache'
@@ -30,8 +31,12 @@ import {
   fetchOnchainTokens,
   fetchRwaMarketChart,
   fetchRwaMarkets,
+  getCoinsMarketsRequestUrls,
+  MAX_ENTRY_AGE_REVALIDATIONS,
   withRetryBackoff,
 } from '@/shared/api/index.server'
+
+export const RWA_MARKETS_RETRY_KEY = 'coingecko /rwas/markets'
 
 export interface MarketDataProvider {
   /** `coingeckoId` is a `RwaToken.coingeckoId`, empty when the coin has no prices in `range` */
@@ -47,9 +52,21 @@ export interface MarketDataProvider {
   /** USD per hour over the last 24h summed over `tokens`, `null` when the provider has no candles for any of them */
   getHourlyDexVolume(tokens: RwaToken[]): Promise<RwaChartPoint[] | null>
   /** Keyed by RWA id (`RwaAsset.coingeckoId`). `expectedCount` sizes the concurrent page requests */
-  getRwaMarkets(expectedCount: number): Promise<Map<string, RwaAggregateMarket>>
+  getRwaMarkets(expectedCount: number): Promise<RwaMarketsLoad>
   /** Keyed by `RwaToken.coingeckoId`. Coins without data are missing */
-  getTokenMarkets(tokens: RwaToken[]): Promise<Record<string, RwaTokenMarketData>>
+  getTokenMarkets(tokens: RwaToken[]): Promise<TokenMarketsLoad>
+}
+
+export interface RwaMarketsLoad {
+  byId: Map<string, RwaAggregateMarket>
+  /** `true` when an aged refresh failed and the previous snapshot is served */
+  stale: boolean
+}
+
+export interface TokenMarketsLoad {
+  byId: Record<string, RwaTokenMarketData>
+  /** `true` when an aged refresh failed and the previous batch is served */
+  stale: boolean
 }
 
 const MARKETS_REVALIDATE_SECONDS = 60
@@ -57,8 +74,13 @@ const ONCHAIN_REVALIDATE_SECONDS = 300
 const OHLCV_REVALIDATE_SECONDS = 900
 const DEX_VOLUME_HOURS = 24
 const RWA_MARKETS_REVALIDATE_SECONDS = 180
-/** Bump when `RwaAggregateMarket` changes shape: the data cache outlives deployments */
-const RWA_MARKETS_CACHE_KEY = ['coingecko-rwa-markets', 'v2']
+/** Bump when the cached snapshot changes shape: the data cache outlives deployments */
+const RWA_MARKETS_CACHE_KEY = ['coingecko-rwa-markets', 'v3']
+
+interface RwaMarketsSnapshot {
+  markets: [string, RwaAggregateMarket][]
+  fetchedAt: number
+}
 
 const EMPTY_TOKENIZED_MARKET_DATA: NonNullable<CoingeckoRwaMarket['tokenized_market_data']> = {
   current_price: null,
@@ -94,6 +116,10 @@ export const CHART_REVALIDATE_SECONDS: Record<RwaChartRange, number> = {
   '1M': 3600,
   '1Y': 3600,
   ALL: 3600,
+}
+
+export function getTokenMarketsRequestUrls(tokens: RwaToken[]): string[] {
+  return getCoinsMarketsRequestUrls(getTokenCoingeckoIds(tokens), getRegistryCoingeckoIds())
 }
 
 export const coingeckoProvider: MarketDataProvider = {
@@ -150,30 +176,44 @@ export const coingeckoProvider: MarketDataProvider = {
   },
 
   async getRwaMarkets(expectedCount) {
-    return new Map(await loadRwaMarketsSnapshot(expectedCount))
+    const cached = await loadRwaMarketsSnapshot(expectedCount)
+
+    if (Date.now() - cached.fetchedAt <= RWA_MARKETS_REVALIDATE_SECONDS * MAX_ENTRY_AGE_REVALIDATIONS * 1000) {
+      return { byId: new Map(cached.markets), stale: false }
+    }
+
+    try {
+      return { byId: new Map(await fetchRwaMarketsSnapshot(expectedCount)), stale: false }
+    } catch (err: unknown) {
+      const error = normalizeError(err)
+      console.warn('[rwa] Serving a stale RWA markets snapshot', error)
+
+      return { byId: new Map(cached.markets), stale: true }
+    }
   },
 
   async getTokenMarkets(tokens) {
     const ids = getTokenCoingeckoIds(tokens)
 
-    if (!ids.length) return {}
+    if (!ids.length) return { byId: {}, stale: false }
 
     const requested = new Set(ids)
-    const markets = await fetchCoinsMarkets(ids, MARKETS_REVALIDATE_SECONDS, getRegistryCoingeckoIds())
+    const { markets, stale } = await fetchCoinsMarkets(ids, MARKETS_REVALIDATE_SECONDS, getRegistryCoingeckoIds())
 
-    return Object.fromEntries(
-      markets.filter((market) => requested.has(market.id)).map((market) => [market.id, toTokenMarketData(market)]),
-    )
+    return {
+      byId: Object.fromEntries(
+        markets.filter((market) => requested.has(market.id)).map((market) => [market.id, toTokenMarketData(market)]),
+      ),
+      stale,
+    }
   },
 }
 
 const loadRwaMarketsSnapshot = unstable_cache(
-  (expectedCount: number): Promise<[string, RwaAggregateMarket][]> =>
-    withRetryBackoff('coingecko /rwas/markets', async () => {
-      const markets = await fetchRwaMarkets(expectedCount)
-
-      return markets.map((market): [string, RwaAggregateMarket] => [market.id, toAggregateMarket(market)])
-    }),
+  async (expectedCount: number): Promise<RwaMarketsSnapshot> => ({
+    markets: await fetchRwaMarketsSnapshot(expectedCount),
+    fetchedAt: Date.now(),
+  }),
   RWA_MARKETS_CACHE_KEY,
   { revalidate: RWA_MARKETS_REVALIDATE_SECONDS },
 )
@@ -232,6 +272,14 @@ export function toChartPoints(prices: [number, number][]): RwaChartPoint[] {
   }
 
   return points
+}
+
+function fetchRwaMarketsSnapshot(expectedCount: number): Promise<[string, RwaAggregateMarket][]> {
+  return withRetryBackoff(RWA_MARKETS_RETRY_KEY, async () => {
+    const markets = await fetchRwaMarkets(expectedCount)
+
+    return markets.map((market): [string, RwaAggregateMarket] => [market.id, toAggregateMarket(market)])
+  })
 }
 
 /** Every token address on `chainId`, the batches `getNetworkStats` requests are cut from */

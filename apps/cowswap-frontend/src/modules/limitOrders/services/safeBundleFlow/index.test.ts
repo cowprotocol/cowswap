@@ -3,6 +3,7 @@ import { maxUint256 } from 'viem'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
+import { emitPostedOrderEvent } from 'modules/orders'
 import { shouldZeroApprove } from 'modules/zeroApproval'
 
 import { SafeBundleFlowContext } from '../types'
@@ -148,5 +149,11 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
 
     expect(buildApproveTx).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: maxUint256 }))
     expect(shouldZeroApprove).toHaveBeenCalledWith(expect.objectContaining({ amountToApprove: maxUint256 }))
+  })
+
+  it('marks the posted order as placed by a Safe', async () => {
+    await run(123, false)
+
+    expect(emitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isSafeWallet: true }))
   })
 })

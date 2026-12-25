@@ -1,7 +1,7 @@
 import { COW_TOKEN_TO_CHAIN, NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { SigningScheme } from '@cowprotocol/cow-sdk'
 
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
 
 import { CancellableOrder } from './isOrderCancellable'
 import { isOrderOffChainCancellable } from './isOrderOffChainCancellable'
