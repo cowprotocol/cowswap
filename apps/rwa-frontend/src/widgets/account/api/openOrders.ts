@@ -10,7 +10,7 @@ import type { TwapOrder } from '@cowprotocol/sdk-composable'
 
 import { collectTwapOrders } from './twapOrders'
 
-import { sortNewestFirst } from '../lib/chainOrders'
+import { getChainOrders, sortNewestFirst } from '../lib/chainOrders'
 import { collectPages } from '../lib/collectPages'
 import { getOrderType, type OrderType } from '../lib/orderType'
 import { getSupportedChainIds, resolveCounterTokens, settleChains, type TradeLeg, toTradeLeg } from '../lib/tradeLeg'
@@ -56,26 +56,37 @@ export interface OpenOrdersQuery {
 export async function getChainOpenOrders(
   chainId: SupportedChainId,
   { owner, tokens }: OpenOrdersQuery,
-  known: OpenOrder[] = [],
+  getKnownOrders: () => OpenOrder[] = () => [],
 ): Promise<OpenOrder[]> {
-  const knownTwaps = known.filter((order) => order.chainId === chainId && order.twapSchedule)
   const [bookOrders, twapOrders] = await Promise.all([
     getBookOpenOrders(chainId, owner, tokens),
-    getTwapOpenOrders(chainId, owner, tokens).catch(() => (knownTwaps.length ? knownTwaps : null)),
+    getTwapOpenOrders(chainId, owner, tokens).catch(() => {
+      const knownTwaps = getChainOrders(getKnownOrders(), chainId).filter((order) => order.twapSchedule)
+
+      return knownTwaps.length ? knownTwaps : null
+    }),
   ])
   // A TWAP shows as one row instead of its parts, unless the TWAPs couldn't be loaded
   const openOrders = twapOrders ? [...bookOrders.filter((order) => order.type !== 'twap'), ...twapOrders] : bookOrders
 
-  return resolveCounterTokens(chainId, openOrders)
+  return sortNewestFirst(await resolveCounterTokens(chainId, openOrders))
 }
 
 /** Newest first */
-export async function getOpenOrders(query: OpenOrdersQuery, known: OpenOrder[] = []): Promise<OpenOrder[]> {
+export async function getOpenOrders(
+  query: OpenOrdersQuery,
+  getKnownOrders: () => OpenOrder[] = () => [],
+): Promise<OpenOrder[]> {
+  const failedChainIds: number[] = []
   const orders = await settleChains(getSupportedChainIds(query.tokens), (chainId) =>
-    getChainOpenOrders(chainId, query, known),
+    getChainOpenOrders(chainId, query, getKnownOrders).catch((err: unknown) => {
+      failedChainIds.push(chainId)
+      throw err
+    }),
   )
+  const keptOrders = getKnownOrders().filter(({ chainId }) => failedChainIds.includes(chainId))
 
-  return sortNewestFirst(orders)
+  return sortNewestFirst([...orders, ...keptOrders])
 }
 
 function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: RwaTokenSummary[]): Promise<OpenOrder[]> {

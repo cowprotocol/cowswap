@@ -20,10 +20,14 @@ export function createOpenOrdersLoader(
   const runningChainIds = new Set<number>()
   const refreshStartedAt = new Map<number, number>()
 
-  async function refreshChain(queryClient: QueryClient, chainId: SupportedChainId, known: OpenOrder[]): Promise<void> {
+  function getKnownOrders(queryClient: QueryClient): OpenOrder[] {
+    return queryClient.getQueryData<OpenOrder[]>(queryKey) ?? []
+  }
+
+  async function refreshChain(queryClient: QueryClient, chainId: SupportedChainId): Promise<void> {
     const startedAt = Date.now()
-    const knownChainOrders = getChainOrders(known, chainId)
-    const chainOrders = await getChainOpenOrders(chainId, query, knownChainOrders)
+    const knownChainOrders = getChainOrders(getKnownOrders(queryClient), chainId)
+    const chainOrders = await getChainOpenOrders(chainId, query, () => getKnownOrders(queryClient))
     const state = queryClient.getQueryState<OpenOrder[]>(queryKey)
 
     if (!state?.data || !areOrdersEqual(knownChainOrders, getChainOrders(state.data, chainId))) return
@@ -41,8 +45,8 @@ export function createOpenOrdersLoader(
   return {
     loadAll: async (queryClient) => {
       const startedAt = Date.now()
-      const loaded = await getOpenOrders(query, queryClient.getQueryData<OpenOrder[]>(queryKey))
-      const known = queryClient.getQueryData<OpenOrder[]>(queryKey) ?? []
+      const loaded = await getOpenOrders(query, () => getKnownOrders(queryClient))
+      const known = getKnownOrders(queryClient)
       const orders = [...refreshStartedAt]
         .filter(([, refreshedAt]) => refreshedAt >= startedAt)
         .reduce((result, [chainId]) => replaceChainOrders(result, chainId, getChainOrders(known, chainId)), loaded)
@@ -52,13 +56,13 @@ export function createOpenOrdersLoader(
       return orders
     },
     refreshKnown: (queryClient) => {
-      const known = queryClient.getQueryData<OpenOrder[]>(queryKey) ?? []
+      const known = getKnownOrders(queryClient)
 
       getSupportedChainIds(query.tokens)
         .filter((chainId) => !runningChainIds.has(chainId) && getChainOrders(known, chainId).length)
         .forEach((chainId) => {
           runningChainIds.add(chainId)
-          void refreshChain(queryClient, chainId, known)
+          void refreshChain(queryClient, chainId)
             .catch(() => undefined)
             .finally(() => runningChainIds.delete(chainId))
         })

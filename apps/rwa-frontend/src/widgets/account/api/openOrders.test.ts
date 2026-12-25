@@ -267,13 +267,41 @@ describe('getOpenOrders when only the TWAP service fails', () => {
     getTwapOrdersMock.mockRejectedValue(new Error('failed'))
 
     expect(known).toHaveLength(1)
-    expect(await getOpenOrders(query, known)).toEqual(known)
+    expect(await getOpenOrders(query, () => known)).toEqual(known)
   })
 
   it('drops a known TWAP that is closed', async () => {
     const known = await getOpenOrders(query)
     getTwapOrdersMock.mockImplementation(twapPage(1, []))
 
-    expect(await getOpenOrders(query, known)).toEqual([])
+    expect(await getOpenOrders(query, () => known)).toEqual([])
+  })
+})
+
+describe('getOpenOrders when a network fails', () => {
+  const query = { owner: OWNER, tokens: [AAPLX_MAINNET, AAPLX_ARBITRUM] }
+
+  beforeEach(() => {
+    getOrdersMock.mockReset().mockImplementation(async (_params, { chainId }) => (chainId === 1 ? [order({})] : []))
+    readTokensMetadataMock.mockReset().mockResolvedValue({})
+    getTwapOrdersMock.mockReset().mockImplementation(twapPage(1, []))
+  })
+
+  it('keeps the known orders of that network only', async () => {
+    const [known] = await getOpenOrders(query)
+    getOrdersMock.mockImplementation(async (_params, { chainId }) => {
+      if (chainId === 1) throw new Error('failed')
+
+      return []
+    })
+
+    expect(await getOpenOrders(query, () => [known, { ...known, uid: 'closed', chainId: 42161 }])).toEqual([known])
+  })
+
+  it('rejects when every network fails', async () => {
+    const known = await getOpenOrders(query)
+    getOrdersMock.mockRejectedValue(new Error('failed'))
+
+    await expect(getOpenOrders(query, () => known)).rejects.toThrow('failed')
   })
 })

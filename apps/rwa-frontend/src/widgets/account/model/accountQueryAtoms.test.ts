@@ -104,7 +104,11 @@ describe('openOrdersQueryAtomFamily', () => {
 
     function openPage(scope: string, orders: object[]): () => string[] | undefined {
       getOpenOrdersMock.mockReset().mockResolvedValue(orders)
-      getChainOpenOrdersMock.mockReset().mockImplementation(async (_chainId, _query, known) => [...known])
+      getChainOpenOrdersMock
+        .mockReset()
+        .mockImplementation(async (chainId, _query, getKnownOrders) =>
+          getKnownOrders().filter((order: OpenOrder) => order.chainId === chainId),
+        )
       queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       const store = createStore()
       store.set(queryClientAtom, queryClient)
@@ -172,8 +176,8 @@ describe('openOrdersQueryAtomFamily', () => {
       await jest.advanceTimersByTimeAsync(100)
       let resolveLoad: (orders: object[]) => void = () => undefined
       getOpenOrdersMock.mockReturnValue(new Promise((resolve) => (resolveLoad = resolve)))
-      getChainOpenOrdersMock.mockImplementation(async (chainId, _query, known) =>
-        chainId === 1 ? [...known] : new Promise(() => undefined),
+      getChainOpenOrdersMock.mockImplementation(async (chainId) =>
+        chainId === 1 ? [LIMIT] : new Promise(() => undefined),
       )
       await jest.advanceTimersByTimeAsync(16_000)
 

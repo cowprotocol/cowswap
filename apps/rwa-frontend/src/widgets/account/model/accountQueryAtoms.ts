@@ -18,6 +18,7 @@ import { createOpenOrdersLoader } from './createOpenOrdersLoader'
 import { applyOrderCancellations, orderCancellationsAtom } from './orderCancellations'
 
 import { type Activity, activityProvider } from '../api/activity'
+import { getMsUntilRefetch } from '../lib/getMsUntilRefetch'
 
 import type { OpenOrder } from '../api/openOrders'
 import type { RwaTokenSummary } from '@/entities/asset'
@@ -68,9 +69,13 @@ export const openOrdersQueryAtomFamily = atomFamily((params: AccountQueryParams)
       queryFn: () => loader.loadAll(queryClient),
       select: (orders: OpenOrder[]) => applyOrderCancellations(orders, cancellations),
       refetchInterval: ({ state }: Query<OpenOrder[], Error>) =>
-        isAwaitingOpenOrder(awaited, { owner, scope }, state.data)
-          ? AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS
-          : OPEN_ORDERS_REFRESH_INTERVAL_MS,
+        getMsUntilRefetch(
+          state,
+          isAwaitingOpenOrder(awaited, { owner, scope }, state.data)
+            ? AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS
+            : OPEN_ORDERS_REFRESH_INTERVAL_MS,
+          Date.now(),
+        ),
       staleTime: 0,
     }
   })
