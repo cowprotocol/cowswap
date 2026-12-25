@@ -11,6 +11,7 @@ import { tokenListQueryOptions } from '@/entities/asset'
 import { readTokenBalances, RWA_QUERY_KEY_ROOT } from '@/shared/api'
 
 export interface FilledOrder {
+  owner: string
   uid: string
   chainId: SupportedChainId
   executedBuyAmount: string

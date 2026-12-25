@@ -1,8 +1,14 @@
-import type { Setter } from 'jotai'
+import { atom, type Setter } from 'jotai'
 
 import type { QueryClient } from '@tanstack/react-query'
 
-import { getAddressKey, isSupportedChain, OrderStatus, type SupportedChainId } from '@cowprotocol/cow-sdk'
+import {
+  type EnrichedOrder,
+  getAddressKey,
+  isSupportedChain,
+  OrderStatus,
+  type SupportedChainId,
+} from '@cowprotocol/cow-sdk'
 
 import { AWAIT_ORDER_MS, AWAITED_ORDER_REFRESH_INTERVAL_MS } from './awaitedOrders'
 import {
@@ -27,6 +33,18 @@ import type { FilledOrderData } from '../lib/filledActivity'
 
 import { type BalancesMap, orderBookApi, readTokenBalances, RWA_QUERY_KEY_ROOT } from '@/shared/api'
 
+const claimedFillsAtom = atom<string[]>([])
+
+const claimFillAtom = atom(null, (get, set, fill: string): boolean => {
+  const claimed = get(claimedFillsAtom)
+
+  if (claimed.includes(fill)) return false
+
+  set(claimedFillsAtom, [...claimed, fill])
+
+  return true
+})
+
 export async function awaitFilledBalances(
   queryClient: QueryClient,
   set: Setter,
@@ -41,6 +59,13 @@ export async function awaitFilledBalances(
   queryClient.setQueryData<string[]>(awaitedKey, (uids = []) => removeFirst(uids, order.uid))
 }
 
+export function claimFill(
+  set: Setter,
+  { uid, executedBuyAmount }: Pick<FilledOrderData, 'uid' | 'executedBuyAmount'>,
+): boolean {
+  return set(claimFillAtom, `${uid}:${executedBuyAmount}`)
+}
+
 export function trackClosedOrders(
   queryClient: QueryClient,
   set: Setter,
@@ -51,6 +76,12 @@ export function trackClosedOrders(
 
   void queryClient.invalidateQueries({ queryKey: activityKey }, { cancelRefetch: false })
   closed.forEach((order) => void trackClosedOrder(queryClient, set, params, order))
+}
+
+async function loadOrder({ uid, chainId, type }: OpenOrder): Promise<EnrichedOrder | null> {
+  if (type === 'twap' || !isSupportedChain(chainId)) return null
+
+  return orderBookApi.getOrder(uid, { chainId }).catch(() => null)
 }
 
 function mergeTradedBalances(known: TradedBalances | undefined, traded: TradedBalances): TradedBalances {
@@ -76,19 +107,17 @@ async function trackClosedOrder(
   queryClient: QueryClient,
   set: Setter,
   params: FilledOrderParams,
-  { uid, chainId, type, filledFraction, counterToken }: OpenOrder,
+  closed: OpenOrder,
 ): Promise<void> {
-  const order =
-    type !== 'twap' && isSupportedChain(chainId)
-      ? await orderBookApi.getOrder(uid, { chainId }).catch(() => null)
-      : null
+  const { uid, chainId, filledFraction, counterToken } = closed
+  const order = await loadOrder(closed)
 
   if (!order || !isSupportedChain(chainId)) {
     refreshBalances(queryClient, params.owner)
     return
   }
 
-  if (getFilledFraction(order) <= filledFraction) return
+  if (getFilledFraction(order) <= filledFraction || !claimFill(set, order)) return
 
   void addFilledActivity(queryClient, params, { chainId, order, counterToken })
 
@@ -101,7 +130,8 @@ async function trackClosedOrder(
   }
 
   if (!areBalancesShown) {
-    set(filledOrdersAtom, (orders) => [...orders, { uid, chainId, executedBuyAmount: order.executedBuyAmount }])
+    const { executedBuyAmount } = order
+    set(filledOrdersAtom, (orders) => [...orders, { owner: params.owner, uid, chainId, executedBuyAmount }])
   }
 
   await awaitFilledBalances(queryClient, set, params, chainId, order)

@@ -21,8 +21,6 @@ import {
   awaitedActivityOrderAtom,
   awaitedOpenOrderAtom,
   type AwaitedOrder,
-  filledOrdersAtom,
-  type OpenOrder,
 } from '@/widgets/account'
 
 const ORDER_CLOSED_EVENTS = [
@@ -47,16 +45,9 @@ export function useWidgetOrderEventListeners({
     const refreshAccount = (): void => {
       const queryClient = store.get(queryClientAtom)
 
+      void queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'known-open-orders-refresh'] })
       void queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
       void queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'activity'] })
-    }
-
-    const removeOpenOrder = (uid: string): void => {
-      store
-        .get(queryClientAtom)
-        .setQueriesData<
-          OpenOrder[]
-        >({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] }, (orders) => orders?.filter((order) => order.uid !== uid))
     }
 
     return [
@@ -82,12 +73,7 @@ export function useWidgetOrderEventListeners({
           if (event === CowWidgetEvents.ON_FULFILLED_ORDER && isAssetSwap(tokens, payload)) {
             if (address) store.set(addFilledOrderAtom, { owner: address, scope: ticker, tokens }, payload)
             store.set(awaitedActivityOrderAtom, getAwaitedOrder(order.uid, address, ticker))
-            store.set(filledOrdersAtom, (orders) => [
-              ...orders,
-              { uid: order.uid, chainId: payload.chainId, executedBuyAmount: order.executedBuyAmount },
-            ])
           }
-          removeOpenOrder(order.uid)
           refreshAccount()
         },
       })),

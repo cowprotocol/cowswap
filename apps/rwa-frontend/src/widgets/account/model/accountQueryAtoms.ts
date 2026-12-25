@@ -1,6 +1,6 @@
 import { atom } from 'jotai'
 
-import type { Query, QueryClient } from '@tanstack/react-query'
+import type { Query, QueryClient, QueryFilters } from '@tanstack/react-query'
 
 import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 import type { OnFulfilledOrderPayload, OnPostedOrderPayload } from '@cowprotocol/events'
@@ -15,10 +15,11 @@ import {
   isAwaitingActivityOrder,
   isAwaitingOpenOrder,
 } from './awaitedOrders'
+import { filledOrdersAtom } from './balanceSnapshotAtoms'
 import { createOpenOrdersLoader, type OnClosedOrFilled } from './createOpenOrdersLoader'
 import { addFilledActivity, filledActivityQueryAtomFamily } from './filledActivityRows'
 import { applyOrderCancellations, orderCancellationsAtom } from './orderCancellations'
-import { awaitFilledBalances, trackClosedOrders } from './trackClosedOrders'
+import { awaitFilledBalances, claimFill, trackClosedOrders } from './trackClosedOrders'
 
 import { type Activity, activityProvider } from '../api/activity'
 import { mergeFilledActivity } from '../lib/filledActivity'
@@ -53,13 +54,15 @@ function getOpenOrdersQueryKey({ owner, scope }: AccountQueryParams): readonly u
 }
 
 function removeFromOtherLists(queryClient: QueryClient, { owner, scope }: AccountQueryParams, uids: string[]): void {
-  queryClient.setQueriesData<OpenOrder[]>(
-    {
-      queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(owner)],
-      predicate: ({ queryKey }) => queryKey.at(-1) !== scope,
-    },
-    (orders) => orders?.filter(({ uid }) => !uids.includes(uid)),
-  )
+  if (!uids.length) return
+
+  const otherLists: QueryFilters = {
+    queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(owner)],
+    predicate: ({ queryKey }) => queryKey.at(-1) !== scope,
+  }
+
+  queryClient.setQueriesData<OpenOrder[]>(otherLists, (orders) => orders?.filter(({ uid }) => !uids.includes(uid)))
+  void queryClient.cancelQueries(otherLists)
 }
 
 export const openOrdersQueryAtomFamily = atomFamily((params: AccountQueryParams) => {
@@ -183,12 +186,16 @@ export const addFilledOrderAtom = atom(
     params: AccountQueryParams,
     { chainId, order }: Pick<OnFulfilledOrderPayload, 'chainId' | 'order'>,
   ): void => {
+    if (!claimFill(set, order)) return
+
     const queryClient = get(queryClientAtom)
+    const { uid, executedBuyAmount } = order
     const openOrder = queryClient
       .getQueryData<OpenOrder[]>(getOpenOrdersQueryKey(params))
-      ?.find(({ uid }) => uid === order.uid)
+      ?.find((known) => known.uid === uid)
 
     void addFilledActivity(queryClient, params, { chainId, order, counterToken: openOrder?.counterToken })
+    set(filledOrdersAtom, (orders) => [...orders, { owner: params.owner, uid, chainId, executedBuyAmount }])
     void awaitFilledBalances(queryClient, set, params, chainId, order)
   },
 )

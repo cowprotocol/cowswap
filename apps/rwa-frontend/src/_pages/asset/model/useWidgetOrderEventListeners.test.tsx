@@ -99,14 +99,15 @@ describe('useWidgetOrderEventListeners', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
   })
 
-  it('removes a filled order from the loaded open orders at once', () => {
-    const { store, emit } = renderListeners()
+  it('keeps a filled order in the open orders until the order book closes it, and refreshes them at once', () => {
+    const { store, invalidateQueries, emit } = renderListeners()
     const queryKey = [RWA_QUERY_KEY_ROOT, 'open-orders', OWNER, TICKER]
     store.get(queryClientAtom).setQueryData(queryKey, [{ uid: ORDER_UID }, { uid: 'other' }])
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
-    expect(store.get(queryClientAtom).getQueryData(queryKey)).toEqual([{ uid: 'other' }])
+    expect(store.get(queryClientAtom).getQueryData(queryKey)).toEqual([{ uid: ORDER_UID }, { uid: 'other' }])
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'known-open-orders-refresh'] })
   })
 
   it('lists a posted order at once', () => {
@@ -130,13 +131,12 @@ describe('useWidgetOrderEventListeners', () => {
     },
   )
 
-  it('moves a filled order to the activity at once', () => {
+  it('adds a filled order to the activity at once', () => {
     const { store, emit } = renderListeners()
     emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
-    expect(getRows(store, 'open-orders')).toEqual([])
     expect(getRows(store, 'filled-activity', [])).toMatchObject([
       { orderUid: ORDER_UID, assetAmount: '5', counterAmount: '10', counterToken: { symbol: 'USDC' } },
     ])
@@ -194,7 +194,7 @@ describe('useWidgetOrderEventListeners', () => {
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
-    expect(store.get(filledOrdersAtom)).toEqual([{ uid: ORDER_UID, chainId: 1, executedBuyAmount: '5' }])
+    expect(store.get(filledOrdersAtom)).toEqual([{ owner: OWNER, uid: ORDER_UID, chainId: 1, executedBuyAmount: '5' }])
   })
 
   it.each([

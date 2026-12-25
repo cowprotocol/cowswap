@@ -11,10 +11,19 @@ import type { RwaTokenSummary } from '@/entities/asset'
 const POSTED_ORDER_TYPES: Partial<Record<string, OrderType>> = { SWAP: 'swap', LIMIT: 'limit' }
 const UID_VALID_TO_LENGTH = 8
 
-export function keepPostedOrders(known: OpenOrder[], loaded: OpenOrder[], now: number): OpenOrder[] {
-  const posted = known.filter(
+export function getUnlistedPostedOrders(known: OpenOrder[], loaded: OpenOrder[], now: number): OpenOrder[] {
+  return known.filter(
     ({ uid, postedUntil }) => postedUntil !== undefined && postedUntil > now && !loaded.some((o) => o.uid === uid),
   )
+}
+
+export function keepPostedOrders(
+  known: OpenOrder[],
+  loaded: OpenOrder[],
+  closedUids: string[],
+  now: number,
+): OpenOrder[] {
+  const posted = getUnlistedPostedOrders(known, loaded, now).filter(({ uid }) => !closedUids.includes(uid))
 
   return posted.length ? sortNewestFirst([...loaded, ...posted]) : loaded
 }

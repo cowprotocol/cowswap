@@ -108,59 +108,59 @@ const NEWER_TWAP = {
   executedAmounts: { executedSellAmount: 0n },
 }
 
+let queryClient: QueryClient
+let store: ReturnType<typeof createStore>
+let unsubscribe: () => void
+
+async function countFullLoads(ms: number): Promise<number> {
+  const countArbitrumLoads = (): number => getOrdersMock.mock.calls.filter(([, { chainId }]) => chainId !== 1).length
+  const before = countArbitrumLoads()
+  await jest.advanceTimersByTimeAsync(ms)
+
+  return countArbitrumLoads() - before
+}
+
+function getCachedUids(scope: string): string[] | undefined {
+  return queryClient
+    .getQueryData<OpenOrder[]>([RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(OWNER), scope])
+    ?.map(({ uid }) => uid)
+}
+
+function getParams(scope: string): AccountQueryParams {
+  return { owner: OWNER, scope, tokens: [AAPLX_MAINNET, AAPLX_ARBITRUM] }
+}
+
+function mockOrders(getMainnetOrders: () => Promise<EnrichedOrder[]>, twaps: object[] = []): void {
+  getOrdersMock.mockReset().mockImplementation((_params, { chainId }) => {
+    return chainId === 1 ? getMainnetOrders() : Promise.resolve([])
+  })
+  getTwapOrdersMock.mockReset().mockImplementation(async ({ chainId }) => ({ items: chainId === 1 ? twaps : [] }))
+}
+
+async function openPage(scope: string): Promise<() => string[] | undefined> {
+  const queryAtom = openOrdersQueryAtomFamily(getParams(scope))
+  unsubscribe = store.sub(queryAtom, () => undefined)
+  await jest.advanceTimersByTimeAsync(100)
+
+  return () => store.get(queryAtom).data?.map(({ uid }) => uid)
+}
+
+beforeEach(() => {
+  jest.useFakeTimers()
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  store = createStore()
+  store.set(queryClientAtom, queryClient)
+  getOrderMock.mockReset().mockRejectedValue(new Error('failed'))
+  getTradesMock.mockReset().mockResolvedValue([])
+})
+
+afterEach(() => {
+  unsubscribe()
+  queryClient.clear()
+  jest.useRealTimers()
+})
+
 describe('open orders polling', () => {
-  let queryClient: QueryClient
-  let store: ReturnType<typeof createStore>
-  let unsubscribe: () => void
-
-  function getParams(scope: string): AccountQueryParams {
-    return { owner: OWNER, scope, tokens: [AAPLX_MAINNET, AAPLX_ARBITRUM] }
-  }
-
-  function mockOrders(getMainnetOrders: () => Promise<EnrichedOrder[]>, twaps: object[] = []): void {
-    getOrdersMock.mockReset().mockImplementation((_params, { chainId }) => {
-      return chainId === 1 ? getMainnetOrders() : Promise.resolve([])
-    })
-    getTwapOrdersMock.mockReset().mockImplementation(async ({ chainId }) => ({ items: chainId === 1 ? twaps : [] }))
-  }
-
-  async function openPage(scope: string): Promise<() => string[] | undefined> {
-    const queryAtom = openOrdersQueryAtomFamily(getParams(scope))
-    unsubscribe = store.sub(queryAtom, () => undefined)
-    await jest.advanceTimersByTimeAsync(100)
-
-    return () => store.get(queryAtom).data?.map(({ uid }) => uid)
-  }
-
-  function getCachedUids(scope: string): string[] | undefined {
-    return queryClient
-      .getQueryData<OpenOrder[]>([RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(OWNER), scope])
-      ?.map(({ uid }) => uid)
-  }
-
-  async function countFullLoads(ms: number): Promise<number> {
-    const countArbitrumLoads = (): number => getOrdersMock.mock.calls.filter(([, { chainId }]) => chainId !== 1).length
-    const before = countArbitrumLoads()
-    await jest.advanceTimersByTimeAsync(ms)
-
-    return countArbitrumLoads() - before
-  }
-
-  beforeEach(() => {
-    jest.useFakeTimers()
-    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    store = createStore()
-    store.set(queryClientAtom, queryClient)
-    getOrderMock.mockReset().mockRejectedValue(new Error('failed'))
-    getTradesMock.mockReset().mockResolvedValue([])
-  })
-
-  afterEach(() => {
-    unsubscribe()
-    queryClient.clear()
-    jest.useRealTimers()
-  })
-
   it('loads every network every 15 seconds with a TWAP that is newer than another order', async () => {
     mockOrders(async () => [LIMIT], [NEWER_TWAP])
     const getUids = await openPage('newer-twap')
@@ -239,6 +239,43 @@ describe('open orders polling', () => {
     expect(getCachedUids('posted-not-loaded')).toBeUndefined()
   })
 
+  it('does not show a posted order that was filled while no list was open', async () => {
+    const orderUid = `0x${'ab'.repeat(56)}`
+    mockOrders(async () => [])
+    await openPage('posted-filled-portfolio')
+    unsubscribe()
+    await openPage('posted-filled-asset')
+    store.set(addPostedOrderAtom, getParams('posted-filled-asset'), { ...POSTED, orderUid })
+    unsubscribe()
+    expect(getCachedUids('posted-filled-portfolio')).toEqual([orderUid])
+
+    getOrderMock.mockResolvedValue({ ...FILLED, uid: orderUid })
+    const getUids = await openPage('posted-filled-portfolio')
+
+    expect(getUids()).toEqual([])
+  })
+
+  it('does not bring a closed order back from a load of another page that was started before', async () => {
+    mockOrders(async () => [LIMIT])
+    await openPage('pending-asset')
+    unsubscribe()
+    await openPage('pending-portfolio')
+    let resolveOrders: (orders: EnrichedOrder[]) => void = () => undefined
+    mockOrders(() => new Promise((resolve) => (resolveOrders = resolve)))
+    void queryClient.refetchQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'], type: 'active' })
+    await jest.advanceTimersByTimeAsync(0)
+    const resolvePortfolioOrders = resolveOrders
+    unsubscribe()
+
+    mockOrders(async () => [])
+    await openPage('pending-asset')
+    expect(getCachedUids('pending-portfolio')).toEqual([])
+    resolvePortfolioOrders([LIMIT])
+    await jest.advanceTimersByTimeAsync(100)
+
+    expect(getCachedUids('pending-portfolio')).toEqual([])
+  })
+
   it('removes a closed order from the lists of the other pages, and keeps a partially filled one', async () => {
     mockOrders(async () => [LIMIT, { ...LIMIT, uid: 'partial' }])
     await openPage('closed-asset')
@@ -251,193 +288,214 @@ describe('open orders polling', () => {
     expect(getCachedUids('closed-portfolio')).toEqual(['partial'])
     expect(getCachedUids('closed-asset')).toEqual(['partial'])
   })
+})
 
-  describe('when an order is filled', () => {
-    async function openActivity(scope: string): Promise<() => unknown[] | undefined> {
-      const activityAtom = activityQueryAtomFamily(getParams(scope))
-      const unsubscribeOrders = unsubscribe
-      const unsubscribeActivity = store.sub(activityAtom, () => undefined)
-      unsubscribe = () => {
-        unsubscribeOrders()
-        unsubscribeActivity()
-      }
-      await jest.advanceTimersByTimeAsync(100)
-
-      return () => store.get(activityAtom).data?.map(({ id, assetAmount }) => [id, assetAmount])
+describe('when an order is filled', () => {
+  async function openActivity(scope: string): Promise<() => unknown[] | undefined> {
+    const activityAtom = activityQueryAtomFamily(getParams(scope))
+    const unsubscribeOrders = unsubscribe
+    const unsubscribeActivity = store.sub(activityAtom, () => undefined)
+    unsubscribe = () => {
+      unsubscribeOrders()
+      unsubscribeActivity()
     }
+    await jest.advanceTimersByTimeAsync(100)
 
-    it('shows it in the activity of every page before its trade is listed, then only the trade', async () => {
-      mockOrders(async () => [LIMIT])
-      const getUids = await openPage('fill')
-      const getActivity = await openActivity('fill')
-      expect(getActivity()).toEqual([])
+    return () => store.get(activityAtom).data?.map(({ id, assetAmount }) => [id, assetAmount])
+  }
 
-      mockOrders(async () => [])
-      getOrderMock.mockResolvedValue(FILLED)
-      await jest.advanceTimersByTimeAsync(2_100)
-      expect(getUids()).toEqual([])
-      expect(getActivity()).toEqual([['limit:filled', '1000000']])
+  it('shows it in the activity of every page before its trade is listed, then only the trade', async () => {
+    mockOrders(async () => [LIMIT])
+    const getUids = await openPage('fill')
+    const getActivity = await openActivity('fill')
+    expect(getActivity()).toEqual([])
 
-      let resolveTrades: (trades: object[]) => void = () => undefined
-      getTradesMock.mockReturnValue(new Promise((resolve) => (resolveTrades = resolve)))
-      const getOtherActivity = await openActivity('fill-other-page')
-      expect(getOtherActivity()).toEqual([['limit:filled', '1000000']])
+    mockOrders(async () => [])
+    getOrderMock.mockResolvedValue(FILLED)
+    await jest.advanceTimersByTimeAsync(2_100)
+    expect(getUids()).toEqual([])
+    expect(getActivity()).toEqual([['limit:filled', '1000000']])
 
-      getTradesMock.mockImplementation(async (_params, { chainId }) => (chainId === 1 ? [TRADE] : []))
-      resolveTrades([])
-      await jest.advanceTimersByTimeAsync(60_100)
-      expect(getActivity()).toEqual([['limit:7:1', '1000000']])
-      expect(getOtherActivity()).toEqual([['limit:7:1', '1000000']])
-    })
+    let resolveTrades: (trades: object[]) => void = () => undefined
+    getTradesMock.mockReturnValue(new Promise((resolve) => (resolveTrades = resolve)))
+    const getOtherActivity = await openActivity('fill-other-page')
+    expect(getOtherActivity()).toEqual([['limit:filled', '1000000']])
 
-    it('shows it in an activity that is open already, whichever page noticed the fill', async () => {
-      mockOrders(async () => [LIMIT])
-      await openPage('fill-noticed')
-      const getOtherActivity = await openActivity('fill-already-open')
-      expect(getOtherActivity()).toEqual([])
+    getTradesMock.mockImplementation(async (_params, { chainId }) => (chainId === 1 ? [TRADE] : []))
+    resolveTrades([])
+    await jest.advanceTimersByTimeAsync(60_100)
+    expect(getActivity()).toEqual([['limit:7:1', '1000000']])
+    expect(getOtherActivity()).toEqual([['limit:7:1', '1000000']])
+  })
 
-      mockOrders(async () => [])
-      getOrderMock.mockResolvedValue(FILLED)
-      await jest.advanceTimersByTimeAsync(2_100)
+  it('shows it in an activity that is open already, whichever page noticed the fill', async () => {
+    mockOrders(async () => [LIMIT])
+    await openPage('fill-noticed')
+    const getOtherActivity = await openActivity('fill-already-open')
+    expect(getOtherActivity()).toEqual([])
 
-      expect(getOtherActivity()).toEqual([['limit:filled', '1000000']])
-    })
+    mockOrders(async () => [])
+    getOrderMock.mockResolvedValue(FILLED)
+    await jest.advanceTimersByTimeAsync(2_100)
 
-    it('shows only the part of it that is not listed yet', async () => {
-      const listed = { ...TRADE, buyAmount: '400000', sellAmount: '91600000' }
-      getTradesMock.mockImplementation(async (_params, { chainId }) => (chainId === 1 ? [listed] : []))
-      mockOrders(async () => [LIMIT])
-      await openPage('fill-part')
-      const getActivity = await openActivity('fill-part')
+    expect(getOtherActivity()).toEqual([['limit:filled', '1000000']])
+  })
 
-      mockOrders(async () => [])
-      getOrderMock.mockResolvedValue(FILLED)
-      await jest.advanceTimersByTimeAsync(2_100)
+  it('shows only the part of it that is not listed yet', async () => {
+    const listed = { ...TRADE, buyAmount: '400000', sellAmount: '91600000' }
+    getTradesMock.mockImplementation(async (_params, { chainId }) => (chainId === 1 ? [listed] : []))
+    mockOrders(async () => [LIMIT])
+    await openPage('fill-part')
+    const getActivity = await openActivity('fill-part')
 
-      expect(getActivity()).toEqual([
-        ['limit:filled', '600000'],
-        ['limit:7:1', '400000'],
-      ])
-    })
+    mockOrders(async () => [])
+    getOrderMock.mockResolvedValue(FILLED)
+    await jest.advanceTimersByTimeAsync(2_100)
 
-    it('does not show a cancelled order in the activity', async () => {
-      mockOrders(async () => [LIMIT])
-      await openPage('cancelled')
-      const getActivity = await openActivity('cancelled')
+    expect(getActivity()).toEqual([
+      ['limit:filled', '600000'],
+      ['limit:7:1', '400000'],
+    ])
+  })
 
-      mockOrders(async () => [])
-      getOrderMock.mockResolvedValue({ ...LIMIT, status: OrderStatus.CANCELLED })
-      await jest.advanceTimersByTimeAsync(2_100)
+  it('does not show a cancelled order in the activity', async () => {
+    mockOrders(async () => [LIMIT])
+    await openPage('cancelled')
+    const getActivity = await openActivity('cancelled')
 
-      expect(getActivity()).toEqual([])
-    })
+    mockOrders(async () => [])
+    getOrderMock.mockResolvedValue({ ...LIMIT, status: OrderStatus.CANCELLED })
+    await jest.advanceTimersByTimeAsync(2_100)
 
-    it('waits for the trade in the balances, and keeps it when an older snapshot is loaded', async () => {
-      const tokenKey = getAddressKey(AAPLX_MAINNET.address)
-      jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({ [tokenKey]: '0' })
-      jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '1000000' })
-      mockOrders(async () => [LIMIT])
-      const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
-      const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
-      const unsubscribes = [balancesAtom, awaitedAtom].map((item) => store.sub(item, () => undefined))
-      await openPage('fill-balances')
+    expect(getActivity()).toEqual([])
+  })
 
-      mockOrders(async () => [])
-      getOrderMock.mockResolvedValue(FILLED)
-      await jest.advanceTimersByTimeAsync(5_000)
-      expect(store.get(awaitedAtom).data).toEqual(['limit'])
-      expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '0' })
+  it('waits for the trade in the balances, and keeps it when an older snapshot is loaded', async () => {
+    const tokenKey = getAddressKey(AAPLX_MAINNET.address)
+    jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({ [tokenKey]: '0' })
+    jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '1000000' })
+    mockOrders(async () => [LIMIT])
+    const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
+    const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
+    const unsubscribes = [balancesAtom, awaitedAtom].map((item) => store.sub(item, () => undefined))
+    await openPage('fill-balances')
 
-      getTradesMock.mockResolvedValue([TRADE])
-      await jest.advanceTimersByTimeAsync(2_100)
-      expect(store.get(awaitedAtom).data).toEqual([])
-      expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '1000000' })
+    mockOrders(async () => [])
+    getOrderMock.mockResolvedValue(FILLED)
+    await jest.advanceTimersByTimeAsync(5_000)
+    expect(store.get(awaitedAtom).data).toEqual(['limit'])
+    expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '0' })
 
-      await store.get(balancesAtom).refetch()
-      await jest.advanceTimersByTimeAsync(0)
-      expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '1000000' })
-      unsubscribes.forEach((stop) => stop())
-    })
+    getTradesMock.mockResolvedValue([TRADE])
+    await jest.advanceTimersByTimeAsync(2_100)
+    expect(store.get(awaitedAtom).data).toEqual([])
+    expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '1000000' })
 
-    it('has the balances of an asset page read when no balance snapshot is shown', async () => {
-      const tokenKey = getAddressKey(AAPLX_MAINNET.address)
-      const knownKey = getKnownBalancesKey(OWNER, [AAPLX_MAINNET])
-      jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '1000000' })
-      store.set(knownBalancesAtom, { [knownKey]: { 1: { balances: { [tokenKey]: '0' }, updatedAt: 1 } } })
-      getTradesMock.mockResolvedValue([TRADE])
-      mockOrders(async () => [LIMIT])
-      await openPage('fill-streamed')
+    await store.get(balancesAtom).refetch()
+    await jest.advanceTimersByTimeAsync(0)
+    expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '1000000' })
+    unsubscribes.forEach((stop) => stop())
+  })
 
-      mockOrders(async () => [])
-      getOrderMock.mockResolvedValue(FILLED)
-      await jest.advanceTimersByTimeAsync(2_100)
+  it('reads the balances once when the trade form and the order book both report it', async () => {
+    const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
+    jest.mocked(readTokenBalances).mockResolvedValue({})
+    getTradesMock.mockResolvedValue([TRADE])
+    getOrderMock.mockResolvedValue(FILLED)
+    mockOrders(async () => [LIMIT])
+    const getUids = await openPage('fill-twice')
+    store.set(addFilledOrderAtom, getParams('fill-twice'), { chainId: 1, order: FILLED })
+    await jest.advanceTimersByTimeAsync(100)
+    expect(getUids()).toEqual(['limit'])
+    expect(store.get(awaitedAtom).data).toEqual([])
 
-      expect(store.get(filledOrdersAtom)).toEqual([{ uid: 'limit', chainId: 1, executedBuyAmount: '1000000' }])
-      expect(store.get(knownBalancesAtom)[knownKey]?.[1]?.balances).toEqual({ [tokenKey]: '1000000' })
-    })
+    mockOrders(async () => [])
+    await jest.advanceTimersByTimeAsync(2_100)
 
-    it('updates the balances after a partial fill without waiting for them', async () => {
-      const tokenKey = getAddressKey(AAPLX_MAINNET.address)
-      const partial = { executedBuyAmount: '400000', executedSellAmount: '91600000' }
-      jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({ [tokenKey]: '0' })
-      jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '400000' })
-      mockOrders(async () => [LIMIT])
-      const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
-      const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
-      const unsubscribes = [balancesAtom, awaitedAtom].map((item) => store.sub(item, () => undefined))
-      await openPage('partial-balances')
+    expect(getUids()).toEqual([])
+    expect(store.get(filledOrdersAtom)).toHaveLength(1)
+  })
 
-      mockOrders(async () => [{ ...LIMIT, ...partial }])
-      getOrderMock.mockResolvedValue({ ...LIMIT, ...partial })
-      await jest.advanceTimersByTimeAsync(5_000)
-      expect(getOrderMock).toHaveBeenCalled()
-      expect(store.get(awaitedAtom).data).toEqual([])
-      expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '0' })
+  it('has the balances of an asset page read when no balance snapshot is shown', async () => {
+    const tokenKey = getAddressKey(AAPLX_MAINNET.address)
+    const knownKey = getKnownBalancesKey(OWNER, [AAPLX_MAINNET])
+    jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '1000000' })
+    store.set(knownBalancesAtom, { [knownKey]: { 1: { balances: { [tokenKey]: '0' }, updatedAt: 1 } } })
+    getTradesMock.mockResolvedValue([TRADE])
+    mockOrders(async () => [LIMIT])
+    await openPage('fill-streamed')
 
-      getTradesMock.mockResolvedValue([{ ...TRADE, buyAmount: '400000', sellAmount: '91600000' }])
-      await jest.advanceTimersByTimeAsync(2_100)
-      expect(store.get(awaitedAtom).data).toEqual([])
-      expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '400000' })
-      unsubscribes.forEach((stop) => stop())
-    })
+    mockOrders(async () => [])
+    getOrderMock.mockResolvedValue(FILLED)
+    await jest.advanceTimersByTimeAsync(2_100)
 
-    it('waits for a trade of the asset page in balances that are opened later', async () => {
-      const tokenKey = getAddressKey(AAPLX_MAINNET.address)
-      jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({ [tokenKey]: '0' })
-      jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '1000000' })
-      mockOrders(async () => [])
-      await openPage('fill-event')
-      store.set(addFilledOrderAtom, getParams('fill-event'), { chainId: 1, order: FILLED })
+    expect(store.get(filledOrdersAtom)).toEqual([
+      { owner: OWNER, uid: 'limit', chainId: 1, executedBuyAmount: '1000000' },
+    ])
+    expect(store.get(knownBalancesAtom)[knownKey]?.[1]?.balances).toEqual({ [tokenKey]: '1000000' })
+  })
 
-      const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
-      const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
-      const unsubscribes = [balancesAtom, awaitedAtom].map((item) => store.sub(item, () => undefined))
-      await jest.advanceTimersByTimeAsync(1_000)
-      expect(store.get(awaitedAtom).data).toEqual(['limit'])
+  it('updates the balances after a partial fill without waiting for them', async () => {
+    const tokenKey = getAddressKey(AAPLX_MAINNET.address)
+    const partial = { executedBuyAmount: '400000', executedSellAmount: '91600000' }
+    jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({ [tokenKey]: '0' })
+    jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '400000' })
+    mockOrders(async () => [LIMIT])
+    const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
+    const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
+    const unsubscribes = [balancesAtom, awaitedAtom].map((item) => store.sub(item, () => undefined))
+    await openPage('partial-balances')
 
-      getTradesMock.mockResolvedValue([TRADE])
-      await jest.advanceTimersByTimeAsync(2_100)
-      expect(store.get(awaitedAtom).data).toEqual([])
-      expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '1000000' })
-      unsubscribes.forEach((stop) => stop())
-    })
+    mockOrders(async () => [{ ...LIMIT, ...partial }])
+    getOrderMock.mockResolvedValue({ ...LIMIT, ...partial })
+    await jest.advanceTimersByTimeAsync(5_000)
+    expect(getOrderMock).toHaveBeenCalled()
+    expect(store.get(awaitedAtom).data).toEqual([])
+    expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '0' })
 
-    it('stops waiting for the balances after a minute', async () => {
-      jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({})
-      getTradesMock.mockReturnValue(new Promise(() => undefined))
-      mockOrders(async () => [LIMIT])
-      const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
-      const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
-      const unsubscribes = [balancesAtom, awaitedAtom].map((item) => store.sub(item, () => undefined))
-      await openPage('fill-timeout')
+    getTradesMock.mockResolvedValue([{ ...TRADE, buyAmount: '400000', sellAmount: '91600000' }])
+    await jest.advanceTimersByTimeAsync(2_100)
+    expect(store.get(awaitedAtom).data).toEqual([])
+    expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '400000' })
+    unsubscribes.forEach((stop) => stop())
+  })
 
-      mockOrders(async () => [])
-      getOrderMock.mockResolvedValue(FILLED)
-      await jest.advanceTimersByTimeAsync(50_000)
-      expect(store.get(awaitedAtom).data).toEqual(['limit'])
-      await jest.advanceTimersByTimeAsync(13_000)
-      expect(store.get(awaitedAtom).data).toEqual([])
-      unsubscribes.forEach((stop) => stop())
-    })
+  it('waits for a trade of the asset page in balances that are opened later', async () => {
+    const tokenKey = getAddressKey(AAPLX_MAINNET.address)
+    jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({ [tokenKey]: '0' })
+    jest.mocked(readTokenBalances).mockResolvedValue({ [tokenKey]: '1000000' })
+    mockOrders(async () => [])
+    await openPage('fill-event')
+    store.set(addFilledOrderAtom, getParams('fill-event'), { chainId: 1, order: FILLED })
+
+    const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
+    const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
+    const unsubscribes = [balancesAtom, awaitedAtom].map((item) => store.sub(item, () => undefined))
+    await jest.advanceTimersByTimeAsync(1_000)
+    expect(store.get(awaitedAtom).data).toEqual(['limit'])
+
+    getTradesMock.mockResolvedValue([TRADE])
+    await jest.advanceTimersByTimeAsync(2_100)
+    expect(store.get(awaitedAtom).data).toEqual([])
+    expect(store.get(balancesAtom).data).toEqual({ [tokenKey]: '1000000' })
+    unsubscribes.forEach((stop) => stop())
+  })
+
+  it('stops waiting for the balances after a minute', async () => {
+    jest.mocked(loadChainBalanceSnapshot).mockResolvedValue({})
+    getTradesMock.mockReturnValue(new Promise(() => undefined))
+    mockOrders(async () => [LIMIT])
+    const balancesAtom = chainBalancesQueryAtomFamily({ owner: OWNER, chainId: 1 })
+    const awaitedAtom = awaitedFillsQueryAtomFamily(OWNER)
+    const unsubscribes = [balancesAtom, awaitedAtom].map((item) => store.sub(item, () => undefined))
+    await openPage('fill-timeout')
+
+    mockOrders(async () => [])
+    getOrderMock.mockResolvedValue(FILLED)
+    await jest.advanceTimersByTimeAsync(50_000)
+    expect(store.get(awaitedAtom).data).toEqual(['limit'])
+    await jest.advanceTimersByTimeAsync(13_000)
+    expect(store.get(awaitedAtom).data).toEqual([])
+    unsubscribes.forEach((stop) => stop())
   })
 })

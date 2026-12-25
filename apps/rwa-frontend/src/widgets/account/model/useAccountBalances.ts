@@ -12,6 +12,8 @@ import {
   useState,
 } from 'react'
 
+import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+
 import { AWAIT_ORDER_MS, AWAITED_ORDER_REFRESH_INTERVAL_MS } from './awaitedOrders'
 import { chainsBalancesQueryAtomFamily, type FilledOrder, filledOrdersAtom } from './balanceSnapshotAtoms'
 import { createIsAwaitingFillAtom } from './filledActivityRows'
@@ -243,9 +245,14 @@ function useFilledOrderReads(
       if (!isRead && isActive()) await readChain(chainId)
     }
 
-    const awaited = filledOrders.map(() => ({ ...session }))
-    const reads = filledOrders.map(readFilledOrder)
+    const { owner } = session
+    const ownOrders = filledOrders.filter((order) => !!owner && areAddressesEqual(order.owner, owner))
     setFilledOrders((orders) => orders.filter((order) => !filledOrders.includes(order)))
+
+    if (!ownOrders.length) return
+
+    const awaited = ownOrders.map(() => ({ ...session }))
+    const reads = ownOrders.map(readFilledOrder)
     setAwaitedSessions((sessions) => [...sessions, ...awaited])
     void Promise.allSettled(reads).then(() =>
       setAwaitedSessions((sessions) => sessions.filter((item) => !awaited.includes(item))),

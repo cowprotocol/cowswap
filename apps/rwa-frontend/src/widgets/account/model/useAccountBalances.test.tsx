@@ -38,21 +38,19 @@ const TOKEN_LIST: RwaTokenList = {
   tokens: [],
 }
 
+beforeEach(() => {
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve(TOKEN_LIST) })
+  loadChainBalanceSnapshotMock.mockReset().mockResolvedValue({ [TOKEN_KEY]: '2' })
+  watchChainBalancesMock
+    .mockReset()
+    .mockImplementation((_chainId: number, _owner: string, _list: RwaTokenList, callbacks: ChainBalancesCallbacks) => {
+      callbacks.onBalances({ [TOKEN_KEY]: '1' })
+
+      return jest.fn()
+    })
+})
+
 describe('useAccountBalances', () => {
-  beforeEach(() => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve(TOKEN_LIST) })
-    loadChainBalanceSnapshotMock.mockReset().mockResolvedValue({ [TOKEN_KEY]: '2' })
-    watchChainBalancesMock
-      .mockReset()
-      .mockImplementation(
-        (_chainId: number, _owner: string, _list: RwaTokenList, callbacks: ChainBalancesCallbacks) => {
-          callbacks.onBalances({ [TOKEN_KEY]: '1' })
-
-          return jest.fn()
-        },
-      )
-  })
-
   it('streams the chains that fit in the connection limit and loads the others once', async () => {
     const store = createStore()
     store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
@@ -180,7 +178,7 @@ describe('useAccountBalances', () => {
     const { result } = renderHook(() => useAccountBalances(OWNER, tokens), { wrapper })
     await waitFor(() => expect(result.current.positions).toHaveLength(1))
 
-    act(() => store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 1, executedBuyAmount: '1' }]))
+    act(() => store.set(filledOrdersAtom, [{ owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1' }]))
     expect(result.current.isAwaitingFill).toBe(true)
     expect(readTokenBalances).not.toHaveBeenCalled()
     await waitFor(() => expect(result.current.isAwaitingFill).toBe(false), { timeout: 4_000 })
@@ -216,13 +214,32 @@ describe('useAccountBalances', () => {
       await new Promise((resolve) => setTimeout(resolve, 5))
     }
     await act(async () => {
-      if (kind === 'fill') store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 42161, executedBuyAmount: '1' }])
+      if (kind === 'fill')
+        store.set(filledOrdersAtom, [{ owner: OWNER, uid: '0xorder', chainId: 42161, executedBuyAmount: '1' }])
       else result.current.refresh()
     })
     await waitFor(() => expect(result.current.isFetching).toBe(false))
     if (!isAfter) await loadSnapshot()
 
     await waitFor(() => expect(getSnapshotBalance()).toBe(expected))
+  })
+
+  it('does not wait for a filled order of another wallet', async () => {
+    const tokens = TOKENS.slice(0, 1)
+    const store = createStore()
+    store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
+    const { result } = renderHook(() => useAccountBalances(OWNER, tokens), { wrapper })
+    await waitFor(() => expect(result.current.positions).toHaveLength(1))
+
+    act(() =>
+      store.set(filledOrdersAtom, [
+        { owner: AAPLX_MAINNET.address, uid: '0xorder', chainId: 1, executedBuyAmount: '1' },
+      ]),
+    )
+
+    expect(result.current.isAwaitingFill).toBe(false)
+    expect(store.get(filledOrdersAtom)).toEqual([])
   })
 
   it('shows the newest loaded balance on return, not an older balance read', async () => {
@@ -247,141 +264,141 @@ describe('useAccountBalances', () => {
     const { result: reopened } = renderHook(() => useAccountBalances(OWNER, TOKENS), { wrapper })
     expect(getSnapshotBalance(reopened.current)).toBe('2')
   })
+})
 
-  describe('with reads that overlap a filled order', () => {
-    type Balances = Record<string, string>
+describe('useAccountBalances with reads that overlap a filled order', () => {
+  type Balances = Record<string, string>
 
-    interface PendingRead {
-      minBlock: bigint | undefined
-      resolve(balance: string): Promise<void>
-      reject(): Promise<void>
+  interface PendingRead {
+    minBlock: bigint | undefined
+    resolve(balance: string): Promise<void>
+    reject(): Promise<void>
+  }
+
+  interface OpenedBalances {
+    connect(owner: string | undefined): void
+    reads: PendingRead[]
+    fillOrder(): Promise<void>
+    getBalance(): string | undefined
+    refresh(): void
+    stream(balance: string): void
+  }
+
+  async function openBalances(): Promise<OpenedBalances> {
+    const reads: PendingRead[] = []
+    let callbacks: ChainBalancesCallbacks | undefined
+    jest.mocked(getLastTradeBlock).mockResolvedValue(100n)
+    jest.mocked(readTokenBalances).mockImplementation(
+      (_chainId, _owner, _addresses, minBlock) =>
+        new Promise<Balances>((resolve, reject) => {
+          reads.push({
+            minBlock,
+            resolve: (balance) => act(async () => resolve({ [TOKEN_KEY]: balance })),
+            reject: () => act(async () => reject(new Error('unknown block'))),
+          })
+        }),
+    )
+    watchChainBalancesMock.mockImplementation(
+      (_chainId: number, _owner: string, _list: RwaTokenList, streamCallbacks: ChainBalancesCallbacks) => {
+        callbacks = streamCallbacks
+        streamCallbacks.onBalances({ [TOKEN_KEY]: '1' })
+
+        return jest.fn()
+      },
+    )
+    const tokens = TOKENS.slice(0, 1)
+    const store = createStore()
+    store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode => <Provider store={store}>{children}</Provider>
+    const { result, rerender } = renderHook(({ owner }) => useAccountBalances(owner, tokens), {
+      initialProps: { owner: OWNER as string | undefined },
+      wrapper,
+    })
+    await waitFor(() => expect(result.current.positions).toHaveLength(1))
+
+    return {
+      connect: (owner) => rerender({ owner }),
+      reads,
+      fillOrder: () =>
+        act(async () =>
+          store.set(filledOrdersAtom, [{ owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1' }]),
+        ),
+      getBalance: () => result.current.positions?.[0]?.balance,
+      refresh: () => act(() => result.current.refresh()),
+      stream: (balance) => act(() => callbacks?.onBalances({ [TOKEN_KEY]: balance })),
     }
+  }
 
-    interface OpenedBalances {
-      connect(owner: string | undefined): void
-      reads: PendingRead[]
-      fillOrder(): Promise<void>
-      getBalance(): string | undefined
-      refresh(): void
-      stream(balance: string): void
-    }
+  it('ignores an older read that finishes after the read of the fill', async () => {
+    const { reads, fillOrder, getBalance, refresh } = await openBalances()
+    refresh()
+    await fillOrder()
 
-    async function openBalances(): Promise<OpenedBalances> {
-      const reads: PendingRead[] = []
-      let callbacks: ChainBalancesCallbacks | undefined
-      jest.mocked(getLastTradeBlock).mockResolvedValue(100n)
-      jest.mocked(readTokenBalances).mockImplementation(
-        (_chainId, _owner, _addresses, minBlock) =>
-          new Promise<Balances>((resolve, reject) => {
-            reads.push({
-              minBlock,
-              resolve: (balance) => act(async () => resolve({ [TOKEN_KEY]: balance })),
-              reject: () => act(async () => reject(new Error('unknown block'))),
-            })
-          }),
-      )
-      watchChainBalancesMock.mockImplementation(
-        (_chainId: number, _owner: string, _list: RwaTokenList, streamCallbacks: ChainBalancesCallbacks) => {
-          callbacks = streamCallbacks
-          streamCallbacks.onBalances({ [TOKEN_KEY]: '1' })
+    await reads[1].resolve('0')
+    await reads[0].resolve('1')
 
-          return jest.fn()
-        },
-      )
-      const tokens = TOKENS.slice(0, 1)
-      const store = createStore()
-      store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
-      const wrapper = ({ children }: { children: ReactNode }): ReactNode => (
-        <Provider store={store}>{children}</Provider>
-      )
-      const { result, rerender } = renderHook(({ owner }) => useAccountBalances(owner, tokens), {
-        initialProps: { owner: OWNER as string | undefined },
-        wrapper,
-      })
-      await waitFor(() => expect(result.current.positions).toHaveLength(1))
+    expect(getBalance()).toBeUndefined()
+  })
 
-      return {
-        connect: (owner) => rerender({ owner }),
-        reads,
-        fillOrder: () =>
-          act(async () => store.set(filledOrdersAtom, [{ uid: '0xorder', chainId: 1, executedBuyAmount: '1' }])),
-        getBalance: () => result.current.positions?.[0]?.balance,
-        refresh: () => act(() => result.current.refresh()),
-        stream: (balance) => act(() => callbacks?.onBalances({ [TOKEN_KEY]: balance })),
-      }
-    }
+  it('uses an older read when the read of the fill fails', async () => {
+    const { reads, fillOrder, getBalance, refresh } = await openBalances()
+    refresh()
+    await fillOrder()
 
-    it('ignores an older read that finishes after the read of the fill', async () => {
-      const { reads, fillOrder, getBalance, refresh } = await openBalances()
-      refresh()
-      await fillOrder()
+    await reads[1].reject()
+    await reads[2].reject()
+    await reads[0].resolve('7')
 
-      await reads[1].resolve('0')
-      await reads[0].resolve('1')
+    expect(getBalance()).toBe('7')
+  })
 
-      expect(getBalance()).toBeUndefined()
-    })
+  it('reuses a running refresh, unless an order was filled since', async () => {
+    const { reads, fillOrder, refresh } = await openBalances()
+    refresh()
+    refresh()
+    expect(reads).toHaveLength(1)
 
-    it('uses an older read when the read of the fill fails', async () => {
-      const { reads, fillOrder, getBalance, refresh } = await openBalances()
-      refresh()
-      await fillOrder()
+    await fillOrder()
+    refresh()
+    expect(reads.map(({ minBlock }) => minBlock)).toEqual([undefined, 100n, 100n])
 
-      await reads[1].reject()
-      await reads[2].reject()
-      await reads[0].resolve('7')
+    await reads[2].resolve('0')
+    refresh()
+    expect(reads).toHaveLength(4)
+  })
 
-      expect(getBalance()).toBe('7')
-    })
+  it('ignores a read from before the same wallet was connected again', async () => {
+    const { connect, reads, getBalance, refresh, stream } = await openBalances()
+    refresh()
 
-    it('reuses a running refresh, unless an order was filled since', async () => {
-      const { reads, fillOrder, refresh } = await openBalances()
-      refresh()
-      refresh()
-      expect(reads).toHaveLength(1)
+    connect(undefined)
+    connect(OWNER)
+    stream('9')
+    await reads[0].resolve('5')
 
-      await fillOrder()
-      refresh()
-      expect(reads.map(({ minBlock }) => minBlock)).toEqual([undefined, 100n, 100n])
+    expect(getBalance()).toBe('9')
+  })
 
-      await reads[2].resolve('0')
-      refresh()
-      expect(reads).toHaveLength(4)
-    })
+  it.each(['a refresh', 'the read of the fill'])('keeps a balance streamed during %s', async (kind) => {
+    const { reads, fillOrder, getBalance, refresh, stream } = await openBalances()
+    if (kind === 'a refresh') refresh()
+    else await fillOrder()
 
-    it('ignores a read from before the same wallet was connected again', async () => {
-      const { connect, reads, getBalance, refresh, stream } = await openBalances()
-      refresh()
+    stream('9')
+    await reads[0].resolve('5')
 
-      connect(undefined)
-      connect(OWNER)
-      stream('9')
-      await reads[0].resolve('5')
+    expect(getBalance()).toBe('9')
+  })
 
-      expect(getBalance()).toBe('9')
-    })
+  it('reads from the block of the fill on a retry and on later refreshes', async () => {
+    const { reads, fillOrder, getBalance, refresh } = await openBalances()
+    await fillOrder()
 
-    it.each(['a refresh', 'the read of the fill'])('keeps a balance streamed during %s', async (kind) => {
-      const { reads, fillOrder, getBalance, refresh, stream } = await openBalances()
-      if (kind === 'a refresh') refresh()
-      else await fillOrder()
+    await reads[0].reject()
+    await reads[1].resolve('0')
+    refresh()
 
-      stream('9')
-      await reads[0].resolve('5')
-
-      expect(getBalance()).toBe('9')
-    })
-
-    it('reads from the block of the fill on a retry and on later refreshes', async () => {
-      const { reads, fillOrder, getBalance, refresh } = await openBalances()
-      await fillOrder()
-
-      await reads[0].reject()
-      await reads[1].resolve('0')
-      refresh()
-
-      expect(reads.map(({ minBlock }) => minBlock)).toEqual([100n, 100n, 100n])
-      expect(getBalance()).toBeUndefined()
-    })
+    expect(reads.map(({ minBlock }) => minBlock)).toEqual([100n, 100n, 100n])
+    expect(getBalance()).toBeUndefined()
   })
 })
