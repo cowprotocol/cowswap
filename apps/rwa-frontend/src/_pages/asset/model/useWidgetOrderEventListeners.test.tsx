@@ -16,7 +16,7 @@ import { useWidgetOrderEventListeners } from './useWidgetOrderEventListeners'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
-import { awaitedActivityOrderAtom, awaitedOpenOrderAtom, filledOrdersAtom } from '@/widgets/account'
+import { awaitedActivityOrderAtom, filledOrdersAtom, postedOrdersAtom } from '@/widgets/account'
 
 jest.mock('@/features/connect-wallet', () => ({ ConnectButton: () => null }))
 jest.mock('@/shared/api', () => ({
@@ -57,7 +57,7 @@ function posted(overrides: object = {}): object {
     orderUid: ORDER_UID,
     orderType: 'LIMIT',
     inputToken: { address: USDC, symbol: 'USDC', decimals: 6 },
-    outputToken: { address: XAUT.address },
+    outputToken: { address: XAUT.address, symbol: 'XAUT', decimals: 6 },
     inputAmount: 10n,
     outputAmount: 5n,
     ...overrides,
@@ -89,6 +89,8 @@ function renderListeners(address: string | null = OWNER): RenderedListeners {
 }
 
 describe('useWidgetOrderEventListeners', () => {
+  beforeEach(() => localStorage.clear())
+
   it.each(['SWAP', 'LIMIT', 'TWAP'])('opens the Open orders tab after a %s order is posted', (orderType) => {
     const { store, invalidateQueries, emit } = renderListeners()
     store.set(assetAccountTabAtomFamily(TICKER), 'activity')
@@ -110,30 +112,26 @@ describe('useWidgetOrderEventListeners', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'known-open-orders-refresh'] })
   })
 
-  it('lists a posted order at once', () => {
+  it('remembers a posted order for the lists of every page and tab', () => {
     const { store, emit } = renderListeners()
 
     emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
 
-    expect(getRows(store, 'open-orders')).toMatchObject([
-      { uid: ORDER_UID, assetAmount: '5', counterAmount: '10', counterToken: { symbol: 'USDC' } },
+    expect(store.get(postedOrdersAtom)).toMatchObject([
+      { id: ORDER_UID, owner: OWNER, type: 'limit', inputAmount: '10', outputAmount: '5' },
     ])
+    expect(localStorage.getItem('rwaPostedOrders:v1')).toContain(ORDER_UID)
   })
-
-  it.each([{ orderType: 'TWAP' }, { isEthFlow: true }, { isCrossChain: true }, { isSafeWallet: true }])(
-    'does not list a posted order with %s before the order book does',
-    (overrides) => {
-      const { store, emit } = renderListeners()
-
-      emit(CowWidgetEvents.ON_POSTED_ORDER, posted(overrides))
-
-      expect(getRows(store, 'open-orders')).toBeUndefined()
-    },
-  )
 
   it('adds a filled order to the activity at once', () => {
     const { store, emit } = renderListeners()
-    emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
+    const counterToken = { chainId: 1, address: USDC, symbol: 'USDC', decimals: 6 }
+    store
+      .get(queryClientAtom)
+      .setQueryData(
+        [RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(OWNER), TICKER],
+        [{ uid: ORDER_UID, counterToken }],
+      )
 
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
@@ -150,30 +148,6 @@ describe('useWidgetOrderEventListeners', () => {
 
     expect(store.get(assetAccountTabAtomFamily(TICKER))).toBe('activity')
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
-  })
-
-  it('awaits the posted order in the open orders of the wallet and asset', () => {
-    const { store, emit } = renderListeners()
-
-    emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
-
-    expect(store.get(awaitedOpenOrderAtom)).toEqual({
-      id: ORDER_UID,
-      owner: OWNER,
-      scope: TICKER,
-      until: expect.any(Number),
-    })
-  })
-
-  it('awaits a posted cross-chain order that sells the asset, but not one that buys it', () => {
-    const { store, emit } = renderListeners()
-    const usdc = { address: USDC, symbol: 'USDC', decimals: 6 }
-
-    emit(CowWidgetEvents.ON_POSTED_ORDER, posted({ isCrossChain: true }))
-    expect(store.get(awaitedOpenOrderAtom)).toBeNull()
-
-    emit(CowWidgetEvents.ON_POSTED_ORDER, posted({ isCrossChain: true, inputToken: XAUT, outputToken: usdc }))
-    expect(store.get(awaitedOpenOrderAtom)).toMatchObject({ id: ORDER_UID })
   })
 
   it('awaits the filled order in the activity of the wallet and asset', () => {
@@ -226,7 +200,7 @@ describe('useWidgetOrderEventListeners', () => {
     emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
     emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
-    expect(store.get(awaitedOpenOrderAtom)).toBeNull()
+    expect(store.get(postedOrdersAtom)).toEqual([])
     expect(store.get(awaitedActivityOrderAtom)).toBeNull()
   })
 
@@ -247,16 +221,16 @@ describe('useWidgetOrderEventListeners', () => {
   })
 
   it.each([CowWidgetEvents.ON_FULFILLED_ORDER, CowWidgetEvents.ON_CANCELLED_ORDER, CowWidgetEvents.ON_EXPIRED_ORDER])(
-    'stops awaiting the posted order on %s',
+    'forgets the posted order on %s',
     (event) => {
       const { store, emit } = renderListeners()
       emit(CowWidgetEvents.ON_POSTED_ORDER, posted())
 
       emit(event, outcome('other'))
-      expect(store.get(awaitedOpenOrderAtom)).not.toBeNull()
+      expect(store.get(postedOrdersAtom)).toHaveLength(1)
 
       emit(event, outcome(ORDER_UID))
-      expect(store.get(awaitedOpenOrderAtom)).toBeNull()
+      expect(store.get(postedOrdersAtom)).toEqual([])
     },
   )
 })

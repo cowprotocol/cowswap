@@ -75,7 +75,7 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
   const { filteredHoldings, orders, activity } = portfolio
   const [openedAt] = useState(() => Date.now())
   const arePositionsLoading = filteredHoldings ? portfolio.isAwaitingFill : !portfolio.balancesError
-  const areOrdersLoading = isWaitingForTabData(orders, openedAt)
+  const areOrdersLoading = orders.isAwaitingOrder || isWaitingForTabData(orders, openedAt)
 
   const isWalletEmpty = isEmptyWallet(portfolio.holdings, portfolio.failedChainIds)
   const isFiltered = isPortfolioFiltered(filter)

@@ -3,28 +3,23 @@ import { atom } from 'jotai'
 import type { Query, QueryClient, QueryFilters } from '@tanstack/react-query'
 
 import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
-import type { OnFulfilledOrderPayload, OnPostedOrderPayload } from '@cowprotocol/events'
+import type { OnFulfilledOrderPayload } from '@cowprotocol/events'
 
 import { atomFamily } from 'jotai-family'
 import { atomWithQuery, queryClientAtom } from 'jotai-tanstack-query'
 
-import {
-  AWAIT_ORDER_MS,
-  awaitedActivityOrderAtom,
-  awaitedOpenOrderAtom,
-  isAwaitingActivityOrder,
-  isAwaitingOpenOrder,
-} from './awaitedOrders'
+import { awaitedActivityOrderAtom, isAwaitingActivityOrder } from './awaitedOrders'
 import { filledOrdersAtom } from './balanceSnapshotAtoms'
 import { createOpenOrdersLoader, type OnClosedOrFilled } from './createOpenOrdersLoader'
 import { addFilledActivity, filledActivityQueryAtomFamily } from './filledActivityRows'
 import { applyOrderCancellations, orderCancellationsAtom } from './orderCancellations'
+import { postedOrdersAtom, removePostedOrdersAtom } from './postedOrdersAtom'
 import { awaitFilledBalances, claimFill, trackClosedOrders } from './trackClosedOrders'
 
 import { type Activity, activityProvider } from '../api/activity'
 import { mergeFilledActivity } from '../lib/filledActivity'
 import { getMsUntilRefetch } from '../lib/getMsUntilRefetch'
-import { toPostedOrder } from '../lib/postedOrder'
+import { getAwaitedOrders, getPostedOpenOrders } from '../lib/postedOrder'
 
 import type { OpenOrder } from '../api/openOrders'
 import type { RwaTokenSummary } from '@/entities/asset'
@@ -39,11 +34,15 @@ export interface AccountQueryParams {
 }
 
 const OPEN_ORDERS_REFRESH_INTERVAL_MS = 15_000
-const KNOWN_OPEN_ORDERS_REFRESH_INTERVAL_MS = 2_000
-const AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS = 2_000
+const NEWEST_OPEN_ORDERS_REFRESH_INTERVAL_MS = 2_000
 const ACTIVITY_REFRESH_INTERVAL_MS = 60_000
 const AWAITED_ACTIVITY_REFRESH_INTERVAL_MS = 2_000
 const ACTIVITY_LIMIT = 50
+
+const closedPostedOrderAtom = atom<(uid: string) => void, [string], void>(
+  (_get, { setSelf }) => setSelf,
+  (_get, set, uid) => set(removePostedOrdersAtom, [uid]),
+)
 
 function areParamsEqual(a: AccountQueryParams, b: AccountQueryParams): boolean {
   return areAddressesEqual(a.owner, b.owner) && a.scope === b.scope
@@ -78,13 +77,13 @@ export const openOrdersQueryAtomFamily = atomFamily((params: AccountQueryParams)
         .filter((uid) => !latest.some((order) => order.uid === uid))
 
       removeFromOtherLists(queryClient, params, closedUids)
+      set(removePostedOrdersAtom, closedUids)
       trackClosedOrders(queryClient, set, params, closedOrFilled)
     },
   )
 
   const allOrdersQueryAtom = atomWithQuery((get) => {
     const cancellations = get(orderCancellationsAtom)
-    const awaited = get(awaitedOpenOrderAtom)
     const queryClient = get(queryClientAtom)
     const onClosedOrFilled = get(closedOrdersTrackerAtom)
 
@@ -93,42 +92,67 @@ export const openOrdersQueryAtomFamily = atomFamily((params: AccountQueryParams)
       queryFn: () => loader.loadAll(queryClient, onClosedOrFilled),
       select: (orders: OpenOrder[]) => applyOrderCancellations(orders, cancellations),
       refetchInterval: ({ state }: Query<OpenOrder[], Error>) =>
-        getMsUntilRefetch(
-          state,
-          isAwaitingOpenOrder(awaited, { owner, scope }, state.data)
-            ? AWAITED_OPEN_ORDER_REFRESH_INTERVAL_MS
-            : OPEN_ORDERS_REFRESH_INTERVAL_MS,
-          Date.now(),
-        ),
+        getMsUntilRefetch(state, OPEN_ORDERS_REFRESH_INTERVAL_MS, Date.now()),
       staleTime: 0,
       gcTime: Infinity,
     }
   })
 
-  const hasOrdersAtom = atom((get) => !!get(allOrdersQueryAtom).data?.length)
+  const awaitedOrdersAtom = atom((get) =>
+    getAwaitedOrders(get(postedOrdersAtom), params, get(allOrdersQueryAtom).data, Date.now()),
+  )
 
-  const knownOrdersRefreshAtom = atomWithQuery((get) => {
+  const isRefreshedAtom = atom((get) => !!get(allOrdersQueryAtom).data?.length || !!get(awaitedOrdersAtom).length)
+
+  const newestOrdersRefreshAtom = atomWithQuery((get) => {
     const queryClient = get(queryClientAtom)
+    const posted = get(postedOrdersAtom)
     const onClosedOrFilled = get(closedOrdersTrackerAtom)
 
     return {
       queryKey: [RWA_QUERY_KEY_ROOT, 'known-open-orders-refresh', getAddressKey(owner), scope],
       queryFn: () => {
-        loader.refreshKnown(queryClient, onClosedOrFilled)
+        const known = queryClient.getQueryData<OpenOrder[]>(queryKey)
+        const awaited = getAwaitedOrders(posted, params, known, Date.now())
+
+        loader.refreshNewest(
+          queryClient,
+          awaited.map(({ chainId }) => chainId),
+          onClosedOrFilled,
+        )
 
         return null
       },
-      enabled: get(hasOrdersAtom),
+      enabled: get(isRefreshedAtom),
       initialData: null,
       staleTime: Infinity,
-      refetchInterval: KNOWN_OPEN_ORDERS_REFRESH_INTERVAL_MS,
+      refetchInterval: NEWEST_OPEN_ORDERS_REFRESH_INTERVAL_MS,
+    }
+  })
+
+  const addPostedOrdersAtom = atomWithQuery((get) => {
+    const queryClient = get(queryClientAtom)
+    const posted = getPostedOpenOrders(get(postedOrdersAtom), params)
+    const onClosed = get(closedPostedOrderAtom)
+
+    return {
+      queryKey: [RWA_QUERY_KEY_ROOT, 'posted-orders', getAddressKey(owner), scope, posted.map(({ uid }) => uid)],
+      queryFn: () => {
+        loader.addPosted(queryClient, posted, onClosed)
+
+        return null
+      },
+      enabled: !!posted.length,
+      staleTime: 0,
     }
   })
 
   return atom((get) => {
-    get(knownOrdersRefreshAtom)
+    get(newestOrdersRefreshAtom)
+    get(addPostedOrdersAtom)
+    const query = get(allOrdersQueryAtom)
 
-    return get(allOrdersQueryAtom)
+    return { ...query, isAwaitingOrder: !query.data?.length && !!get(awaitedOrdersAtom).length }
   })
 }, areParamsEqual)
 
@@ -155,28 +179,6 @@ export const activityQueryAtomFamily = atomFamily(({ owner, scope, tokens }: Acc
     return { ...query, data: data.length ? data : query.data }
   })
 }, areParamsEqual)
-
-export const addPostedOrderAtom = atom(null, (get, _set, params: AccountQueryParams, payload: OnPostedOrderPayload) => {
-  const now = Date.now()
-  const queryClient = get(queryClientAtom)
-  const otherLoadedLists = [...openOrdersQueryAtomFamily.getParams()].filter(
-    (other) =>
-      areAddressesEqual(other.owner, params.owner) &&
-      other.scope !== params.scope &&
-      !!queryClient.getQueryData(getOpenOrdersQueryKey(other)),
-  )
-
-  for (const list of [params, ...otherLoadedLists]) {
-    const order = toPostedOrder(payload, list.tokens, now, now + AWAIT_ORDER_MS)
-
-    if (!order) continue
-
-    queryClient.setQueryData<OpenOrder[]>(getOpenOrdersQueryKey(list), (orders = []) => [
-      order,
-      ...orders.filter(({ uid }) => uid !== order.uid),
-    ])
-  }
-})
 
 export const addFilledOrderAtom = atom(
   null,

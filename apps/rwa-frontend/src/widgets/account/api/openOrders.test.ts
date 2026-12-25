@@ -1,6 +1,6 @@
 import { getAddressKey, OrderKind, OrderStatus, SigningScheme } from '@cowprotocol/cow-sdk'
 
-import { getOpenOrder, getOpenOrders, type OpenOrder } from './openOrders'
+import { getOpenOrder, getOpenOrders, type OpenOrder, refreshOpenOrders } from './openOrders'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
 
@@ -342,5 +342,39 @@ describe('getOpenOrder', () => {
 
     getTwapOrderMock.mockResolvedValue(null)
     await expect(getOpenOrder(1, known, tokens)).rejects.toThrow()
+  })
+})
+
+describe('refreshOpenOrders', () => {
+  const query = { owner: OWNER, tokens: [AAPLX_MAINNET] }
+  const getOrderMock = orderBookApi.getOrder as jest.Mock
+
+  beforeEach(() => {
+    readTokensMetadataMock.mockReset().mockResolvedValue({})
+    getTwapOrdersMock.mockReset().mockResolvedValue({ items: [] })
+    getOrderMock.mockReset().mockImplementation(async (uid) => order({ uid }))
+  })
+
+  it('checks only the known orders that are not among the newest ones by ID, 5 at most', async () => {
+    const uids = ['1', '2', '3', '4', '5', '6', '7']
+    getOrdersMock.mockReset().mockResolvedValue(uids.map((uid) => order({ uid })))
+    const known = await getOpenOrders(query)
+    getOrdersMock.mockReset().mockResolvedValue([order({ uid: 'new' }), order({ uid: '1', status: 'fulfilled' })])
+
+    const { orders, checkedUids } = await refreshOpenOrders(1, query, known)
+
+    expect(getOrdersMock).toHaveBeenCalledWith({ owner: OWNER, offset: 0, limit: 20 }, { chainId: 1 })
+    expect(getOrderMock.mock.calls.map(([uid]) => uid)).toEqual(['2', '3', '4', '5', '6'])
+    expect(orders.map(({ uid }) => uid)).toEqual(['new', '2', '3', '4', '5', '6'])
+    expect(checkedUids).toEqual(['new', '1', '2', '3', '4', '5', '6'])
+  })
+
+  it('does not report an order that fails to load as checked', async () => {
+    getOrdersMock.mockReset().mockResolvedValue([order({ uid: '1' })])
+    const known = await getOpenOrders(query)
+    getOrdersMock.mockReset().mockResolvedValue([])
+    getOrderMock.mockRejectedValue(new Error('failed'))
+
+    expect(await refreshOpenOrders(1, query, known)).toEqual({ orders: [], checkedUids: [] })
   })
 })

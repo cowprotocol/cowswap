@@ -9,7 +9,7 @@ import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { assetAccountTabAtomFamily } from './assetAccountTabAtom'
 
-import { isAssetSwap, isPostedAssetSwap } from '../lib/assetOrder'
+import { isAssetSwap } from '../lib/assetOrder'
 
 import type { RwaTokenSummary } from '@/entities/asset'
 
@@ -19,8 +19,8 @@ import {
   addPostedOrderAtom,
   AWAIT_ORDER_MS,
   awaitedActivityOrderAtom,
-  awaitedOpenOrderAtom,
   type AwaitedOrder,
+  removePostedOrdersAtom,
 } from '@/widgets/account'
 
 const ORDER_CLOSED_EVENTS = [
@@ -54,13 +54,8 @@ export function useWidgetOrderEventListeners({
       {
         event: CowWidgetEvents.ON_POSTED_ORDER,
         handler: (payload) => {
-          const { orderUid, isSafeWallet } = payload
-
-          if (!isSafeWallet) store.set(assetAccountTabAtomFamily(ticker), 'orders')
-          if (isPostedAssetSwap(tokens, payload)) {
-            store.set(awaitedOpenOrderAtom, getAwaitedOrder(orderUid, address, ticker))
-          }
-          if (address) store.set(addPostedOrderAtom, { owner: address, scope: ticker, tokens }, payload)
+          if (!payload.isSafeWallet) store.set(assetAccountTabAtomFamily(ticker), 'orders')
+          if (address) store.set(addPostedOrderAtom, address, payload)
           refreshAccount()
         },
       },
@@ -69,7 +64,7 @@ export function useWidgetOrderEventListeners({
         handler: (payload: OrderOutcome) => {
           const { order } = payload
 
-          store.set(awaitedOpenOrderAtom, (awaited) => (awaited?.id === order.uid ? null : awaited))
+          store.set(removePostedOrdersAtom, [order.uid])
           if (event === CowWidgetEvents.ON_FULFILLED_ORDER && isAssetSwap(tokens, payload)) {
             if (address) store.set(addFilledOrderAtom, { owner: address, scope: ticker, tokens }, payload)
             store.set(awaitedActivityOrderAtom, getAwaitedOrder(order.uid, address, ticker))

@@ -44,7 +44,7 @@ export interface Portfolio {
   balancesProgress: BalancesProgress
   isAwaitingFill: boolean
   refreshBalances(): void
-  orders: TabData<OpenOrder>
+  orders: TabData<OpenOrder> & { isAwaitingOrder: boolean }
   refreshOrders(): void
   activity: TabData<Activity>
   refreshActivity(): void
@@ -280,7 +280,7 @@ function toPortfolio({
     balancesProgress,
     isAwaitingFill,
     refreshBalances,
-    orders: toTabData(orders, filterLegs),
+    orders: { ...toTabData(orders, filterLegs), isAwaitingOrder: orders.isAwaitingOrder },
     refreshOrders,
     activity: toTabData(activity, filterLegs),
     refreshActivity,

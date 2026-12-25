@@ -6,16 +6,10 @@ export {
   activityQueryAtomFamily,
   type AccountQueryParams,
   addFilledOrderAtom,
-  addPostedOrderAtom,
   openOrdersQueryAtomFamily,
 } from './model/accountQueryAtoms'
-export {
-  AWAIT_ORDER_MS,
-  awaitedActivityOrderAtom,
-  awaitedOpenOrderAtom,
-  type AwaitedOrder,
-  isAwaitingOpenOrder,
-} from './model/awaitedOrders'
+export { AWAIT_ORDER_MS, awaitedActivityOrderAtom, type AwaitedOrder } from './model/awaitedOrders'
+export { addPostedOrderAtom, postedOrdersAtom, removePostedOrdersAtom } from './model/postedOrdersAtom'
 export type { Position } from './lib/chainBalances'
 export { isWaitingForTabData, type TabDataState } from './lib/isWaitingForTabData'
 export { filledOrdersAtom } from './model/balanceSnapshotAtoms'

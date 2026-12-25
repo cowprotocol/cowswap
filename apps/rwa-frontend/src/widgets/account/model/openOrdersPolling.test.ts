@@ -11,12 +11,12 @@ import {
   type AccountQueryParams,
   activityQueryAtomFamily,
   addFilledOrderAtom,
-  addPostedOrderAtom,
   openOrdersQueryAtomFamily,
 } from './accountQueryAtoms'
 import { awaitedFillsQueryAtomFamily, chainBalancesQueryAtomFamily, filledOrdersAtom } from './balanceSnapshotAtoms'
 import { knownBalancesAtom } from './knownBalancesAtom'
 import { loadChainBalanceSnapshot } from './loadChainBalances'
+import { addPostedOrderAtom, POSTED_ORDERS_STORAGE_KEY } from './postedOrdersAtom'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
 import { getKnownBalancesKey } from '../lib/knownBalances'
@@ -151,8 +151,15 @@ async function openPage(scope: string): Promise<() => string[] | undefined> {
   return () => store.get(queryAtom).data?.map(({ uid }) => uid)
 }
 
+function postInAnotherTab(): { key: string; value: string | null } {
+  createStore().set(addPostedOrderAtom, OWNER, POSTED)
+
+  return { key: POSTED_ORDERS_STORAGE_KEY, value: localStorage.getItem(POSTED_ORDERS_STORAGE_KEY) }
+}
+
 beforeEach(() => {
   jest.useFakeTimers()
+  localStorage.clear()
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   store = createStore()
   store.set(queryClientAtom, queryClient)
@@ -212,8 +219,9 @@ describe('open orders polling', () => {
     getOrderMock.mockClear()
     await jest.advanceTimersByTimeAsync(14_000)
 
-    expect(getOrdersMock).not.toHaveBeenCalled()
-    expect(getOrderMock.mock.calls.length).toBeGreaterThanOrEqual(6)
+    expect(getOrdersMock.mock.calls.length).toBeGreaterThanOrEqual(6)
+    expect([...new Set(getOrdersMock.mock.calls.map(([{ limit }]) => limit))]).toEqual([20])
+    expect(getOrderMock).not.toHaveBeenCalled()
   })
 
   it('shows a posted order until the order book lists it, for a minute at most', async () => {
@@ -221,7 +229,7 @@ describe('open orders polling', () => {
     const getUids = await openPage('posted')
     expect(getUids()).toEqual([])
 
-    store.set(addPostedOrderAtom, getParams('posted'), POSTED)
+    store.set(addPostedOrderAtom, OWNER, POSTED)
     await jest.advanceTimersByTimeAsync(0)
     expect(getUids()).toEqual(['posted'])
     await jest.advanceTimersByTimeAsync(20_000)
@@ -235,28 +243,88 @@ describe('open orders polling', () => {
     expect(getUids()).toEqual([])
 
     mockOrders(async () => [])
-    store.set(addPostedOrderAtom, getParams('posted'), POSTED)
+    store.set(addPostedOrderAtom, OWNER, POSTED)
     await jest.advanceTimersByTimeAsync(76_000)
     expect(getUids()).toEqual([])
   })
 
-  it('adds a posted order to the lists of the same wallet that are loaded already and list its token', async () => {
+  it('shows a posted order at once on a page that is not loaded yet, while its networks are still loading', async () => {
+    store.set(addPostedOrderAtom, OWNER, POSTED)
+    mockOrders(() => new Promise(() => undefined))
+    const getUids = await openPage('posted-not-loaded')
+
+    expect(getUids()).toEqual(['posted'])
+  })
+
+  it('shows a posted order at once on a page that was loaded as empty before', async () => {
     mockOrders(async () => [])
     await openPage('posted-portfolio')
     unsubscribe()
-    const otherAsset = { ...getParams('posted-other-asset'), tokens: [{ ...AAPLX_MAINNET, address: OWNER }] }
-    unsubscribe = store.sub(openOrdersQueryAtomFamily(otherAsset), () => undefined)
+    store.set(addPostedOrderAtom, OWNER, POSTED)
+    mockOrders(() => new Promise(() => undefined))
+    const getUids = await openPage('posted-portfolio')
+
+    expect(getUids()).toEqual(['posted'])
+  })
+
+  it('shows an order at once that is posted in another browser tab', async () => {
+    mockOrders(async () => [])
+    const getUids = await openPage('posted-other-tab')
+    const { value, key } = postInAnotherTab()
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: value, storageArea: localStorage }))
     await jest.advanceTimersByTimeAsync(100)
+
+    expect(getUids()).toEqual(['posted'])
+  })
+
+  it('checks an order that was posted long ago by its ID, and forgets it when it is closed', async () => {
+    postInAnotherTab()
+    jest.setSystemTime(Date.now() + 3_600_000)
+    store = createStore()
+    store.set(queryClientAtom, queryClient)
+    mockOrders(() => new Promise(() => undefined))
+    getOrderMock.mockResolvedValue({ ...LIMIT, uid: 'posted' })
+    const getUids = await openPage('posted-reload')
+    expect(getUids()).toEqual(['posted'])
     unsubscribe()
-    openOrdersQueryAtomFamily(getParams('posted-not-loaded'))
-    await openPage('posted-asset')
 
-    store.set(addPostedOrderAtom, getParams('posted-asset'), POSTED)
+    getOrderMock.mockResolvedValue({ ...EXPIRED, uid: 'posted' })
+    const getOtherUids = await openPage('posted-reload-closed')
+    expect(getOtherUids()).toBeUndefined()
+    expect(localStorage.getItem(POSTED_ORDERS_STORAGE_KEY)).toBe('[]')
+  })
 
-    expect(getCachedUids('posted-asset')).toEqual(['posted'])
-    expect(getCachedUids('posted-portfolio')).toEqual(['posted'])
-    expect(getCachedUids('posted-other-asset')).toEqual([])
-    expect(getCachedUids('posted-not-loaded')).toBeUndefined()
+  it('waits for a posted TWAP on every page, and lists it within 2 seconds', async () => {
+    mockOrders(async () => [])
+    await openPage('posted-twap')
+    const queryAtom = openOrdersQueryAtomFamily(getParams('posted-twap'))
+    store.set(addPostedOrderAtom, OWNER, { ...POSTED, orderType: 'TWAP', orderUid: 'twap' } as OnPostedOrderPayload)
+    await jest.advanceTimersByTimeAsync(100)
+    expect(store.get(queryAtom).isAwaitingOrder).toBe(true)
+
+    mockOrders(async () => [], [NEWER_TWAP])
+    await jest.advanceTimersByTimeAsync(2_100)
+    expect(store.get(queryAtom).data?.map(({ uid }) => uid)).toEqual(['twap'])
+    expect(store.get(queryAtom).isAwaitingOrder).toBe(false)
+  })
+
+  it('shows the orders of a network while another one is still loading', async () => {
+    getTwapOrdersMock.mockReset().mockResolvedValue({ items: [] })
+    getOrdersMock
+      .mockReset()
+      .mockImplementation(async (_params, { chainId }) => (chainId === 1 ? [LIMIT] : new Promise(() => undefined)))
+    const getUids = await openPage('first-network')
+
+    expect(getUids()).toEqual(['limit'])
+  })
+
+  it('adds an order that is placed elsewhere within 2 seconds on a network with open orders', async () => {
+    mockOrders(async () => [LIMIT])
+    const getUids = await openPage('elsewhere')
+    mockOrders(async () => [{ ...LIMIT, uid: 'new', creationDate: new Date().toISOString() }, LIMIT])
+    await jest.advanceTimersByTimeAsync(2_100)
+
+    expect(getUids()).toEqual(['new', 'limit'])
   })
 
   it('does not show a posted order that was filled while no list was open', async () => {
@@ -265,9 +333,8 @@ describe('open orders polling', () => {
     await openPage('posted-filled-portfolio')
     unsubscribe()
     await openPage('posted-filled-asset')
-    store.set(addPostedOrderAtom, getParams('posted-filled-asset'), { ...POSTED, orderUid })
+    store.set(addPostedOrderAtom, OWNER, { ...POSTED, orderUid })
     unsubscribe()
-    expect(getCachedUids('posted-filled-portfolio')).toEqual([orderUid])
 
     getOrderMock.mockResolvedValue({ ...FILLED, uid: orderUid })
     const getUids = await openPage('posted-filled-portfolio')

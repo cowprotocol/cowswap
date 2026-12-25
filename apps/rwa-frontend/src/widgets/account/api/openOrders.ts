@@ -7,9 +7,9 @@ import {
 } from '@cowprotocol/cow-sdk'
 import type { TwapOrder } from '@cowprotocol/sdk-composable'
 
-import { collectTwapOrders } from './twapOrders'
+import { collectTwapOrders, getNewestTwapOrders } from './twapOrders'
 
-import { getChainOrders, sortNewestFirst } from '../lib/chainOrders'
+import { getChainOrders, type OrdersRefresh, sortNewestFirst } from '../lib/chainOrders'
 import { collectPages } from '../lib/collectPages'
 import { getFilledFraction, toFraction } from '../lib/filledFraction'
 import { getOrderType, type OrderType } from '../lib/orderType'
@@ -23,6 +23,8 @@ import { orderBookApi, programmaticOrderApi } from '@/shared/api'
 
 const ORDERS_PAGE_SIZE = 1000
 const MAX_ORDERS_PAGES = 10
+const NEWEST_ORDERS_LIMIT = 20
+const MAX_ORDERS_BY_ID = 5
 const OPEN_STATUSES: readonly OrderStatus[] = [OrderStatus.OPEN, OrderStatus.PRESIGNATURE_PENDING]
 const CANCELLATION_BUFFER_MS = 60_000
 const OFF_CHAIN_SIGNING_SCHEMES: readonly SigningScheme[] = [SigningScheme.EIP712, SigningScheme.ETHSIGN]
@@ -70,17 +72,69 @@ export async function getOpenOrder(
 export async function getOpenOrders(
   query: OpenOrdersQuery,
   getKnownOrders: () => OpenOrder[] = () => [],
+  onChainLoaded: (orders: OpenOrder[]) => void = () => undefined,
 ): Promise<OpenOrder[]> {
   const failedChainIds: number[] = []
   const orders = await settleChains(getSupportedChainIds(query.tokens), (chainId) =>
-    getChainOpenOrders(chainId, query, getKnownOrders).catch((err: unknown) => {
-      failedChainIds.push(chainId)
-      throw err
-    }),
+    getChainOpenOrders(chainId, query, getKnownOrders).then(
+      (chainOrders) => {
+        onChainLoaded(chainOrders)
+
+        return chainOrders
+      },
+      (err: unknown) => {
+        failedChainIds.push(chainId)
+        throw err
+      },
+    ),
   )
   const keptOrders = getKnownOrders().filter(({ chainId }) => failedChainIds.includes(chainId))
 
   return sortNewestFirst([...orders, ...keptOrders])
+}
+
+export async function refreshOpenOrders(
+  chainId: SupportedChainId,
+  { owner, tokens }: OpenOrdersQuery,
+  known: OpenOrder[],
+): Promise<OrdersRefresh> {
+  const [bookOrders, twaps] = await Promise.all([
+    orderBookApi.getOrders({ owner, offset: 0, limit: NEWEST_ORDERS_LIMIT }, { chainId }),
+    getNewestTwapOrders(chainId, owner, NEWEST_ORDERS_LIMIT).catch((): TwapOrder[] => []),
+  ])
+  const newestUids = [...bookOrders.map(({ uid }) => uid), ...twaps.map(({ eventId }) => eventId)]
+  const newestOrders = [
+    ...bookOrders.map((order) => toBookOpenOrder(chainId, tokens, order)).filter((order) => order?.type !== 'twap'),
+    ...twaps.map((twap) => toTwapOpenOrder(chainId, tokens, twap)),
+  ].flatMap((order) => order ?? [])
+  const olderOrders = await loadOrdersById(
+    chainId,
+    known.filter(({ uid }) => !newestUids.includes(uid)),
+    tokens,
+  )
+
+  return {
+    orders: [...(await addCounterTokens(chainId, newestOrders, known)), ...olderOrders.orders],
+    checkedUids: [...newestUids, ...olderOrders.checkedUids],
+  }
+}
+
+async function addCounterTokens(
+  chainId: SupportedChainId,
+  orders: OpenOrder[],
+  known: OpenOrder[],
+): Promise<OpenOrder[]> {
+  const knownTokens = new Map(known.map(({ uid, counterToken }) => [uid, counterToken]))
+  const newOrders = orders.filter(({ uid }) => !knownTokens.has(uid))
+
+  return [
+    ...orders.flatMap((order) => {
+      const counterToken = knownTokens.get(order.uid)
+
+      return counterToken === undefined ? [] : { ...order, counterToken }
+    }),
+    ...(await resolveCounterTokens(chainId, newOrders)),
+  ]
 }
 
 function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: RwaTokenSummary[]): Promise<OpenOrder[]> {
@@ -169,6 +223,29 @@ function isBeingCancelled(order: EnrichedOrder): boolean {
     getFilledFraction(order) < 1 &&
     Date.now() - Date.parse(order.creationDate) <= CANCELLATION_BUFFER_MS
   )
+}
+
+async function loadOrdersById(
+  chainId: SupportedChainId,
+  known: OpenOrder[],
+  tokens: RwaTokenSummary[],
+): Promise<OrdersRefresh> {
+  const results = await Promise.all(
+    known
+      .filter(({ type, twapSchedule }) => type !== 'twap' || twapSchedule)
+      .slice(0, MAX_ORDERS_BY_ID)
+      .map((order) =>
+        getOpenOrder(chainId, order, tokens).then(
+          (latest) => ({ uid: order.uid, latest }),
+          () => null,
+        ),
+      ),
+  )
+
+  return {
+    orders: results.flatMap((result) => result?.latest ?? []),
+    checkedUids: results.flatMap((result) => result?.uid ?? []),
+  }
 }
 
 function toBookOpenOrder(chainId: SupportedChainId, tokens: RwaTokenSummary[], order: EnrichedOrder): OpenOrder | null {
