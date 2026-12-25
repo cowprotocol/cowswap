@@ -9,11 +9,11 @@ export interface TabDataState {
 
 export function isWaitingForTabData(
   { data, dataUpdatedAt, error, errorUpdatedAt, isFetching }: TabDataState,
-  tabOpenedAt: number,
+  pageOpenedAt: number,
 ): boolean {
   const hasRows = !!data?.length
 
-  if (dataUpdatedAt >= tabOpenedAt || (hasRows && errorUpdatedAt >= tabOpenedAt)) return false
+  if (dataUpdatedAt >= pageOpenedAt || (hasRows && errorUpdatedAt >= pageOpenedAt)) return false
 
   return isFetching || (error !== null && !hasRows)
 }

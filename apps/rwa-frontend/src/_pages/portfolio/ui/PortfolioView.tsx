@@ -1,7 +1,7 @@
 'use client'
 
-import { useAtom, useAtomValue } from 'jotai'
-import { type ReactNode, useMemo, useState } from 'react'
+import { useAtom } from 'jotai'
+import { type ReactNode, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -24,13 +24,7 @@ import { ConnectButton } from '@/features/connect-wallet'
 import { trackEvent } from '@/shared/lib/analytics'
 import { formatLocalTime } from '@/shared/lib/format'
 import { StatusMessage } from '@/shared/ui/status-message'
-import {
-  AccountTableSkeleton,
-  type AccountTab,
-  AccountTabs,
-  createTabOpenedAtAtom,
-  isWaitingForTabData,
-} from '@/widgets/account'
+import { AccountTableSkeleton, type AccountTab, AccountTabs, isWaitingForTabData } from '@/widgets/account'
 
 interface PortfolioContentProps {
   owner: string
@@ -79,7 +73,7 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
   const [filter, setFilter] = useState<PortfolioFilter>(NO_PORTFOLIO_FILTER)
   const portfolio = usePortfolio(owner, assets, filter)
   const { filteredHoldings, balancesProgress, orders, activity } = portfolio
-  const openedAt = useAtomValue(useMemo(() => createTabOpenedAtAtom(portfolioTabAtom), []))
+  const [openedAt] = useState(() => Date.now())
   const arePositionsLoading = filteredHoldings
     ? balancesProgress.isLoading && balancesProgress.settledAt < openedAt
     : !portfolio.balancesError

@@ -4,7 +4,8 @@ import { QueryClient } from '@tanstack/react-query'
 
 import { queryClientAtom } from 'jotai-tanstack-query'
 
-import { openOrdersQueryAtomFamily } from './accountQueryAtoms'
+import { openOrdersQueryAtomFamily, openOrdersTableMountAtom } from './accountQueryAtoms'
+import { getBalancesQueryKey } from './balanceSnapshotAtoms'
 import { applyOrderCancellations, orderCancellationsAtom, setOrderCancellationAtom } from './orderCancellations'
 import { readStoredCancellations } from './storedCancellations'
 
@@ -59,6 +60,65 @@ describe('openOrdersQueryAtomFamily', () => {
 
     unsubscribe()
     queryClient.clear()
+  })
+
+  it.each([
+    ['refreshes', 'an order is closed', [], true],
+    ['refreshes', 'an order is partially filled', [{ uid: 'limit', filledFraction: 0.5 }], true],
+    [
+      'does not refresh',
+      'an order is added',
+      [
+        { uid: 'new', filledFraction: 0 },
+        { uid: 'limit', filledFraction: 0 },
+      ],
+      false,
+    ],
+  ])('%s balances after %s', async (_result, change, latest, isRefreshed) => {
+    ;(getOpenOrders as jest.Mock).mockResolvedValue([{ uid: 'limit', filledFraction: 0 }])
+    const queryClient = new QueryClient()
+    const store = createStore()
+    store.set(queryClientAtom, queryClient)
+    const balancesKey = [...getBalancesQueryKey(OWNER), 1]
+    queryClient.setQueryData(balancesKey, {})
+    const queryAtom = openOrdersQueryAtomFamily({ owner: OWNER, scope: `refresh-${change}`, tokens: [AAPLX_MAINNET] })
+    const unsubscribe = store.sub(queryAtom, () => undefined)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(queryClient.getQueryState(balancesKey)?.isInvalidated).toBe(false)
+    ;(getOpenOrders as jest.Mock).mockResolvedValue(latest)
+    await store.get(queryAtom).refetch()
+
+    expect(queryClient.getQueryState(balancesKey)?.isInvalidated).toBe(isRefreshed)
+
+    unsubscribe()
+    queryClient.clear()
+  })
+
+  it.each([
+    ['every 3 seconds while an order is open', [{ uid: 'limit' }], false, 3_000],
+    ['every 3 seconds while the empty table is shown', [], true, 3_000],
+    ['every 15 seconds without open orders on other tabs', [], false, 15_000],
+  ])('polls %s', async (label, orders, isTableShown, interval) => {
+    jest.useFakeTimers()
+    const getOpenOrdersMock = (getOpenOrders as jest.Mock).mockReset().mockResolvedValue(orders)
+    const queryClient = new QueryClient()
+    const store = createStore()
+    store.set(queryClientAtom, queryClient)
+    const unsubscribeTable = isTableShown ? store.sub(openOrdersTableMountAtom, () => undefined) : undefined
+    const queryAtom = openOrdersQueryAtomFamily({ owner: OWNER, scope: `poll-${label}`, tokens: [AAPLX_MAINNET] })
+    const unsubscribe = store.sub(queryAtom, () => undefined)
+    await jest.advanceTimersByTimeAsync(100)
+    const loadsCount = getOpenOrdersMock.mock.calls.length
+
+    await jest.advanceTimersByTimeAsync(interval - 200)
+    expect(getOpenOrdersMock).toHaveBeenCalledTimes(loadsCount)
+    await jest.advanceTimersByTimeAsync(300)
+    expect(getOpenOrdersMock).toHaveBeenCalledTimes(loadsCount + 1)
+
+    unsubscribe()
+    unsubscribeTable?.()
+    queryClient.clear()
+    jest.useRealTimers()
   })
 })
 

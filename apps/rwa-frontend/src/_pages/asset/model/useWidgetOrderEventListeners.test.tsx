@@ -15,12 +15,7 @@ import { useWidgetOrderEventListeners } from './useWidgetOrderEventListeners'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
-import {
-  awaitedActivityOrderAtom,
-  awaitedOpenOrderAtom,
-  filledOrdersAtom,
-  ordersChangedAtAtom,
-} from '@/widgets/account'
+import { awaitedActivityOrderAtom, awaitedOpenOrderAtom, filledOrdersAtom } from '@/widgets/account'
 
 jest.mock('@/features/connect-wallet', () => ({ ConnectButton: () => null }))
 jest.mock('wagmi', () => ({ useConnection: jest.fn() }))
@@ -77,17 +72,14 @@ describe('useWidgetOrderEventListeners', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
   })
 
-  it.each([
-    [CowWidgetEvents.ON_POSTED_ORDER, { orderUid: ORDER_UID }],
-    [CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID)],
-    [CowWidgetEvents.ON_CANCELLED_ORDER, outcome(ORDER_UID)],
-    [CowWidgetEvents.ON_EXPIRED_ORDER, outcome(ORDER_UID)],
-  ])('marks the loaded account data as out of date on %s', (event, payload) => {
+  it('removes a filled order from the loaded open orders at once', () => {
     const { store, emit } = renderListeners()
+    const queryKey = [RWA_QUERY_KEY_ROOT, 'open-orders', OWNER, TICKER]
+    store.get(queryClientAtom).setQueryData(queryKey, [{ uid: ORDER_UID }, { uid: 'other' }])
 
-    emit(event, payload)
+    emit(CowWidgetEvents.ON_FULFILLED_ORDER, outcome(ORDER_UID))
 
-    expect(store.get(ordersChangedAtAtom)).toBeGreaterThan(0)
+    expect(store.get(queryClientAtom).getQueryData(queryKey)).toEqual([{ uid: 'other' }])
   })
 
   it('keeps the tab after a Safe posts an order', () => {

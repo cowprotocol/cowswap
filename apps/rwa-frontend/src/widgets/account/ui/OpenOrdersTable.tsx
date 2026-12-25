@@ -22,6 +22,7 @@ import {
 import { formatOrderProgress, formatTwapProgress, getOrderStatusLabel } from '../lib/orderProgress'
 import { ORDER_TYPE_LABELS } from '../lib/orderType'
 import { getTwapProgress, type TwapProgress, withLoadedPart } from '../lib/twapProgress'
+import { openOrdersTableMountAtom } from '../model/accountQueryAtoms'
 import { noTwapPartAtom, twapPartQueryAtomFamily } from '../model/twapPartQueryAtoms'
 import { useOrderCancellation } from '../model/useCancelOrder'
 import { useNow } from '../model/useNow'
@@ -52,6 +53,7 @@ const NOW_REFRESH_INTERVAL_MS = 30_000
 
 export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOrdersTableProps): ReactNode {
   const now = useNow(NOW_REFRESH_INTERVAL_MS)
+  useAtomValue(openOrdersTableMountAtom)
 
   if (!orders) {
     return error ? (

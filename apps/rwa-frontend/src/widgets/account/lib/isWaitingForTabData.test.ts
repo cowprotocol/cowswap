@@ -7,11 +7,11 @@ function tabState(overrides: Partial<TabDataState> = {}): TabDataState {
 }
 
 describe('isWaitingForTabData', () => {
-  it('waits while an empty list from before the tab was opened is refreshed', () => {
+  it('waits while an empty list from before the page was opened is refreshed', () => {
     expect(isWaitingForTabData(tabState(), OPENED_AT)).toBe(true)
   })
 
-  it('waits while a known list from before the tab was opened is refreshed', () => {
+  it('waits while a known list from before the page was opened is refreshed', () => {
     expect(isWaitingForTabData(tabState({ data: ['order'] }), OPENED_AT)).toBe(true)
   })
 
@@ -27,7 +27,7 @@ describe('isWaitingForTabData', () => {
     expect(isWaitingForTabData(retried, OPENED_AT)).toBe(false)
   })
 
-  it('waits for a known list when the failed refresh is from before the tab was opened', () => {
+  it('waits for a known list when the failed refresh is from before the page was opened', () => {
     const reopened = tabState({ data: ['order'], errorUpdatedAt: OPENED_AT - 1 })
 
     expect(isWaitingForTabData(reopened, OPENED_AT)).toBe(true)

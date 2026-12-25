@@ -1,7 +1,7 @@
 'use client'
 
 import { atom, useAtom, useAtomValue } from 'jotai'
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 
 import { useConnection } from 'wagmi'
 
@@ -23,7 +23,6 @@ import {
   ActivityTable,
   activityQueryAtomFamily,
   ConnectPrompt,
-  createTabOpenedAtAtom,
   isWaitingForTabData,
   OpenOrdersTable,
   openOrdersQueryAtomFamily,
@@ -57,12 +56,11 @@ interface AssetOpenOrdersProps {
 
 export function AssetAccount({ asset, relatedAssets }: AssetAccountProps): ReactNode {
   const { address } = useConnection()
-  const tabAtom = assetAccountTabAtomFamily(asset.ticker)
-  const [activeTab, setActiveTab] = useAtom(tabAtom)
+  const [activeTab, setActiveTab] = useAtom(assetAccountTabAtomFamily(asset.ticker))
   // Kept here rather than in the tab so switching tabs doesn't reopen the balance streams
   const balances = useAccountBalances(address, asset.tokens)
   const orders = useOpenOrders(address, asset)
-  const openedAt = useAtomValue(useMemo(() => createTabOpenedAtAtom(tabAtom), [tabAtom]))
+  const [openedAt] = useState(() => Date.now())
   const arePositionsLoading =
     !!address && ((balances.isFetching && balances.readAt < openedAt) || (!balances.positions && !balances.error))
   const areOrdersLoading = isWaitingForTabData(orders, openedAt)

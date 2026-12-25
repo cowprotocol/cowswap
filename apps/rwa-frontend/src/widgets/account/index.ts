@@ -6,7 +6,6 @@ export { activityQueryAtomFamily, type AccountQueryParams, openOrdersQueryAtomFa
 export { awaitedActivityOrderAtom, awaitedOpenOrderAtom, type AwaitedOrder } from './model/awaitedOrders'
 export type { Position } from './lib/chainBalances'
 export { isWaitingForTabData, type TabDataState } from './lib/isWaitingForTabData'
-export { createTabOpenedAtAtom, ordersChangedAtAtom } from './model/createTabOpenedAtAtom'
 export { filledOrdersAtom } from './model/balanceSnapshotAtoms'
 export { type AccountBalanceSnapshots, useAccountBalanceSnapshots } from './model/useAccountBalanceSnapshots'
 export { type AccountBalances, useAccountBalances } from './model/useAccountBalances'
