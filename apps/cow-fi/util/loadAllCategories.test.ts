@@ -21,7 +21,7 @@ describe('loadAllCategories', () => {
     await expect(loadAllCategories()).resolves.toEqual([{ name: 'Getting started', slug: 'getting-started' }])
   })
 
-  it('drops malformed entries', async () => {
+  it('drops malformed entries and keeps the valid ones', async () => {
     mockCategories([
       null,
       {},
@@ -31,9 +31,10 @@ describe('loadAllCategories', () => {
       { attributes: { name: 'No slug' } },
       { attributes: { name: 'Object slug', slug: {} } },
       { attributes: { name: 'Unroutable slug', slug: 'Not A Slug' } },
+      { attributes: { name: 'Getting started', slug: 'getting-started' } },
     ])
 
-    await expect(loadAllCategories()).resolves.toEqual([])
+    await expect(loadAllCategories()).resolves.toEqual([{ name: 'Getting started', slug: 'getting-started' }])
   })
 
   it('returns an empty list when the CMS request fails', async () => {
