@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.2.2](https://github.com/cowprotocol/cowswap/compare/currency-v2.2.1...currency-v2.2.2) (2026-12-25)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
 ## [2.2.1](https://github.com/cowprotocol/cowswap/compare/currency-v2.2.0...currency-v2.2.1) (2026-12-21)
 
 ### Patch Changes

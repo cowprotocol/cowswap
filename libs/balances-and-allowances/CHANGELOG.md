@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v4.1.3...balances-and-allowances-v4.2.0) (2026-12-25)
+
+### Minor Changes
+
+- feat(solana): charge the widget partner fee on Solana (#8816)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/common-hooks@4.2.1
+  - @cowprotocol/common-utils@4.2.0
+  - @cowprotocol/core@4.1.3
+  - @cowprotocol/currency@2.2.2
+  - @cowprotocol/tokens@4.1.4
+  - @cowprotocol/types@5.1.3
+  - @cowprotocol/wallet@4.3.0
+
 ## [4.1.3](https://github.com/cowprotocol/cowswap/compare/balances-and-allowances-v4.1.2...balances-and-allowances-v4.1.3) (2026-12-21)
 
 ### Patch Changes
