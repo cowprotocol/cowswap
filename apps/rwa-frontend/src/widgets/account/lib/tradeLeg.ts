@@ -40,6 +40,14 @@ export function getSupportedChainIds(tokens: RwaTokenSummary[]): SupportedChainI
   return [...new Set(tokens.map((token) => token.chainId))].filter(isSupportedChain)
 }
 
+export function hasAssetToken(
+  tokens: RwaTokenSummary[],
+  chainId: number,
+  { sellToken, buyToken }: Pick<SwapAmounts, 'sellToken' | 'buyToken'>,
+): boolean {
+  return [sellToken, buyToken].some((address) => findAssetToken(tokens, chainId, address))
+}
+
 /** Legs whose counter token metadata can't be read keep `counterToken: null` */
 export async function resolveCounterTokens<T extends TradeLeg>(chainId: number, legs: T[]): Promise<T[]> {
   if (!legs.length) return legs

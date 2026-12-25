@@ -1,14 +1,14 @@
 import { getAddressKey, OrderKind, OrderStatus, SigningScheme } from '@cowprotocol/cow-sdk'
 
-import { getOpenOrders } from './openOrders'
+import { getOpenOrder, getOpenOrders, type OpenOrder, refreshOpenOrders } from './openOrders'
 
 import { AAPLX_ARBITRUM, AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
 
 import { orderBookApi, programmaticOrderApi, readTokensMetadata } from '@/shared/api'
 
 jest.mock('@/shared/api', () => ({
-  orderBookApi: { getOrders: jest.fn() },
-  programmaticOrderApi: { getTwapOrders: jest.fn() },
+  orderBookApi: { getOrder: jest.fn(), getOrders: jest.fn() },
+  programmaticOrderApi: { getTwapOrder: jest.fn(), getTwapOrders: jest.fn() },
   readTokensMetadata: jest.fn(),
 }))
 
@@ -250,5 +250,131 @@ describe('getOpenOrders', () => {
       ['safe', undefined],
       ['eoa', { eventId: 'eoa', hash: TWAP_HASH, cowShedAddress: COW_SHED }],
     ])
+  })
+})
+
+describe('getOpenOrders when only the TWAP service fails', () => {
+  const query = { owner: OWNER, tokens: [AAPLX_MAINNET, AAPLX_ARBITRUM] }
+
+  beforeEach(() => {
+    getOrdersMock.mockReset().mockResolvedValue([])
+    readTokensMetadataMock.mockReset().mockResolvedValue({})
+    getTwapOrdersMock.mockReset().mockImplementation(twapPage(1, [twap({ owner: COW_SHED })]))
+  })
+
+  it('keeps the known TWAPs', async () => {
+    const known = await getOpenOrders(query)
+    getTwapOrdersMock.mockRejectedValue(new Error('failed'))
+
+    expect(known).toHaveLength(1)
+    expect(await getOpenOrders(query, () => known)).toEqual(known)
+  })
+
+  it('drops a known TWAP that is closed', async () => {
+    const known = await getOpenOrders(query)
+    getTwapOrdersMock.mockImplementation(twapPage(1, []))
+
+    expect(await getOpenOrders(query, () => known)).toEqual([])
+  })
+})
+
+describe('getOpenOrders when a network fails', () => {
+  const query = { owner: OWNER, tokens: [AAPLX_MAINNET, AAPLX_ARBITRUM] }
+
+  beforeEach(() => {
+    getOrdersMock.mockReset().mockImplementation(async (_params, { chainId }) => (chainId === 1 ? [order({})] : []))
+    readTokensMetadataMock.mockReset().mockResolvedValue({})
+    getTwapOrdersMock.mockReset().mockImplementation(twapPage(1, []))
+  })
+
+  it('keeps the known orders of that network only', async () => {
+    const [known] = await getOpenOrders(query)
+    getOrdersMock.mockImplementation(async (_params, { chainId }) => {
+      if (chainId === 1) throw new Error('failed')
+
+      return []
+    })
+
+    expect(await getOpenOrders(query, () => [known, { ...known, uid: 'closed', chainId: 42161 }])).toEqual([known])
+  })
+
+  it('rejects when every network fails', async () => {
+    const known = await getOpenOrders(query)
+    getOrdersMock.mockRejectedValue(new Error('failed'))
+
+    await expect(getOpenOrders(query, () => known)).rejects.toThrow('failed')
+  })
+})
+
+describe('getOpenOrder', () => {
+  const tokens = [AAPLX_MAINNET]
+  const getOrderMock = orderBookApi.getOrder as jest.Mock
+  const getTwapOrderMock = programmaticOrderApi.getTwapOrder as jest.Mock
+
+  async function loadKnown(bookOrders: object[], twaps: Record<string, unknown>[]): Promise<OpenOrder> {
+    getOrdersMock.mockReset().mockResolvedValue(bookOrders)
+    getTwapOrdersMock.mockReset().mockImplementation(twapPage(1, twaps))
+    readTokensMetadataMock.mockReset().mockResolvedValue({
+      [getAddressKey(USDC)]: { chainId: 1, address: USDC, symbol: 'USDC', decimals: 6 },
+    })
+    const [known] = await getOpenOrders({ owner: OWNER, tokens })
+
+    return known
+  }
+
+  it('returns the same order as the full load, and nothing once it is closed', async () => {
+    const known = await loadKnown([order({})], [])
+    getOrderMock.mockResolvedValue(order({}))
+    expect(await getOpenOrder(1, known, tokens)).toEqual(known)
+
+    getOrderMock.mockResolvedValue(order({ status: OrderStatus.FULFILLED }))
+    expect(await getOpenOrder(1, known, tokens)).toBeNull()
+  })
+
+  it('loads a TWAP by its event, and rejects when it is not found', async () => {
+    const known = await loadKnown([], [twap({})])
+    getTwapOrderMock.mockResolvedValue(twap({}))
+    expect(await getOpenOrder(1, known, tokens)).toEqual(known)
+    expect(getTwapOrderMock).toHaveBeenCalledWith({ eventId: 'event-1', chainId: 1 })
+
+    getTwapOrderMock.mockResolvedValue(twap({ status: 'filled' }))
+    expect(await getOpenOrder(1, known, tokens)).toBeNull()
+
+    getTwapOrderMock.mockResolvedValue(null)
+    await expect(getOpenOrder(1, known, tokens)).rejects.toThrow()
+  })
+})
+
+describe('refreshOpenOrders', () => {
+  const query = { owner: OWNER, tokens: [AAPLX_MAINNET] }
+  const getOrderMock = orderBookApi.getOrder as jest.Mock
+
+  beforeEach(() => {
+    readTokensMetadataMock.mockReset().mockResolvedValue({})
+    getTwapOrdersMock.mockReset().mockResolvedValue({ items: [] })
+    getOrderMock.mockReset().mockImplementation(async (uid) => order({ uid }))
+  })
+
+  it('checks only the known orders that are not among the newest ones by ID, 5 at most', async () => {
+    const uids = ['1', '2', '3', '4', '5', '6', '7']
+    getOrdersMock.mockReset().mockResolvedValue(uids.map((uid) => order({ uid })))
+    const known = await getOpenOrders(query)
+    getOrdersMock.mockReset().mockResolvedValue([order({ uid: 'new' }), order({ uid: '1', status: 'fulfilled' })])
+
+    const { orders, checkedUids } = await refreshOpenOrders(1, query, known)
+
+    expect(getOrdersMock).toHaveBeenCalledWith({ owner: OWNER, offset: 0, limit: 20 }, { chainId: 1 })
+    expect(getOrderMock.mock.calls.map(([uid]) => uid)).toEqual(['2', '3', '4', '5', '6'])
+    expect(orders.map(({ uid }) => uid)).toEqual(['new', '2', '3', '4', '5', '6'])
+    expect(checkedUids).toEqual(['new', '1', '2', '3', '4', '5', '6'])
+  })
+
+  it('does not report an order that fails to load as checked', async () => {
+    getOrdersMock.mockReset().mockResolvedValue([order({ uid: '1' })])
+    const known = await getOpenOrders(query)
+    getOrdersMock.mockReset().mockResolvedValue([])
+    getOrderMock.mockRejectedValue(new Error('failed'))
+
+    expect(await refreshOpenOrders(1, query, known)).toEqual({ orders: [], checkedUids: [] })
   })
 })
