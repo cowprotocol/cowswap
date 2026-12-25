@@ -24,6 +24,10 @@ exports[`useTradeQuotePolling() When wallet is NOT connected Then the "receiver"
   "kind": "sell",
   "owner": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
   "partiallyFillable": false,
+  "partnerFee": {
+    "recipient": "0xF0d92d7166d72388812B5f4e696082b321C2c466",
+    "volumeBps": 1,
+  },
   "receiver": undefined,
   "sellTokenAddress": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
   "sellTokenChainId": 11155111,
@@ -58,6 +62,10 @@ exports[`useTradeQuotePolling() When wallet is connected Then should put account
     "kind": "sell",
     "owner": "0x333333f332a06ecb5d20d35da44ba07986d6e203",
     "partiallyFillable": false,
+    "partnerFee": {
+      "recipient": "0xF0d92d7166d72388812B5f4e696082b321C2c466",
+      "volumeBps": 1,
+    },
     "receiver": "0x333333f332a06ecb5d20d35da44ba07986d6e203",
     "sellTokenAddress": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
     "sellTokenChainId": 11155111,

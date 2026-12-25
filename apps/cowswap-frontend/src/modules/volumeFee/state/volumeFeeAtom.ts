@@ -1,7 +1,7 @@
 import { atom } from 'jotai'
 
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
-import { getAddressKey } from '@cowprotocol/cow-sdk'
+import { getAddressKey, mapAddressToSupportedNetworks } from '@cowprotocol/cow-sdk'
 import { walletInfoAtom } from '@cowprotocol/wallet'
 import { resolveFlexibleConfig } from '@cowprotocol/widget-lib'
 
@@ -20,17 +20,32 @@ import { safeAppFeeAtom } from './safeAppFeeAtom'
 
 import { VolumeFee } from '../types'
 
+const DEFAULT_FEE_RECIPIENT_PER_NETWORK = mapAddressToSupportedNetworks('0xF0d92d7166d72388812B5f4e696082b321C2c466')
+const DEFAULT_FEE_BPS = 1
+
 export const volumeFeeAtom = atom<VolumeFee | undefined>((get) => {
   const widgetPartnerFee = get(widgetPartnerFeeAtom)
   const safeAppFee = get(safeAppFeeAtom)
   const shouldSkipFee = get(shouldSkipFeeAtom)
+  const { chainId } = get(walletInfoAtom)
 
   if (!widgetPartnerFee && shouldSkipFee) {
     return undefined
   }
 
   // CoW Swap Fee won't be enabled when in Widget mode, thus it takes precedence here
-  return safeAppFee || widgetPartnerFee
+  const existingFee = safeAppFee || widgetPartnerFee
+  if (existingFee) return existingFee
+
+  // Deliberately conservative default for the non-widget, non-Safe path.
+  const recipient = DEFAULT_FEE_RECIPIENT_PER_NETWORK[chainId]
+
+  // Solana can't pay an EVM recipient, and the order book rejects the order.
+  if (!getAddressValidationStrategy(chainId).isValidAddress(recipient)) {
+    return undefined
+  }
+
+  return { volumeBps: DEFAULT_FEE_BPS, recipient }
 })
 
 const shouldSkipFeeAtom = atom<boolean>((get) => {

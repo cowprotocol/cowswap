@@ -1,11 +1,13 @@
 import { createStore } from 'jotai'
 
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { getCurrencyAddress } from '@cowprotocol/common-utils'
+import { getAddressKey, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { walletInfoAtom } from '@cowprotocol/wallet'
 
+import { correlatedTokensAtom } from 'entities/correlatedTokens'
 import { injectedWidgetPartnerFeeAtom } from 'entities/injectedWidget'
 
-import { tradeTypeAtom } from 'modules/trade'
+import { derivedTradeStateAtom, tradeTypeAtom } from 'modules/trade'
 
 import { TradeType } from 'common/modules/tradeNavigation'
 
@@ -53,7 +55,16 @@ const EVM_RECIPIENT = '0x22af3D38E50ddedeb7C47f36faB321eC3Bb72A76'
 const SOLANA_RECIPIENT = '943UYo6pSao4ogyeWtj8evhPUu1skvDP3ukp5iS5L4Yo'
 
 const PARTNER_FEE = { bps: 50, recipient: EVM_RECIPIENT }
+const DEFAULT_RECIPIENT = '0xF0d92d7166d72388812B5f4e696082b321C2c466'
+const DEFAULT_FEE = { volumeBps: 1, recipient: DEFAULT_RECIPIENT }
 
+// Plain token stubs: getCurrencyAddress() only reads chainId and address, and none of
+// these are the native currency, so no real Token instance is needed.
+const USDC = { chainId: SupportedChainId.MAINNET, address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' }
+const DAI = { chainId: SupportedChainId.MAINNET, address: '0x6B175474E89094C44Da98b954EedeAC495271d0F' }
+
+// Passing `null` rather than `undefined` is the only way to turn the widget fee off here:
+// an explicit `undefined` still triggers the default parameter and resolves PARTNER_FEE.
 function readVolumeFee(chainId: SupportedChainId, partnerFee: unknown = PARTNER_FEE): VolumeFee | undefined {
   const store = createStore()
 
@@ -91,9 +102,45 @@ describe('volumeFeeAtom', () => {
     expect(readVolumeFee(SupportedChainId.SOLANA, partnerFee)).toBeUndefined()
   })
 
-  it('charges no partner fee on an EVM chain when the recipient is a Solana address', () => {
+  it('falls back to the default fee on an EVM chain when the widget recipient is a Solana address', () => {
     const partnerFee = { bps: 50, recipient: SOLANA_RECIPIENT }
 
-    expect(readVolumeFee(SupportedChainId.MAINNET, partnerFee)).toBeUndefined()
+    expect(readVolumeFee(SupportedChainId.MAINNET, partnerFee)).toEqual(DEFAULT_FEE)
+  })
+
+  it('applies the default fee on an EVM chain when no widget fee is set', () => {
+    expect(readVolumeFee(SupportedChainId.MAINNET, null)).toEqual(DEFAULT_FEE)
+  })
+
+  it('charges no fee on Solana when no widget fee is set', () => {
+    expect(readVolumeFee(SupportedChainId.SOLANA, null)).toBeUndefined()
+  })
+
+  it('does not override a valid widget fee', () => {
+    expect(readVolumeFee(SupportedChainId.MAINNET)).toEqual({ volumeBps: 50, recipient: EVM_RECIPIENT })
+  })
+
+  it('charges no default fee on a correlated pair', () => {
+    const store = createStore()
+
+    store.set(walletInfoAtom, { chainId: SupportedChainId.MAINNET })
+    store.set(injectedWidgetPartnerFeeAtom, null)
+    store.set(tradeTypeAtom, { tradeType: TradeType.SWAP })
+    // A correlated entry lists every address in the group, so the pair only matches
+    // when both of its sides are present.
+    store.set(correlatedTokensAtom, {
+      [SupportedChainId.MAINNET]: [
+        {
+          [getAddressKey(getCurrencyAddress(USDC as never))]: true,
+          [getAddressKey(getCurrencyAddress(DAI as never))]: true,
+        },
+      ],
+    })
+    store.set(derivedTradeStateAtom, {
+      inputCurrency: USDC,
+      outputCurrency: DAI,
+    } as never)
+
+    expect(store.get(volumeFeeAtom)).toBeUndefined()
   })
 })
