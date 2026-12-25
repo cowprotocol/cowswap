@@ -24,6 +24,7 @@ interface CreateWidgetParams {
   solanaProvider?: SolanaProvider
   listeners?: CowWidgetEventListeners
   onReady?: () => void
+  onIframeReady: () => void
   onLoadingError?: () => void
   enableSafeSdkBridge: boolean
 }
@@ -55,6 +56,7 @@ export function CowSwapWidget({
   solanaProvider,
   listeners,
   onReady,
+  onIframeReady,
   onLoadingError,
   enableSafeSdkBridge = true,
   handlerRef,
@@ -69,12 +71,19 @@ export function CowSwapWidget({
   const widgetHandlerRef = useRef<CowSwapWidgetHandler | null>(null)
   const handlerRefRef = useRef(handlerRef)
   const onLoadingErrorRef = useRef(onLoadingError)
+  const onIframeReadyRef = useRef(onIframeReady)
   const latestSettingsRef = useRef<WidgetSettings>({ params, provider, solanaProvider, enableSafeSdkBridge })
   const failedSettingsRef = useRef<WidgetSettings | null>(null)
 
   useEffect(() => {
     onLoadingErrorRef.current = onLoadingError
   }, [onLoadingError])
+
+  useEffect(() => {
+    onIframeReadyRef.current = onIframeReady
+  }, [onIframeReady])
+
+  const handleIframeReady = useCallback(() => onIframeReadyRef.current?.(), [])
 
   useEffect(() => {
     latestSettingsRef.current = { params, provider, solanaProvider, enableSafeSdkBridge }
@@ -179,6 +188,7 @@ export function CowSwapWidget({
             solanaProvider: solanaProviderRef.current,
             listeners,
             onReady,
+            onIframeReady: handleIframeReady,
             onLoadingError,
             enableSafeSdkBridge,
           }),
@@ -198,6 +208,7 @@ export function CowSwapWidget({
             solanaProvider: solanaProviderRef.current,
             listeners,
             onReady,
+            onIframeReady: handleIframeReady,
             onLoadingError,
             enableSafeSdkBridge,
           }),
@@ -237,6 +248,7 @@ export function CowSwapWidget({
             solanaProvider: solanaProviderRef.current,
             listeners,
             onReady,
+            onIframeReady: handleIframeReady,
             onLoadingError,
             enableSafeSdkBridge,
           }),
@@ -318,6 +330,7 @@ function createWidget({
   solanaProvider,
   listeners,
   onReady,
+  onIframeReady,
   onLoadingError,
   enableSafeSdkBridge,
 }: CreateWidgetParams): CowSwapWidgetHandler {
@@ -327,6 +340,7 @@ function createWidget({
     solanaProvider,
     listeners,
     onReady,
+    onIframeReady,
     enableSafeSdkBridge,
     onLoadingError,
   })

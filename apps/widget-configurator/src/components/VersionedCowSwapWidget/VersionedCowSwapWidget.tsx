@@ -1,4 +1,4 @@
-import { ReactNode, Suspense, useEffect, useRef } from 'react'
+import { ReactNode, Suspense, useCallback, useEffect, useRef } from 'react'
 
 import type { CowWidgetEventListeners } from '@cowprotocol/events'
 import type { CowSwapWidgetParams, CowSwapWidgetProps } from '@cowprotocol/widget-lib'
@@ -16,6 +16,7 @@ export interface VersionedCowSwapWidgetProps {
   solanaProvider?: CowSwapWidgetProps['solanaProvider']
   listeners?: CowWidgetEventListeners
   onReady?: () => void
+  onIframeReady?: () => void
   onLoadingError?: () => void
 }
 
@@ -28,9 +29,10 @@ export function VersionedCowSwapWidget({
   solanaProvider,
   listeners,
   onReady,
+  onIframeReady,
   onLoadingError,
 }: VersionedCowSwapWidgetProps): ReactNode {
-  const widgetProps = { params, provider, solanaProvider, listeners, onReady, onLoadingError }
+  const widgetProps = { params, provider, solanaProvider, listeners, onReady, onIframeReady, onLoadingError }
 
   if (sdkVersion === 'local') {
     return <CowSwapWidget {...widgetProps} />
@@ -54,14 +56,20 @@ function LazyPinnedCowSwapWidget({
   provider,
   listeners,
   onReady,
+  onIframeReady,
 }: VersionedCowSwapWidgetProps & { sdkVersion: PinnedWidgetSdkVersion }): ReactNode {
   const LazyCowSwapWidget = LAZY_WIDGETS_BY_VERSION[sdkVersion]
-  const legacyIframeLoadReveal = widgetSdkVersionSupportsReadyEvent(sdkVersion) ? undefined : onReady
+  // Pinned SDKs predate `onIframeReady`, so their `onReady` has to stand in for it.
+  const handleReady = useCallback((): void => {
+    onIframeReady?.()
+    onReady?.()
+  }, [onIframeReady, onReady])
+  const legacyIframeLoadReveal = widgetSdkVersionSupportsReadyEvent(sdkVersion) ? undefined : handleReady
 
   return (
     <Suspense fallback={null}>
       <LegacyPinnedPreviewReveal onIframeLoad={legacyIframeLoadReveal}>
-        <LazyCowSwapWidget params={params} provider={provider} listeners={listeners} onReady={onReady} />
+        <LazyCowSwapWidget params={params} provider={provider} listeners={listeners} onReady={handleReady} />
       </LegacyPinnedPreviewReveal>
     </Suspense>
   )

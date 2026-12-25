@@ -74,7 +74,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
       rerender({ hostChainId: SupportedChainId.MAINNET })
       act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
       rerender({ hostChainId: SupportedChainId.ARBITRUM_ONE })
-      act(() => result.current.onWidgetReady())
+      act(() => result.current.onIframeReady())
       setActiveNamespace.mockClear()
 
       act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
@@ -91,7 +91,7 @@ describe('useConnectHostWalletForWidgetChain', () => {
       )
 
       rerender({ hostChainId: SupportedChainId.MAINNET })
-      act(() => result.current.onWidgetReady())
+      act(() => result.current.onIframeReady())
 
       act(() => result.current.onTradeParams(tradeParams(SupportedChainId.GNOSIS_CHAIN)))
       expect(result.current.widgetTradeState?.chainId).toBe(SupportedChainId.GNOSIS_CHAIN)
@@ -475,5 +475,29 @@ describe('useConnectHostWalletForWidgetChain', () => {
     act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
 
     expect(setActiveNamespace).not.toHaveBeenCalled()
+  })
+})
+
+describe('useConnectHostWalletForWidgetChain after an iframe reload', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    connectSameWallet.mockResolvedValue(true)
+    setHostWallet({ evm: false, solana: true })
+  })
+
+  it('ignores the chain the host left when the iframe reloads long after the first boot', () => {
+    const { result, rerender } = renderHook(
+      ({ hostChainId }: { hostChainId: SupportedChainId }) => useConnectHostWalletForWidgetChain('dapp', hostChainId),
+      { initialProps: { hostChainId: SupportedChainId.SOLANA } },
+    )
+    act(() => result.current.onIframeReady())
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.MAINNET)))
+    rerender({ hostChainId: SupportedChainId.MAINNET })
+    act(() => result.current.onIframeReady())
+    act(() => result.current.onTradeParams(tradeParams(SupportedChainId.SOLANA)))
+
+    expect(result.current.widgetTradeState?.chainId).toBe(SupportedChainId.MAINNET)
   })
 })

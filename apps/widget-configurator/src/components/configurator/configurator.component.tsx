@@ -148,14 +148,10 @@ export function Configurator(): ReactNode {
 
   const [listeners, setListeners] = useState<CowWidgetEventListeners>(COW_LISTENERS)
   const toastManager = useToastsManager(setListeners)
-  const { onTradeParams, onWidgetReady, widgetTradeState } = useConnectHostWalletForWidgetChain(
+  const { onTradeParams, onIframeReady, widgetTradeState } = useConnectHostWalletForWidgetChain(
     configuratorState?.widgetMode,
     configuratorState?.chainId,
   )
-  const handleWidgetReady = useCallback((): void => {
-    onWidgetReady()
-    handlePreviewReady()
-  }, [onWidgetReady, handlePreviewReady])
   const widgetListeners = useMemo<CowWidgetEventListeners>(
     () => [...listeners, { event: CowWidgetEvents.ON_CHANGE_TRADE_PARAMS, handler: onTradeParams }],
     [listeners, onTradeParams],
@@ -204,7 +200,8 @@ export function Configurator(): ReactNode {
               provider={configuratorState.widgetMode === 'standalone' ? undefined : provider}
               solanaProvider={configuratorState.widgetMode === 'standalone' ? undefined : solanaProvider}
               listeners={widgetListeners}
-              onReady={handleWidgetReady}
+              onReady={handlePreviewReady}
+              onIframeReady={onIframeReady}
               onLoadingError={onLoadingError}
             />
           </Box>
