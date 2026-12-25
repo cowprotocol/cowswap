@@ -1,5 +1,6 @@
 export * from './useApproveState'
 export * from './useApproveCurrency'
+export * from './useSolanaTradeApproveCallback'
 export * from './useApproval'
 export * from './useIsApprovalOrPermitRequired'
 export * from './useApproveCallback'

@@ -7,9 +7,8 @@ export type { SolanaTokenMint } from './readSolanaTokenAccounts'
 export interface SolanaTokenAccountData {
   mint: string
   balance: bigint
-  // SPL-approved amount when the account's delegate is the CoW settlement authority, else `undefined`
-  // (no CoW approval).
-  delegatedAmount: bigint | undefined
+  // SPL-approved amount when the account's delegate is the CoW settlement authority, else zero.
+  delegatedAmount: bigint
 }
 
 /**
@@ -17,8 +16,9 @@ export interface SolanaTokenAccountData {
  * Both live on the same token account, so there is no separate delegate query — the delegation rides
  * along with the balance for free.
  *
- * `delegatedAmount` is set only when the account's `delegate` equals `delegateAuthority` (the settlement
- * state PDA). A missing account means the owner never held that token: zero balance, no delegation.
+ * `delegatedAmount` is non-zero only when the account's `delegate` equals `delegateAuthority` (the settlement
+ * state PDA). SPL Token clears the delegate once its amount is spent, so no delegate is a known zero rather
+ * than an unknown value. A missing account means the owner never held that token: zero balance, no delegation.
  * Results stay aligned to `tokens` order.
  */
 export async function fetchSolanaTokenAccounts(
@@ -36,7 +36,7 @@ export async function fetchSolanaTokenAccounts(
     return {
       mint,
       balance: account?.amount ?? 0n,
-      delegatedAmount: isCowDelegate ? account?.delegatedAmount : undefined,
+      delegatedAmount: isCowDelegate ? (account?.delegatedAmount ?? 0n) : 0n,
     }
   })
 }

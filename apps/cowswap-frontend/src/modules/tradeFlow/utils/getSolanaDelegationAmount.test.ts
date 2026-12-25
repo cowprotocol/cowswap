@@ -36,6 +36,12 @@ describe('getSolanaDelegationAmount', () => {
     expect(result).toBeLessThan(2n ** 64n)
   })
 
+  it('caps a custom amount that does not fit u64', () => {
+    const tooLarge = CurrencyAmount.fromRawAmount(usdc, (SOLANA_MAX_APPROVE_AMOUNT + 1n).toString())
+
+    expect(getSolanaDelegationAmount(tooLarge, SELL_AMOUNT)).toBe(SOLANA_MAX_APPROVE_AMOUNT)
+  })
+
   it('falls back to the sell amount when there is no approval amount yet', () => {
     expect(getSolanaDelegationAmount(null, SELL_AMOUNT)).toBe(SELL_AMOUNT)
   })

@@ -24,7 +24,7 @@ export interface OrderActions {
   selectReceiptOrder(order: ParsedOrder): void
   toggleOrderForCancellation(order: ParsedOrder): void
   toggleOrdersForCancellation(orders: ParsedOrder[]): void
-  approveOrderToken(token: Token): void
+  approveOrderToken(token: Token, sellAmount?: string): void
 }
 
 export interface OrdersTableFilters {

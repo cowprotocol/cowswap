@@ -9,6 +9,7 @@ import { isSafeViaWcAtom, isSafeWalletAtom, useWalletInfo } from '@cowprotocol/w
 
 import { useSetOptimisticAllowance } from 'entities/optimisticAllowance/useSetOptimisticAllowance'
 
+import { startApproveAttempt } from './approveAttempt.utils'
 import { processApprovalTransaction, toApprovalTxReceipt } from './approveUtils'
 import { useApprovalAnalytics } from './useApprovalAnalytics'
 import { useHandleApprovalError } from './useHandleApprovalError'
@@ -66,10 +67,6 @@ interface ProcessTransactionConfirmationParams {
   }) => void
 }
 
-// An older approval can settle (its wallet request finally answers) while a newer one owns the shared progress modal.
-// Only modal approvals claim it, so a modal-less one never strands a pending modal.
-let latestApproveAttempt = 0
-
 export function useTradeApproveCallback(currency: Currency | undefined): TradeApproveCallback {
   const symbol = currency?.symbol
 
@@ -89,14 +86,11 @@ export function useTradeApproveCallback(currency: Currency | undefined): TradeAp
 
   return useCallback(
     async (amount, { useModals = true, waitForTxConfirmation } = DEFAULT_APPROVE_PARAMS) => {
-      const attempt = claimApproveAttempt(useModals)
-      const updateProgress = whenLatest(attempt, updateApproveProgressModalState)
-      const resetProgress = whenLatest(attempt, resetApproveProgressModalState)
-      const handleError = whenLatest(attempt, handleApprovalError)
+      const ifLatest = startApproveAttempt(useModals)
 
       if (useModals) {
         const amountToApprove = currency ? CurrencyAmount.fromRawAmount(currency, amount.toString()) : undefined
-        updateProgress({ currency, approveInProgress: true, amountToApprove })
+        ifLatest(() => updateApproveProgressModalState({ currency, approveInProgress: true, amountToApprove }))
       }
 
       approvalAnalytics('Send', symbol)
@@ -105,11 +99,11 @@ export function useTradeApproveCallback(currency: Currency | undefined): TradeAp
         const response = await approveCallback(amount)
 
         if (!response) {
-          resetProgress()
+          ifLatest(() => resetApproveProgressModalState())
           return undefined
         }
 
-        updateProgress({ isPendingInProgress: true })
+        ifLatest(() => updateApproveProgressModalState({ isPendingInProgress: true }))
 
         approvalAnalytics('Sign', symbol)
 
@@ -133,15 +127,17 @@ export function useTradeApproveCallback(currency: Currency | undefined): TradeAp
           return { txResponse: { hash: response.hash }, approvedAmount: undefined }
         }
       } catch (err: unknown) {
-        handleError(err)
+        ifLatest(() => handleApprovalError(err))
         return undefined
       } finally {
-        updateProgress({
-          currency,
-          approveInProgress: false,
-          amountToApprove: undefined,
-          isPendingInProgress: false,
-        })
+        ifLatest(() =>
+          updateApproveProgressModalState({
+            currency,
+            approveInProgress: false,
+            amountToApprove: undefined,
+            isPendingInProgress: false,
+          }),
+        )
       }
     },
     [
@@ -160,10 +156,6 @@ export function useTradeApproveCallback(currency: Currency | undefined): TradeAp
       handleApprovalError,
     ],
   ) as TradeApproveCallback
-}
-
-function claimApproveAttempt(useModals: boolean): number {
-  return useModals ? ++latestApproveAttempt : latestApproveAttempt
 }
 
 async function processTransactionConfirmation({
@@ -199,10 +191,4 @@ async function processTransactionConfirmation({
   }
 
   return { txResponse: receipt, approvedAmount: approvedAmount?.amount }
-}
-
-function whenLatest<Args extends unknown[]>(attempt: number, fn: (...args: Args) => void): (...args: Args) => void {
-  return (...args) => {
-    if (attempt === latestApproveAttempt) fn(...args)
-  }
 }
