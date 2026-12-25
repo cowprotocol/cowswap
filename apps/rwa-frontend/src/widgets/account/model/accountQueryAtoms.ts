@@ -1,6 +1,6 @@
 import { atom } from 'jotai'
 
-import { type Query, type QueryClient, replaceEqualDeep } from '@tanstack/react-query'
+import type { Query, QueryClient } from '@tanstack/react-query'
 
 import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 
@@ -14,12 +14,12 @@ import {
   isAwaitingOpenOrder,
 } from './awaitedOrders'
 import { getBalancesQueryKey } from './balanceSnapshotAtoms'
+import { createOpenOrdersLoader } from './createOpenOrdersLoader'
 import { applyOrderCancellations, orderCancellationsAtom } from './orderCancellations'
 
 import { type Activity, activityProvider } from '../api/activity'
-import { getOpenOrders, type OpenOrder, refreshOpenOrders } from '../api/openOrders'
-import { hasClosedOrFilledOrders } from '../lib/hasClosedOrFilledOrders'
 
+import type { OpenOrder } from '../api/openOrders'
 import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
@@ -46,25 +46,6 @@ function getActivityQueryKey(owner: string): readonly unknown[] {
   return [RWA_QUERY_KEY_ROOT, 'activity', getAddressKey(owner)]
 }
 
-function getOpenOrdersQueryKey({ owner, scope }: AccountQueryParams): readonly unknown[] {
-  return [RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(owner), scope]
-}
-
-async function refreshKnownOpenOrders(queryClient: QueryClient, params: AccountQueryParams): Promise<void> {
-  const queryKey = getOpenOrdersQueryKey(params)
-  const before = queryClient.getQueryState<OpenOrder[]>(queryKey)
-
-  if (!before?.data?.length || before.fetchStatus !== 'idle') return
-
-  const orders = replaceEqualDeep(before.data, await refreshOpenOrders(params, before.data))
-  const after = queryClient.getQueryState<OpenOrder[]>(queryKey)
-
-  if (orders === before.data || after?.data !== before.data || after.fetchStatus !== 'idle') return
-
-  queryClient.setQueryData(queryKey, orders)
-  if (hasClosedOrFilledOrders(before.data, orders)) refreshTradedData(queryClient, params.owner)
-}
-
 function refreshTradedData(queryClient: QueryClient, owner: string): void {
   const options = { cancelRefetch: false }
 
@@ -72,26 +53,19 @@ function refreshTradedData(queryClient: QueryClient, owner: string): void {
   void queryClient.invalidateQueries({ queryKey: getBalancesQueryKey(owner) }, options)
 }
 
-const allOpenOrdersQueryAtomFamily = atomFamily((params: AccountQueryParams) => {
-  const { owner, scope, tokens } = params
-  const queryKey = getOpenOrdersQueryKey(params)
+export const openOrdersQueryAtomFamily = atomFamily((params: AccountQueryParams) => {
+  const { owner, scope } = params
+  const queryKey = [RWA_QUERY_KEY_ROOT, 'open-orders', getAddressKey(owner), scope]
+  const loader = createOpenOrdersLoader(params, queryKey, (queryClient) => refreshTradedData(queryClient, owner))
 
-  return atomWithQuery((get) => {
+  const allOrdersQueryAtom = atomWithQuery((get) => {
     const cancellations = get(orderCancellationsAtom)
     const awaited = get(awaitedOpenOrderAtom)
     const queryClient = get(queryClientAtom)
 
     return {
       queryKey,
-      queryFn: async () => {
-        const orders = await getOpenOrders({ owner, tokens })
-
-        if (hasClosedOrFilledOrders(queryClient.getQueryData<OpenOrder[]>(queryKey), orders)) {
-          refreshTradedData(queryClient, owner)
-        }
-
-        return orders
-      },
+      queryFn: () => loader.loadAll(queryClient),
       select: (orders: OpenOrder[]) => applyOrderCancellations(orders, cancellations),
       refetchInterval: ({ state }: Query<OpenOrder[], Error>) =>
         isAwaitingOpenOrder(awaited, { owner, scope }, state.data)
@@ -100,34 +74,32 @@ const allOpenOrdersQueryAtomFamily = atomFamily((params: AccountQueryParams) => 
       staleTime: 0,
     }
   })
-}, areParamsEqual)
 
-const knownOpenOrdersRefreshAtomFamily = atomFamily((params: AccountQueryParams) => {
-  const hasOrdersAtom = atom((get) => !!get(allOpenOrdersQueryAtomFamily(params)).data?.length)
+  const hasOrdersAtom = atom((get) => !!get(allOrdersQueryAtom).data?.length)
 
-  return atomWithQuery((get) => {
+  const knownOrdersRefreshAtom = atomWithQuery((get) => {
     const queryClient = get(queryClientAtom)
 
     return {
-      queryKey: [RWA_QUERY_KEY_ROOT, 'known-open-orders-refresh', getAddressKey(params.owner), params.scope],
-      queryFn: () => refreshKnownOpenOrders(queryClient, params).then(() => null),
+      queryKey: [RWA_QUERY_KEY_ROOT, 'known-open-orders-refresh', getAddressKey(owner), scope],
+      queryFn: () => {
+        loader.refreshKnown(queryClient)
+
+        return null
+      },
       enabled: get(hasOrdersAtom),
       initialData: null,
       staleTime: Infinity,
       refetchInterval: KNOWN_OPEN_ORDERS_REFRESH_INTERVAL_MS,
     }
   })
+
+  return atom((get) => {
+    get(knownOrdersRefreshAtom)
+
+    return get(allOrdersQueryAtom)
+  })
 }, areParamsEqual)
-
-export const openOrdersQueryAtomFamily = atomFamily(
-  (params: AccountQueryParams) =>
-    atom((get) => {
-      get(knownOpenOrdersRefreshAtomFamily(params))
-
-      return get(allOpenOrdersQueryAtomFamily(params))
-    }),
-  areParamsEqual,
-)
 
 export const activityQueryAtomFamily = atomFamily(
   ({ owner, scope, tokens }: AccountQueryParams) =>

@@ -10,6 +10,7 @@ import type { TwapOrder } from '@cowprotocol/sdk-composable'
 
 import { collectTwapOrders } from './twapOrders'
 
+import { sortNewestFirst } from '../lib/chainOrders'
 import { collectPages } from '../lib/collectPages'
 import { getOrderType, type OrderType } from '../lib/orderType'
 import { getSupportedChainIds, resolveCounterTokens, settleChains, type TradeLeg, toTradeLeg } from '../lib/tradeLeg'
@@ -52,24 +53,29 @@ export interface OpenOrdersQuery {
   tokens: RwaTokenSummary[]
 }
 
+export async function getChainOpenOrders(
+  chainId: SupportedChainId,
+  { owner, tokens }: OpenOrdersQuery,
+  known: OpenOrder[] = [],
+): Promise<OpenOrder[]> {
+  const knownTwaps = known.filter((order) => order.chainId === chainId && order.twapSchedule)
+  const [bookOrders, twapOrders] = await Promise.all([
+    getBookOpenOrders(chainId, owner, tokens),
+    getTwapOpenOrders(chainId, owner, tokens).catch(() => (knownTwaps.length ? knownTwaps : null)),
+  ])
+  // A TWAP shows as one row instead of its parts, unless the TWAPs couldn't be loaded
+  const openOrders = twapOrders ? [...bookOrders.filter((order) => order.type !== 'twap'), ...twapOrders] : bookOrders
+
+  return resolveCounterTokens(chainId, openOrders)
+}
+
 /** Newest first */
-export async function getOpenOrders({ owner, tokens }: OpenOrdersQuery): Promise<OpenOrder[]> {
-  const orders = await settleChains(getSupportedChainIds(tokens), (chainId) =>
-    getChainOpenOrders(chainId, owner, tokens),
+export async function getOpenOrders(query: OpenOrdersQuery, known: OpenOrder[] = []): Promise<OpenOrder[]> {
+  const orders = await settleChains(getSupportedChainIds(query.tokens), (chainId) =>
+    getChainOpenOrders(chainId, query, known),
   )
 
   return sortNewestFirst(orders)
-}
-
-export async function refreshOpenOrders({ owner, tokens }: OpenOrdersQuery, known: OpenOrder[]): Promise<OpenOrder[]> {
-  const chainIds = getSupportedChainIds(tokens).filter((id) => known.some(({ chainId }) => chainId === id))
-  const orders = await Promise.all(
-    chainIds.map((id) =>
-      getChainOpenOrders(id, owner, tokens).catch(() => known.filter(({ chainId }) => chainId === id)),
-    ),
-  )
-
-  return sortNewestFirst(orders.flat())
 }
 
 function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: RwaTokenSummary[]): Promise<OpenOrder[]> {
@@ -84,21 +90,6 @@ function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: Rwa
     },
     { pageSize: ORDERS_PAGE_SIZE, maxPages: MAX_ORDERS_PAGES },
   )
-}
-
-async function getChainOpenOrders(
-  chainId: SupportedChainId,
-  owner: string,
-  tokens: RwaTokenSummary[],
-): Promise<OpenOrder[]> {
-  const [bookOrders, twapOrders] = await Promise.all([
-    getBookOpenOrders(chainId, owner, tokens),
-    getTwapOpenOrders(chainId, owner, tokens).catch(() => null),
-  ])
-  // A TWAP shows as one row instead of its parts, unless the TWAPs couldn't be loaded
-  const openOrders = twapOrders ? [...bookOrders.filter((order) => order.type !== 'twap'), ...twapOrders] : bookOrders
-
-  return resolveCounterTokens(chainId, openOrders)
 }
 
 function getFilledFraction(order: EnrichedOrder): number {
@@ -173,10 +164,6 @@ function isBeingCancelled(order: EnrichedOrder): boolean {
     getFilledFraction(order) < 1 &&
     Date.now() - Date.parse(order.creationDate) <= CANCELLATION_BUFFER_MS
   )
-}
-
-function sortNewestFirst(orders: OpenOrder[]): OpenOrder[] {
-  return orders.sort((a, b) => b.creationDate.localeCompare(a.creationDate))
 }
 
 function toFraction(executed: bigint, total: bigint): number {
