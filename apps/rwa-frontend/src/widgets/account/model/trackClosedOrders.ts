@@ -131,9 +131,12 @@ async function trackClosedOrder(
   }
 
   if (!areBalancesShown) {
-    const { executedBuyAmount } = order
+    const { sellToken, buyToken, executedBuyAmount } = order
     const until = Date.now() + AWAIT_ORDER_MS
-    set(filledOrdersAtom, (orders) => [...orders, { owner: params.owner, uid, chainId, executedBuyAmount, until }])
+    set(filledOrdersAtom, (orders) => [
+      ...orders,
+      { owner: params.owner, uid, chainId, sellToken, buyToken, executedBuyAmount, until },
+    ])
   }
 
   await awaitFilledBalances(queryClient, set, params, chainId, order)

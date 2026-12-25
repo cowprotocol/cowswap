@@ -11,7 +11,7 @@ import { AWAIT_ORDER_MS } from './awaitedOrders'
 import { awaitedFillsQueryAtomFamily } from './balanceSnapshotAtoms'
 
 import { type FilledOrderData, type FilledTrade, toFilledActivity } from '../lib/filledActivity'
-import { findAssetToken, resolveCounterTokens } from '../lib/tradeLeg'
+import { hasAssetToken, resolveCounterTokens } from '../lib/tradeLeg'
 
 import type { RwaTokenSummary } from '@/entities/asset'
 
@@ -75,9 +75,7 @@ export function createIsAwaitingFillAtom(owner: string | undefined, tokens: RwaT
     const awaited = get(awaitedFillsQueryAtomFamily(owner)).data
 
     return get(filledActivityQueryAtomFamily(owner)).data.some(
-      ({ chainId, order }) =>
-        awaited.includes(order.uid) &&
-        [order.sellToken, order.buyToken].some((address) => findAssetToken(tokens, chainId, address)),
+      ({ chainId, order }) => awaited.includes(order.uid) && hasAssetToken(tokens, chainId, order),
     )
   })
 }

@@ -191,14 +191,17 @@ export const addFilledOrderAtom = atom(
     if (!claimFill(set, order)) return
 
     const queryClient = get(queryClientAtom)
-    const { uid, executedBuyAmount } = order
+    const { uid, sellToken, buyToken, executedBuyAmount } = order
     const openOrder = queryClient
       .getQueryData<OpenOrder[]>(getOpenOrdersQueryKey(params))
       ?.find((known) => known.uid === uid)
 
     void addFilledActivity(queryClient, params, { chainId, order, counterToken: openOrder?.counterToken })
     const until = Date.now() + AWAIT_ORDER_MS
-    set(filledOrdersAtom, (orders) => [...orders, { owner: params.owner, uid, chainId, executedBuyAmount, until }])
+    set(filledOrdersAtom, (orders) => [
+      ...orders,
+      { owner: params.owner, uid, chainId, sellToken, buyToken, executedBuyAmount, until },
+    ])
     void awaitFilledBalances(queryClient, set, params, chainId, order)
   },
 )

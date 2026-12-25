@@ -14,7 +14,7 @@ import { type AccountBalances, useAccountBalances } from './useAccountBalances'
 import { type ChainBalancesCallbacks, watchChainBalances } from './watchChainBalances'
 
 import { getLastTradeBlock } from '../api/tradeBlock'
-import { AAPLX_MAINNET, OWNER } from '../lib/fixtures'
+import { AAPLX_MAINNET, OWNER, USDC } from '../lib/fixtures'
 
 import type { RwaToken, RwaTokenList } from '@/entities/asset'
 
@@ -31,6 +31,7 @@ const watchChainBalancesMock = watchChainBalances as jest.Mock
 const CHAIN_IDS = [1, 56, 100, 137, 8453, 42161, 43114]
 const TOKENS: RwaToken[] = CHAIN_IDS.map((chainId) => ({ ...AAPLX_MAINNET, chainId }))
 const TOKEN_KEY = getAddressKey(AAPLX_MAINNET.address)
+const TRADED_TOKENS = { sellToken: USDC, buyToken: AAPLX_MAINNET.address }
 const TOKEN_LIST: RwaTokenList = {
   name: 'RWA',
   timestamp: '2026-10-01T00:00:00.000Z',
@@ -180,7 +181,7 @@ describe('useAccountBalances', () => {
 
     act(() =>
       store.set(filledOrdersAtom, [
-        { owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1', until: Infinity },
+        { owner: OWNER, uid: '0xorder', chainId: 1, ...TRADED_TOKENS, executedBuyAmount: '1', until: Infinity },
       ]),
     )
     expect(result.current.isAwaitingFill).toBe(true)
@@ -220,7 +221,7 @@ describe('useAccountBalances', () => {
     await act(async () => {
       if (kind === 'fill')
         store.set(filledOrdersAtom, [
-          { owner: OWNER, uid: '0xorder', chainId: 42161, executedBuyAmount: '1', until: Infinity },
+          { owner: OWNER, uid: '0xorder', chainId: 42161, ...TRADED_TOKENS, executedBuyAmount: '1', until: Infinity },
         ])
       else result.current.refresh()
     })
@@ -230,7 +231,10 @@ describe('useAccountBalances', () => {
     await waitFor(() => expect(getSnapshotBalance()).toBe(expected))
   })
 
-  it('does not wait for a filled order of another wallet', async () => {
+  it.each([
+    ['wallet', { owner: AAPLX_MAINNET.address }],
+    ['asset', { buyToken: OWNER }],
+  ])('does not wait for a filled order of another %s', async (_, other) => {
     const tokens = TOKENS.slice(0, 1)
     const store = createStore()
     store.set(queryClientAtom, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
@@ -240,7 +244,15 @@ describe('useAccountBalances', () => {
 
     act(() =>
       store.set(filledOrdersAtom, [
-        { owner: AAPLX_MAINNET.address, uid: '0xorder', chainId: 1, executedBuyAmount: '1', until: Infinity },
+        {
+          owner: OWNER,
+          uid: '0xorder',
+          chainId: 1,
+          ...TRADED_TOKENS,
+          executedBuyAmount: '1',
+          until: Infinity,
+          ...other,
+        },
       ]),
     )
 
@@ -257,7 +269,9 @@ describe('useAccountBalances', () => {
     await waitFor(() => expect(result.current.positions).toHaveLength(1))
 
     act(() =>
-      store.set(filledOrdersAtom, [{ owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1', until: 0 }]),
+      store.set(filledOrdersAtom, [
+        { owner: OWNER, uid: '0xorder', chainId: 1, ...TRADED_TOKENS, executedBuyAmount: '1', until: 0 },
+      ]),
     )
 
     expect(result.current.isAwaitingFill).toBe(false)
@@ -345,7 +359,7 @@ describe('useAccountBalances with reads that overlap a filled order', () => {
       fillOrder: () =>
         act(async () =>
           store.set(filledOrdersAtom, [
-            { owner: OWNER, uid: '0xorder', chainId: 1, executedBuyAmount: '1', until: Infinity },
+            { owner: OWNER, uid: '0xorder', chainId: 1, ...TRADED_TOKENS, executedBuyAmount: '1', until: Infinity },
           ]),
         ),
       getBalance: () => result.current.positions?.[0]?.balance,

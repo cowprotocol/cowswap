@@ -14,6 +14,8 @@ export interface FilledOrder {
   owner: string
   uid: string
   chainId: SupportedChainId
+  sellToken: string
+  buyToken: string
   executedBuyAmount: string
   /** ms */
   until: number
@@ -34,7 +36,7 @@ interface ChainsBalancesParams {
   chainIds: number[]
 }
 
-/** Filled orders of the open asset whose balances are not read yet */
+/** Filled orders whose balances are not read yet */
 export const filledOrdersAtom = atom<FilledOrder[]>([])
 
 export function getAwaitedFillsQueryKey(owner: string): readonly unknown[] {

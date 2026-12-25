@@ -31,7 +31,7 @@ import {
   mergeStreamedBalances,
 } from '../lib/mergeBalances'
 import { pollUntil } from '../lib/pollUntil'
-import { getSupportedChainIds } from '../lib/tradeLeg'
+import { getSupportedChainIds, hasAssetToken } from '../lib/tradeLeg'
 
 import { type RwaTokenSummary, tokenListQueryAtom } from '@/entities/asset'
 import { readTokenBalances } from '@/shared/api'
@@ -208,13 +208,14 @@ function useBalanceReads(
 
   const refresh = useCallback(() => trackReads(chainIds.map(refreshChain)), [chainIds, refreshChain, trackReads])
 
-  const isAwaitingFill = useFilledOrderReads(session, sessionRef, tradeBlocksRef, readChain, trackReads)
+  const isAwaitingFill = useFilledOrderReads(session, tokens, sessionRef, tradeBlocksRef, readChain, trackReads)
 
   return useMemo(() => ({ isFetching: readsCount > 0, isAwaitingFill, refresh }), [isAwaitingFill, readsCount, refresh])
 }
 
 function useFilledOrderReads(
   session: Session,
+  tokens: RwaTokenSummary[],
   sessionRef: RefObject<Session | null>,
   tradeBlocksRef: RefObject<Partial<Record<number, bigint>>>,
   readChain: ReadChain,
@@ -246,7 +247,9 @@ function useFilledOrderReads(
     }
 
     const { owner } = session
-    const ownOrders = filledOrders.filter((order) => !!owner && areAddressesEqual(order.owner, owner))
+    const ownOrders = filledOrders.filter(
+      (order) => !!owner && areAddressesEqual(order.owner, owner) && hasAssetToken(tokens, order.chainId, order),
+    )
     if (!ownOrders.length) return
 
     setFilledOrders((orders) => orders.filter((order) => !ownOrders.includes(order)))
@@ -259,7 +262,7 @@ function useFilledOrderReads(
       setAwaitedReads((items) => items.filter((item) => !awaited.includes(item))),
     )
     trackReads(reads)
-  }, [filledOrders, readChain, session, sessionRef, setFilledOrders, trackReads, tradeBlocksRef])
+  }, [filledOrders, readChain, session, sessionRef, setFilledOrders, tokens, trackReads, tradeBlocksRef])
 
   return awaitedReads.some((read) => read.session === session)
 }
