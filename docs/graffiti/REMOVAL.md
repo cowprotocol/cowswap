@@ -51,12 +51,14 @@ or `darkGraffiti`:
 | `common/constants/banners.ts` | `GRAFFITI_WALL_SPEECH_BUBBLE` |
 | `modules/application/containers/App/RoutesApp.tsx` | the lazy import, `graffitiRoutes`, the flag check |
 | `modules/application/containers/App/menuConsts.tsx` | the `More` entry and `NavItemsFlags.isGraffitiWallEnabled` |
-| `modules/application/containers/App/styled.ts` | the `modules/graffitiWall` import and its four interpolations; `FooterSlot`'s `customTheme` prop |
+| `modules/application/containers/App/styled.ts` | the `modules/graffitiWall` import and its three interpolations; `FooterSlot`'s `customTheme` prop |
 | `modules/application/containers/App/styled.test.tsx` | the `AppWrapper under the graffiti theme` block |
 | `modules/application/containers/AppContainer/AppContainer.container.tsx` | the bubble branch, `FooterSlot customTheme`, `useAppTheme` → `useCustomTheme` |
 | `modules/application/containers/AppContainer/CowSpeechBubble/CowSpeechBubble.types.ts` | the `'graffiti'` variant |
 | `modules/application/containers/AppContainer/CowSpeechBubble/CowSpeechBubble.styled.tsx` | `WallLink`, `Subtitle`, and the `revealedLink` split |
 | `modules/application/containers/AppMenu/index.tsx` | the blur, the settings entry, the nav flag |
+| `modules/application/containers/CustomThemeProvider/CustomThemeProvider.container.tsx` | the `isGraffitiTheme` branch in `resolveTheme` |
+| `modules/application/containers/CustomThemeProvider/CustomThemeProvider.container.test.tsx` | the two graffiti theme tests |
 | `libs/ui/src/types.ts` | `'darkGraffiti'` |
 | `libs/common-hooks/src/useFeatureFlags.ts` | `isGraffitiWallEnabled`, `isSolanaThemeEnabled` |
 | `apps/cowswap-frontend/package.json` | `perfect-freehand` |
@@ -74,7 +76,7 @@ These shipped with the wall but are not about it, and reverting them buys nothin
 - `libs/ui/src/pure/MenuBar/` — the `blur` prop
 - `libs/ui/src/pure/ProductLogo/index.tsx` — a theme without its own logo now falls back within its own brightness family
 - `modules/application/contexts/PageBackgroundContext.tsx` — the `fullBleed` page layout and `useFullBleedPage`
-- `libs/common-const/src/featureFlags.ts`, `libs/common-hooks/src/useFeatureFlags.ts` — `REACT_APP_FEATURE_FLAGS` / `REACT_APP_BOOT_FEATURE_FLAGS` overrides for local dev
+- `libs/common-hooks/src/useFeatureFlags.ts` — the `REACT_APP_FEATURE_FLAGS` override for local dev
 - `libs/wallet/**` — Solana devnet support, the AppKit modal DOM-event fix, and network switching from a Solana-only session
 - `apps/cowswap-frontend/vite.config.mts` — `NO_SOURCEMAP`
 

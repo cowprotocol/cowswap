@@ -1,10 +1,11 @@
-import type { EnrichedOrder, SupportedChainId } from '@cowprotocol/cow-sdk'
+import type { EnrichedOrder, SupportedChainId, TargetChainId } from '@cowprotocol/cow-sdk'
 import {
   CowWidgetEventListeners,
   CowWidgetEventPayloadMap,
   CowWidgetEvents,
   OnTradeParamsPayload,
 } from '@cowprotocol/events'
+import type { SolanaProvider } from '@cowprotocol/iframe-transport'
 
 import type * as CSS from 'csstype'
 
@@ -16,6 +17,16 @@ export type CowSwapTheme = 'dark' | 'light'
 export interface CowSwapWidgetProps {
   params: CowSwapWidgetParams
   provider?: EthereumProvider
+  /**
+   * The host's Solana wallet, for dapp mode (`standaloneMode: false`) together with
+   * {@link CowSwapWidgetParams.enableSolana}. Ignored in standalone mode, where the widget
+   * connects its own wallet.
+   *
+   * Wrap a Wallet Standard wallet with {@link solanaProviderFromStandardWallet}, or implement
+   * {@link SolanaProvider} directly. Keep the reference stable: handing over a different object
+   * reloads the iframe, because the widget reads the wallet once while its bundle loads.
+   */
+  solanaProvider?: SolanaProvider
   listeners?: CowWidgetEventListeners
   onReady?(): void
   onLoadingError?(): void
@@ -72,7 +83,8 @@ export interface PartnerFee {
   bps: FlexibleConfig<number>
 
   /**
-   * The Ethereum address of the partner to receive the fee.
+   * The address of the partner to receive the fee: an EVM address on EVM chains, a base58 public key
+   * on Solana. A trade charges no fee when the address resolved for its chain is of the other kind.
    */
   recipient: FlexibleConfig<string>
 }
@@ -190,6 +202,7 @@ export enum WidgetMethodsListen {
   PROVIDER_RPC_RESPONSE = 'PROVIDER_RPC_RESPONSE',
   PROVIDER_ON_EVENT = 'PROVIDER_ON_EVENT',
   HOOK_RESULT = 'HOOK_RESULT',
+  CLOSE_ALL_MODALS = 'CLOSE_ALL_MODALS',
 }
 
 /**
@@ -308,13 +321,34 @@ export interface CowSwapWidgetParams {
   chainId?: SupportedChainId
 
   /**
+   * Treats a wallet on another network than `chainId` as on an unsupported network, so trading stays blocked until
+   * the wallet switches to `chainId`.
+   * Requires `standaloneMode: false` and `chainId`.
+   * Defaults to `false`.
+   */
+  lockChainId?: boolean
+
+  /**
    * An id of a network to bridge the output token.
    */
   targetChainId?: number
 
   /**
+   * Lists Solana among the widget's networks.
+   * In dapp mode it additionally requires {@link CowSwapWidgetProps.solanaProvider}, since the
+   * widget has no wallet of its own there and the EIP-1193 provider cannot sign Solana.
+   * A Solana trade charges `partnerFee` only when its `recipient` resolves to a base58 public key.
+   * The Solana wallet connector is built from the iframe URL as the widget boots, so changing this
+   * through `updateParams` reloads the iframe and discards whatever the user had in progress.
+   * Defaults to `false`.
+   */
+  enableSolana?: boolean
+
+  /**
    * The token lists (as urls) enabled for the widget.
    * These lists are available to both sell and buy selectors.
+   * Passing any list replaces the built-in defaults rather than adding to them, so a widget that
+   * also sets `enableSolana` needs a Solana list here or its Solana token selectors stay empty.
    */
   tokenLists?: string[]
 
@@ -358,6 +392,14 @@ export interface CowSwapWidgetParams {
    * Control the "Favorite tokens" section displaying in the token selector
    */
   hideFavoriteTokens?: boolean
+
+  /**
+   * Tokens moved up in the token selector list: right after the native token and the tokens the wallet holds,
+   * in this order, even with a zero balance. Only the order changes: no badge and no separate section,
+   * unlike "Favorite tokens".
+   * Keyed by chain id. Addresses missing from the active token lists are skipped (add them with `customTokens`).
+   */
+  prioritizedTokens?: Partial<Record<TargetChainId, string[]>>
 
   /**
    * Swap, Limit or Advanced (Twap).
@@ -495,6 +537,11 @@ export interface CowSwapWidgetParams {
   disablePostTradeTips?: boolean
 
   /**
+   * Hides tips and announcements about CoW Swap features in the widget. Defaults to false.
+   */
+  disableFeatureTips?: boolean
+
+  /**
    * Disables showing the toast messages.
    * Some UI might want to disable it and subscribe to WidgetMethodsEmit.ON_TOAST_MESSAGE event to handle the toast messages itself.
    * Defaults to false.
@@ -549,6 +596,15 @@ export interface CowSwapWidgetParams {
    * Defaults to standalone.
    */
   standaloneMode?: boolean
+
+  /**
+   * RPC URL per chain, replacing CoW Swap's own RPC for the chains listed. Chains left out keep CoW Swap's RPCs.
+   * `https` URLs only. Requires `standaloneMode: false`.
+   * When a URL fails, wagmi reads (balances included) fall back to Reown's RPC (`rpc.walletconnect.org`),
+   * except on Ink, Plasma and Robinhood, which Reown's RPC doesn't currently serve (2026-12).
+   * Changing it reloads the widget iframe.
+   */
+  rpcUrls?: Partial<Record<TargetChainId, string>>
 
   /**
    * The theme of the widget UI.
@@ -743,6 +799,7 @@ export interface WidgetMethodsListenPayloadMap {
   [WidgetMethodsListen.PROVIDER_RPC_RESPONSE]: ProviderRpcResponsePayload
   [WidgetMethodsListen.PROVIDER_ON_EVENT]: ProviderOnEventPayload
   [WidgetMethodsListen.HOOK_RESULT]: WidgetHookResultPayload
+  [WidgetMethodsListen.CLOSE_ALL_MODALS]: void
 }
 
 export type WidgetMethodsListenPayloads = WidgetMethodsListenPayloadMap[WidgetMethodsListen]

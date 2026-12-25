@@ -17,6 +17,7 @@ import { execSync } from 'child_process'
 import { readFile } from 'node:fs/promises'
 import * as path from 'path'
 
+import { jotaiDebugLabels } from './jotaiDebugLabels.vite'
 import pkg from './package.json'
 
 import { formatChunkFileName } from '../../tools/formatChunkFileName'
@@ -87,6 +88,7 @@ export default defineConfig(({ mode, isPreview }) => {
       protocolImports: true,
     }),
     react(),
+    jotaiDebugLabels(),
     viteTsConfigPaths({
       root: '../../',
     }),

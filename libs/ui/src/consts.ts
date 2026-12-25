@@ -21,12 +21,13 @@ const getMediaQuery = (query: string, useMediaPrefix = true) => {
 }
 
 /**
- * Shared overlay stacking context (above dropdowns at 1000). Dialogs and drawers
- * use the same Layer z-index so a later portal — nested filters, receipts, etc. —
- * paints over the previous overlay.
+ * Shared overlay stacking (above dropdowns at 1000). Dialogs and drawers share
+ * `overlay` so a later portal paints over the previous one. `tooltip` sits above
+ * that layer so a portaled tooltip stays visible inside an open dialog or drawer.
  */
 export const OVERLAY_Z_INDEX = {
   overlay: 1060,
+  tooltip: 1061,
 } as const
 
 export const INPUT_MIN_HEIGHT_PX = 45
@@ -36,13 +37,15 @@ export const Media = {
   upToExtraSmall: (useMediaPrefix = true) =>
     getMediaQuery(`(max-width: ${MEDIA_WIDTHS.upToExtraSmall}px)`, useMediaPrefix),
   upToSmall: (useMediaPrefix = true) => getMediaQuery(`(max-width: ${MEDIA_WIDTHS.upToSmall}px)`, useMediaPrefix),
-  MediumAndUp: (useMediaPrefix = true) => getMediaQuery(`(min-width: ${MEDIA_WIDTHS.upToSmall + 1}px)`, useMediaPrefix),
+  SmallAndUp: (useMediaPrefix = true) => getMediaQuery(`(min-width: ${MEDIA_WIDTHS.upToSmall + 1}px)`, useMediaPrefix),
   isMediumOnly: (useMediaPrefix = true) =>
     getMediaQuery(
       `(min-width: ${MEDIA_WIDTHS.upToSmall + 1}px) and (max-width: ${MEDIA_WIDTHS.upToMedium}px)`,
       useMediaPrefix,
     ),
   upToMedium: (useMediaPrefix = true) => getMediaQuery(`(max-width: ${MEDIA_WIDTHS.upToMedium}px)`, useMediaPrefix),
+  MediumAndUp: (useMediaPrefix = true) =>
+    getMediaQuery(`(min-width: ${MEDIA_WIDTHS.upToMedium + 1}px)`, useMediaPrefix),
   isLargeOnly: (useMediaPrefix = true) =>
     getMediaQuery(
       `(min-width: ${MEDIA_WIDTHS.upToMedium + 1}px) and (max-width: ${MEDIA_WIDTHS.upToLarge}px)`,

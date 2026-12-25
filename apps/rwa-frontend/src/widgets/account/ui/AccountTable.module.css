@@ -60,6 +60,23 @@
   width: 100%;
 }
 
+/* The Activity table widths add up to 100%: past it, auto table layout drops the later columns to their content */
+.activityColumn {
+  width: 52%;
+}
+
+.activityAmountColumn {
+  width: 21%;
+}
+
+.activityDateColumn {
+  width: 15%;
+}
+
+.activityStatusColumn {
+  width: 12%;
+}
+
 .menuColumn {
   width: 32px;
 }
@@ -143,9 +160,17 @@
   color: var(--color-positive);
 }
 
+.negativeBadge {
+  background: color-mix(in srgb, var(--color-negative) 15%, transparent);
+  color: var(--color-negative);
+}
+
 .link {
-  color: var(--color-accent);
-  text-decoration: none;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-underline-offset: 3px;
 }
 
 .error {

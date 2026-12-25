@@ -30,9 +30,11 @@ import { emitPostedOrderEvent } from 'modules/orders'
 import { useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
 import { getCowSoundSend } from 'modules/sounds'
-import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
+import { canonicalBatchScheduleAtom, useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
 
+import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
+import { TradeType } from 'common/modules/tradeNavigation'
 
 import { useCreateTwapOrder } from './useCreateTwapOrder'
 import { useEoaTwapFlowUpdater } from './useEoaTwapSigningStep'
@@ -100,6 +102,10 @@ jest.mock('modules/ordersTable', () => ({
 jest.mock('modules/permit', () => ({ useGeneratePermitHook: jest.fn(), usePermitInfo: jest.fn() }))
 jest.mock('modules/sounds', () => ({ getCowSoundSend: jest.fn() }))
 jest.mock('modules/trade', () => ({
+  canonicalBatchScheduleAtom: jest.requireActual('jotai').atom(undefined),
+  getOptimisticCanonicalBatchSchedule: jest.requireActual(
+    'modules/trade/services/canonicalBatchSchedule/getCanonicalBatchSchedule',
+  ).getOptimisticCanonicalBatchSchedule,
   useTradeConfirmActions: jest.fn(),
   useTradePriceImpact: jest.fn(),
 }))
@@ -155,7 +161,9 @@ jest.mock('modules/accountProxy', () => ({
 }))
 jest.mock('../state/twapOrdersListAtom', () => ({ addTwapOrderToListAtom: {} }))
 jest.mock('../utils/buildTwapOrderParamsStruct', () => ({
-  buildTwapOrderParamsStruct: jest.fn(() => ({})),
+  buildTwapOrderParamsStruct: jest.fn((_chainId: number, order: { startTime: number }) => ({
+    staticInput: String(order.startTime),
+  })),
   createTwapOrderSalt: jest.fn(() => '0xsalt'),
   assertTwapOrderSalt: jest.fn((salt: string) => salt),
 }))
@@ -217,6 +225,9 @@ const writableIsEoaAtom = isEoaAtom as PrimitiveAtom<boolean>
 const writableIsSafeAppAtom = isSafeAppAtom as PrimitiveAtom<boolean | null>
 const writableIsSafeViaWcAtom = isSafeViaWcAtom as PrimitiveAtom<boolean | null>
 const writableIsSafeWalletAtom = isSafeWalletAtom as PrimitiveAtom<boolean>
+const writableBatchScheduleAtom = canonicalBatchScheduleAtom as PrimitiveAtom<
+  { nextBatch: number; nextBatchValidTo: number; intervalSeconds: number } | undefined
+>
 
 // eslint-disable-next-line max-lines-per-function
 describe('useCreateTwapOrder', () => {
@@ -226,6 +237,7 @@ describe('useCreateTwapOrder', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     getDefaultStore().set(writableIsEoaAtom, true)
+    getDefaultStore().set(writableBatchScheduleAtom, undefined)
     getDefaultStore().set(writableIsSafeAppAtom, false)
     getDefaultStore().set(writableIsSafeViaWcAtom, false)
     jest.mocked(useIsTxBundlingSupported).mockReturnValue(true)
@@ -268,6 +280,7 @@ describe('useCreateTwapOrder', () => {
         quotient: { toString: () => '1000000' },
       },
       buyAmount: { currency: { symbol: 'BUY' } },
+      startTime: 0,
     } as ReturnType<typeof useTwapOrder>)
     mockedUseTwapOrderCreationContext.mockReturnValue({ chainId: 1 } as ReturnType<typeof useTwapOrderCreationContext>)
     mockedCallWidgetHook.mockResolvedValue(true)
@@ -288,7 +301,14 @@ describe('useCreateTwapOrder', () => {
     )
   })
 
-  it('tracks isEoaTwap true on EOA TWAP placement events', async () => {
+  it.each([
+    [TradeType.TWAP, CowSwapAnalyticsCategory.TWAP],
+    [TradeType.DCA, CowSwapAnalyticsCategory.DCA],
+  ] as const)('tracks %s category and EOA status on placement events', async (tradeType, category) => {
+    mockedUseAdvancedOrdersDerivedState.mockReturnValue({
+      ...mockedUseAdvancedOrdersDerivedState(),
+      tradeType,
+    })
     const { result } = renderHook(useCreateTwapOrder)
 
     await act(async () => {
@@ -298,8 +318,10 @@ describe('useCreateTwapOrder', () => {
     expect(sendEvent).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'Place Advanced Order', allowsOffchainSigning: false, isEoaTwap: true }),
     )
-    expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Conversion', isEoaTwap: true }))
-    expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Place Order', isEoaTwap: true }))
+    expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Conversion', category, isEoaTwap: true }))
+    expect(sendEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'Place Order', category, isEoaTwap: true }),
+    )
     expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Sign', isEoaTwap: true }))
     expect(mockedEmitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isEoaTwap: true }))
   })
@@ -358,6 +380,50 @@ describe('useCreateTwapOrder', () => {
 
     expect(mockedPlaceSafeTwapOrder).toHaveBeenCalled()
     expect(mockedPlaceEoaTwapOrder).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['the next batch', 1797868700_000, 1797868700_000, 1797868800],
+    ['the batch after, when the approval ran past the next one', 1797868700_000, 1797868900_000, 1797869100],
+  ])('encodes and hashes an EOA TWAP starting at %s', async (_, confirmNowMs, approvedNowMs, expectedStartTime) => {
+    getDefaultStore().set(writableBatchScheduleAtom, {
+      nextBatch: 1797868800,
+      nextBatchValidTo: 1797869160,
+      intervalSeconds: 300,
+    })
+    const dateNowSpy = jest.spyOn(Date, 'now').mockReturnValue(confirmNowMs)
+    mockedGetEoaTwapApprovalNeeds.mockResolvedValueOnce({ needsApproval: true, needsZeroApproval: false })
+    mockedEnsureEoaTwapSpenderAllowance.mockImplementationOnce(async () => {
+      dateNowSpy.mockReturnValue(approvedNowMs)
+      return null
+    })
+    mockedGetConditionalOrderId.mockImplementation((params) => `0x${params.staticInput}`)
+    const { result } = renderHook(useCreateTwapOrder)
+
+    await act(async () => {
+      await result.current(false)
+    })
+    dateNowSpy.mockRestore()
+
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        twapOrder: expect.objectContaining({ startTime: expectedStartTime }),
+        paramsStruct: { staticInput: String(expectedStartTime) },
+        twapOrderHash: `0x${expectedStartTime}`,
+      }),
+    )
+  })
+
+  it('starts an EOA TWAP when the setup tx mines if the batch schedule is unavailable', async () => {
+    const { result } = renderHook(useCreateTwapOrder)
+
+    await act(async () => {
+      await result.current(false)
+    })
+
+    expect(mockedPlaceEoaTwapOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ twapOrder: expect.objectContaining({ startTime: 0 }) }),
+    )
   })
 
   it('requests unlimited poller allowance for EOA when the form selected a full approval', async () => {

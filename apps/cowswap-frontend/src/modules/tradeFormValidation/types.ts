@@ -53,8 +53,6 @@ export interface TradeFormValidationCommonContext {
   isProxySetupValid: boolean | null | undefined
   customTokenError?: string
   isRestrictedForCountry: boolean
-  /** Solana's public launch switches the Solana Alpha trade limits off; read by the `getIsSolana*` services */
-  isSolanaPublicLaunched: boolean
   isBalancesLoading: boolean
   balancesError: string | null
   isInputCurrencyXstock: boolean
@@ -65,6 +63,9 @@ export interface TradeFormValidationCommonContext {
   isRestoringConnection: boolean
   isCaptchaPending: boolean
   isCaptchaRequired: boolean
+  isWidgetParamsPending: boolean
+  /** Swap + Wait & Save, while the canonical batch schedule has not produced `nextBatchValidTo`. */
+  isCanonicalBatchScheduleLoading: boolean
   /**
    * For Swap only: the maximum sell amount the order can pull from the wallet, including slippage.
    * Used instead of the raw input amount when checking balance sufficiency, since a swap order
@@ -110,6 +111,8 @@ export enum TradeFormValidation {
   CaptchaPending,
   CaptchaRequired,
   QuoteLoading,
+  WidgetParamsPending,
+  CanonicalBatchScheduleLoading,
   ImpactLoading,
   QuoteExpired,
 
@@ -138,10 +141,6 @@ export enum TradeFormValidation {
   // RWA/Geo restrictions
   RestrictedForCountry,
   XstockMinimumTradeSize,
-
-  // Solana Alpha (unaudited launch)
-  SolanaAlphaMaxTradeSize,
-  SolanaAlphaUnknownUsdValue,
 
   // Widget controlled
   DisableTradeWithUnknownPriceImpact,

@@ -13,7 +13,6 @@ import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 //   [SupportedChainId.POLYGON]: 'https://safe-transaction-polygon.safe.global/api',
 //   [SupportedChainId.AVALANCHE]: 'https://safe-transaction-avalanche.safe.global/api',
 //   [SupportedChainId.BNB]: 'https://safe-transaction-bsc.safe.global/api',
-//   [SupportedChainId.LINEA]: 'https://safe-transaction-linea.safe.global/api',
 //   [SupportedChainId.PLASMA]: 'https://safe-transaction-plasma.safe.global/api',
 //   [SupportedChainId.INK]: 'https://safe-transaction-ink.safe.global/api',
 // }
@@ -31,7 +30,6 @@ const SAFE_API_NETWORK_ID: Partial<Record<SupportedChainId, string>> = {
   [SupportedChainId.POLYGON]: 'pol',
   [SupportedChainId.AVALANCHE]: 'avax',
   [SupportedChainId.BNB]: 'bnb',
-  [SupportedChainId.LINEA]: 'linea',
   [SupportedChainId.PLASMA]: 'plasma',
   [SupportedChainId.INK]: 'ink',
   [SupportedChainId.ROBINHOOD]: 'robinhood',

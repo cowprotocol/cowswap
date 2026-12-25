@@ -1,5 +1,47 @@
 # Changelog
 
+## [2.5.9](https://github.com/cowprotocol/cowswap/compare/hook-dapp-lib-v2.5.8...hook-dapp-lib-v2.5.9) (2026-12-21)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/iframe-transport@2.3.21
+
+## [2.5.8](https://github.com/cowprotocol/cowswap/compare/hook-dapp-lib-v2.5.7...hook-dapp-lib-v2.5.8) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/iframe-transport@2.3.20
+
+## [2.5.7](https://github.com/cowprotocol/cowswap/compare/hook-dapp-lib-v2.5.6...hook-dapp-lib-v2.5.7) (2026-12-10)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/iframe-transport@2.3.19
+
+## [2.5.6](https://github.com/cowprotocol/cowswap/compare/hook-dapp-lib-v2.5.5...hook-dapp-lib-v2.5.6) (2026-12-08)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/iframe-transport@2.3.18
+
+## [2.5.5](https://github.com/cowprotocol/cowswap/compare/hook-dapp-lib-v2.5.4...hook-dapp-lib-v2.5.5) (2026-12-01)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/iframe-transport@2.3.17
+
+## [2.5.4](https://github.com/cowprotocol/cowswap/compare/hook-dapp-lib-v2.5.3...hook-dapp-lib-v2.5.4) (2026-11-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/iframe-transport@2.3.16
+
 ## [2.5.3](https://github.com/cowprotocol/cowswap/compare/hook-dapp-lib-v2.5.2...hook-dapp-lib-v2.5.3) (2026-11-11)
 
 ### Patch Changes

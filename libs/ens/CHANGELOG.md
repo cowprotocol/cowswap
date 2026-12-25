@@ -1,5 +1,100 @@
 # Changelog
 
+## [4.1.2](https://github.com/cowprotocol/cowswap/compare/ens-v4.1.1...ens-v4.1.2) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-utils@4.1.2
+
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/ens-v4.1.0...ens-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/common-utils@4.1.1
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/ens-v4.0.0...ens-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/common-utils@4.1.0
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.4...ens-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/common-utils@4.0.0
+
+## [3.13.4](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.3...ens-v3.13.4) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/common-utils@3.24.1
+
+## [3.13.3](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.2...ens-v3.13.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.24.0
+
+## [3.13.2](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.1...ens-v3.13.2) (2026-11-25)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-utils@3.23.2
+  - @cowprotocol/common-const@3.26.0
+
+## [3.13.1](https://github.com/cowprotocol/cowswap/compare/ens-v3.13.0...ens-v3.13.1) (2026-11-19)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.25.0
+  - @cowprotocol/common-utils@3.23.1
+
+## [3.13.0](https://github.com/cowprotocol/cowswap/compare/ens-v3.12.4...ens-v3.13.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.24.0
+  - @cowprotocol/common-utils@3.23.0
+
 ## [3.12.4](https://github.com/cowprotocol/cowswap/compare/ens-v3.12.3...ens-v3.12.4) (2026-11-16)
 
 ### Patch Changes

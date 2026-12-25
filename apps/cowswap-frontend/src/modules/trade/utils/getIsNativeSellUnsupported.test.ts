@@ -11,7 +11,7 @@ const NATIVE_ETH = NATIVE_CURRENCIES[SupportedChainId.MAINNET] as unknown as Cur
 const SOLANA_USDC = new Token(SupportedChainId.SOLANA, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 6, 'USDC')
 
 describe('getIsNativeSellUnsupported', () => {
-  it.each([TradeType.LIMIT_ORDER, TradeType.ADVANCED_ORDERS, TradeType.YIELD])(
+  it.each([TradeType.LIMIT_ORDER, TradeType.TWAP, TradeType.DCA, TradeType.YIELD])(
     'returns true for a native sell in %s',
     (tradeType) => {
       expect(getIsNativeSellUnsupported(NATIVE_SOL, tradeType)).toBe(true)

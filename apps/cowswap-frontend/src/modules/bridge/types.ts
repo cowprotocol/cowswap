@@ -69,6 +69,7 @@ export interface SwapAndBridgeContext {
   bridgingProgressContext?: BridgingProgressContext
   statusResult?: BridgeStatusResult
   explorerUrl?: string
+  isBridgeDataUnavailable?: boolean
 }
 
 export interface SwapAndBridgeOverview<Amount = CurrencyAmount<Currency>> {

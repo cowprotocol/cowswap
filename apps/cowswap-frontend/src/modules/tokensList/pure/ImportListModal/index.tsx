@@ -1,10 +1,10 @@
 import { ReactNode, useState } from 'react'
 
 import { getTokenListViewLink, ListState, TokenLogo } from '@cowprotocol/tokens'
-import { ButtonPrimary, Modal } from '@cowprotocol/ui'
+import { ButtonPrimary, Modal, SimpleStyledText } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { AlertTriangle } from 'react-feather'
 
 import * as styledEl from './styled'
@@ -28,6 +28,7 @@ export function ImportListModal(props: ImportListModalProps): ReactNode {
   const [isAccepted, setIsAccepted] = useState(false)
 
   const viewLink = getTokenListViewLink(list.source)
+  const tokensCount = list.list.tokens.length
 
   return (
     <styledEl.Wrapper>
@@ -38,7 +39,8 @@ export function ImportListModal(props: ImportListModalProps): ReactNode {
         <TokenLogo logoURI={list.list.logoURI} size={36} />
         <div>
           <styledEl.ListTitle>
-            {list.list.name} · {list.list.tokens.length} tokens
+            {list.list.name} ·{' '}
+            <Plural value={tokensCount} one="# token" few="# tokens" many="# tokens" other="# tokens" />
           </styledEl.ListTitle>
           <styledEl.ListLink target="_blank" href={viewLink} rel="noreferrer">
             {list.source}
@@ -56,16 +58,18 @@ export function ImportListModal(props: ImportListModalProps): ReactNode {
             title={t`Import at your own risk`}
             onChange={() => setIsAccepted((state) => !state)}
           >
-            <Trans>
-              <p>
-                By adding this list you are implicitly trusting that the data is correct. Anyone can create a list,
-                including creating fake versions of existing lists and lists that claim to represent projects that do
-                not have one.
-              </p>
-              <p>
-                <strong>If you purchase a token from this list, you may not be able to sell it back.</strong>
-              </p>
-            </Trans>
+            <SimpleStyledText $spacing="wide">
+              <Trans>
+                <p>
+                  By adding this list you are implicitly trusting that the data is correct. Anyone can create a list,
+                  including creating fake versions of existing lists and lists that claim to represent projects that do
+                  not have one.
+                </p>
+                <p>
+                  <strong>If you purchase a token from this list, you may not be able to sell it back.</strong>
+                </p>
+              </Trans>
+            </SimpleStyledText>
           </styledEl.ExternalSourceAlertStyled>
           <styledEl.ActionButtonWrapper>
             <ButtonPrimary disabled={!isAccepted} onClick={() => onImport(list)}>

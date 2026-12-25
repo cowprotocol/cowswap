@@ -1,5 +1,113 @@
 # Changelog
 
+## [4.2.1](https://github.com/cowprotocol/cowswap/compare/common-const-v4.2.0...common-const-v4.2.1) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.2.1
+  - @cowprotocol/types@5.1.2
+
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/common-const-v4.1.0...common-const-v4.2.0) (2026-12-15)
+
+### Minor Changes
+
+- feat(rwa): align Stocks branding with CoW Swap
+
+- feat: extend wait n save valid to by 30 seconds (#8772)
+
+- feat(widget): allow rpc urls to be configured in the widget while on dapp mode (#8771)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.2.0
+  - @cowprotocol/types@5.1.1
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/common-const-v4.0.0...common-const-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.1.0
+  - @cowprotocol/types@5.1.0
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.26.1...common-const-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat: make the deadline at least 15 minutes when wait and save is on for eth flow (#8755)
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+- feat: Get next canonical batch time from backend API (#8670)
+
+### Patch Changes
+
+- fix(rwa): keep the trade side and token on refresh; fall back for broken token logos (#8724)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.26.1](https://github.com/cowprotocol/cowswap/compare/common-const-v3.26.0...common-const-v3.26.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@1.11.1
+  - @cowprotocol/types@4.16.1
+
+## [3.26.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.25.0...common-const-v3.26.0) (2026-11-25)
+
+### Minor Changes
+
+- feat(theme): add Vice sunset theme behind a feature flag (#8678)
+
+### Patch Changes
+
+- fix(rwa): apply geo restrictions to all RWA tokens via BFF (#8636)
+
+## [3.25.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.24.0...common-const-v3.25.0) (2026-11-19)
+
+### Minor Changes
+
+- feat(theme): cherry pick #8678 (vice theme)
+
+## [3.24.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.23.0...common-const-v3.24.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(cow-fi): add CoW Protocol on Solana landing page (#8470)
+
+- feat(cow-fi): gate GTM on cookie consent (#8606)
+
+- feat(graffiti): collaborative graffiti wall (consolidated) (#8560)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@1.11.0
+  - @cowprotocol/types@4.16.0
+
 ## [3.23.0](https://github.com/cowprotocol/cowswap/compare/common-const-v3.22.0...common-const-v3.23.0) (2026-11-16)
 
 ### Minor Changes

@@ -2,7 +2,14 @@
  * PublicKey.isOnCurve misreports every point as on-curve under jsdom, exhausting findProgramAddressSync's bumps.
  * @jest-environment node
  */
-import { Connection, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js'
+import {
+  ComputeBudgetProgram,
+  Connection,
+  PublicKey,
+  TransactionInstruction,
+  TransactionMessage,
+  VersionedTransaction,
+} from '@solana/web3.js'
 
 import { sendSolanaFlow, SolanaFlowContext } from './sendSolanaFlow'
 import { SolanaFlowStep } from './types'
@@ -17,12 +24,12 @@ const ORDER_ID = '0x' + 'ab'.repeat(32)
 
 interface Harness {
   context: SolanaFlowContext
-  sentTransactions: Transaction[]
+  sentTransactions: VersionedTransaction[]
   addTransaction: jest.Mock
 }
 
 function createHarness(): Harness {
-  const sentTransactions: Transaction[] = []
+  const sentTransactions: VersionedTransaction[] = []
 
   const connection = {
     getLatestBlockhash: jest
@@ -31,7 +38,7 @@ function createHarness(): Harness {
   } as unknown as Connection
 
   const provider = {
-    sendTransaction: jest.fn(async (transaction: Transaction) => {
+    sendTransaction: jest.fn(async (transaction: VersionedTransaction) => {
       sentTransactions.push(transaction)
 
       return SIGNATURE
@@ -51,6 +58,12 @@ function orderStep(instructions: TransactionInstruction[], summary: string): Sol
   return { instructions, summary, fundedAccounts: [], createdOrderId: ORDER_ID }
 }
 
+function plannedInstructionsOf(transaction: VersionedTransaction): TransactionInstruction[] {
+  return TransactionMessage.decompile(transaction.message).instructions.filter(
+    ({ programId }) => !programId.equals(ComputeBudgetProgram.programId),
+  )
+}
+
 function step(instructions: TransactionInstruction[], summary: string): SolanaFlowStep {
   return { instructions, summary, fundedAccounts: [] }
 }
@@ -68,7 +81,7 @@ describe('sendSolanaFlow', () => {
 
     await sendSolanaFlow(context, [step([ixA, ixB], 'Wrap 1 SOL'), step([ixC], 'Approve WSOL')])
 
-    expect(sentTransactions[0].instructions).toEqual([ixA, ixB, ixC])
+    expect(plannedInstructionsOf(sentTransactions[0])).toEqual([ixA, ixB, ixC])
   })
 
   it('records one transaction joining every step summary', async () => {

@@ -7,8 +7,9 @@ import { isRankedQuote, type QuotedToken } from '../lib/quotedTokens'
 
 import type { RwaMarketData } from '@/entities/asset'
 
-import { formatPercent, formatUsd } from '@/shared/lib/format'
+import { formatPercent } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
+import { RoundedUsd } from '@/shared/ui/rounded-value'
 import { TokenLogo } from '@/shared/ui/token-logo'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -49,7 +50,7 @@ export function TradeTokenLogo({
 }): ReactNode {
   const logoUrl = token.coingeckoId ? market?.tokens[token.coingeckoId]?.logoUrl : undefined
 
-  return <TokenLogo symbol={token.symbol} logoUrl={logoUrl} chainId={token.chainId} />
+  return <TokenLogo symbol={token.symbol} logoUrl={logoUrl} chainId={token.chainId} token={token} />
 }
 
 export function TradeTokenName({ quoted, bestQuoteLabel }: TradeTokenNameProps): ReactNode {
@@ -102,7 +103,9 @@ export function TradeTokenQuote({ quoted, stockPrice, isLoading }: TradeTokenQuo
 
   return (
     <span className={styles.quote}>
-      <span className={styles.price}>≈ {formatUsd(pricePerShare)}</span>
+      <span className={styles.price}>
+        <RoundedUsd value={pricePerShare} approximate />
+      </span>
       {premium !== null && (
         <Tooltip className={styles.premium} content={getPremiumNote(token, sharesPerToken, premium)}>
           {formatPercent(premium * 100)} vs stock

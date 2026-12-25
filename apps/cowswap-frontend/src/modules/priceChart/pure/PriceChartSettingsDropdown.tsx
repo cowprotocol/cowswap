@@ -11,6 +11,7 @@ import { SettingsButton, SettingsIcon, SettingsMenu, SettingsMenuFlyout } from '
 
 import { priceChartAutoRefreshAtom } from '../state/priceChartAutoRefreshAtom'
 import { priceChartModeAtom } from '../state/priceChartModeAtom'
+import { priceChartShowRatiosAtom } from '../state/priceChartPairAtom'
 import { priceChartSupplyVariantAtom } from '../state/priceChartSupplyVariantAtom'
 
 import type { ExpansionControl } from '../lib/priceChart.types'
@@ -23,7 +24,8 @@ export function PriceChartSettingsDropdown({ sizeControl }: PriceChartSettingsDr
   const { t } = useLingui()
   const [autoRefresh, setAutoRefresh] = useAtom(priceChartAutoRefreshAtom)
   const [chartMode, setChartMode] = useAtom(priceChartModeAtom)
-  const isUpToLarge = useMediaQuery(Media.upToLarge(false))
+  const isUpToMedium = useMediaQuery(Media.upToMedium(false))
+  const [showRatios, setShowRatios] = useAtom(priceChartShowRatiosAtom)
   const [supplyVariant, setSupplyVariant] = useAtom(priceChartSupplyVariantAtom)
 
   return (
@@ -49,7 +51,13 @@ export function PriceChartSettingsDropdown({ sizeControl }: PriceChartSettingsDr
                 checked={autoRefresh}
                 toggle={() => setAutoRefresh((value) => !value)}
               />
-              {!isUpToLarge && (
+              <SettingsBox
+                title={t`Token price ratios`}
+                tooltip={t`Show each token's price in the other token.`}
+                checked={showRatios}
+                toggle={() => setShowRatios(!showRatios)}
+              />
+              {!isUpToMedium && (
                 <SettingsBox
                   title={t`Maximum width`}
                   tooltip={t`Expand the price chart to use more space.`}

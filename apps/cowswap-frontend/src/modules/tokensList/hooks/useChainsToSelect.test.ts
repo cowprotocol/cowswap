@@ -3,6 +3,7 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useWalletInfo, WalletInfo } from '@cowprotocol/wallet'
 
 import { renderHook } from '@testing-library/react'
+import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { Field } from 'legacy/state/types'
 
@@ -44,8 +45,14 @@ jest.mock('./useSelectTokenWidgetState', () => ({
   useSelectTokenWidgetState: jest.fn(),
 }))
 
+jest.mock('entities/injectedWidget', () => ({
+  ...jest.requireActual('entities/injectedWidget'),
+  useInjectedWidgetParams: jest.fn(() => ({})),
+}))
+
 const mockUseWalletInfo = useWalletInfo as jest.MockedFunction<typeof useWalletInfo>
 const mockUseSelectTokenWidgetState = useSelectTokenWidgetState as jest.MockedFunction<typeof useSelectTokenWidgetState>
+const mockUseInjectedWidgetParams = useInjectedWidgetParams as jest.MockedFunction<typeof useInjectedWidgetParams>
 
 const { useIsBridgingEnabled, useAvailableChains } = require('@cowprotocol/common-hooks')
 const mockUseIsBridgingEnabled = useIsBridgingEnabled as jest.MockedFunction<typeof useIsBridgingEnabled>
@@ -146,7 +153,7 @@ describe('useChainsToSelect state builders', () => {
     const supportedChains = [
       createChainInfoForTests(SupportedChainId.MAINNET),
       createChainInfoForTests(SupportedChainId.BASE),
-      createChainInfoForTests(SupportedChainId.LINEA),
+      createChainInfoForTests(SupportedChainId.PLASMA),
       createChainInfoForTests(SupportedChainId.ARBITRUM_ONE),
     ]
     const bridgeChains = [
@@ -157,8 +164,8 @@ describe('useChainsToSelect state builders', () => {
 
     const state = createOutputChainsState({
       selectedTargetChainId: SupportedChainId.BASE,
-      chainId: SupportedChainId.LINEA, // Not in bridge destinations
-      currentChainInfo: createChainInfoForTests(SupportedChainId.LINEA),
+      chainId: SupportedChainId.PLASMA, // Not in bridge destinations
+      currentChainInfo: createChainInfoForTests(SupportedChainId.PLASMA),
       bridgeSupportedNetworks: bridgeChains,
       supportedChains,
       isLoading: false,
@@ -166,12 +173,12 @@ describe('useChainsToSelect state builders', () => {
     })
 
     // When the source chain isn't bridge-supported, all other chains should be disabled
-    expect(state.disabledChainIds?.has(SupportedChainId.LINEA)).toBeFalsy()
+    expect(state.disabledChainIds?.has(SupportedChainId.PLASMA)).toBeFalsy()
     expect(state.disabledChainIds?.has(SupportedChainId.MAINNET)).toBe(true)
     expect(state.disabledChainIds?.has(SupportedChainId.BASE)).toBe(true)
     expect(state.disabledChainIds?.has(SupportedChainId.ARBITRUM_ONE)).toBe(true)
     // And we should default to the source since the selected target is disabled
-    expect(state.defaultChainId).toBe(SupportedChainId.LINEA)
+    expect(state.defaultChainId).toBe(SupportedChainId.PLASMA)
   })
 
   it('disables all chains except source when source is Solana (bridge-only destination, no bridging out)', () => {
@@ -411,6 +418,7 @@ describe('useChainsToSelect hook', () => {
       isLoading: false,
     })
     mockUseRoutesAvailability.mockReturnValue(DEFAULT_ROUTES_AVAILABILITY)
+    mockUseInjectedWidgetParams.mockReturnValue({})
   })
 
   it('returns undefined for LIMIT_ORDER + OUTPUT (buy token)', () => {
@@ -427,11 +435,11 @@ describe('useChainsToSelect hook', () => {
     expect(result.current).toBeUndefined()
   })
 
-  it('returns undefined for ADVANCED_ORDERS + OUTPUT (buy token)', () => {
+  it.each([TradeType.TWAP, TradeType.DCA])('returns undefined for %s + OUTPUT (buy token)', (tradeType) => {
     mockUseSelectTokenWidgetState.mockReturnValue(
       createWidgetState({
         field: Field.OUTPUT,
-        tradeType: TradeType.ADVANCED_ORDERS,
+        tradeType,
         selectedTargetChainId: SupportedChainId.MAINNET,
       }),
     )
@@ -455,11 +463,11 @@ describe('useChainsToSelect hook', () => {
     expect(result.current).toBeUndefined()
   })
 
-  it('returns undefined for ADVANCED_ORDERS + INPUT (sell token)', () => {
+  it.each([TradeType.TWAP, TradeType.DCA])('returns undefined for %s + INPUT (sell token)', (tradeType) => {
     mockUseSelectTokenWidgetState.mockReturnValue(
       createWidgetState({
         field: Field.INPUT,
-        tradeType: TradeType.ADVANCED_ORDERS,
+        tradeType,
         selectedTargetChainId: SupportedChainId.MAINNET,
       }),
     )
@@ -497,9 +505,9 @@ describe('useChainsToSelect hook', () => {
   })
 
   it('uses oppositeToken.chainId as sourceChainId for routes availability in OUTPUT field', () => {
-    const sellTokenOnLinea = new TokenWithLogo(
+    const sellTokenOnPlasma = new TokenWithLogo(
       undefined,
-      SupportedChainId.LINEA,
+      SupportedChainId.PLASMA,
       '0x0000000000000000000000000000000000000001',
       18,
       'TKN',
@@ -512,13 +520,13 @@ describe('useChainsToSelect hook', () => {
         field: Field.OUTPUT,
         tradeType: TradeType.SWAP,
         selectedTargetChainId: SupportedChainId.BASE,
-        oppositeToken: sellTokenOnLinea,
+        oppositeToken: sellTokenOnPlasma,
       }),
     )
 
     renderHook(() => useChainsToSelect())
 
-    expect(mockUseRoutesAvailability).toHaveBeenCalledWith(SupportedChainId.LINEA, expect.any(Array))
+    expect(mockUseRoutesAvailability).toHaveBeenCalledWith(SupportedChainId.PLASMA, expect.any(Array))
   })
 
   it('returns chains for SWAP + INPUT (sell token)', () => {
@@ -539,6 +547,52 @@ describe('useChainsToSelect hook', () => {
     expect(result.current?.defaultChainId).toBe(SupportedChainId.MAINNET)
     // Verify it returns supported chains (Mainnet, Gnosis)
     expect(result.current?.chains?.some((chain) => chain.id === SupportedChainId.MAINNET)).toBe(true)
+    expect(result.current?.chains?.some((chain) => chain.id === SupportedChainId.GNOSIS_CHAIN)).toBe(true)
+  })
+
+  it('offers only the locked chain for a sell selector', () => {
+    mockUseInjectedWidgetParams.mockReturnValue({
+      lockChainId: true,
+      chainId: SupportedChainId.MAINNET,
+      sellTokensFilter: {
+        selectableChainIds: [SupportedChainId.MAINNET, SupportedChainId.GNOSIS_CHAIN],
+      },
+    })
+    mockUseSelectTokenWidgetState.mockReturnValue(
+      createWidgetState({
+        field: Field.INPUT,
+        tradeType: TradeType.SWAP,
+        selectedTargetChainId: SupportedChainId.MAINNET,
+      }),
+    )
+
+    const { result } = renderHook(() => useChainsToSelect())
+
+    expect(result.current?.chains?.map((chain) => chain.id)).toEqual([SupportedChainId.MAINNET])
+  })
+
+  it('keeps the host buy chains while the widget chain is locked', () => {
+    mockUseInjectedWidgetParams.mockReturnValue({
+      lockChainId: true,
+      chainId: SupportedChainId.MAINNET,
+      buyTokensFilter: {
+        selectableChainIds: [SupportedChainId.MAINNET, SupportedChainId.GNOSIS_CHAIN],
+      },
+    })
+    mockUseBridgeSupportedNetworks.mockReturnValueOnce({
+      data: [createChainInfoForTests(SupportedChainId.MAINNET), createChainInfoForTests(SupportedChainId.GNOSIS_CHAIN)],
+      isLoading: false,
+    })
+    mockUseSelectTokenWidgetState.mockReturnValue(
+      createWidgetState({
+        field: Field.OUTPUT,
+        tradeType: TradeType.SWAP,
+        selectedTargetChainId: SupportedChainId.MAINNET,
+      }),
+    )
+
+    const { result } = renderHook(() => useChainsToSelect())
+
     expect(result.current?.chains?.some((chain) => chain.id === SupportedChainId.GNOSIS_CHAIN)).toBe(true)
   })
 })

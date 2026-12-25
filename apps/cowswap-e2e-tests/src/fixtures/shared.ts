@@ -1,6 +1,5 @@
 import { installAllowances, type AllowancesMock } from '../mocks/allowances'
 import { installBalances, type BalancesMock } from '../mocks/balances'
-import { installBungee, type BungeeMock } from '../mocks/bridge/bungee'
 import { installNearIntents, type NearIntentsMock } from '../mocks/bridge/nearIntents'
 import { installSocketVerifier } from '../mocks/bridge/socketVerifier'
 import { installCowProtocolApi, type CowProtocolApiMock } from '../mocks/cowProtocolApi'
@@ -17,6 +16,7 @@ import { installSlippageTolerance, type SlippageToleranceMock } from '../mocks/s
 import { installUsdPrices, type UsdPricesMock } from '../mocks/usdPrices'
 import { AccountModal } from '../pages/AccountModal'
 import { AccountPage } from '../pages/AccountPage'
+import { ChainFamilySwitchModal } from '../pages/ChainFamilySwitchModal'
 import { ConfirmModal } from '../pages/ConfirmModal'
 import { HeaderPage } from '../pages/HeaderPage'
 import { LimitPage } from '../pages/LimitPage'
@@ -35,6 +35,7 @@ export interface SharedFixtures {
   accountPage: AccountPage
   accountModal: AccountModal
   confirmModal: ConfirmModal
+  chainFamilySwitchModal: ChainFamilySwitchModal
   header: HeaderPage
   rpcProxy: unknown
   setupTestConditions: SetupTestConditions
@@ -45,7 +46,6 @@ export interface SharedFixtures {
     orders: OrdersMock
     ethGetCode: EthGetCodeMock
     safeSdk: SafeSdkMock
-    bungee: BungeeMock
     nearIntents: NearIntentsMock
     launchDarkly: LaunchDarklyMock
     usdPrices: UsdPricesMock
@@ -81,6 +81,9 @@ export const sharedFixtures: Fixtures<
   },
   confirmModal: async ({ page }, use) => {
     await use(new ConfirmModal(page))
+  },
+  chainFamilySwitchModal: async ({ page }, use) => {
+    await use(new ChainFamilySwitchModal(page))
   },
   header: async ({ page }, use) => {
     await use(new HeaderPage(page))
@@ -125,7 +128,6 @@ export const sharedFixtures: Fixtures<
       // allowance and never click Approve), so this is global rather than opt-in per test.
       mockApproveSimulation(context)
       const safeSdk = installSafeSdk(context)
-      const bungee = installBungee(context)
       const nearIntents = installNearIntents(context)
       const launchDarkly = await installLaunchDarkly(context)
       const usdPrices = installUsdPrices(context)
@@ -138,7 +140,6 @@ export const sharedFixtures: Fixtures<
         orders,
         ethGetCode,
         safeSdk,
-        bungee,
         nearIntents,
         launchDarkly,
         usdPrices,
@@ -146,7 +147,6 @@ export const sharedFixtures: Fixtures<
       })
 
       ethGetCode.reset()
-      bungee.reset()
       nearIntents.reset()
       await launchDarkly.reset()
       usdPrices.reset()

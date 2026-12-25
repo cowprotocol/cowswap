@@ -34,7 +34,12 @@ import {
 import { limitPickerModeAtom } from 'modules/limitOrders/state/limitPickerModeAtom'
 import { limitRateAtom, updateLimitRateAtom } from 'modules/limitOrders/state/limitRateAtom'
 import { toFraction } from 'modules/limitOrders/utils/toFraction'
-import { priceChartModalOpenAtom, priceChartVisibleAtom, useIsPriceChartAvailable } from 'modules/priceChart'
+import {
+  priceChartModalOpenAtom,
+  priceChartVisibleAtom,
+  useIsPriceChartAvailable,
+  usePriceChartQuote,
+} from 'modules/priceChart'
 import { getPercentageRate, PRICE_PERCENTAGE_PRESETS, PricePercentageShortcuts } from 'modules/trade'
 import { useUsdAmount } from 'modules/usdAmount'
 
@@ -90,15 +95,17 @@ export function RateInput() {
 
   const [isQuoteCurrencySet, setIsQuoteCurrencySet] = useState(false)
   const [typedTrailingZeros, setTypedTrailingZeros] = useState('')
-  const [isUsdRateMode, setIsUsdRateMode] = useAtom(isLocalUsdRateModeAtom)
+  const [preferUsdRateMode, setIsUsdRateMode] = useAtom(isLocalUsdRateModeAtom)
   const [isLimitPickerMode, setLimitPickerMode] = useAtom(limitPickerModeAtom)
-  const isUpToLarge = useMediaQuery(Media.upToLarge(false))
+  const isUpToMedium = useMediaQuery(Media.upToMedium(false))
   const isPriceChartAvailable = useIsPriceChartAvailable()
   const setChartModalOpen = useSetAtom(priceChartModalOpenAtom)
   const setChartVisible = useSetAtom(priceChartVisibleAtom)
 
   // Limit order state
   const { inputCurrency, outputCurrency, inputCurrencyAmount, outputCurrencyAmount } = useLimitOrdersDerivedState()
+  const { quoteCurrency: chartQuoteCurrency } = usePriceChartQuote(inputCurrency, outputCurrency)
+  const isUsdRateMode = preferUsdRateMode && !(isLimitPickerMode && chartQuoteCurrency)
   const rateImpact = useRateImpact()
   const priceChangePercent = useRateImpact(isInverted)
   const areBothCurrencies = !!inputCurrency && !!outputCurrency
@@ -449,8 +456,8 @@ export function RateInput() {
                     aria-pressed={isLimitPickerMode}
                     onClick={() => {
                       if (!isLimitPickerMode) {
-                        setIsUsdRateMode(true)
-                        if (isUpToLarge) {
+                        setIsUsdRateMode(!chartQuoteCurrency)
+                        if (isUpToMedium) {
                           setChartModalOpen(true)
                         } else {
                           setChartVisible(true)

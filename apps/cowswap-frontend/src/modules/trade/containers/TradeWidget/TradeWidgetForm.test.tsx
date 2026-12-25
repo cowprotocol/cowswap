@@ -57,13 +57,13 @@ jest.mock('@cowprotocol/wallet', () => ({
 
 jest.mock('@cowprotocol/ui', () => ({
   ButtonOutlined: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Media: { upToSmall: () => '', upToLarge: () => '' },
+  Media: { upToSmall: () => '', upToMedium: () => '' },
 }))
 
 // ─── Module mocks ──────────────────────────────────────────────────────────
 
 jest.mock('modules/account', () => ({ useToggleAccountModal: () => jest.fn() }))
-jest.mock('modules/captcha', () => ({ CaptchaWidget: () => <div data-testid="captcha-widget" /> }))
+jest.mock('modules/captcha', () => ({ CaptchaSlot: () => <div data-testid="captcha-slot" /> }))
 jest.mock('modules/injectedWidget', () => ({ useInjectedWidgetParams: () => ({}) }))
 jest.mock('modules/tokensList', () => ({ useOpenTokenSelectWidget: () => jest.fn() }))
 jest.mock('modules/trade', () => ({
@@ -108,6 +108,8 @@ jest.mock('../../state/alternativeOrder', () => ({
 }))
 
 // ─── Child component mocks ─────────────────────────────────────────────────
+
+jest.mock('../TwapWalletAnnouncement/TwapWalletAnnouncement.container', () => ({ TwapWalletAnnouncement: () => null }))
 
 jest.mock('../../pure/SetRecipient', () => ({
   SetRecipient: () => <div data-testid="set-recipient" />,
@@ -339,7 +341,7 @@ describe('TradeWidgetForm — captcha', () => {
     )
 
     expect(screen.getByTestId('bottom-content')).toBeTruthy()
-    expect(screen.getByTestId('captcha-widget')).toBeTruthy()
+    expect(screen.getByTestId('captcha-slot')).toBeTruthy()
     expect(screen.getByTestId('action-button')).toBeTruthy()
   })
 
@@ -348,6 +350,6 @@ describe('TradeWidgetForm — captcha', () => {
 
     renderWithI18n(<TradeWidgetForm {...buildProps()} />)
 
-    expect(screen.queryByTestId('captcha-widget')).toBeNull()
+    expect(screen.queryByTestId('captcha-slot')).toBeNull()
   })
 })

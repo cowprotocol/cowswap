@@ -19,15 +19,11 @@ import { useTradeNavigate } from 'common/modules/tradeNavigation'
 import { getUiOrderType } from 'utils/orderUtils/getUiOrderType'
 
 import { OrderStatusEvents } from '../../events/events'
+import { OrderLinkWrapper } from '../../pure/commonStyled'
 import { OrderNotification } from '../OrderNotification'
 
 const RecreateOrderButton = styled(LinkStyledButton)`
   font-weight: 500;
-  text-decoration: underline;
-
-  &:hover {
-    text-decoration: none;
-  }
 `
 
 interface ExpiredOrderNotificationProps {
@@ -53,7 +49,7 @@ export function ExpiredOrderNotification({ payload }: ExpiredOrderNotificationPr
       onExplorerClick={dismissNotification}
       bottomContent={
         canRecreate && (
-          <p>
+          <OrderLinkWrapper>
             <RecreateOrderButton
               onClick={() => {
                 dismissNotification()
@@ -66,9 +62,9 @@ export function ExpiredOrderNotification({ payload }: ExpiredOrderNotificationPr
                 )
               }}
             >
-              <Trans>Recreate</Trans> <Trans>order</Trans>
+              <Trans>Recreate order</Trans>
             </RecreateOrderButton>
-          </p>
+          </OrderLinkWrapper>
         )
       }
     />

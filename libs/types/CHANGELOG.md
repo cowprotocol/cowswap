@@ -1,5 +1,71 @@
 # Changelog
 
+## [5.1.2](https://github.com/cowprotocol/cowswap/compare/types-v5.1.1...types-v5.1.2) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.2.1
+
+## [5.1.1](https://github.com/cowprotocol/cowswap/compare/types-v5.1.0...types-v5.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.2.0
+
+## [5.1.0](https://github.com/cowprotocol/cowswap/compare/types-v5.0.0...types-v5.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.1.0
+
+## [5.0.0](https://github.com/cowprotocol/cowswap/compare/types-v4.16.1...types-v5.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.0.0
+
+## [4.16.1](https://github.com/cowprotocol/cowswap/compare/types-v4.16.0...types-v4.16.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@1.11.1
+
+## [4.16.0](https://github.com/cowprotocol/cowswap/compare/types-v4.15.1...types-v4.16.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/currency@1.11.0
+
 ## [4.15.1](https://github.com/cowprotocol/cowswap/compare/types-v4.15.0...types-v4.15.1) (2026-11-11)
 
 ### Patch Changes

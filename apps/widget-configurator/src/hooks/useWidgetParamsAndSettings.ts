@@ -2,28 +2,15 @@ import { useEffect, useState, useTransition } from 'react'
 
 import { CowSwapWidgetParams, TradeType, WidgetHookEvents } from '@cowprotocol/widget-lib'
 
+import { getRpcUrlsParam } from '../components/forms/advanced/AdvancedSectionForm.utils'
+import { getPrioritizedTokensParam } from '../components/forms/tokens/TokensSectionForm.utils'
 import { scopeConfiguratorAppCode } from '../configurator.constants'
 import { ConfiguratorState } from '../configurator.types'
 import { CONFIGURATOR_DEFAULT_WIDGET_BASE_URL } from '../utils/base-url/baseUrl'
 import { getLegacyIframeDimensionParams } from '../utils/legacyIframeDimensions/legacyIframeDimensions.utils'
 
-export function useWidgetParams(configuratorState: ConfiguratorState | null): [CowSwapWidgetParams | null, boolean] {
-  const [isPending, startTransition] = useTransition()
-  const [debouncedConfiguratorState, setDebouncedConfiguratorState] = useState<CowSwapWidgetParams | null>(() =>
-    buildWidgetParams(configuratorState),
-  )
-
-  useEffect(() => {
-    startTransition(() => {
-      setDebouncedConfiguratorState(buildWidgetParams(configuratorState))
-    })
-  }, [configuratorState])
-
-  return [debouncedConfiguratorState, isPending]
-}
-
 // eslint-disable-next-line max-lines-per-function
-function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwapWidgetParams | null {
+export function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwapWidgetParams | null {
   if (!configuratorState) return null
 
   const {
@@ -38,7 +25,9 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     enabledTradeTypes,
     currentTradeType,
     chainId,
+    targetChainId,
     disableCrossChainSwap,
+    enableSolana,
     slippage, // TODO: Defined but not in form.
 
     // Tokens:
@@ -49,6 +38,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     buyTokenAmount,
     tokenListUrls,
     customTokens,
+    prioritizedTokensText,
 
     // Theme Colors:
 
@@ -68,6 +58,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     disableToastMessages,
     disableProgressBar,
     disablePostTradeTips,
+    disableFeatureTips,
     disablePricePercentageShortcuts,
     disableTokenImport,
     disableSwitchingTokens,
@@ -100,6 +91,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     // Advanced:
 
     baseUrl: rawBaseUrl,
+    rpcUrlsText,
     enabledWidgetHooks,
     rawParams,
   } = configuratorState
@@ -122,7 +114,9 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     enabledTradeTypes,
     tradeType: currentTradeType,
     chainId,
+    targetChainId: targetChainId !== chainId ? targetChainId : undefined,
     disableCrossChainSwap,
+    enableSolana,
     slippage, // TODO: Defined but not in the form.
 
     // Tokens:
@@ -133,6 +127,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     buyTokenLists: getTokenListsParam(tokenListUrls, 'enabledForBuy'),
     tokenLists: getTokenListsParam(tokenListUrls, 'enabled'),
     customTokens,
+    prioritizedTokens: getPrioritizedTokensParam(prioritizedTokensText),
 
     // Theme Colors:
 
@@ -151,6 +146,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     disableProgressBar,
     disableSwitchingTokens,
     disablePostTradeTips,
+    disableFeatureTips,
     disablePricePercentageShortcuts: disablePricePercentageShortcuts || !enabledTradeTypes.includes(TradeType.LIMIT),
     disableTokenImport,
     hideRecentTokens,
@@ -181,12 +177,27 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     // Advanced:
 
     baseUrl,
+    rpcUrls: getRpcUrlsParam(widgetMode, rpcUrlsText),
     hooks: getWidgetHooks(enabledWidgetHooks),
     ...rawParams,
     ...window.cowSwapWidgetParams,
   }
 }
 
+export function useWidgetParams(configuratorState: ConfiguratorState | null): [CowSwapWidgetParams | null, boolean] {
+  const [isPending, startTransition] = useTransition()
+  const [debouncedConfiguratorState, setDebouncedConfiguratorState] = useState<CowSwapWidgetParams | null>(() =>
+    buildWidgetParams(configuratorState),
+  )
+
+  useEffect(() => {
+    startTransition(() => {
+      setDebouncedConfiguratorState(buildWidgetParams(configuratorState))
+    })
+  }, [configuratorState])
+
+  return [debouncedConfiguratorState, isPending]
+}
 function confirmWidgetHookAction(message: string): boolean {
   return prompt(message) === 'ok'
 }

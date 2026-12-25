@@ -1,7 +1,6 @@
 import { useAtom, useSetAtom } from 'jotai'
 import { ReactNode, useEffect, useRef } from 'react'
 
-import { usePrevious } from '@cowprotocol/common-hooks'
 import { deepEqual } from '@cowprotocol/common-utils'
 import { getParentOrigin } from '@cowprotocol/iframe-transport'
 import {
@@ -12,17 +11,20 @@ import {
   WidgetMethodsListen,
 } from '@cowprotocol/widget-lib'
 
-import * as Sentry from '@sentry/browser'
-import { injectedWidgetParamsAtom } from 'entities/injectedWidget'
+import { injectedWidgetParamsAtom, setWidgetLocale } from 'entities/injectedWidget'
 
 import { useNavigate } from 'common/hooks/useNavigate'
 import { TRADE_URL_FORCE_NAVIGATE_KEY } from 'common/modules/tradeNavigation'
 
 import { IframeResizer } from './IframeResizer'
 
+import { drainEarlyWidgetMessages } from '../../../earlyWidgetMessages'
+import { useListenCloseAllModals } from '../hooks/useListenCloseAllModals'
+import { useReportDiscardedPartnerFee } from '../hooks/useReportDiscardedPartnerFee'
 import { WidgetParamsErrorsScreen } from '../pure/WidgetParamsErrorsScreen'
 import { injectedWidgetHooksEnabledAtom } from '../state/injectedWidgetHooksEnabledAtom'
 import { injectedWidgetMetaDataAtom } from '../state/injectedWidgetMetaDataAtom'
+import { getCurrentLocationWithTheme, isThemeOnlyWidgetUpdate } from '../utils/themeOnlyWidgetUpdate.utils'
 import { validateWidgetParams } from '../utils/validateWidgetParams'
 import {
   cacheWidgetMessage,
@@ -37,12 +39,21 @@ import {
   const parent = window.parent
   const parentOrigin = getParentOrigin()
 
-  if (!parent || !isInIframe || !parentOrigin) return
+  if (!parent || !isInIframe || !parentOrigin) {
+    drainEarlyWidgetMessages()
+    return
+  }
+
+  window.addEventListener('message', cacheWidgetMessage)
+
+  // Messages posted on iframe `load` land before this chunk evaluates. The entry module buffered them.
+  drainEarlyWidgetMessages().forEach((event) => {
+    cacheWidgetMessage(event)
+  })
 
   /**
    * To avoid delays, immediately send an activation message and start listening messages
    */
-  window.addEventListener('message', cacheWidgetMessage)
   widgetIframeTransport.postMessageToWindow(parent, WidgetMethodsEmit.ACTIVATE, void 0, parentOrigin)
 
   /**
@@ -85,8 +96,9 @@ export function InjectedWidgetUpdater(): ReactNode {
   ] = useAtom(injectedWidgetParamsAtom)
   const setHooksEnabled = useSetAtom(injectedWidgetHooksEnabledAtom)
   const updateMetaData = useSetAtom(injectedWidgetMetaDataAtom)
+  useListenCloseAllModals()
+  useReportDiscardedPartnerFee(appCode, partnerFee)
 
-  const prevPartnerFee = usePrevious(partnerFee)
   const navigate = useNavigate()
   const prevData = useRef<UpdateParamsPayload | null>(null)
   const isReadySentRef = useRef(false)
@@ -113,19 +125,23 @@ export function InjectedWidgetUpdater(): ReactNode {
         return
       }
 
+      if (isThemeOnlyWidgetUpdate(prevData.current, data)) {
+        prevData.current = data
+        navigate(getCurrentLocationWithTheme(data.urlParams.search), { replace: true })
+        return
+      }
+
       // Update params
       prevData.current = data
 
       const appParams = data.appParams
-      const hooksEnabled = new URLSearchParams(data.urlParams.search).get('hooksEnabled') === 'true'
+      const urlQuery = new URLSearchParams(data.urlParams.search)
+      setWidgetLocale(urlQuery.get('lng'))
 
       const errors = validateWidgetParams(appParams)
-      setHooksEnabled(hooksEnabled)
+      setHooksEnabled(urlQuery.get('hooksEnabled') === 'true')
 
-      updateParams({
-        params: appParams,
-        errors,
-      })
+      updateParams({ params: appParams, errors })
 
       navigate(withForceTradeNavigate(data.urlParams), { replace: true })
     }
@@ -161,40 +177,19 @@ export function InjectedWidgetUpdater(): ReactNode {
       clearCachedWidgetMessage(method)
     })
 
+    // Do not wrap this in `requestAnimationFrame`, as it does not run while this iframe is `display: none`, which is how the host shows the load error:
     const parent = window.parent !== window.self ? window.parent : null
-    const frameId = window.requestAnimationFrame(() => {
-      if (!parent || isReadySentRef.current) return
 
+    if (parent && !isReadySentRef.current) {
       isReadySentRef.current = true
       widgetIframeTransport.postMessageToWindow(parent, WidgetMethodsEmit.READY, void 0, parentOrigin)
-    })
+    }
 
     return () => {
-      window.cancelAnimationFrame(frameId)
       widgetIframeTransport.stopListeningWindowListener(window, updateParamsListener)
       widgetIframeTransport.stopListeningWindowListener(window, updateAppDataListener)
     }
   }, [setHooksEnabled, updateMetaData, navigate, updateParams])
-
-  // Log an error when partnerFee was set and then discarded
-  useEffect(() => {
-    if (!appCode) return
-
-    if (prevPartnerFee && !partnerFee) {
-      const sentryError = Object.assign(
-        new Error(`AppCode: ${appCode}, BPS: ${prevPartnerFee.bps}, recipient: ${prevPartnerFee.recipient}`),
-        {
-          name: 'PartnerFeeDiscarded',
-        },
-      )
-
-      Sentry.captureException(sentryError, {
-        tags: {
-          errorType: 'PartnerFeeDiscarded',
-        },
-      })
-    }
-  }, [appCode, partnerFee, prevPartnerFee])
 
   return (
     <>

@@ -1,6 +1,8 @@
 import { OrderKind } from '@cowprotocol/cow-sdk'
 
-import { RoutesValues } from 'common/constants/routes'
+import { generatePath, type Params } from 'react-router'
+
+import { Routes, RoutesValues } from 'common/constants/routes'
 
 import { TradeUrlParams } from '../types'
 
@@ -9,6 +11,11 @@ export function addChainIdToRoute(route: RoutesValues, chainId: string | undefin
     .replace('/:chainId?', chainId ? `/${encodeURIComponent(chainId)}` : '')
     .replace('/:inputCurrencyId?', '')
     .replace('/:outputCurrencyId?', '')
+}
+
+export function getAdvancedOrderPath(route: typeof Routes.TWAP | typeof Routes.DCA, params: Params): string {
+  const { chainId = null, inputCurrencyId = null, outputCurrencyId = null } = params
+  return generatePath(route, { chainId, inputCurrencyId, outputCurrencyId })
 }
 
 /**

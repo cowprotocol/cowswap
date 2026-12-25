@@ -46,6 +46,7 @@ export function quoteUsingSameParameters(
       [bridgeTradeParams.bridgeRecipient === nextParams.bridgeRecipient, 'bridgeRecipient'],
       // Use currentParams.slippageBps since bridgeTradeParams doesn't preserve slippageBps when auto-slippage is enabled
       [slippageCheck, 'slippageBps', currentParams.slippageBps, nextParams.swapSlippageBps],
+      [isSignedSlippageWithinQuote(currentParams.slippageBps, appData), 'signedSlippageBps'],
       [areAddressesEqual(currentParams.sellToken, nextParams.sellTokenAddress), 'sellToken'],
       [bridgeTradeParams.sellTokenChainId === nextParams.sellTokenChainId, 'sellTokenChainId'],
       [areAddressesEqual(bridgeTradeParams.buyTokenAddress, nextParams.buyTokenAddress), 'buyTokenAddress'],
@@ -61,9 +62,10 @@ export function quoteUsingSameParameters(
     return changes.length === 0
   }
 
-  // A Solana quote has no appData (the request always sends an empty one), so it can never differ by appData
+  // The SDK deducts a Solana quote's partner fee from the amounts it signs, and building the order
+  // keeps those amounts, so a fee change must requote. The rest of the app data does not affect them.
   const { isEqual: isAppDataEqual, diff: appDataDiff } = isSolanaQuoteAndPost(currentQuote.quote)
-    ? { isEqual: true, diff: undefined }
+    ? comparePartnerFee(currentAppData, appData)
     : compareAppDataWithoutQuoteData(currentAppData, appData)
 
   const cases = [
@@ -117,6 +119,16 @@ function compareAppDataWithoutQuoteData(
   return { isEqual: aMetaData === bMetaData, diff: [aMetaData, bMetaData] }
 }
 
+function comparePartnerFee(
+  a: AppDataInfo['doc'] | undefined,
+  b: AppDataInfo['doc'] | undefined,
+): { isEqual: boolean; diff?: string[] } {
+  const aFee = jsonStringify(a?.metadata.partnerFee ?? null)
+  const bFee = jsonStringify(b?.metadata.partnerFee ?? null)
+
+  return { isEqual: aFee === bFee, diff: [aFee, bFee] }
+}
+
 /**
  * Compares slippage values only if they are set in both current and next params
  *
@@ -138,6 +150,21 @@ function isSameSlippage(
   if (isSolanaQuoteAndPost(currentQuote.quote)) return currentSlippageBps === nextParams.swapSlippageBps
 
   return !!hasSmartSlippage || compareSlippage(currentSlippageBps, nextParams.swapSlippageBps)
+}
+
+// The SDK signs the bridge hook with the quote's slippage, so the order must not allow more
+function isSignedSlippageWithinQuote(
+  quoteSlippageBps: number | undefined,
+  appData: AppDataInfo['doc'] | undefined,
+): boolean {
+  return (appData?.metadata.quote?.slippageBips ?? 0) <= (quoteSlippageBps ?? 0)
+}
+
+function readEnableWaitForCow(metadata: AppDataInfo['doc']['metadata']): boolean | undefined {
+  if (!('enableWaitForCow' in metadata)) return undefined
+
+  const value = (metadata as { enableWaitForCow?: unknown }).enableWaitForCow
+  return typeof value === 'boolean' ? value : undefined
 }
 
 function removeBridgePostHook(
@@ -182,6 +209,7 @@ function removeQuoteMetadata(appData: AppDataInfo['doc']): string {
       hooks: hooks ?? undefined,
       referrer: referrer ?? undefined,
       replacedOrder: replacedOrder ?? undefined,
+      enableWaitForCow: readEnableWaitForCow(fullMetadata),
     },
   }
   return jsonStringify(obj)

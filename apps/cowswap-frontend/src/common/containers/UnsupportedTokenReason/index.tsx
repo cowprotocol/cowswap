@@ -1,14 +1,35 @@
 import { ReactNode } from 'react'
 
+import { MessageDescriptor } from '@lingui/core'
+
 import { bpsToPercent, formatPercent } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 
-import { Trans } from '@lingui/react/macro'
+import { msg } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 
 import { useSolanaTransferFeeBps } from 'common/hooks/useSolanaTransferFeeBps'
 
-const DENY_LISTED_REASON = 'token is deny listed'
+const KNOWN_REASONS = new Map<string, MessageDescriptor>([
+  ['token is deny listed', msg({ message: '{symbol} is unsupported: the token is on the denylist.' })],
+  [
+    'not a mint of the SPL Token or Token-2022 program',
+    msg({
+      message: '{symbol} is unsupported: not a mint of the SPL Token or Token-2022 program',
+    }),
+  ],
+  ['Token-2022 transfer fee', msg({ message: '{symbol} is unsupported: Token-2022 transfer fee' })],
+  ['Token-2022 transfer hook program', msg({ message: '{symbol} is unsupported: Token-2022 transfer hook program' })],
+  ['Token-2022 mint is paused', msg({ message: '{symbol} is unsupported: Token-2022 mint is paused' })],
+  [
+    'Token-2022 non-transferable extension',
+    msg({
+      message: '{symbol} is unsupported: Token-2022 non-transferable extension',
+    }),
+  ],
+  ['new token accounts start frozen', msg({ message: '{symbol} is unsupported: new token accounts start frozen' })],
+])
 
 interface UnsupportedTokenReasonProps {
   chainId: SupportedChainId
@@ -17,6 +38,7 @@ interface UnsupportedTokenReasonProps {
 }
 
 export function UnsupportedTokenReason({ chainId, token, reason }: UnsupportedTokenReasonProps): ReactNode {
+  const { i18n } = useLingui()
   const transferFeeBps = useSolanaTransferFeeBps(chainId, token.address)
   const symbol = token.symbol
 
@@ -30,8 +52,12 @@ export function UnsupportedTokenReason({ chainId, token, reason }: UnsupportedTo
     )
   }
 
-  if (reason === DENY_LISTED_REASON) {
-    return <Trans>{symbol} is unsupported: the token is on the denylist.</Trans>
+  const knownReason = reason ? KNOWN_REASONS.get(reason) : undefined
+
+  if (knownReason) {
+    const message = { ...knownReason, values: { symbol } }
+
+    return i18n._(message)
   }
 
   if (reason) {

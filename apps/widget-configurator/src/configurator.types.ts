@@ -33,6 +33,7 @@ export interface ConfiguratorFormValues {
   currentTradeType: TradeType
   chainId: SupportedChainId
   disableCrossChainSwap: boolean
+  enableSolana: boolean
   // slippage?: SlippageConfig // TODO: Not used for whatever reason.
 
   // Tokens:
@@ -41,8 +42,11 @@ export interface ConfiguratorFormValues {
   sellTokenAmount: number
   buyToken: string
   buyTokenAmount: number
+  /** Chain of `buyToken` when it is a bridge destination. Only ever adopted from the widget. */
+  targetChainId?: SupportedChainId
   tokenListUrls: TokenListItem[]
   customTokens: TokenInfo[]
+  prioritizedTokensText: Partial<Record<SupportedChainId, string>>
 
   // Theme Colors:
 
@@ -61,6 +65,7 @@ export interface ConfiguratorFormValues {
 
   disableProgressBar: boolean
   disablePostTradeTips: boolean
+  disableFeatureTips: boolean
   disablePricePercentageShortcuts: boolean
   disableTokenImport: boolean
   disableSwitchingTokens: boolean
@@ -95,6 +100,7 @@ export interface ConfiguratorFormValues {
 
   sdkVersion: WidgetSdkVersion
   baseUrl: string | null
+  rpcUrlsText: Partial<Record<SupportedChainId, string>>
   enabledWidgetHooks: WidgetHookEvents[]
   rawParamsJson: string | null
 }

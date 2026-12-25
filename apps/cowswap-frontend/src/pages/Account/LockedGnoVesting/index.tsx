@@ -18,7 +18,7 @@ import {
 import { SupportedChainId as ChainId } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { Command } from '@cowprotocol/types'
-import { ButtonPrimary, ButtonSize, HoverTooltip, TokenAmount } from '@cowprotocol/ui'
+import { ButtonPrimary, ButtonSize, HoverTooltip, SimpleStyledText, TokenAmount } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { t } from '@lingui/core/macro'
@@ -58,6 +58,7 @@ const LockedGnoVesting: React.FC<Props> = ({ openModal, closeModal, vested, allo
   const unvested = allocated.subtract(vested)
   const previousAccount = usePrevious(account)
   const claimableAmount = vested.subtract(claimed)
+  const vestingStartDate = formatDateWithTimezone(LOCKED_GNO_VESTING_START_DATE)
 
   const canClaim =
     !loading &&
@@ -190,17 +191,17 @@ const LockedGnoVesting: React.FC<Props> = ({ openModal, closeModal, vested, allo
               <HoverTooltip
                 wrapInContainer
                 content={
-                  <div>
+                  <SimpleStyledText>
                     <p>
                       <Trans>
-                        <strong>COW vesting from the GNO lock</strong> is vested linearly over four years, starting on
-                      </Trans>{' '}
-                      {formatDateWithTimezone(LOCKED_GNO_VESTING_START_DATE)}.
+                        <strong>COW vesting from the GNO lock</strong> is vested linearly over four years, starting on{' '}
+                        {vestingStartDate}.
+                      </Trans>
                     </p>
                     <p>
                       <Trans>Each time you claim, you will receive the entire claimable amount.</Trans>
                     </p>
-                  </div>
+                  </SimpleStyledText>
                 }
               >
                 <HelpCircle size={14} />

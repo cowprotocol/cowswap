@@ -1,4 +1,4 @@
-import { OrderClass, OrderKind, OrderStatus as RawOrderStatus, SigningScheme } from '@cowprotocol/cow-sdk'
+import { OrderKind, OrderStatus as RawOrderStatus, SigningScheme } from '@cowprotocol/cow-sdk'
 
 import { transformOrder } from 'utils'
 
@@ -113,11 +113,8 @@ describe('toRawOrder', () => {
     expect(toRawOrder({ ...SOLANA_ORDER, status: 'cancelled' }).invalidated).toBe(true)
   })
 
-  it('describes the order as an on-chain authorised market swap', () => {
-    const order = toRawOrder(SOLANA_ORDER)
-
-    expect(order.signingScheme).toBe(SigningScheme.PRESIGN)
-    expect(order.class).toBe(OrderClass.MARKET)
+  it('describes the order as authorised on-chain', () => {
+    expect(toRawOrder(SOLANA_ORDER).signingScheme).toBe(SigningScheme.PRESIGN)
   })
 })
 

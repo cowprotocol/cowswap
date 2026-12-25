@@ -151,7 +151,10 @@ export function CoWAmmBannerContent({
           ) : isCowAmmAverageBetter && averageProvidersNames ? (
             averageYieldText
           ) : (
-            t`pools available to get yield on your assets!`
+            t({
+              message: 'pools available to get yield on your assets!',
+              comment: 'Shown under a large number, e.g. 12+',
+            })
           )}
         </TextFit>
       </span>

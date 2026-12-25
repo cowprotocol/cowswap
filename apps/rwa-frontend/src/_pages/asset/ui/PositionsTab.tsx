@@ -11,7 +11,8 @@ import type { AccountBalances } from '@/widgets/account'
 
 import { assetQueryAtomFamily, DividendNotes, type RwaAsset, type RwaToken } from '@/entities/asset'
 import { getChainLabel } from '@/shared/lib/chain'
-import { formatTokenAmount, formatUsd } from '@/shared/lib/format'
+import { formatExactTokenAmount, formatTokenAmount } from '@/shared/lib/format'
+import { RoundedUsd, RoundedValue } from '@/shared/ui/rounded-value'
 import { StatusMessage } from '@/shared/ui/status-message'
 
 interface PositionsTabProps {
@@ -48,8 +49,14 @@ export function PositionsTab({ asset, balances: { positions, error } }: Position
                     <span className={styles.secondary}>{token.name}</span>
                   </td>
                   <td>{getChainLabel(token.chainId)}</td>
-                  <td className={styles.numeric}>{formatTokenAmount(balance, token.decimals)}</td>
-                  <td className={styles.numeric}>{formatUsd(getPositionValue(token, balance, market))}</td>
+                  <td className={styles.numeric}>
+                    <RoundedValue exact={formatExactTokenAmount(balance, token.decimals)}>
+                      {formatTokenAmount(balance, token.decimals)}
+                    </RoundedValue>
+                  </td>
+                  <td className={styles.numeric}>
+                    <RoundedUsd value={getPositionValue(token, balance, market)} />
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -1,6 +1,6 @@
 import { SWR_NO_REFRESH_OPTIONS } from '@cowprotocol/common-const'
 import { CowEnv } from '@cowprotocol/cow-sdk'
-import { CrossChainOrder, getCrossChainOrder, BridgeStatus } from '@cowprotocol/sdk-bridging'
+import { BridgeOrderParsingError, CrossChainOrder, getCrossChainOrder, BridgeStatus } from '@cowprotocol/sdk-bridging'
 
 import ms from 'ms.macro'
 import { orderBookApi, knownBridgeProviders } from 'sdk/cowSdk'
@@ -45,7 +45,12 @@ export function useCrossChainOrder(orderId: string | undefined): SWRResponse<Cro
         })
       }
 
-      return getOrder('prod').catch(() => getOrder('staging'))
+      return getOrder('prod').catch((prodError: unknown) =>
+        getOrder('staging').catch((stagingError: unknown) => {
+          // A prod order fails on staging as not found, which would hide that prod can't parse it
+          throw prodError instanceof BridgeOrderParsingError ? prodError : stagingError
+        }),
+      )
     },
     swrOptions,
   )

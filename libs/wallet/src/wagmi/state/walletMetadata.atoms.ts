@@ -66,6 +66,14 @@ export const isSafeViaWcAtom = atom((get) => {
 })
 
 /**
+ * True for a Safe App, a Safe over WalletConnect, or a wallet whose Safe info has loaded.
+ * Unresolved checks stay false.
+ */
+export const isAnySafeAtom = atom((get): boolean => {
+  return get(isSafeWalletAtom) || get(isSafeAppAtom) === true || get(isSafeViaWcAtom) === true
+})
+
+/**
  * True when the connected wallet cannot change networks.
  * Safe Apps and WalletConnect sessions whose peer name includes "safe" cannot switch.
  * Rabby, injected imported Safes (for example Ambire), and other wallets can.

@@ -35,6 +35,7 @@ import { LimitOrdersProps, limitOrdersPropsChecker } from './limitOrdersPropsChe
 import * as styledEl from './styled'
 
 import { useHandleOrderPlacement } from '../../hooks/useHandleOrderPlacement'
+import { useIsWidgetUnlocked } from '../../hooks/useIsWidgetUnlocked'
 import { useLimitOrdersDerivedState } from '../../hooks/useLimitOrdersDerivedState'
 import { LimitOrdersFormState, useLimitOrdersFormState } from '../../hooks/useLimitOrdersFormState'
 import { useUpdateLimitOrdersRawState } from '../../hooks/useLimitOrdersRawState'
@@ -59,9 +60,9 @@ export function LimitOrdersWidget(): ReactElement {
     inputCurrencyFiatAmount,
     outputCurrencyFiatAmount,
     recipient,
-    isUnlocked,
     orderKind,
   } = useLimitOrdersDerivedState()
+  const isUnlocked = useIsWidgetUnlocked()
   const settingsState = useAtomValue(limitOrdersSettingsAtom)
   const isSell = isSellOrder(orderKind)
   const { feeAmount } = useAtomValue(limitRateAtom)

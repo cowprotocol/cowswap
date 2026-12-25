@@ -6,7 +6,7 @@ import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { getAddress } from '@cowprotocol/common-utils'
 import { renderTooltip } from '@cowprotocol/ui'
 import { isSafeViaWcAtom, isSafeWalletAtom, useWalletInfo } from '@cowprotocol/wallet'
-import { TradeType } from '@cowprotocol/widget-lib'
+import { TradeType as WidgetTradeType } from '@cowprotocol/widget-lib'
 
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
 import { AffiliateTraderRewardsRow, useIsRewardsRowEnabled } from 'modules/affiliate'
@@ -24,9 +24,9 @@ import {
 import { TwapFormState } from 'modules/twap/pure/PrimaryActionButton/getTwapFormState'
 import { TwapWorstAcceptedPriceInput } from 'modules/twap/pure/TwapWorstAcceptedPriceInput/TwapWorstAcceptedPriceInput.pure'
 
-import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { usePrice } from 'common/hooks/usePrice'
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
+import { TradeType } from 'common/modules/tradeNavigation'
 import { RateInfo } from 'common/pure/RateInfo'
 
 import * as styledEl from './styled'
@@ -48,6 +48,7 @@ import { twapOrdersSettingsAtom, updateTwapOrdersSettingsAtom } from '../../stat
 import { deadlinePartsDisplay } from '../../utils/deadlinePartsDisplay'
 import { ActionButtons } from '../ActionButtons'
 import { AmountParts } from '../AmountParts'
+import { twapFieldRowStackCss } from '../twapFieldRowStack.constants'
 import { TwapFormWarnings } from '../TwapFormWarnings/TwapFormWarnings.container'
 
 export type { LabelTooltip, LabelTooltipContent, LabelTooltipFn, LabelTooltipItems } from './tooltips'
@@ -71,7 +72,8 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
 
   const { numberOfPartsValue, deadline, customDeadline, isCustomDeadline } = useAtomValue(twapOrdersSettingsAtom)
 
-  const { inputCurrency, outputCurrency, inputCurrencyAmount, outputCurrencyAmount } = useAdvancedOrdersDerivedState()
+  const { inputCurrency, outputCurrency, inputCurrencyAmount, outputCurrencyAmount, tradeType } =
+    useAdvancedOrdersDerivedState()
   const { updateState } = useTradeState()
   const isFallbackHandlerRequired = useIsFallbackHandlerRequired()
   const isFallbackHandlerCompatible = useIsFallbackHandlerCompatible()
@@ -96,8 +98,10 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
     receiveAmountInfo?.amountsToSign.buyAmount,
   )
 
-  const widgetDeadline = useInjectedWidgetDeadline(TradeType.ADVANCED)
+  const isDca = tradeType === TradeType.DCA
+  const widgetDeadline = useInjectedWidgetDeadline(WidgetTradeType.ADVANCED)
 
+  const category = tradeType ?? TradeType.TWAP
   const cowAnalytics = useCowAnalytics()
   const { trackTwapTabOpened } = useTwapDemandAnalytics()
 
@@ -133,36 +137,47 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
   // Reset warnings flags once on start
   useEffect(() => {
     updateSettingsState({ isFallbackHandlerSetupAccepted: false })
-    cowAnalytics.sendEvent({
-      category: CowSwapAnalyticsCategory.TWAP,
-      action: 'Open Advanced Orders Tab',
-    })
-  }, [updateSettingsState, cowAnalytics])
+  }, [updateSettingsState])
 
   useEffect(() => {
-    trackTwapTabOpened()
-  }, [trackTwapTabOpened])
+    cowAnalytics.sendEvent({
+      category,
+      action: 'Open Advanced Orders Tab',
+    })
+  }, [category, cowAnalytics])
+
+  useEffect(() => {
+    if (!isDca) trackTwapTabOpened()
+  }, [isDca, trackTwapTabOpened])
 
   useEffect(() => {
     if (account && verification) {
       if (localFormValidation === TwapFormState.WALLET_NOT_SUPPORTED) {
         cowAnalytics.sendEvent({
-          category: CowSwapAnalyticsCategory.TWAP,
+          category,
           action: 'non-compatible',
         })
       } else if (isFallbackHandlerRequired) {
         cowAnalytics.sendEvent({
-          category: CowSwapAnalyticsCategory.TWAP,
+          category,
           action: 'safe-that-could-be-converted',
         })
       } else if (isFallbackHandlerCompatible) {
         cowAnalytics.sendEvent({
-          category: CowSwapAnalyticsCategory.TWAP,
+          category,
           action: 'compatible',
         })
       }
     }
-  }, [account, isFallbackHandlerRequired, isFallbackHandlerCompatible, localFormValidation, verification, cowAnalytics])
+  }, [
+    account,
+    isFallbackHandlerRequired,
+    isFallbackHandlerCompatible,
+    localFormValidation,
+    verification,
+    cowAnalytics,
+    category,
+  ])
 
   const isInvertedState = useAtom(twapRateInvertedAtom)
   const ratePairKey = [inputCurrency?.chainId, getAddress(inputCurrency), getAddress(outputCurrency)].join(':')
@@ -180,8 +195,11 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
 
   const tooltips = useLabelsTooltips()
 
+  // We need to add the CSS here, as @container is not supported by styled-components:
+
   return (
     <>
+      <style>{twapFieldRowStackCss}</style>
       {!hideQuoteAmount && (
         <TradeRows>
           <RateInfo
@@ -252,6 +270,7 @@ export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): Reac
 
       {captcha}
       <ActionButtons
+        analyticsCategory={category}
         fallbackHandlerIsNotSet={isFallbackHandlerRequired}
         localFormValidation={localFormValidation}
         primaryFormValidation={primaryFormValidation}

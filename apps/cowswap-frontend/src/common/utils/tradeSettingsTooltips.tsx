@@ -81,10 +81,7 @@ export function getNonNativeOrderDeadlineTooltip(isWaitForCowsEnabled?: boolean)
     <SimpleStyledText>
       <p>
         {isWaitForCowsEnabled ? (
-          <Trans>
-            With Wait for CoWs, your swap stays open for this duration after it joins the next batch. Total time until
-            expiry is the batch wait plus this expiration.
-          </Trans>
+          <Trans>With Wait & save, your swap expires with the next batch. Swap expiration does not apply.</Trans>
         ) : (
           <Trans>Your swap expires and will not execute if it is pending for longer than the selected duration.</Trans>
         )}
@@ -169,7 +166,7 @@ export function getNonNativeSlippageTooltip({
       {isSettingsModal ? (
         <>
           <p>
-            <Trans>To let Cow Swap automatically select the slippage tolerance, toggle the "Auto" option.</Trans>
+            <Trans>To let CoW Swap automatically select the slippage tolerance, toggle the "Auto" option.</Trans>
           </p>
           <p>
             <Trans>Either way, trades are protected from MEV, so your slippage can't be exploited!</Trans>

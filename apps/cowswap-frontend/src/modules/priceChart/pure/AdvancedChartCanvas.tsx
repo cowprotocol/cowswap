@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
-import { normalizeError } from '@cowprotocol/common-utils'
+import { getGmtCustomTimezone, normalizeError } from '@cowprotocol/common-utils'
 
 import { useTheme } from 'common/hooks/useTheme'
 
@@ -12,17 +12,21 @@ import { usePriceChartAdvancedPriceSelection } from '../hooks/usePriceChartAdvan
 import { usePriceChartAdvancedReferenceLines } from '../hooks/usePriceChartAdvancedReferenceLines'
 import { usePriceChartAdvancedSeries } from '../hooks/usePriceChartAdvancedSeries'
 import { usePriceChartAdvancedTheme } from '../hooks/usePriceChartAdvancedTheme'
-import { formatPriceChartValue, logPriceChart } from '../lib/priceChart.utils'
+import { logPriceChart } from '../lib/priceChart.utils'
 import { loadChartLayout, saveChartLayout } from '../lib/priceChartAdvancedLayout.utils'
-import { getCustomTimezone } from '../lib/priceChartAdvancedTimezone.utils'
 import { loadAdvancedChartWidget } from '../lib/priceChartAdvancedWidget.service'
-import { getThemeOverrides, removeChartWidget } from '../lib/priceChartAdvancedWidget.utils'
+import {
+  getThemeOverrides,
+  getTradingViewPriceFormatter,
+  getTradingViewLocaleOptions,
+  removeChartWidget,
+} from '../lib/priceChartAdvancedWidget.utils'
 
 import type { PriceChartReferenceLine } from '../lib/priceChart.types'
 import type { PriceChartDatafeedController } from '../lib/priceChartAdvancedDatafeed.service'
 import type { ChartSymbol } from '../lib/priceChartAdvancedSymbols.utils'
 import type { AttachedPriceChartExecutionMarker } from '../lib/priceChartExecutionMarker.utils'
-import type { IChartingLibraryWidget } from 'charting_library'
+import type { CustomTimezoneId, IChartingLibraryWidget } from 'charting_library'
 
 export interface AdvancedChartCanvasProps {
   activeTicker: string
@@ -81,7 +85,7 @@ export function AdvancedChartCanvas({
 
       const { theme: currentTheme, activeTicker: currentTicker } = latestRef.current
       const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-      const customTimezone = getCustomTimezone(userTimezone, new Date().getTimezoneOffset())
+      const customTimezone = getGmtCustomTimezone<CustomTimezoneId>(userTimezone, new Date().getTimezoneOffset())
       const timezone = 'Etc/UTC'
       const overrides = { ...getThemeOverrides(currentTheme), timezone } as const
       widget = new TradingViewWidget({
@@ -89,11 +93,10 @@ export function AdvancedChartCanvas({
         container: containerId,
         custom_timezones: [customTimezone],
         custom_css_url: new URL('/tv.css', window.location.href).href,
-        custom_formatters: {
-          priceFormatterFactory: () => ({ format: (value: number) => formatPriceChartValue(value, locale) }),
-        },
+        custom_formatters: { priceFormatterFactory: getTradingViewPriceFormatter(symbols, locale) },
         datafeed,
         loading_screen: { backgroundColor: currentTheme.paper, foregroundColor: currentTheme.primary },
+        ...getTradingViewLocaleOptions(locale),
         overrides,
         settings_overrides: overrides,
         saved_data: loadChartLayout(overrides),

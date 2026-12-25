@@ -23,6 +23,7 @@ import { orderBookApi } from '@/shared/api'
 const ORDERS_PAGE_SIZE = 1000
 const MAX_ORDERS_PAGES = 10
 const OPEN_STATUSES: readonly OrderStatus[] = [OrderStatus.OPEN, OrderStatus.PRESIGNATURE_PENDING]
+const CANCELLATION_BUFFER_MS = 60_000
 const OFF_CHAIN_SIGNING_SCHEMES: readonly SigningScheme[] = [SigningScheme.EIP712, SigningScheme.ETHSIGN]
 
 export interface OpenOrder extends TradeLeg {
@@ -37,6 +38,7 @@ export interface OpenOrder extends TradeLeg {
   creationDate: string
   /** Can be cancelled with a signed message, otherwise only with a transaction */
   isSoftCancellable: boolean
+  isCancelling: boolean
   type: OrderType
   /** Set for a TWAP placed by an EOA, which is cancelled through its CoW Shed */
   cowShedTwap?: CowShedTwap
@@ -63,7 +65,7 @@ function getBookOpenOrders(chainId: SupportedChainId, owner: string, tokens: Rwa
   return collectPages(
     (offset, limit) => orderBookApi.getOrders({ owner, offset, limit }, { chainId }),
     (order) => {
-      if (!OPEN_STATUSES.includes(order.status)) return null
+      if (!OPEN_STATUSES.includes(order.status) && !isBeingCancelled(order)) return null
 
       const leg = toTradeLeg(chainId, tokens, order)
 
@@ -106,6 +108,7 @@ function getOrderDetails(order: EnrichedOrder): Omit<OpenOrder, keyof TradeLeg> 
     creationDate: order.creationDate,
     // ETH-flow orders are owned by the ETH-flow contract, which can't sign a cancellation
     isSoftCancellable: !order.onchainOrderData && OFF_CHAIN_SIGNING_SCHEMES.includes(order.signingScheme),
+    isCancelling: isBeingCancelled(order),
     type: getOrderType(order),
   }
 }
@@ -128,10 +131,11 @@ function getTwapDetails({
     validTo: effectiveStartTime + timeBetweenParts * numberOfParts,
     creationDate: new Date(createdAt * 1000).toISOString(),
     isSoftCancellable: false,
+    isCancelling: false,
     type: 'twap',
     // A Safe owns its TWAPs, an EOA's are owned by its CoW Shed
     cowShedTwap: areAddressesEqual(owner, resolvedOwner) ? undefined : { eventId, hash, cowShedAddress: owner },
-    twapSchedule: { startTime: effectiveStartTime, interval: timeBetweenParts, partsCount: numberOfParts },
+    twapSchedule: toTwapSchedule(schedule),
   }
 }
 
@@ -152,9 +156,31 @@ function getTwapOpenOrders(chainId: SupportedChainId, owner: string, tokens: Rwa
   })
 }
 
+function isBeingCancelled(order: EnrichedOrder): boolean {
+  return (
+    order.status === OrderStatus.CANCELLED &&
+    getFilledFraction(order) < 1 &&
+    Date.now() - Date.parse(order.creationDate) <= CANCELLATION_BUFFER_MS
+  )
+}
+
 function toFraction(executed: bigint, total: bigint): number {
   if (total === 0n) return 0
 
   // Basis points keep the bigint division exact enough for a percentage
   return Number((executed * 10_000n) / total) / 10_000
+}
+
+function toTwapSchedule({
+  effectiveStartTime,
+  timeBetweenParts,
+  durationOfPart,
+  numberOfParts,
+}: TwapOrder['schedule']): TwapSchedule {
+  return {
+    startTime: effectiveStartTime,
+    interval: timeBetweenParts,
+    partDuration: durationOfPart || timeBetweenParts,
+    partsCount: numberOfParts,
+  }
 }

@@ -1,19 +1,21 @@
 import { useAtomValue, useSetAtom } from 'jotai/index'
 import { useCallback, useMemo } from 'react'
 
+import { isRejectRequestProviderError, normalizeError } from '@cowprotocol/common-utils'
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
+import { useAddSnackbar } from '@cowprotocol/snackbars'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { ordersToCancelAtom, updateOrdersToCancelAtom } from 'entities/ordersToCancel/ordersToCancel.atom'
 
-import { ordersTableStateAtom } from 'modules/ordersTable/state/ordersTable.atoms'
-
 import { MAX_SOLANA_BATCH_CANCEL_ORDERS } from 'common/constants/common'
-import { useCancelOrder } from 'common/hooks/useCancelOrder'
 import { CancellableOrder } from 'common/utils/isOrderCancellable'
 import { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
+import { useGetShowCancellationModal } from './useGetShowCancellationModal'
 import { useOrdersTableTokenApprove } from './useOrdersTableTokenApprove'
+import { useSolanaReclaimableRent } from './useSolanaReclaimableRent'
+import { useSolanaReclaimRent } from './useSolanaReclaimRent'
 
 import {
   useGetAlternativeOrderModalContextCallback,
@@ -22,12 +24,14 @@ import {
 import { OrderActions } from '../state/ordersTable.types'
 
 export function useOrderActions(): OrderActions {
-  const { reduxOrders: allOrders } = useAtomValue(ordersTableStateAtom)
   const { chainId } = useWalletInfo()
-  const cancelOrder = useCancelOrder()
+  const getShowCancellationModal = useGetShowCancellationModal()
   const ordersToCancel = useAtomValue(ordersToCancelAtom)
   const updateOrdersToCancel = useSetAtom(updateOrdersToCancelAtom)
   const selectReceiptOrder = useSelectReceiptOrder()
+  const reclaimableRent = useSolanaReclaimableRent()
+  const reclaimRent = useSolanaReclaimRent()
+  const addSnackbar = useAddSnackbar()
   // Solana batch cancellation bundles the whole selection into a single transaction, so the selection
   // is capped well below the point where it could overflow the transaction size limit.
   const isSolana = isSolanaChain(chainId)
@@ -46,14 +50,29 @@ export function useOrderActions(): OrderActions {
     [ordersToCancel, updateOrdersToCancel, isSolana],
   )
 
-  const getShowCancellationModal = useCallback(
+  const getReclaimRent = useCallback(
     (order: ParsedOrder) => {
-      if (order.isEoaTwapOrder && order.composableCowInfo?.isVirtualPart) return null
-      const rawOrder = order.cancellationOrder ?? allOrders.find((item) => item.id === order.id)
+      if (!reclaimRent || !reclaimableRent.orderIds.has(order.id)) return null
 
-      return rawOrder ? cancelOrder(rawOrder) : null
+      return () => {
+        reclaimRent([{ id: order.id, placedAt: order.creationTime.getTime() }])
+          .then(() => reclaimableRent.markReclaimed([order.id]))
+          .catch((err: unknown) => {
+            const error = normalizeError(err)
+
+            if (!isRejectRequestProviderError(error)) {
+              addSnackbar({
+                id: `reclaim-rent-${order.id}`,
+                icon: 'alert',
+                content: error.message,
+              })
+            }
+
+            reclaimableRent.refresh()
+          })
+      }
     },
-    [allOrders, cancelOrder],
+    [reclaimableRent, reclaimRent, addSnackbar],
   )
 
   const getAlternativeOrderModalContext = useGetAlternativeOrderModalContextCallback()
@@ -63,6 +82,7 @@ export function useOrderActions(): OrderActions {
   return useMemo(
     () => ({
       getShowCancellationModal,
+      getReclaimRent,
       getAlternativeOrderModalContext,
       selectReceiptOrder,
       toggleOrderForCancellation,
@@ -71,6 +91,7 @@ export function useOrderActions(): OrderActions {
     }),
     [
       getShowCancellationModal,
+      getReclaimRent,
       getAlternativeOrderModalContext,
       selectReceiptOrder,
       toggleOrderForCancellation,

@@ -3,7 +3,7 @@ import { ReactNode, useCallback, useEffect } from 'react'
 import { useConnection } from 'wagmi'
 
 import { useLocalStorageState, useThrottledCallback } from '@cowprotocol/common-hooks'
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { PaletteMode } from '@mui/material'
 import Box from '@mui/material/Box'
@@ -23,12 +23,15 @@ import { ColorPalette, ConfiguratorFormValues, ConfiguratorState } from '../../c
 import {
   buildConfiguratorState,
   getDefaultCustomColorsByTheme,
+  getDefaultTokenPair,
+  isSolanaSelectable,
   resolveConfiguratorCustomColorsByTheme,
   resolveConfiguratorFormValues,
 } from '../../configurator.utils'
 import { useColorPaletteManager } from '../../hooks/useColorPaletteManager'
 import { useExpandedSectionHash } from '../../hooks/useExpandedSectionHash'
-import { useSyncWidgetNetwork } from '../../hooks/useSyncWidgetNetwork'
+import { useHostSolanaWallet } from '../../hooks/useHostSolanaWallet'
+import { useSyncWidgetNetwork, type WidgetTradeSelection } from '../../hooks/useSyncWidgetNetwork'
 import { UseToastsManagerReturn } from '../../hooks/useToastsManager'
 import { useColorMode } from '../../theme/context/hooks/useColorMode'
 import { CONFIGURATOR_DEFAULT_WIDGET_BASE_URL } from '../../utils/base-url/baseUrl'
@@ -45,6 +48,7 @@ import { TokensSectionForm } from '../forms/tokens/TokensSectionForm'
 import { TradeSetupSectionForm } from '../forms/trade-setup/TradeSetupSectionForm'
 import { AccordionFormSection } from '../ui/Accordion/AccordionFormSection'
 
+import type { WidgetTradeState } from '../../hooks/useConnectHostWalletForWidgetChain'
 import type { Theme } from '@mui/material/styles'
 
 const JSON_FIELD_NAMES = new Set<keyof ConfiguratorFormValues>([
@@ -65,6 +69,8 @@ export interface SidebarProps {
   isWidgetReady: boolean
   isWidgetSyncPending: boolean
   onForceWidgetReload: () => void
+  /** The chain the widget itself moved to, which the network control has to follow in dapp mode. */
+  widgetTradeState?: WidgetTradeState
 }
 
 const CONFIGURATOR_FORM_PERSIST_DELAY_MS = 500
@@ -82,6 +88,7 @@ export function Sidebar({
   isWidgetReady,
   isWidgetSyncPending,
   onForceWidgetReload,
+  widgetTradeState,
 }: SidebarProps): ReactNode {
   const { mode } = useColorMode()
   const { expandedSection, handleToggleExpanded } = useExpandedSectionHash('Basics')
@@ -120,9 +127,17 @@ export function Sidebar({
         const shouldKeepNull = name === 'baseUrl' || JSON_FIELD_NAMES.has(name)
         const nextValue = value === null && !shouldKeepNull ? '' : value
 
+        if (name === 'chainId' && nextValue !== prevState.chainId) {
+          const chainId = nextValue as SupportedChainId
+
+          return { ...prevState, chainId, ...getDefaultTokenPair(chainId), targetChainId: undefined }
+        }
+
         return {
           ...prevState,
           [name]: nextValue,
+          // The buy field has no chain of its own, so whatever is typed there is a token on `chainId`.
+          ...(name === 'buyToken' ? { targetChainId: undefined } : {}),
         }
       })
     },
@@ -142,8 +157,15 @@ export function Sidebar({
   const { colorPalette, defaultPalette } = paletteManager
 
   const { chainId: walletChainId, isConnected } = useConnection()
+  const { address: solanaAddress } = useHostSolanaWallet()
 
-  const isWalletChainEffective = configuratorFormValues.widgetMode === 'dapp' && isConnected && !!walletChainId
+  // The EVM wallet's chain must not override a Solana selection: Solana reaches the widget through
+  // its own namespace, and wagmi has no chain to report for it.
+  const isWalletChainEffective =
+    configuratorFormValues.widgetMode === 'dapp' &&
+    isConnected &&
+    !!walletChainId &&
+    !isSolanaChain(configuratorFormValues.chainId)
   const effectiveChainId = isWalletChainEffective ? walletChainId : configuratorFormValues.chainId
 
   // Building the resolved state (including parsing JSON fields) is only done when we
@@ -174,13 +196,42 @@ export function Sidebar({
   // Sync widget network with the selected network in the configurator:
 
   const setNetworkControlState = useCallback(
-    (chainId: SupportedChainId): void => {
+    (chainId: SupportedChainId, selection?: WidgetTradeSelection): void => {
+      // The widget already navigated to this, so the host mirrors it instead of going through the
+      // chain-change branch below, which re-seeds the pair from the chain's defaults.
+      if (selection) {
+        setConfiguratorFormValues((prevState) => ({
+          ...prevState,
+          chainId,
+          // Exactly what the widget reported, blanks included. Filling a side it left empty is what
+          // the chain-change branch below does, and the host has no business inventing one here:
+          // the previous value belongs to the chain being left, and a default can collide with the
+          // token the user just picked — put COW opposite COW and the widget resets the whole pair.
+          sellToken: selection.sellToken ?? '',
+          buyToken: selection.buyToken ?? '',
+          // Without it the buy token is read on the sell chain, and a bridge destination is lost.
+          targetChainId: selection.buyTokenChainId !== chainId ? selection.buyTokenChainId : undefined,
+          // The tab the user is on inside the iframe. Without it the next params update sends the
+          // form's own tab back over, and a limit order being edited lands back on Swap.
+          currentTradeType: selection.tradeType ?? prevState.currentTradeType,
+        }))
+
+        return
+      }
+
       handleConfiguratorFormChange('chainId', chainId)
     },
-    [handleConfiguratorFormChange],
+    [handleConfiguratorFormChange, setConfiguratorFormValues],
   )
 
-  useSyncWidgetNetwork(configuratorFormValues.chainId, setNetworkControlState, configuratorFormValues.widgetMode)
+  useSyncWidgetNetwork(
+    configuratorFormValues.chainId,
+    setNetworkControlState,
+    configuratorFormValues.widgetMode,
+    isSolanaSelectable(configuratorFormValues),
+    solanaAddress,
+    widgetTradeState,
+  )
 
   return (
     <Drawer sx={(theme: Theme) => getDrawerSx(theme, isResizing)} variant="persistent" anchor="left" open={isOpen}>
@@ -191,6 +242,7 @@ export function Sidebar({
             widgetMode={configuratorFormValues.widgetMode}
             baseUrl={configuratorFormValues.baseUrl || CONFIGURATOR_DEFAULT_WIDGET_BASE_URL}
             sdkVersion={configuratorFormValues.sdkVersion}
+            isSolanaSelectable={isSolanaSelectable(configuratorFormValues)}
           />
 
           <Stack spacing={0} sx={{ display: 'flex', flexDirection: 'column' }}>

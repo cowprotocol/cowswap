@@ -7,12 +7,15 @@ import { useWalletDetails, useWalletInfo } from '@cowprotocol/wallet'
 import * as Sentry from '@sentry/browser'
 
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
+import { useAppData } from 'modules/appData'
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { useTradeState } from 'modules/trade'
 
 export function SentryUpdater(): null {
   const { account, chainId } = useWalletInfo()
   const { walletName } = useWalletDetails()
   const windowVisible = useIsWindowVisible()
+  const appCode = useAppData()?.doc.appCode
 
   const { state } = useTradeState()
 
@@ -27,6 +30,7 @@ export function SentryUpdater(): null {
         scope.setTag('chainId', chainId)
         scope.setTag('walletConnected', !!account)
         scope.setTag('wallet', walletName || SentryTag.UNKNOWN)
+        scope.setTag('appCode', appCode)
       })
     }
   }, [
@@ -34,6 +38,7 @@ export function SentryUpdater(): null {
     account,
     chainId,
     walletName,
+    appCode,
     // tokens
     inputCurrencyId,
     outputCurrencyId,

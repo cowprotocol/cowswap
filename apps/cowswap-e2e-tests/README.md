@@ -9,7 +9,7 @@ writing tests (including known flakiness causes and how they were diagnosed), se
 
 Every test is a plain, fully automated Playwright test, titled `[XX-NN] description` — the prefix
 maps to its spec file (`CS`/`MO` → `market-orders.spec.ts`, `CC` → `cross-chain-swaps.spec.ts`,
-`LO` → `limit-orders.spec.ts`, `NW` → `network.spec.ts`). `@smoke`-tagged tests are the PR-gating
+`LO` → `limit-orders.spec.ts`, `NW` → `network.spec.ts`, `CF` → `chain-family-switch.spec.ts`). `@smoke`-tagged tests are the PR-gating
 subset; everything runs on the nightly job.
 
 `RWA`-prefixed tests are the exception: they live in `src/rwa/` and test `apps/rwa-frontend` through
@@ -85,6 +85,17 @@ test('my scenario', async ({ wallet, page }) => {
   `chainChanged`. To test the connect flow itself, opt out of auto-connect with
   `test.use({ mockWalletAutoConnect: false })` and drive `wallet.connectViaModal()`
   — the mock wallet appears in the AppKit modal via EIP-6963 as "E2E Wallet".
+- `test.use({ mockWalletBrand: 'metamask' })` gives the wallet MetaMask's EIP-6963
+  `rdns` and name. `connectSameWalletForNamespace` matches those to decide how
+  MetaMask switches chain families, so this is how that rule is exercised without a
+  real wallet.
+- `test.use({ mockWalletNamespaces: 'eip155' | 'solana' | 'both' })` chooses which
+  chain families the wallet covers. The default, `eip155`, is the EIP-6963 wallet
+  above; `solana` registers a Wallet Standard wallet instead (no EVM provider at
+  all, so there is nothing to auto-connect); `both` registers one in each
+  namespace under a single name, which is what makes AppKit merge them into one
+  multi-chain wallet. Anything that depends on what the connected wallet can sign
+  on — see `chain-family-switch.spec.ts` — needs this rather than the default.
 - Chain reads go through the same per-worker RPC proxy partition as Synpress
   tests, so `rpcProxy.setBalance` / `stubCall` work unchanged.
 - Keep Synpress (`../fixtures`) for scenarios that must exercise real extension
@@ -154,7 +165,7 @@ for the mechanics and gotchas behind each:
 | Token lists | `mocks.tokenLists` | Empty by default; `setListForChain(chainId, list)`. |
 | LaunchDarkly feature flags | `mocks.launchDarkly` | Can't be mocked over HTTP at all — routed through `window.__COWSWAP_E2E_FEATURE_FLAGS__` instead. Only relevant to cross-chain specs today. |
 | Safe iframe context | `mocks.safeSdk` | Simulates the app running embedded in a Safe iframe. |
-| Bungee / Near Intents bridge APIs | `mocks.bungee` / `mocks.nearIntents` | Cross-chain-swap specs only. |
+| Near Intents bridge API | `mocks.nearIntents` | Cross-chain-swap specs only. |
 | ERC-20 `approve()` preflight simulation, `eth_estimateGas`, `eth_getCode`, `eth_blockNumber`, `eth_getTransactionCount` | installed globally, no handle | Real, host-agnostic RPC calls the app fires regardless of what a test is checking — mocked unconditionally so nothing has to think about them. |
 
 `window.__COWSWAP_E2E__` is a separate, unrelated flag (a plain boolean, set by the `mocks`

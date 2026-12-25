@@ -13,7 +13,8 @@ jest.mock('@cowprotocol/core', () => jest.requireActual('../../../../../../libs/
 const TRADE_CHART_PREFERENCES = [
   [TradeType.SWAP, 'swapPriceChartVisible:v0', false],
   [TradeType.LIMIT_ORDER, 'limitPriceChartVisible:v0', true],
-  [TradeType.ADVANCED_ORDERS, 'twapPriceChartVisible:v0', true],
+  [TradeType.TWAP, 'twapPriceChartVisible:v0', true],
+  [TradeType.DCA, 'dcaPriceChartVisible:v0', false],
   [TradeType.YIELD, 'yieldPriceChartVisible:v0', true],
 ] as const
 
@@ -22,7 +23,8 @@ const UNUSABLE_SAVED_VALUES = ['null', '"false"', '1', '{}', '[]', '{invalid'] a
 const TRADE_CHART_ROUTES: Record<TradeType, TradeTypeInfo['route']> = {
   [TradeType.SWAP]: '/:chainId?/swap/:inputCurrencyId?/:outputCurrencyId?',
   [TradeType.LIMIT_ORDER]: '/:chainId?/limit/:inputCurrencyId?/:outputCurrencyId?',
-  [TradeType.ADVANCED_ORDERS]: '/:chainId?/advanced/:inputCurrencyId?/:outputCurrencyId?',
+  [TradeType.TWAP]: '/:chainId?/advanced/twap/:inputCurrencyId?/:outputCurrencyId?',
+  [TradeType.DCA]: '/:chainId?/advanced/dca/:inputCurrencyId?/:outputCurrencyId?',
   [TradeType.YIELD]: '/:chainId?/yield/:inputCurrencyId?/:outputCurrencyId?',
 }
 
@@ -43,14 +45,8 @@ describe('priceChartVisibleAtom', () => {
     localStorage.clear()
   })
 
-  it('defaults to off on Swap and on for the other trade types', () => {
-    const store = createChartStore(TradeType.SWAP)
-    expect(store.get(priceChartVisibleAtom)).toBe(false)
-
-    for (const tradeType of [TradeType.LIMIT_ORDER, TradeType.ADVANCED_ORDERS, TradeType.YIELD]) {
-      setTradeType(store, tradeType)
-      expect(store.get(priceChartVisibleAtom)).toBe(true)
-    }
+  it.each(TRADE_CHART_PREFERENCES)('defaults %s to its own visibility', (tradeType, _key, defaultVisible) => {
+    expect(createChartStore(tradeType).get(priceChartVisibleAtom)).toBe(defaultVisible)
   })
 
   it.each(TRADE_CHART_PREFERENCES)('restores both saved choices for %s', (tradeType, storageKey) => {
@@ -86,7 +82,7 @@ describe('priceChartVisibleAtom', () => {
     const store = createChartStore(TradeType.LIMIT_ORDER)
     expect(store.get(priceChartVisibleAtom)).toBe(visible)
 
-    setTradeType(store, TradeType.ADVANCED_ORDERS)
+    setTradeType(store, TradeType.TWAP)
     expect(store.get(priceChartVisibleAtom)).toBe(visible)
     setTradeType(store, TradeType.SWAP)
     expect(store.get(priceChartVisibleAtom)).toBe(visible)
@@ -98,7 +94,7 @@ describe('priceChartVisibleAtom', () => {
     store.set(priceChartVisibleAtom, (visible) => !visible)
     expect(store.get(priceChartVisibleAtom)).toBe(true)
 
-    setTradeType(store, TradeType.ADVANCED_ORDERS)
+    setTradeType(store, TradeType.TWAP)
     expect(store.get(priceChartVisibleAtom)).toBe(false)
     expect(localStorage.getItem('price-chart-visible:v0')).toBe('false')
   })
@@ -122,7 +118,7 @@ describe('priceChartVisibleAtom', () => {
     const store = createChartStore(TradeType.LIMIT_ORDER)
     expect(store.get(priceChartVisibleAtom)).toBe(true)
 
-    setTradeType(store, TradeType.ADVANCED_ORDERS)
+    setTradeType(store, TradeType.TWAP)
     expect(store.get(priceChartVisibleAtom)).toBe(false)
   })
 

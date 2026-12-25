@@ -14,6 +14,7 @@ export const RWA_CHAIN_IDS: readonly SupportedChainId[] = [
   SupportedChainId.PLASMA,
   SupportedChainId.INK,
   SupportedChainId.GNOSIS_CHAIN,
+  SupportedChainId.ROBINHOOD,
 ]
 
 const RWA_CHAIN_ID_SET = new Set<number>(RWA_CHAIN_IDS)

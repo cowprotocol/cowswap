@@ -1,4 +1,5 @@
-import { OrderClass } from '@cowprotocol/cow-sdk'
+import type { EnrichedOrder } from '@cowprotocol/cow-sdk'
+import { OrderClass } from '@cowprotocol/types'
 
 import { Order, OrderStatus } from 'legacy/state/orders/actions'
 import { PartialOrdersMap } from 'legacy/state/orders/reducer'
@@ -6,7 +7,7 @@ import { deserializeOrder } from 'legacy/state/orders/utils/deserializeOrder'
 
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 
-import { _getOrdersToQueueForSurplusModal } from './OrdersFromApiUpdater'
+import { _getOrdersToQueueForSurplusModal, _getStoreOrderClass } from './OrdersFromApiUpdater'
 
 jest.mock('legacy/state/orders/utils/deserializeOrder', () => ({
   deserializeOrder: jest.fn(),
@@ -107,5 +108,25 @@ describe('_getOrdersToQueueForSurplusModal', () => {
     expect(_getOrdersToQueueForSurplusModal([justFulfilled, stillPending, alreadyFulfilled], allOrdersMap)).toEqual([
       justFulfilled,
     ])
+  })
+})
+
+describe('_getStoreOrderClass', () => {
+  function buildApiOrder(appDataOrderClass?: string): EnrichedOrder {
+    const metadata = appDataOrderClass ? { orderClass: { orderClass: appDataOrderClass } } : {}
+
+    return { class: 'limit', fullAppData: JSON.stringify({ metadata }) } as unknown as EnrichedOrder
+  }
+
+  it('stores a swap as a market order, although the order book returns limit for every order', () => {
+    expect(_getStoreOrderClass(buildApiOrder('market'))).toBe(OrderClass.MARKET)
+  })
+
+  it('stores a limit order as a limit order', () => {
+    expect(_getStoreOrderClass(buildApiOrder('limit'))).toBe(OrderClass.LIMIT)
+  })
+
+  it('stores an order without an appData order class as a limit order', () => {
+    expect(_getStoreOrderClass(buildApiOrder())).toBe(OrderClass.LIMIT)
   })
 })

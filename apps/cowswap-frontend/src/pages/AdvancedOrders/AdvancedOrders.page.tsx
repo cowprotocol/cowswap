@@ -13,7 +13,6 @@ import { useParams } from 'react-router'
 import { Loading } from 'legacy/components/FlashingLoading'
 
 import {
-  advancedOrdersAtom,
   advancedOrdersDerivedStateAtom,
   AdvancedOrdersWidget,
   SetupAdvancedOrderAmountsFromUrlUpdater,
@@ -46,18 +45,19 @@ import {
 } from 'modules/twap'
 
 import { Routes } from 'common/constants/routes'
+import { TradeType } from 'common/modules/tradeNavigation'
 import { HydrateAtom } from 'common/state/HydrateAtom'
 import { isTwapSupportedChain } from 'common/utils/isTwapSupportedChain'
 
 const ADVANCED_ORDERS_MAX_WIDTH = '1800px'
 
 // eslint-disable-next-line max-lines-per-function
-export function AdvancedOrdersPage(): ReactNode {
+export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | TradeType.DCA }): ReactNode {
   useOrdersTable(TabOrderTypes.ADVANCED)
 
   const params = useParams()
+  const isDca = tradeType === TradeType.DCA
   const { i18n, t } = useLingui()
-  const { isUnlocked } = useAtomValue(advancedOrdersAtom)
   const [isInverted, setIsInverted] = useAtom(twapRateInvertedAtom)
   const { ordersTableOnLeft } = useAtomValue(limitOrdersSettingsAtom)
 
@@ -70,7 +70,7 @@ export function AdvancedOrdersPage(): ReactNode {
   const { hideOrdersTable } = useInjectedWidgetParams()
   const { isOpen: isOrdersTableDrawerOpen } = useOrdersTableDrawerState()
   const setOrdersTableDrawerOpen = useSetOrdersTableDrawerOpen()
-  const isUpToLarge = useMediaQuery(Media.upToLarge(false))
+  const isUpToMedium = useMediaQuery(Media.upToMedium(false))
 
   const handleOrdersTableDrawerOpenChange = useCallback(
     (open: boolean) => {
@@ -83,8 +83,8 @@ export function AdvancedOrdersPage(): ReactNode {
     twapFormValidation === TwapFormState.SELL_AMOUNT_TOO_SMALL ||
     twapFormValidation === TwapFormState.RECEIVE_ZERO_FROM_NETWORK_COSTS
   const advancedWidgetParams = { disablePriceImpact }
-  const advancedOrdersDerivedStateToFill = useAdvancedOrdersDerivedStateToFill(twapSlippage)
-  const { inputCurrency, outputCurrency } = advancedOrdersDerivedStateToFill
+  const advancedOrdersDerivedStateToFill = useAdvancedOrdersDerivedStateToFill(twapSlippage, tradeType)
+  const { inputCurrency, outputCurrency, isUnlocked } = advancedOrdersDerivedStateToFill
   const receiveAmountInfo = useScaledReceiveAmountInfo()
   const worstAcceptablePrice = useMemo(
     () => (receiveAmountInfo ? getLimitPriceFromReceiveAmount(receiveAmountInfo) : null),
@@ -103,7 +103,7 @@ export function AdvancedOrdersPage(): ReactNode {
   )
 
   if (!params.chainId) {
-    return <TradeRouteRedirect route={Routes.ADVANCED_ORDERS} />
+    return <TradeRouteRedirect route={isDca ? Routes.DCA : Routes.TWAP} />
   }
 
   if (!isTwapSupportedChain(Number(params.chainId))) {
@@ -112,22 +112,24 @@ export function AdvancedOrdersPage(): ReactNode {
 
   return (
     <HydrateAtom atom={advancedOrdersDerivedStateAtom} state={advancedOrdersDerivedStateToFill}>
-      <PageTitle title={i18n._(PAGE_TITLES.ADVANCED)} />
+      <PageTitle title={isDca ? t`DCA` : i18n._(PAGE_TITLES.ADVANCED)} />
       <SetupAdvancedOrderAmountsFromUrlUpdater />
       <styledEl.PageWrapper
         isUnlocked={isUnlocked}
         maxWidth={ADVANCED_ORDERS_MAX_WIDTH}
         secondaryOnLeft={ordersTableOnLeft}
-        hideOrdersTable={hideOrdersTable || isUpToLarge || !isUnlocked}
+        hideOrdersTable={hideOrdersTable || isUpToMedium || !isUnlocked}
       >
         <styledEl.PrimaryWrapper>
           {isFallbackHandlerRequired && pendingOrders.length > 0 && <SetupFallbackHandlerWarning />}
           <AdvancedOrdersWidget
+            tradeType={tradeType}
+            isUnlocked={isUnlocked}
             updaters={<TwapUpdaters />}
             confirmContent={<TwapConfirmModal />}
             params={advancedWidgetParams}
             mapCurrencyInfo={mapTwapCurrencyInfo}
-            topContent={<TwapSellAmountDescription />}
+            topContent={isDca ? null : <TwapSellAmountDescription />}
           >
             {(tradeWarnings, captcha) => (
               <>
@@ -149,12 +151,12 @@ export function AdvancedOrdersPage(): ReactNode {
             />
             {!hideOrdersTable && (
               <DialogOrInline
-                isDialog={isUpToLarge}
+                isDialog={isUpToMedium}
                 isOpen={isOrdersTableDrawerOpen}
                 onOpenChange={handleOrdersTableDrawerOpenChange}
               >
                 <Modal.Root className="trade-orders-table">
-                  {isUpToLarge && (
+                  {isUpToMedium && (
                     <Modal.Header
                       sticky
                       title={t`TWAP orders`}
@@ -162,7 +164,7 @@ export function AdvancedOrdersPage(): ReactNode {
                       onClose={() => setOrdersTableDrawerOpen(false)}
                     />
                   )}
-                  <styledEl.SecondaryWrapper $inDrawer={isUpToLarge}>
+                  <styledEl.SecondaryWrapper $inDrawer={isUpToMedium}>
                     <Suspense fallback={<Loading />}>
                       <OrdersTableWidget orderType={TabOrderTypes.ADVANCED} />
                     </Suspense>

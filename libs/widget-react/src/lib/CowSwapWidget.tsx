@@ -7,83 +7,149 @@ import {
   CowSwapWidgetParams,
   CowSwapWidgetProps,
   EthereumProvider,
+  SolanaProvider,
   createCowSwapWidget,
   WIDGET_CONTAINER_ID,
 } from '@cowprotocol/widget-lib'
+
+export interface CowSwapWidgetReactProps extends CowSwapWidgetProps {
+  /** Stable ref that holds the widget handler while the widget exists, e.g. to call `closeAllModals()` */
+  handlerRef?: { current: CowSwapWidgetHandler | null }
+}
 
 interface CreateWidgetParams {
   container: HTMLDivElement
   params: CowSwapWidgetParams
   provider?: EthereumProvider
+  solanaProvider?: SolanaProvider
   listeners?: CowWidgetEventListeners
   onReady?: () => void
   onLoadingError?: () => void
   enableSafeSdkBridge: boolean
 }
 type MutableRef<T> = { current: T }
-type TryOrHandleError = (action: string, actionThatMightFail: Command) => void
+type SetWidgetHandler = (handler: CowSwapWidgetHandler | null) => void
 
 type WidgetErrorState = { error: Error; message: string } | null
 
 interface WidgetRefs {
   paramsRef: MutableRef<CowSwapWidgetParams | null>
   providerRef: MutableRef<EthereumProvider | undefined>
+  solanaProviderRef: MutableRef<SolanaProvider | undefined>
   listenersRef: MutableRef<CowWidgetEventListeners | undefined>
   enableSafeSdkBridgeRef: MutableRef<boolean>
   widgetHandlerRef: MutableRef<CowSwapWidgetHandler | null>
+}
+
+interface WidgetSettings {
+  params: CowSwapWidgetParams
+  provider?: EthereumProvider
+  solanaProvider?: SolanaProvider
+  enableSafeSdkBridge: boolean
 }
 
 // eslint-disable-next-line max-lines-per-function
 export function CowSwapWidget({
   params,
   provider,
+  solanaProvider,
   listeners,
   onReady,
   onLoadingError,
   enableSafeSdkBridge = true,
-}: CowSwapWidgetProps): JSX.Element {
+  handlerRef,
+}: CowSwapWidgetReactProps): JSX.Element {
   const [error, setError] = useState<WidgetErrorState>(null)
   const paramsRef = useRef<CowSwapWidgetParams | null>(null)
   const providerRef = useRef<EthereumProvider | undefined>(provider)
+  const solanaProviderRef = useRef<SolanaProvider | undefined>(solanaProvider)
   const listenersRef = useRef<CowWidgetEventListeners | undefined>(listeners)
   const enableSafeSdkBridgeRef = useRef(enableSafeSdkBridge)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const widgetHandlerRef = useRef<CowSwapWidgetHandler | null>(null)
+  const handlerRefRef = useRef(handlerRef)
   const onLoadingErrorRef = useRef(onLoadingError)
+  const latestSettingsRef = useRef<WidgetSettings>({ params, provider, solanaProvider, enableSafeSdkBridge })
+  const failedSettingsRef = useRef<WidgetSettings | null>(null)
 
   useEffect(() => {
     onLoadingErrorRef.current = onLoadingError
   }, [onLoadingError])
 
-  const tryOrHandleError = useCallback((action: string, actionThatMightFail: Command) => {
-    try {
-      console.log(`[WIDGET] ${action}`)
-      actionThatMightFail()
-    } catch (_error) {
-      const errorMessage = `Error ${action.toLowerCase()}`
-      const error = _error instanceof Error ? _error : new Error('Unknown CowSwapWidget error', { cause: _error })
+  useEffect(() => {
+    latestSettingsRef.current = { params, provider, solanaProvider, enableSafeSdkBridge }
+  })
 
-      console.error(`[WIDGET] ${errorMessage}`, error)
-      setError({ message: errorMessage, error })
-      onLoadingErrorRef.current?.()
-    }
+  const setWidgetHandler = useCallback((handler: CowSwapWidgetHandler | null) => {
+    widgetHandlerRef.current = handler
+
+    if (handlerRefRef.current) handlerRefRef.current.current = handler
   }, [])
 
+  useEffect(() => {
+    handlerRefRef.current = handlerRef
+
+    if (!handlerRef) return
+
+    handlerRef.current = widgetHandlerRef.current
+
+    return () => {
+      handlerRef.current = null
+    }
+  }, [handlerRef])
+
+  const tryOrHandleError = useCallback(
+    (action: string, attemptedSettings: WidgetSettings, actionThatMightFail: Command) => {
+      try {
+        console.log(`[WIDGET] ${action}`)
+        actionThatMightFail()
+      } catch (_error) {
+        const errorMessage = `Error ${action.toLowerCase()}`
+        const error = _error instanceof Error ? _error : new Error('Unknown CowSwapWidget error', { cause: _error })
+
+        console.error(`[WIDGET] ${errorMessage}`, error)
+        destroyWidget(widgetHandlerRef.current, setWidgetHandler)
+        paramsRef.current = null
+        failedSettingsRef.current = attemptedSettings
+        setError({ message: errorMessage, error })
+        onLoadingErrorRef.current?.()
+      }
+    },
+    [setWidgetHandler],
+  )
+
   useDestroyWidgetOnUnmount({
-    refs: { paramsRef, providerRef, listenersRef, enableSafeSdkBridgeRef, widgetHandlerRef },
-    tryOrHandleError,
+    refs: { paramsRef, providerRef, solanaProviderRef, listenersRef, enableSafeSdkBridgeRef, widgetHandlerRef },
+    setWidgetHandler,
   })
 
   useEffect(() => {
-    const paramsHooksDifferent = !!paramsRef.current && areParamsHooksDifferent(paramsRef.current, params)
-    const enableSafeSdkBridgeDifferent = enableSafeSdkBridgeRef.current !== enableSafeSdkBridge
+    const failedSettings = failedSettingsRef.current
 
     if (
-      !containerRef.current ||
-      (!paramsHooksDifferent &&
-        !enableSafeSdkBridgeDifferent &&
-        JSON.stringify(paramsRef.current) === JSON.stringify(params))
+      !failedSettings ||
+      (failedSettings.provider === provider &&
+        failedSettings.solanaProvider === solanaProvider &&
+        failedSettings.enableSafeSdkBridge === enableSafeSdkBridge &&
+        !areParamsDifferent(failedSettings.params, params))
     ) {
+      return
+    }
+
+    failedSettingsRef.current = null
+    setError(null)
+    // `error` is here for its timing, not its value: this effect runs before the one that records a
+    // failure, so on the very render that fails it still sees no failed settings. Without a rerun
+    // keyed on the failure itself, a commit that changed both the params and a wallet is stuck —
+    // the error screen unmounts the container, so the effect below bails too, and nothing retries
+    // until the host happens to change another prop.
+  }, [params, provider, solanaProvider, enableSafeSdkBridge, error])
+
+  useEffect(() => {
+    const enableSafeSdkBridgeDifferent = enableSafeSdkBridgeRef.current !== enableSafeSdkBridge
+    const paramsDifferent = !paramsRef.current || areParamsDifferent(paramsRef.current, params)
+
+    if (!containerRef.current || (!paramsDifferent && !enableSafeSdkBridgeDifferent)) {
       return
     }
 
@@ -92,59 +158,89 @@ export function CowSwapWidget({
     paramsRef.current = params
     enableSafeSdkBridgeRef.current = enableSafeSdkBridge
 
+    // Read from the refs rather than the props: the effects that advance them run after this one,
+    // so on a render that changed a wallet the ref still holds the one this attempt hands over —
+    // and that is the wallet the recovery effect above has to see replaced before it clears.
+    const attemptedSettings = (): WidgetSettings => ({
+      params,
+      provider: providerRef.current,
+      solanaProvider: solanaProviderRef.current,
+      enableSafeSdkBridge,
+    })
+
     if (handler === null) {
-      tryOrHandleError('Creating a new widget', () => {
-        widgetHandlerRef.current = createWidget({
-          container,
-          params,
-          provider: providerRef.current,
-          listeners,
-          onReady,
-          onLoadingError,
-          enableSafeSdkBridge,
-        })
+      providerRef.current = provider
+      tryOrHandleError('Creating a new widget', attemptedSettings(), () => {
+        setWidgetHandler(
+          createWidget({
+            container,
+            params,
+            provider,
+            solanaProvider: solanaProviderRef.current,
+            listeners,
+            onReady,
+            onLoadingError,
+            enableSafeSdkBridge,
+          }),
+        )
         listenersRef.current = listeners
       })
     } else if (enableSafeSdkBridgeDifferent) {
-      tryOrHandleError('Recreating the widget', () => {
+      providerRef.current = provider
+      tryOrHandleError('Recreating the widget', attemptedSettings(), () => {
+        setWidgetHandler(null)
         handler.destroy()
-        widgetHandlerRef.current = createWidget({
-          container,
-          params,
-          provider: providerRef.current,
-          listeners,
-          onReady,
-          onLoadingError,
-          enableSafeSdkBridge,
-        })
+        setWidgetHandler(
+          createWidget({
+            container,
+            params,
+            provider,
+            solanaProvider: solanaProviderRef.current,
+            listeners,
+            onReady,
+            onLoadingError,
+            enableSafeSdkBridge,
+          }),
+        )
         listenersRef.current = listeners
       })
     } else {
-      tryOrHandleError('Updating the widget', () => handler.updateParams(params))
+      tryOrHandleError('Updating the widget', attemptedSettings(), () => handler.updateParams(params))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params, enableSafeSdkBridge, tryOrHandleError])
+  }, [params, enableSafeSdkBridge, tryOrHandleError, error])
 
   useEffect(() => {
-    if (!widgetHandlerRef.current || providerRef.current === provider) {
-      return
-    }
+    if (providerRef.current === provider) return
 
     providerRef.current = provider
 
+    const handler = widgetHandlerRef.current
     const container = containerRef.current
-    if (container) {
-      tryOrHandleError('Updating the provider', () => {
-        widgetHandlerRef.current?.destroy()
+    if (handler && container) {
+      const attemptedSettings: WidgetSettings = {
+        params,
+        provider,
+        solanaProvider: solanaProviderRef.current,
+        enableSafeSdkBridge,
+      }
 
-        widgetHandlerRef.current = createWidget({
-          container,
-          params,
-          provider: providerRef.current,
-          listeners,
-          onReady,
-          enableSafeSdkBridge,
-        })
+      tryOrHandleError('Updating the provider', attemptedSettings, () => {
+        setWidgetHandler(null)
+        handler.destroy()
+
+        setWidgetHandler(
+          createWidget({
+            container,
+            params,
+            provider,
+            solanaProvider: solanaProviderRef.current,
+            listeners,
+            onReady,
+            onLoadingError,
+            enableSafeSdkBridge,
+          }),
+        )
         enableSafeSdkBridgeRef.current = enableSafeSdkBridge
       })
     }
@@ -152,10 +248,28 @@ export function CowSwapWidget({
   }, [onReady, provider, tryOrHandleError])
 
   useEffect(() => {
+    if (solanaProviderRef.current === solanaProvider) return
+
+    // Recorded before the handler check, never after: this ref is what the host has lent, not what
+    // the widget was last told. A failed update leaves no handler and an error screen, and the
+    // widget rebuilt from the next working params reads the wallet from here — so skipping the
+    // write would hand it one the host has already replaced, with nothing left to correct it.
+    solanaProviderRef.current = solanaProvider
+
+    const handler = widgetHandlerRef.current
+
+    if (!handler) return
+
+    tryOrHandleError('Updating the Solana provider', latestSettingsRef.current, () =>
+      handler.updateSolanaProvider(solanaProvider),
+    )
+  }, [solanaProvider, tryOrHandleError])
+
+  useEffect(() => {
     if (!widgetHandlerRef.current || listenersRef.current === listeners) return
 
     const handler = widgetHandlerRef.current
-    tryOrHandleError('Updating the listeners', () => handler.updateListeners(listeners))
+    tryOrHandleError('Updating the listeners', latestSettingsRef.current, () => handler.updateListeners(listeners))
   }, [listeners, tryOrHandleError])
 
   if (error) {
@@ -172,6 +286,10 @@ export function CowSwapWidget({
       }}
     />
   )
+}
+
+function areParamsDifferent(prev: CowSwapWidgetParams, next: CowSwapWidgetParams): boolean {
+  return areParamsHooksDifferent(prev, next) || JSON.stringify(prev) !== JSON.stringify(next)
 }
 
 function areParamsHooksDifferent(prev: CowSwapWidgetParams, next: CowSwapWidgetParams): boolean {
@@ -197,6 +315,7 @@ function createWidget({
   container,
   params,
   provider,
+  solanaProvider,
   listeners,
   onReady,
   onLoadingError,
@@ -205,6 +324,7 @@ function createWidget({
   return createCowSwapWidget(container, {
     params,
     provider,
+    solanaProvider,
     listeners,
     onReady,
     enableSafeSdkBridge,
@@ -212,25 +332,34 @@ function createWidget({
   })
 }
 
+function destroyWidget(handler: CowSwapWidgetHandler | null, setWidgetHandler: SetWidgetHandler): void {
+  if (!handler) return
+
+  setWidgetHandler(null)
+
+  try {
+    handler.destroy()
+  } catch (err: unknown) {
+    console.error('[WIDGET] Error destroying the widget', err)
+  }
+}
+
 function useDestroyWidgetOnUnmount({
   refs,
-  tryOrHandleError,
+  setWidgetHandler,
 }: {
   refs: WidgetRefs
-  tryOrHandleError: TryOrHandleError
+  setWidgetHandler: SetWidgetHandler
 }): void {
   useEffect(() => {
     return () => {
       refs.paramsRef.current = null
       refs.providerRef.current = undefined
+      refs.solanaProviderRef.current = undefined
       refs.listenersRef.current = undefined
       refs.enableSafeSdkBridgeRef.current = true
 
-      const handler = refs.widgetHandlerRef.current
-      if (handler) {
-        tryOrHandleError('Destroy widget', () => handler.destroy())
-        refs.widgetHandlerRef.current = null
-      }
+      destroyWidget(refs.widgetHandlerRef.current, setWidgetHandler)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

@@ -32,7 +32,7 @@ const QUOTED_ORDER_PARAMS = {
 
 describe('applyConsumedHookGasReceive', () => {
   it('keeps before-costs and shows a 0 receive when hook gas consumes the part', () => {
-    const adjusted = applyUnpricedHookGasToOrderParams(QUOTED_ORDER_PARAMS, [QUOTE_HOOK])
+    const adjusted = applyUnpricedHookGasToOrderParams(QUOTED_ORDER_PARAMS, [QUOTE_HOOK], true)
     const original = buildReceiveAmountInfo(QUOTED_ORDER_PARAMS)
     const result = buildReceiveAmountInfo(adjusted, QUOTED_ORDER_PARAMS)
 
@@ -59,7 +59,7 @@ describe('applyConsumedHookGasReceive', () => {
   })
 
   it('keeps the 0 receive after a cross-chain bridge fee is added', () => {
-    const adjusted = applyUnpricedHookGasToOrderParams(QUOTED_ORDER_PARAMS, [QUOTE_HOOK])
+    const adjusted = applyUnpricedHookGasToOrderParams(QUOTED_ORDER_PARAMS, [QUOTE_HOOK], true)
     const result = getCrossChainReceiveAmountInfo({
       orderParams: adjusted,
       quotedOrderParams: QUOTED_ORDER_PARAMS,

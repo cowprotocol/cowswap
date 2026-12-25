@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { notFound } from 'next/navigation'
 
-import { getAllResources, getCampaignSummaries } from '../../../../services/cms'
+import { getAllResources } from '../../../../services/cms'
 
 import type { Metadata } from 'next'
 
@@ -17,7 +17,6 @@ type Props = {
   params: Promise<{ campaign: string }>
 }
 
-/** Page metadata for a single Resources campaign. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const campaign = (await params).campaign
   const label = getCampaignLabel(campaign)
@@ -28,13 +27,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   })
 }
 
-/** Pre-renders one page per published campaign. */
-export async function generateStaticParams(): Promise<{ campaign: string }[]> {
-  const campaigns = await getCampaignSummaries()
-  return campaigns.map(({ campaign }) => ({ campaign }))
+export function generateStaticParams(): [] {
+  // Generate on first request so builds can finish during a partial CMS outage.
+  return []
 }
 
-/** Resources campaign page: lists all resources in a campaign. */
 export default async function ResourcesCampaignPage({ params }: Props): Promise<ReactNode> {
   const campaign = (await params).campaign
   const [resources, allCategories] = await Promise.all([

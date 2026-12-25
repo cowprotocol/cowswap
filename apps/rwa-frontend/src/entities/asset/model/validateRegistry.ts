@@ -1,5 +1,6 @@
 import { isAddress } from 'viem'
 
+import { isHttpsUrl } from '@cowprotocol/common-const/isHttpsUrl'
 import { isSupportedChain } from '@cowprotocol/cow-sdk'
 
 import { findRwaDescriptionIssue } from './description'
@@ -39,10 +40,6 @@ export function validateRegistry(registry: RwaRegistry): string[] {
   })
 
   return errors
-}
-
-function isHttpsUrl(value: string): boolean {
-  return URL.canParse(value) && new URL(value).protocol === 'https:'
 }
 
 function isValidSector(sector: string): boolean {

@@ -12,6 +12,7 @@ import { derivedTradeStateAtom, tradeTypeAtom } from 'modules/trade'
 import { tradeQuotesAtom } from 'modules/tradeQuote'
 
 import { TradeTypeToWidgetTradeTypeMap } from 'common/modules/tradeNavigation'
+import { getAddressValidationStrategy } from 'common/utils/addressValidation/addressValidationStrategy'
 import { getBridgeIntermediateTokenAddress } from 'common/utils/getBridgeIntermediateTokenAddress'
 
 import { isCorrelatedTrade } from './isCorrelatedTrade'
@@ -67,6 +68,9 @@ const widgetPartnerFeeAtom = atom<VolumeFee | undefined>((get) => {
   const recipient = resolveFlexibleConfig(partnerFee.recipient, chainId, TradeTypeToWidgetTradeTypeMap[tradeType])
 
   if (!bps || !recipient) return undefined
+
+  // A recipient from the other address family can't be paid, and the Solana order book rejects it.
+  if (!getAddressValidationStrategy(chainId).isValidAddress(recipient)) return undefined
 
   return {
     volumeBps: bps,

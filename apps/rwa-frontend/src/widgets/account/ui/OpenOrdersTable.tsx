@@ -1,23 +1,35 @@
 'use client'
 
+import { useAtomValue } from 'jotai'
 import type { ReactNode } from 'react'
 
-import { OrderStatus } from '@cowprotocol/cow-sdk'
+import { useRemainingSeconds } from '@cowprotocol/common-hooks/useRemainingSeconds'
 
 import styles from './AccountTable.module.css'
-import { CancelOrderCell } from './CancelOrderCell'
+import { OrderActionsCell } from './OrderActionsCell'
 import { StatusBadge } from './StatusBadge'
 import { TokenCell } from './TokenCell'
 
-import { formatLegPrice, formatPaidAmount, formatReceivedAmount } from '../lib/formatTradeLeg'
+import {
+  formatExactLegPrice,
+  formatExactPaidAmount,
+  formatExactReceivedAmount,
+  formatLegPrice,
+  formatPaidAmount,
+  formatReceivedAmount,
+} from '../lib/formatTradeLeg'
+import { formatOrderProgress, formatTwapProgress, getOrderStatusLabel } from '../lib/orderProgress'
 import { ORDER_TYPE_LABELS } from '../lib/orderType'
-import { getTwapProgress, type TwapProgress } from '../lib/twapProgress'
+import { getTwapProgress, type TwapProgress, withLoadedPart } from '../lib/twapProgress'
+import { noTwapPartAtom, twapPartQueryAtomFamily } from '../model/twapPartQueryAtoms'
+import { useOrderCancellation } from '../model/useCancelOrder'
 import { useNow } from '../model/useNow'
 
 import type { OpenOrder } from '../api/openOrders'
 import type { RwaTokenSummary } from '@/entities/asset'
 
-import { formatDateTime, formatDuration } from '@/shared/lib/format'
+import { getExplorerTxUrl } from '@/shared/lib/chain'
+import { RoundedValue } from '@/shared/ui/rounded-value'
 import { StatusMessage } from '@/shared/ui/status-message'
 
 interface OpenOrderRowProps {
@@ -36,8 +48,6 @@ interface OpenOrdersTableProps {
 }
 
 const NOW_REFRESH_INTERVAL_MS = 30_000
-
-const percentFormatter = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 })
 
 export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOrdersTableProps): ReactNode {
   const now = useNow(NOW_REFRESH_INTERVAL_MS)
@@ -73,27 +83,13 @@ export function OpenOrdersTable({ orders, error, emptyText, getLogoUrl }: OpenOr
   )
 }
 
-function formatOrderProgress({ filledFraction, validTo }: OpenOrder): string {
-  const expires = `Expires ${formatDateTime(validTo)}`
-
-  return filledFraction > 0 ? `${percentFormatter.format(filledFraction)} filled · ${expires}` : expires
-}
-
-function formatTwapProgress({ part, partsCount, minutesLeft, isLastPart }: TwapProgress): string {
-  const label = `Part ${part}/${partsCount}`
-  const duration = formatDuration(minutesLeft)
-
-  return isLastPart ? `${label} · ${duration} left` : `${label} in ${duration}`
-}
-
-function getStatusLabel({ status }: OpenOrder, twapProgress: TwapProgress | null): string {
-  if (status === OrderStatus.PRESIGNATURE_PENDING) return 'Awaiting signature'
-
-  return twapProgress?.isScheduled ? 'Scheduled' : 'Open'
-}
-
 function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
-  const twapProgress = order.twapSchedule ? getTwapProgress(order.twapSchedule, now) : null
+  const cancellation = useOrderCancellation(order.uid)
+  const cancellationUrl =
+    cancellation?.status === 'pending' && cancellation.type === 'hard'
+      ? getExplorerTxUrl(order.chainId, cancellation.txHash)
+      : null
+  const twapProgress = useTwapProgress(order)
 
   return (
     <tr>
@@ -105,24 +101,52 @@ function OpenOrderRow({ order, logoUrl, now }: OpenOrderRowProps): ReactNode {
         <span className={styles.secondary}>{ORDER_TYPE_LABELS[order.type]}</span>
       </td>
       <td className={styles.numeric}>
-        <span className={styles.strong}>{formatPaidAmount(order)}</span>
+        <span className={styles.strong}>
+          <RoundedValue exact={formatExactPaidAmount(order)}>{formatPaidAmount(order)}</RoundedValue>
+        </span>
         <span className={styles.secondary}>
-          for {formatReceivedAmount(order)}
+          for <RoundedValue exact={formatExactReceivedAmount(order)}>{formatReceivedAmount(order)}</RoundedValue>
           {order.twapSchedule && ' per part'}
         </span>
       </td>
       <td className={styles.numeric}>
-        <span className={styles.strong}>{formatLegPrice(order)}</span>
+        <span className={styles.strong}>
+          <RoundedValue exact={formatExactLegPrice(order)}>{formatLegPrice(order)}</RoundedValue>
+        </span>
       </td>
       <td className={styles.numeric}>
-        <StatusBadge tone="neutral">{getStatusLabel(order, twapProgress)}</StatusBadge>
+        <StatusBadge tone={order.isCancelling ? 'negative' : 'neutral'}>
+          {getOrderStatusLabel(order, twapProgress, now)}
+        </StatusBadge>
         <span className={styles.secondary}>
-          {twapProgress ? formatTwapProgress(twapProgress) : formatOrderProgress(order)}
+          {cancellationUrl ? (
+            <a className={styles.link} href={cancellationUrl} target="_blank" rel="noopener noreferrer">
+              View cancellation&nbsp;<span aria-hidden="true">↗</span>
+            </a>
+          ) : twapProgress ? (
+            formatTwapProgress(twapProgress)
+          ) : (
+            formatOrderProgress(order, now)
+          )}
         </span>
       </td>
       <td className={styles.menuColumn}>
-        <CancelOrderCell order={order} />
+        <OrderActionsCell order={order} />
       </td>
     </tr>
   )
+}
+
+function useTwapProgress({ uid, chainId, twapSchedule: schedule }: OpenOrder): TwapProgress | null {
+  const { data: loadedPart } = useAtomValue(
+    schedule ? twapPartQueryAtomFamily({ uid, chainId, schedule }) : noTwapPartAtom,
+  )
+  const endTime = schedule ? schedule.startTime + schedule.partsCount * schedule.interval : null
+  const secondsLeft = useRemainingSeconds(endTime === null ? null : endTime * 1000)
+
+  if (!schedule || endTime === null || secondsLeft === undefined) return null
+
+  const now = endTime - secondsLeft
+
+  return getTwapProgress(withLoadedPart(schedule, loadedPart, now), now)
 }

@@ -2,7 +2,7 @@ import { TokenWithLogo } from '@cowprotocol/common-const'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 import { CowSwapWidgetAppParams, TokenSelectorFilter } from '@cowprotocol/widget-lib'
 
-import { Field } from 'legacy/state/types'
+import { Field } from 'entities/trade'
 
 export function filterChainsForSelector<T extends { id: number }>(chains: T[], chainIds: number[] | undefined): T[] {
   if (!chainIds) return chains

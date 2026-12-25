@@ -3,22 +3,28 @@
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 
 import { normalizeError } from '@cowprotocol/common-utils/errors'
+import { getGmtCustomTimezone } from '@cowprotocol/common-utils/tradingViewTimezone'
 
 import styles from './PriceChart.module.css'
 
 import { alignCandles, CHART_RESOLUTIONS } from '../lib/chartBars'
+import { formatTickMark } from '../lib/chartTime'
 
 import type { RwaCandle, RwaChartRange, RwaChartType } from '../model/types'
 import type {
   ChartingLibraryFeatureset,
+  CustomAliasedTimezone,
+  CustomTimezoneId,
   IBasicDataFeed,
   IChartingLibraryWidget,
+  ISymbolValueFormatter,
   LibrarySymbolInfo,
   Overrides,
   ResolutionString,
   SeriesType,
 } from 'charting_library'
 
+import { formatWithMinimum } from '@/shared/lib/format'
 import { useIsDarkTheme } from '@/shared/lib/theme'
 import { loadTradingView, toTradingViewColor, TRADING_VIEW_LIBRARY_PATH } from '@/shared/lib/trading-view'
 import { Loader } from '@/shared/ui/loader'
@@ -28,6 +34,7 @@ const CHART_HEIGHT = 300
 const CANDLE_SERIES: SeriesType = 1
 const AREA_SERIES: SeriesType = 3
 const DASHED_LINE = 2
+const PRICE_FRACTION_DIGITS = 2
 const SUPPORTED_RESOLUTIONS = [
   ...new Set(Object.values(CHART_RESOLUTIONS).flatMap(Object.values)),
 ] as ResolutionString[]
@@ -56,6 +63,27 @@ const DISABLED_FEATURES: ChartingLibraryFeatureset[] = [
   'save_chart_properties_to_local_storage',
 ]
 
+const chartPriceFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: PRICE_FRACTION_DIGITS,
+  maximumFractionDigits: PRICE_FRACTION_DIGITS,
+  useGrouping: false,
+})
+
+const chartChangeFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: PRICE_FRACTION_DIGITS,
+  maximumFractionDigits: PRICE_FRACTION_DIGITS,
+  useGrouping: false,
+  signDisplay: 'exceptZero',
+})
+
+const MINUS_SIGN = '\u2212'
+
+const priceFormatter: ISymbolValueFormatter = {
+  format: (price = 0, options) =>
+    options?.signPositive ? formatChartChange(price) : chartPriceFormatter.format(price).replace('-', MINUS_SIGN),
+  formatChange: (currentPrice, prevPrice) => formatChartChange(currentPrice - prevPrice),
+}
+
 interface AppliedSeries {
   bars: RwaCandle[]
   resolution: string
@@ -72,6 +100,12 @@ interface PriceChartProps {
   loading: boolean
   /** `candles` are a placeholder from another range, so the drawn bars are kept until the real ones arrive */
   stale: boolean
+}
+
+interface UserTimezone {
+  /** IANA name */
+  name: string
+  custom: CustomAliasedTimezone
 }
 
 export function PriceChart({ ticker, candles, chartType, range, loading, stale }: PriceChartProps): ReactNode {
@@ -115,6 +149,8 @@ export function PriceChart({ ticker, candles, chartType, range, loading, stale }
           autosize: true,
           theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
           timezone: 'Etc/UTC',
+          custom_timezones: [getUserTimezone().custom],
+          custom_formatters: { tickMarkFormatter: formatTickMark, priceFormatterFactory: () => priceFormatter },
           overrides,
           loading_screen: { backgroundColor: readColor(container, '--color-bg') },
           disabled_features: DISABLED_FEATURES,
@@ -130,6 +166,7 @@ export function PriceChart({ ticker, candles, chartType, range, loading, stale }
         chartWidget.onChartReady(() => {
           if (cancelled) return
 
+          applyUserTimezone(chartWidget)
           chartWidget
             .activeChart()
             .onDataLoaded()
@@ -197,6 +234,15 @@ export function PriceChart({ ticker, candles, chartType, range, loading, stale }
   )
 }
 
+/** The custom time zone stands in for a zone TradingView doesn't list */
+function applyUserTimezone(widget: IChartingLibraryWidget): void {
+  const { name, custom } = getUserTimezone()
+  const timezoneApi = widget.activeChart().getTimezoneApi()
+  const listed = timezoneApi.availableTimezones().find(({ id }) => id === name)
+
+  timezoneApi.setTimezone(listed?.id ?? custom.id)
+}
+
 function ChartUnavailable({ onRetry }: { onRetry: () => void }): ReactNode {
   return (
     <div className={styles.status}>
@@ -219,7 +265,7 @@ function createDatafeed(ticker: string, barsRef: { readonly current: RwaCandle[]
     listed_exchange: '',
     timezone: 'Etc/UTC',
     format: 'price',
-    pricescale: 100,
+    pricescale: 10 ** PRICE_FRACTION_DIGITS,
     minmov: 1,
     has_intraday: true,
     intraday_multipliers: SUPPORTED_RESOLUTIONS.filter((resolution) => !resolution.endsWith('D')),
@@ -260,6 +306,10 @@ function fitBars(widget: IChartingLibraryWidget, bars: RwaCandle[]): void {
   widget.activeChart().setVisibleRange({ from: first.time, to: last.time }).catch(logChartError)
 }
 
+function formatChartChange(change: number): string {
+  return formatWithMinimum(change, chartChangeFormatter).replace('-', MINUS_SIGN)
+}
+
 function getSeriesType(chartType: RwaChartType): SeriesType {
   return chartType === 'candles' ? CANDLE_SERIES : AREA_SERIES
 }
@@ -289,6 +339,12 @@ function getThemeOverrides(element: HTMLElement): Overrides {
     'mainSeriesProperties.candleStyle.wickUpColor': positive,
     'mainSeriesProperties.candleStyle.wickDownColor': negative,
   }
+}
+
+function getUserTimezone(): UserTimezone {
+  const name = Intl.DateTimeFormat().resolvedOptions().timeZone
+
+  return { name, custom: getGmtCustomTimezone<CustomTimezoneId>(name, new Date().getTimezoneOffset()) }
 }
 
 function logChartError(err: unknown): void {

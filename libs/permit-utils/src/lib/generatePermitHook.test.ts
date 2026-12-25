@@ -2,6 +2,8 @@ import { BaseError, ExecutionRevertedError } from 'viem'
 import type { Config } from 'wagmi'
 import { estimateGas } from 'wagmi/actions'
 
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
+
 import { generatePermitHook } from './generatePermitHook'
 
 import { PermitHookParams } from '../types'
@@ -9,6 +11,7 @@ import { PermitHookParams } from '../types'
 import type { Eip2612PermitUtils } from '@1inch/permit-signed-approvals-utils'
 
 const DEFAULT_PERMIT_GAS_LIMIT = 130_000n
+const STATE_GAS_PERMIT_GAS_LIMIT = 250_000n
 
 jest.mock('wagmi/actions', () => ({
   estimateGas: jest.fn(),
@@ -18,6 +21,7 @@ jest.mock('../const', () => ({
   DEFAULT_PERMIT_DURATION: 3_600,
   DEFAULT_PERMIT_GAS_LIMIT: 130_000n,
   DEFAULT_PERMIT_VALUE: 1n,
+  STATE_GAS_PERMIT_GAS_LIMIT: 250_000n,
   PERMIT_ACCOUNT: {
     address: '0x4444444444444444444444444444444444444444',
   },
@@ -33,11 +37,11 @@ jest.mock('..', () => ({
 const mockEstimateGas = estimateGas as jest.MockedFunction<typeof estimateGas>
 const mockBuildPermitCallData = jest.fn()
 
-function getPermitParams(): PermitHookParams {
+function getPermitParams(chainId = SupportedChainId.MAINNET): PermitHookParams {
   return {
     account: '0x1111111111111111111111111111111111111111',
     amount: 1n,
-    chainId: 1,
+    chainId,
     config: {} as Config,
     eip2612Utils: {
       buildPermitCallData: mockBuildPermitCallData,
@@ -79,14 +83,27 @@ describe('generatePermitHook', () => {
     await expect(generatePermitHook(getPermitParams())).rejects.toBe(revertError)
   })
 
-  it('keeps the existing default gas fallback for non-revert estimation errors', async () => {
-    mockEstimateGas.mockRejectedValue(new BaseError('RPC unavailable'))
+  describe.each([
+    ['Ethereum', SupportedChainId.MAINNET, STATE_GAS_PERMIT_GAS_LIMIT],
+    ['Sepolia', SupportedChainId.SEPOLIA, STATE_GAS_PERMIT_GAS_LIMIT],
+    ['Base', SupportedChainId.BASE, DEFAULT_PERMIT_GAS_LIMIT],
+    ['Gnosis Chain', SupportedChainId.GNOSIS_CHAIN, DEFAULT_PERMIT_GAS_LIMIT],
+  ])('default gas limit on %s', (_label, chainId, defaultGasLimit) => {
+    it('is the fallback for non-revert estimation errors', async () => {
+      mockEstimateGas.mockRejectedValue(new BaseError('RPC unavailable'))
 
-    await expect(generatePermitHook(getPermitParams())).resolves.toEqual(
-      expect.objectContaining({
-        gasLimit: DEFAULT_PERMIT_GAS_LIMIT.toString(),
-      }),
-    )
+      await expect(generatePermitHook(getPermitParams(chainId))).resolves.toEqual(
+        expect.objectContaining({ gasLimit: defaultGasLimit.toString() }),
+      )
+    })
+
+    it('is the minimum for lower estimates', async () => {
+      mockEstimateGas.mockResolvedValue(60_000n)
+
+      await expect(generatePermitHook(getPermitParams(chainId))).resolves.toEqual(
+        expect.objectContaining({ gasLimit: defaultGasLimit.toString() }),
+      )
+    })
   })
 
   it('continues to propagate wallet rejection errors', async () => {

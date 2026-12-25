@@ -10,7 +10,6 @@ import styles from './Portfolio.module.css'
 import { PortfolioFilters } from './PortfolioFilters'
 import { PortfolioSummary } from './PortfolioSummary'
 
-import { formatUtcTime } from '../lib/formatUtcTime'
 import { isEmptyWallet } from '../lib/holdings'
 import { isPortfolioFiltered, NO_PORTFOLIO_FILTER, type PortfolioFilter } from '../lib/portfolioFilter'
 import { type Portfolio, usePortfolio } from '../model/usePortfolio'
@@ -19,6 +18,7 @@ import type { RwaAssetSummary } from '@/entities/asset'
 
 import { ConnectButton } from '@/features/connect-wallet'
 import { trackEvent } from '@/shared/lib/analytics'
+import { formatLocalTime } from '@/shared/lib/format'
 import { StatusMessage } from '@/shared/ui/status-message'
 import { type AccountTab, AccountTabs, ActivityTable, OpenOrdersTable } from '@/widgets/account'
 
@@ -88,6 +88,11 @@ function PortfolioContent({ owner, assets }: PortfolioContentProps): ReactNode {
         error={portfolio.balancesError}
         failedChainIds={portfolio.failedChainIds}
         arePricesLoading={portfolio.arePricesLoading}
+        arePricesDegraded={portfolio.arePricesDegraded}
+        arePricesRefreshing={portfolio.arePricesRefreshing}
+        pricesUpdatedAt={portfolio.pricesUpdatedAt}
+        pricesRetryAt={portfolio.pricesRetryAt}
+        onRefreshPrices={portfolio.refreshPrices}
       />
       <AccountTabs
         tabs={tabs}
@@ -136,17 +141,12 @@ function Positions({ portfolio, isWalletEmpty, isFiltered }: PositionsProps): Re
         getLogoUrl={portfolio.getLogoUrl}
         isWalletEmpty={isWalletEmpty}
         isFiltered={isFiltered}
+        arePricesLoading={portfolio.arePricesLoading}
       />
       <div className={styles.panelNote}>
-        {filteredHoldings.length > 0 && (
+        {filteredHoldings.length > 0 && pricesUpdatedAt && (
           <p>
-            Confirmed balances
-            {pricesUpdatedAt && (
-              <>
-                {' · Prices updated '}
-                <time dateTime={pricesUpdatedAt}>{formatUtcTime(Date.parse(pricesUpdatedAt))}</time>
-              </>
-            )}
+            Prices updated <time dateTime={pricesUpdatedAt}>{formatLocalTime(Date.parse(pricesUpdatedAt))}</time>
           </p>
         )}
         <BalancesStatus

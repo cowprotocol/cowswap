@@ -10,8 +10,8 @@ function renderMenu(): { onSoft: jest.Mock; onHard: jest.Mock } {
     <RowMenu
       label="Order actions"
       items={[
-        { label: 'Cancel order', onSelect: onSoft },
-        { label: 'Cancel on-chain', description: 'Costs gas', onSelect: onHard },
+        { label: 'Cancel order', icon: null, onSelect: onSoft },
+        { label: 'Cancel on-chain', icon: null, description: 'Costs gas', onSelect: onHard },
       ]}
     />,
   )
@@ -29,6 +29,7 @@ describe('RowMenu', () => {
     fireEvent.click(trigger)
 
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('menu').dataset.placement).toBe('below')
     expect(screen.getAllByRole('menuitem')[0]).toBe(document.activeElement)
 
     fireEvent.click(screen.getByRole('menuitem', { name: /Cancel on-chain/ }))
@@ -36,6 +37,28 @@ describe('RowMenu', () => {
     expect(onHard).toHaveBeenCalledTimes(1)
     expect(onSoft).not.toHaveBeenCalled()
     expect(screen.queryByRole('menu')).toBe(null)
+  })
+
+  it('closes when a link item is followed by click or Space', () => {
+    const onLinkClick = jest.fn((event: Event) => event.preventDefault())
+    render(
+      <RowMenu label="Order actions" items={[{ label: 'View on explorer', icon: null, href: 'https://x.test/' }]} />,
+    )
+    document.addEventListener('click', onLinkClick)
+
+    for (const follow of [
+      (link: HTMLElement) => fireEvent.click(link),
+      (link: HTMLElement) => fireEvent.keyDown(link, { key: ' ' }),
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: 'Order actions' }))
+      onLinkClick.mockClear()
+      follow(screen.getByRole('menuitem', { name: 'View on explorer' }))
+
+      expect(onLinkClick).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('menu')).toBe(null)
+    }
+
+    document.removeEventListener('click', onLinkClick)
   })
 
   it('moves focus with the arrow keys and closes on Escape', () => {

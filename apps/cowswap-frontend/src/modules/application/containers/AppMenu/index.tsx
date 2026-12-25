@@ -2,14 +2,14 @@ import { useAtom } from 'jotai'
 import { PropsWithChildren, ReactNode, useMemo } from 'react'
 
 import { SUPPORTED_LOCALES } from '@cowprotocol/common-const'
-import { useFeatureFlags, useIsSolanaPublicLaunched, useMediaQuery } from '@cowprotocol/common-hooks'
+import { useFeatureFlags, useMediaQuery } from '@cowprotocol/common-hooks'
 import { isInjectedWidget } from '@cowprotocol/common-utils'
 import { Command } from '@cowprotocol/types'
 import { Color, MenuBar, type CowSwapTheme } from '@cowprotocol/ui'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useLingui } from '@lingui/react/macro'
-import { alphaNetworksEnabledAtom } from 'entities/alphaNetworks'
+import { alphaNetworksEnabledAtom, ARE_ALPHA_NETWORKS_OFFERED } from 'entities/alphaNetworks'
 import SVG from 'react-inlinesvg'
 import { NavLink } from 'react-router'
 
@@ -64,7 +64,8 @@ interface SettingsNavItem {
 export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMenuProps): ReactNode {
   const { chainId } = useWalletInfo()
   const isInjectedWidgetMode = isInjectedWidget()
-  const menuItems = useMenuItems()
+  const { chainId: tradeChainId } = useTradeRouteContext()
+  const menuItems = useMenuItems(tradeChainId)
   const { isSolversEnabled, isRwaEnabled } = useFeatureFlags()
   const [darkMode, toggleDarkMode] = useDarkModeManager()
   const { setLocale } = useUserLocaleManager()
@@ -76,7 +77,7 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
   const isInternationalizationEnabled = useIsInternationalizationEnabled()
   const isGraffitiWallEnabled = useIsGraffitiWallEnabled()
 
-  const settingsNavItems = useSettingsNavItems(darkMode, toggleDarkMode)
+  const settingsNavItems = useSettingsNavItems(darkMode, toggleDarkMode, isGraffitiTheme(customTheme))
 
   const languageNavItems = {
     label: t`Languages`,
@@ -87,11 +88,9 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
   }
 
   const tradeMenuItems = useMemo(
-    () => menuItems.filter((item) => item.route !== Routes.ADVANCED_ORDERS || isTwapSupportedChain(chainId)),
-    [menuItems, chainId],
+    () => menuItems.filter((item) => item.route !== Routes.TWAP || isTwapSupportedChain(Number(tradeChainId))),
+    [menuItems, tradeChainId],
   )
-
-  const { chainId: tradeChainId } = useTradeRouteContext()
   const logoHref = useMemo(() => addChainIdToRoute(Routes.SWAP, tradeChainId), [tradeChainId])
 
   const navItems = useMemo(() => {
@@ -150,9 +149,11 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
   )
 }
 
-function useSettingsNavItems(darkMode: boolean, toggleDarkMode: Command): SettingsNavItem[] {
-  const { isAlphaNetworksOptionVisible } = useFeatureFlags()
-  const isSolanaPublicLaunched = useIsSolanaPublicLaunched()
+function useSettingsNavItems(
+  darkMode: boolean,
+  toggleDarkMode: Command,
+  isColorSchemeLocked: boolean,
+): SettingsNavItem[] {
   const [areAlphaNetworksEnabled, setAlphaNetworksEnabled] = useAtom(alphaNetworksEnabledAtom)
   const [graffitiThemeEnabled, setGraffitiThemeEnabled] = useAtom(graffitiThemeEnabledAtom)
   const graffitiThemeOffered = useIsGraffitiThemeOffered()
@@ -160,10 +161,14 @@ function useSettingsNavItems(darkMode: boolean, toggleDarkMode: Command): Settin
 
   return useMemo(
     () => [
-      {
-        label: darkMode ? t`Light Mode` : t`Dark Mode`,
-        onClick: toggleDarkMode,
-      },
+      ...(isColorSchemeLocked
+        ? []
+        : [
+            {
+              label: darkMode ? t`Light Mode` : t`Dark Mode`,
+              onClick: toggleDarkMode,
+            },
+          ]),
       ...(graffitiThemeOffered
         ? [
             {
@@ -172,7 +177,7 @@ function useSettingsNavItems(darkMode: boolean, toggleDarkMode: Command): Settin
             },
           ]
         : []),
-      ...(isAlphaNetworksOptionVisible && !isSolanaPublicLaunched
+      ...(ARE_ALPHA_NETWORKS_OFFERED
         ? [
             {
               label: areAlphaNetworksEnabled ? t`Disable Alpha Networks` : t`Enable Alpha Networks`,
@@ -184,11 +189,10 @@ function useSettingsNavItems(darkMode: boolean, toggleDarkMode: Command): Settin
     [
       darkMode,
       toggleDarkMode,
+      isColorSchemeLocked,
       graffitiThemeOffered,
       graffitiThemeEnabled,
       setGraffitiThemeEnabled,
-      isAlphaNetworksOptionVisible,
-      isSolanaPublicLaunched,
       areAlphaNetworksEnabled,
       setAlphaNetworksEnabled,
       t,

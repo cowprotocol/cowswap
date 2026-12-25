@@ -41,7 +41,8 @@ jest.mock('modules/trade', () => ({
   TradeType: {
     SWAP: 'SWAP',
     LIMIT_ORDER: 'LIMIT_ORDER',
-    ADVANCED_ORDERS: 'ADVANCED_ORDERS',
+    TWAP: 'TWAP',
+    DCA: 'DCA',
     YIELD: 'YIELD',
   },
 }))
@@ -149,10 +150,10 @@ describe('useIsApprovalOrPermitRequired', () => {
       expect(result.current.reason).toBe(ApproveRequiredReason.NotRequired)
     })
 
-    it('should return NotRequired for ADVANCED_ORDERS', () => {
+    it('should return NotRequired for TWAP', () => {
       mockUseDerivedTradeState.mockReturnValue(
         createMockTradeState({
-          tradeType: TradeType.ADVANCED_ORDERS,
+          tradeType: TradeType.TWAP,
         }),
       )
 
@@ -304,7 +305,7 @@ describe('useIsApprovalOrPermitRequired', () => {
 
     // Native SOL is wrapped inside the order-creation transaction, so it stays Swap-only like on EVM.
     // A delegation reason here would shadow `SellNativeToken` and let a native limit order through.
-    it.each([TradeType.LIMIT_ORDER, TradeType.ADVANCED_ORDERS, TradeType.YIELD])(
+    it.each([TradeType.LIMIT_ORDER, TradeType.TWAP, TradeType.DCA, TradeType.YIELD])(
       'should return Unsupported on Solana for native SOL in %s',
       (tradeType) => {
         const nativeSol = new TestNativeCurrency(SupportedChainId.SOLANA)
@@ -356,13 +357,13 @@ describe('useIsApprovalOrPermitRequired', () => {
       expect(result.current.reason).toBe(ApproveRequiredReason.Unsupported)
     })
 
-    it('should return Unsupported for native token in ADVANCED_ORDERS', () => {
+    it('should return Unsupported for native token in TWAP', () => {
       const nativeAmount = CurrencyAmount.fromRawAmount(mockNativeToken, '1000000000000000000')
       mockUseGetAmountToSignApprove.mockReturnValue(nativeAmount)
       mockUseDerivedTradeState.mockReturnValue(
         createMockTradeState({
           inputCurrency: mockNativeToken,
-          tradeType: TradeType.ADVANCED_ORDERS,
+          tradeType: TradeType.TWAP,
         }),
       )
 

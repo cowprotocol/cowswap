@@ -6,11 +6,14 @@ import type { ReactNode } from 'react'
 import styles from './MarketOverview.module.css'
 import { OverviewAssetRows } from './OverviewAssetRows'
 
+import { MARKET_DATA_HINT } from '../lib/marketDataHint'
 import { type TopMoversTab, topMoversTabAtom } from '../model/topMoversTabAtom'
 
 import type { RwaMarketOverviewItem } from '@/entities/asset'
 
-import { formatPercent } from '@/shared/lib/format'
+import { InfoIcon } from '@/shared/ui/icons'
+import { RoundedPercent } from '@/shared/ui/rounded-value'
+import { Tooltip } from '@/shared/ui/tooltip'
 
 const TABS: { value: TopMoversTab; label: string; emptyText: string }[] = [
   { value: 'gainers', label: 'Gainers', emptyText: 'No gainers in the last 24 hours' },
@@ -31,9 +34,16 @@ export function TopMoversCard({ gainers, losers, degraded }: TopMoversCardProps)
   return (
     <section className={styles.card} aria-labelledby="top-movers-title">
       <header className={styles.cardHeader}>
-        <h2 id="top-movers-title" className={styles.cardTitle}>
-          Top movers
-        </h2>
+        <span className={styles.cardTitleGroup}>
+          <h2 id="top-movers-title" className={styles.cardTitle}>
+            Top movers
+          </h2>
+          <Tooltip className={styles.info} content={MARKET_DATA_HINT}>
+            <span role="img" aria-label="About market data">
+              <InfoIcon />
+            </span>
+          </Tooltip>
+        </span>
         <div className={styles.segmented} role="group" aria-label="Top movers list">
           {TABS.map(({ value, label }) => (
             <button
@@ -55,7 +65,7 @@ export function TopMoversCard({ gainers, losers, degraded }: TopMoversCardProps)
         emptyText={TABS.find(({ value }) => value === tab)?.emptyText ?? ''}
         tone={isGainers ? 'positive' : 'negative'}
         valueClassName={isGainers ? styles.positive : styles.negative}
-        renderValue={(item) => formatPercent(item.change24h)}
+        renderValue={(item) => <RoundedPercent value={item.change24h} />}
       />
     </section>
   )

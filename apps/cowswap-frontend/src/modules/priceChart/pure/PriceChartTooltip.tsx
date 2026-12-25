@@ -31,18 +31,19 @@ export interface PriceChartTooltipProps {
   data: ChartTooltipData
   metric: ChartMetric
   locale: string
+  quoteSymbol?: string
 }
 
-export function PriceChartTooltip({ data, metric, locale }: PriceChartTooltipProps): ReactNode {
+export function PriceChartTooltip({ data, metric, locale, quoteSymbol }: PriceChartTooltipProps): ReactNode {
   const { t } = useLingui()
   const width = Math.min(TOOLTIP_WIDTH, data.chartWidth)
   const placeOnLeft = data.x + TOOLTIP_OFFSET + width > data.chartWidth
   const rows = data.ohlc
     ? [
-        { label: t`Open`, value: data.ohlc.open },
+        { label: t({ message: 'Open', context: 'OHLC candle' }), value: data.ohlc.open },
         { label: t`High`, value: data.ohlc.high },
         { label: t`Low`, value: data.ohlc.low },
-        { label: t`Close`, value: data.ohlc.close },
+        { label: t({ message: 'Close', context: 'OHLC candle' }), value: data.ohlc.close },
       ]
     : [{ label: metric === 'marketCap' ? t`Market Cap` : t`Price`, value: data.price }]
   const halfHeight =
@@ -60,7 +61,7 @@ export function PriceChartTooltip({ data, metric, locale }: PriceChartTooltipPro
       {rows.map(({ label, value }) => (
         <styledEl.TooltipRow key={label}>
           <styledEl.TooltipLabel>{label}</styledEl.TooltipLabel>
-          <styledEl.TooltipValue>{formatPriceChartValue(value, locale)}</styledEl.TooltipValue>
+          <styledEl.TooltipValue>{formatPriceChartValue(value, locale, quoteSymbol)}</styledEl.TooltipValue>
         </styledEl.TooltipRow>
       ))}
       {data.volume === undefined ? null : (

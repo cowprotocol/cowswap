@@ -10,6 +10,7 @@ const context: CancellationModalContext = {
   orderId: '0x111',
   error: null,
   isPendingSignature: false,
+  attemptId: null,
   onDismiss: null,
   txCost: 150000000000000000n,
   nativeCurrency: MAINNET_NATIVE_CURRENCY,

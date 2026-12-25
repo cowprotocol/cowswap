@@ -71,18 +71,20 @@ export function HeadingText({ inputCurrency, currency, rateImpact, priceChangePe
     <Wrapper>
       {toggleIcon}
       <TextWrapper clickable={!!onToggle} onClick={onToggle}>
-        <Trans>When</Trans>
-        <TokenWrapper>
-          1
-          <TokenLogo token={currency} size={16} />
-          <TokenSymbol token={currency} />
-        </TokenWrapper>
-        <Trans>is worth</Trans>
-        <RateImpactIndicator
-          inputCurrency={inputCurrency}
-          rateImpact={rateImpact}
-          priceChangePercent={priceChangePercent}
-        />
+        <Trans>
+          When{' '}
+          <TokenWrapper>
+            1
+            <TokenLogo token={currency} size={16} />
+            <TokenSymbol token={currency} />
+          </TokenWrapper>{' '}
+          is worth{' '}
+          <RateImpactIndicator
+            inputCurrency={inputCurrency}
+            rateImpact={rateImpact}
+            priceChangePercent={priceChangePercent}
+          />
+        </Trans>
       </TextWrapper>
     </Wrapper>
   )

@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import { ReactNode } from 'react'
+import { lazy, ReactNode, Suspense } from 'react'
 
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import {
@@ -8,7 +8,12 @@ import {
   TokensListsUpdater,
   UnsupportedTokensUpdater,
 } from '@cowprotocol/tokens'
-import { WalletUpdater, WidgetSafeApp, WidgetStandaloneModeUpdater } from '@cowprotocol/wallet'
+import {
+  WalletUpdater,
+  WidgetSafeApp,
+  WidgetSolanaDappModeUpdater,
+  WidgetStandaloneModeUpdater,
+} from '@cowprotocol/wallet'
 
 import { CowSdkUpdater } from 'cowSdk'
 import { useBalancesAccountForChain } from 'entities/balancesContext/useBalancesAccountForChain'
@@ -20,8 +25,9 @@ import { useInjectedWidgetParams } from 'entities/injectedWidget'
 import { ThemeConfigUpdater } from 'theme/ThemeConfigUpdater'
 import { TradingSdkUpdater } from 'tradingSdk/TradingSdkUpdater'
 
-import { BalancesDevtools, CommonPriorityBalancesAndAllowancesUpdater } from 'modules/balancesAndAllowances'
+import { CommonPriorityBalancesAndAllowancesUpdater } from 'modules/balancesAndAllowances'
 import { PendingBridgeOrdersUpdater, BridgingEnabledUpdater } from 'modules/bridge'
+import { CaptchaWidget } from 'modules/captcha'
 import { BalancesCombinedUpdater } from 'modules/combinedBalances'
 import { InFlightOrderFinalizeUpdater } from 'modules/ethFlow'
 import { CowEventsUpdater, InjectedWidgetUpdater } from 'modules/injectedWidget'
@@ -65,6 +71,12 @@ import { WalletSessionDurationUpdater } from 'common/updaters/WalletSessionDurat
 import { WidgetTokensUpdater } from 'common/updaters/WidgetTokensUpdater'
 
 import { FaviconAnimationUpdater } from './FaviconAnimationUpdater'
+import { getTokenListChainId } from './getTokenListChainId.utils'
+
+const JotaiDevTools =
+  process.env.NODE_ENV === 'development'
+    ? lazy(() => import('./JotaiDevTools.container').then(({ JotaiDevTools }) => ({ default: JotaiDevTools })))
+    : null
 
 export function Updaters(): ReactNode {
   useAtomValue(eoaTwapOrdersEffectAtom)
@@ -73,9 +85,10 @@ export function Updaters(): ReactNode {
   const { isYieldEnabled } = useFeatureFlags()
   const tradeTypeInfo = useTradeTypeInfo()
   const isYieldWidget = tradeTypeInfo?.tradeType === TradeType.YIELD
-  const { chainId: sourceChainId } = useSourceChainId()
+  const { chainId: sourceChainId, source } = useSourceChainId()
   const bridgeNetworkInfo = useBridgeSupportedNetworks()
-  const { standaloneMode } = useInjectedWidgetParams()
+  const { standaloneMode, lockChainId, chainId: widgetChainId } = useInjectedWidgetParams()
+  const tokenListChainId = getTokenListChainId({ sourceChainId, source, lockChainId, widgetChainId })
   const balancesAccount = useBalancesAccountForChain(sourceChainId)
 
   return (
@@ -83,6 +96,7 @@ export function Updaters(): ReactNode {
       <CowSdkUpdater />
       <BlockNumberUpdater />
       <FeatureFlagsUpdater />
+      <CaptchaWidget />
       <BridgeProvidersUpdater />
       <ThemeConfigUpdater />
       <ThemeFromUrlUpdater />
@@ -104,6 +118,7 @@ export function Updaters(): ReactNode {
       <SpotPricesUpdater />
       <InjectedWidgetUpdater />
       <WidgetStandaloneModeUpdater standaloneMode={standaloneMode} />
+      <WidgetSolanaDappModeUpdater standaloneMode={standaloneMode} />
       <WidgetSafeApp />
       <CowEventsUpdater />
       <UsdPricesUpdater />
@@ -120,7 +135,7 @@ export function Updaters(): ReactNode {
       <TradeOrdersPermitUpdater />
 
       <TokensListsUpdater
-        chainId={sourceChainId}
+        chainId={tokenListChainId}
         enableLpTokensByDefault={isYieldWidget}
         isYieldEnabled={isYieldEnabled}
         bridgeNetworkInfo={bridgeNetworkInfo?.data}
@@ -139,7 +154,11 @@ export function Updaters(): ReactNode {
       <LpTokensWithBalancesUpdater />
       <VampireAttackUpdater />
       <BalancesCombinedUpdater />
-      <BalancesDevtools />
+      {JotaiDevTools && (
+        <Suspense fallback={null}>
+          <JotaiDevTools />
+        </Suspense>
+      )}
       <CorrelatedTokensUpdater />
       <BridgeOrdersCleanUpdater />
       <PendingBridgeOrdersUpdater />

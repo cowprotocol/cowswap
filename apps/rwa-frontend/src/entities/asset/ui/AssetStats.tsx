@@ -4,13 +4,15 @@ import type { ReactNode } from 'react'
 
 import styles from './AssetStats.module.css'
 
-import { getMinutesToUsMarketChange, isUsMarketOpen, US_MARKET_EARLY_CLOSE } from '../lib/usMarketStatus'
+import { formatUsMarketSession, getTimeZoneCity } from '../lib/formatUsMarketSession'
+import { getMinutesToUsMarketChange, isUsMarketOpen } from '../lib/usMarketStatus'
 
 import type { RwaAsset, RwaMarketData, RwaMarketKind, RwaTradingTime } from '../model/types'
 
-import { formatDuration, formatPercent, formatUsd } from '@/shared/lib/format'
+import { formatDuration } from '@/shared/lib/format'
 import { useIsHydrated } from '@/shared/lib/hydrated'
 import { InfoIcon } from '@/shared/ui/icons'
+import { RoundedPercent, RoundedUsd } from '@/shared/ui/rounded-value'
 import { Tooltip } from '@/shared/ui/tooltip'
 
 interface AssetStatsProps {
@@ -29,9 +31,13 @@ export function AssetStats({ asset, market, marketKind, provider }: AssetStatsPr
   return (
     <div className={styles.stats}>
       <div className={styles.priceRow}>
-        <span className={styles.price}>{formatUsd(market?.price)}</span>
+        <span className={styles.price}>
+          <RoundedUsd value={market?.price} />
+        </span>
         <span className={styles.change}>
-          <span className={changeClassName}>{formatPercent(change)}</span>
+          <span className={changeClassName}>
+            <RoundedPercent value={change} />
+          </span>
           <span className={styles.period}>24h</span>
           <Tooltip className={styles.reference} content={getPriceHint(asset, marketKind, provider)}>
             · {marketKind === 'stock' ? 'Stock price' : 'Reference price'}
@@ -57,31 +63,32 @@ function getPriceHint({ title }: RwaAsset, marketKind: RwaMarketKind, provider: 
   return `The price and chart show the ${title} share on its exchange${source}, including extended-hours sessions. Token prices may differ from the stock price. ${disclaimer}`
 }
 
-function getTimeZoneCity(timeZone: string): string {
-  return (timeZone.split('/').pop() ?? timeZone).replace(/_/g, ' ')
-}
-
 function MarketStatus({ tradingTime }: { tradingTime: RwaTradingTime }): ReactNode {
   const now = new Date()
   const open = isUsMarketOpen(tradingTime, now)
   const minutesToChange = getMinutesToUsMarketChange(tradingTime, now)
+  const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const localSession = formatUsMarketSession(tradingTime, now, localTimeZone)
+  const exchangeCity = getTimeZoneCity(tradingTime.timeZone)
+  const isExchangeTimeZone = localTimeZone === tradingTime.timeZone
 
   return (
     <Tooltip
       className={styles.status}
       content={
-        <>
-          US regular session:
-          <ul className={styles.sessionList}>
-            <li>
-              {tradingTime.start} – {tradingTime.end} {getTimeZoneCity(tradingTime.timeZone)} time, Mon–Fri, except US
-              market holidays
-            </li>
-            <li>
-              {tradingTime.start} – {US_MARKET_EARLY_CLOSE} on early-close days
-            </li>
-          </ul>
-        </>
+        localSession && (
+          <>
+            US regular session, {localSession.city} time:
+            <ul className={styles.sessionList}>
+              <li>
+                {localSession.regular}
+                {!isExchangeTimeZone && ` (${tradingTime.start} – ${tradingTime.end} ${exchangeCity})`}, Mon–Fri in{' '}
+                {exchangeCity}, except US market holidays
+              </li>
+              <li>{localSession.earlyClose} on early-close days</li>
+            </ul>
+          </>
+        )
       }
     >
       <span className={open ? styles.statusOpen : styles.statusClosed}>US market {open ? 'open' : 'closed'}</span>

@@ -1,5 +1,71 @@
 # Changelog
 
+## [4.1.2](https://github.com/cowprotocol/cowswap/compare/permit-utils-v4.1.1...permit-utils-v4.1.2) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.9
+
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/permit-utils-v4.1.0...permit-utils-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.8
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/permit-utils-v4.0.0...permit-utils-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.7
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.14.1...permit-utils-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.6
+
+## [3.14.1](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.14.0...permit-utils-v3.14.1) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.5
+
+## [3.14.0](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.13.1...permit-utils-v3.14.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/hook-dapp-lib@2.5.4
+
 ## [3.13.1](https://github.com/cowprotocol/cowswap/compare/permit-utils-v3.13.0...permit-utils-v3.13.1) (2026-11-11)
 
 ### Patch Changes

@@ -5,8 +5,8 @@ import { maxUint256, type Hex } from 'viem'
 import { useConfig, useWalletClient } from 'wagmi'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
-import { createCowLogger, getExplorerTwapOrderLink, normalizeError } from '@cowprotocol/common-utils'
+import { useFeatureFlags, useLocalTimeOffset } from '@cowprotocol/common-hooks'
+import { createCowLogger, getExplorerTwapOrderLink, getServerNowSec, normalizeError } from '@cowprotocol/common-utils'
 import { type AccountAddress, isEvmChain, OrderKind } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { PermitHookData } from '@cowprotocol/permit-utils'
@@ -38,10 +38,14 @@ import { emitPostedOrderEvent } from 'modules/orders'
 import { placedOrderHighlightAtom, useRevealOrderInOrdersTable } from 'modules/ordersTable'
 import { useGeneratePermitHook, usePermitInfo } from 'modules/permit'
 import { getCowSoundSend } from 'modules/sounds'
-import { useTradeConfirmActions, useTradePriceImpact } from 'modules/trade'
+import {
+  canonicalBatchScheduleAtom,
+  getOptimisticCanonicalBatchSchedule,
+  useTradeConfirmActions,
+  useTradePriceImpact,
+} from 'modules/trade'
 import { TradeFlowAnalyticsContext, useTradeFlowAnalytics } from 'modules/trade/utils/tradeFlowAnalytics'
 
-import { CowSwapAnalyticsCategory } from 'common/analytics/types'
 import { useConfirmPriceImpactWithoutFee } from 'common/hooks/useConfirmPriceImpactWithoutFee'
 import { TradeType } from 'common/modules/tradeNavigation'
 import { getAreBridgeCurrencies } from 'common/utils/getAreBridgeCurrencies'
@@ -77,7 +81,7 @@ import { getErrorMessage } from '../utils/parseTwapError'
 import { twapOrderToStruct } from '../utils/twapOrderToStruct'
 
 interface TwapAnalyticsEvent {
-  category: CowSwapAnalyticsCategory.TWAP
+  category: TradeType.TWAP | TradeType.DCA
   action: string
   label: string
   isEoaTwap: boolean
@@ -112,9 +116,12 @@ export function useCreateTwapOrder() {
   const isTxBundlingSupported = useIsTxBundlingSupported()
   const isEoa = useAtomValue(isEoaAtom)
   const { isTwapEoaEnabled } = useFeatureFlags()
+  const localTimeOffset = useLocalTimeOffset()
+  const batchSchedule = useAtomValue(canonicalBatchScheduleAtom)
   const config = useConfig()
 
-  const { inputCurrencyAmount, outputCurrencyAmount } = useAdvancedOrdersDerivedState()
+  const { inputCurrencyAmount, outputCurrencyAmount, tradeType } = useAdvancedOrdersDerivedState()
+  const analyticsCategory = tradeType ?? TradeType.TWAP
 
   const appDataInfo = useAppData()
   const sendSafeTransactions = useSendBatchTransactions()
@@ -153,27 +160,27 @@ export function useCreateTwapOrder() {
   const sendOrderAnalytics = useCallback(
     (context: string, isEoaTwap: boolean) => {
       const analyticsEvent: TwapOrderEvent = {
-        category: CowSwapAnalyticsCategory.TWAP,
+        category: analyticsCategory,
         action: 'Place Order',
         label: `${UiOrderType.TWAP}|${context}`,
         isEoaTwap,
       }
       analytics.sendEvent(analyticsEvent)
     },
-    [analytics],
+    [analytics, analyticsCategory],
   )
 
   const sendTwapConversionAnalytics = useCallback(
     (status: string, fallbackHandlerIsNotSet: boolean, isEoaTwap: boolean) => {
       const analyticsEvent: TwapConversionEvent = {
-        category: CowSwapAnalyticsCategory.TWAP,
+        category: analyticsCategory,
         action: 'Conversion',
         label: `${status}|${fallbackHandlerIsNotSet ? 'no-handler' : 'handler-set'}`,
         isEoaTwap,
       }
       analytics.sendEvent(analyticsEvent)
     },
-    [analytics],
+    [analytics, analyticsCategory],
   )
 
   return useCallback(
@@ -274,16 +281,17 @@ export function useCreateTwapOrder() {
           }) as Hex
 
           updatedAppData = await injectPollFundsPreHookIntoAppData(appDataInfo, {
+            chainId,
             pollerAddress: eoaPoller,
             scheduleId,
           })
           updatedTwapOrder = { ...twapOrder, appData: updatedAppData.appDataKeccak256 }
         }
 
-        const paramsStruct = buildTwapOrderParamsStruct(chainId, updatedTwapOrder, salt)
+        let paramsStruct = buildTwapOrderParamsStruct(chainId, updatedTwapOrder, salt)
 
         // ComposableCoW order hash (keccak256 of params). Matches indexed `order.hash` until eventId arrives; not a CoW orderbook UID.
-        const twapOrderHash = getConditionalOrderId(paramsStruct)
+        let twapOrderHash = getConditionalOrderId(paramsStruct)
 
         tradeConfirmActions.onSign(pendingTrade)
 
@@ -375,6 +383,16 @@ export function useCreateTwapOrder() {
               onSigningStep: updateEoaTwapFlow,
               approvalNeeds: pollerNeeds,
             })
+          }
+
+          // Rolled forward after approvals: the TWAP contract skips any part whose window closed before the setup tx mined
+          if (batchSchedule) {
+            const serverNowMs = getServerNowSec(localTimeOffset) * 1000
+            const { nextBatch } = getOptimisticCanonicalBatchSchedule(batchSchedule, serverNowMs)
+
+            updatedTwapOrder = { ...updatedTwapOrder, startTime: nextBatch }
+            paramsStruct = buildTwapOrderParamsStruct(chainId, updatedTwapOrder, salt)
+            twapOrderHash = getConditionalOrderId(paramsStruct)
           }
 
           const {
@@ -510,6 +528,8 @@ export function useCreateTwapOrder() {
     },
     [
       isTwapEoaEnabled,
+      localTimeOffset,
+      batchSchedule,
       isSafeWallet,
       isEoa,
       isSafeApp,

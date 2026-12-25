@@ -2,7 +2,7 @@ import 'server-only'
 
 import { withRetryBackoff } from './retryBackoff'
 
-import { createCachedJsonFetcher } from '../cachedJson'
+import { createCachedJsonFetcher, createCachedJsonFetcherWithMeta } from '../cachedJson'
 
 /** `days` param of `/coins/{id}/market_chart` */
 export type CoingeckoChartDays = '1' | '7' | '30' | '365' | 'max'
@@ -99,7 +99,6 @@ const ONCHAIN_NETWORKS: Partial<Record<number, string>> = {
   8453: 'base',
   42161: 'arbitrum',
   43114: 'avax',
-  59144: 'linea',
 }
 
 /**
@@ -110,18 +109,17 @@ export async function fetchCoinsMarkets(
   ids: string[],
   revalidateSeconds: number,
   batchIds: string[] = ids,
-): Promise<CoingeckoMarket[]> {
-  const { baseUrl } = getConfig()
+): Promise<{ markets: CoingeckoMarket[]; stale: boolean }> {
   const results = await Promise.all(
-    getBatchesOf(ids, batchIds, MARKETS_BATCH_SIZE).map((batch) =>
-      fetchJson<CoingeckoMarket[]>(
-        `${baseUrl}/coins/markets?vs_currency=usd&per_page=${MARKETS_BATCH_SIZE}&ids=${batch.join(',')}`,
-        revalidateSeconds,
-      ),
+    getCoinsMarketsRequestUrls(ids, batchIds).map((url) =>
+      fetchJsonWithMeta<CoingeckoMarket[]>(url, revalidateSeconds),
     ),
   )
 
-  return results.flat()
+  return {
+    markets: results.flatMap(({ body }) => body),
+    stale: results.some(({ stale }) => stale),
+  }
 }
 
 export async function fetchMarketChart(
@@ -231,6 +229,14 @@ export async function fetchRwaMarkets(expectedCount: number): Promise<CoingeckoR
   return pages.flat()
 }
 
+export function getCoinsMarketsRequestUrls(ids: string[], batchIds: string[] = ids): string[] {
+  const { baseUrl } = getConfig()
+
+  return getBatchesOf(ids, batchIds, MARKETS_BATCH_SIZE).map(
+    (batch) => `${baseUrl}/coins/markets?vs_currency=usd&per_page=${MARKETS_BATCH_SIZE}&ids=${batch.join(',')}`,
+  )
+}
+
 class UpstreamError extends Error {
   constructor(url: string, status: number) {
     super(`CoinGecko ${new URL(url).pathname} responded with ${status}`)
@@ -248,6 +254,7 @@ function chunk<T>(items: T[], size: number): T[][] {
 
 /** `null` when the upstream answers 404 and `allowNotFound` is set, otherwise a 404 is a failure */
 const fetchCachedJson = createCachedJsonFetcher(RESPONSE_CACHE_KEY, requestJsonWithBackoff)
+const fetchCachedJsonWithMeta = createCachedJsonFetcherWithMeta(RESPONSE_CACHE_KEY, requestJsonWithBackoff)
 
 async function fetchJson<T>(url: string, revalidate: number): Promise<T> {
   return (await fetchCachedJson(url, revalidate, false)) as T
@@ -256,6 +263,12 @@ async function fetchJson<T>(url: string, revalidate: number): Promise<T> {
 /** `null` when the upstream answers 404 */
 async function fetchJsonOrNotFound<T>(url: string, revalidate: number): Promise<T | null> {
   return (await fetchCachedJson(url, revalidate, true)) as T | null
+}
+
+async function fetchJsonWithMeta<T>(url: string, revalidate: number): Promise<{ body: T; stale: boolean }> {
+  const { body, stale } = await fetchCachedJsonWithMeta(url, revalidate, false)
+
+  return { body: body as T, stale }
 }
 
 async function fetchRwaMarketsPage(page: number): Promise<CoingeckoRwaMarket[]> {

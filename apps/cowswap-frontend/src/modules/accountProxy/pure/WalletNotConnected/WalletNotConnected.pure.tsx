@@ -32,7 +32,7 @@ export function WalletNotConnected({ onConnect }: WalletNotConnectedProps): Reac
         </p>
       </styledEl.Wrapper>
       <ButtonPrimary buttonSize={ButtonSize.BIG} onClick={onConnect}>
-        Connect wallet
+        <Trans>Connect wallet</Trans>
       </ButtonPrimary>
     </styledEl.Container>
   )

@@ -10,6 +10,8 @@ import {
   TargetChainId,
 } from '@cowprotocol/cow-sdk'
 
+import { PublicKey } from '@solana/web3.js'
+
 export interface AddressValidationStrategy {
   isValidAddress(value: string): boolean
   supportsENS: boolean
@@ -37,8 +39,19 @@ const btcStrategy: AddressValidationStrategy = {
   pattern: BTC_ADDRESS_PATTERN.source,
 }
 
+function isSolanaPublicKey(value: string): boolean {
+  if (!isSolanaAddress(value)) return false
+
+  try {
+    new PublicKey(value)
+    return true
+  } catch {
+    return false
+  }
+}
+
 const solanaStrategy: AddressValidationStrategy = {
-  isValidAddress: (value: string) => isSolanaAddress(value),
+  isValidAddress: isSolanaPublicKey,
   supportsENS: false,
   placeholderKey: 'solana',
   supportsChainPrefix: false,

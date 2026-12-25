@@ -6,9 +6,8 @@ import { Currency } from '@cowprotocol/currency'
 import { ListState } from '@cowprotocol/tokens'
 import { Command } from '@cowprotocol/types'
 
+import { Field } from 'entities/trade'
 import { Nullish } from 'types'
-
-import { Field } from 'legacy/state/types'
 
 import { TradeType } from 'common/modules/tradeNavigation'
 

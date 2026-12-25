@@ -1,5 +1,113 @@
 # Changelog
 
+## [4.1.3](https://github.com/cowprotocol/cowswap/compare/multicall-v4.1.2...multicall-v4.1.3) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/types@5.1.2
+  - @cowprotocol/wallet@4.2.2
+
+## [4.1.2](https://github.com/cowprotocol/cowswap/compare/multicall-v4.1.1...multicall-v4.1.2) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/wallet@4.2.1
+
+## [4.1.1](https://github.com/cowprotocol/cowswap/compare/multicall-v4.1.0...multicall-v4.1.1) (2026-12-15)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.0
+  - @cowprotocol/wallet@4.2.0
+  - @cowprotocol/types@5.1.1
+
+## [4.1.0](https://github.com/cowprotocol/cowswap/compare/multicall-v4.0.0...multicall-v4.1.0) (2026-12-10)
+
+### Minor Changes
+
+- feat: bump sdk to latest (#8787)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.1.0
+  - @cowprotocol/types@5.1.0
+  - @cowprotocol/wallet@4.1.0
+
+## [4.0.0](https://github.com/cowprotocol/cowswap/compare/multicall-v3.13.4...multicall-v4.0.0) (2026-12-08)
+
+### Major Changes
+
+- feat(chains)!: remove Linea (#8753)
+
+### Minor Changes
+
+- feat(solana): name the quote an on-chain order came from (#8719)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.0.0
+  - @cowprotocol/wallet@4.0.0
+  - @cowprotocol/types@5.0.0
+
+## [3.13.4](https://github.com/cowprotocol/cowswap/compare/multicall-v3.13.3...multicall-v3.13.4) (2026-12-01)
+
+### Patch Changes
+
+- fix(sdk): bump sdk to latest (#8733)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.1
+  - @cowprotocol/types@4.16.1
+  - @cowprotocol/wallet@3.23.4
+
+## [3.13.3](https://github.com/cowprotocol/cowswap/compare/multicall-v3.13.2...multicall-v3.13.3) (2026-11-30)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/wallet@3.23.3
+
+## [3.13.2](https://github.com/cowprotocol/cowswap/compare/multicall-v3.13.1...multicall-v3.13.2) (2026-11-25)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.26.0
+  - @cowprotocol/wallet@3.23.2
+
+## [3.13.1](https://github.com/cowprotocol/cowswap/compare/multicall-v3.13.0...multicall-v3.13.1) (2026-11-19)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.25.0
+  - @cowprotocol/wallet@3.23.1
+
+## [3.13.0](https://github.com/cowprotocol/cowswap/compare/multicall-v3.12.5...multicall-v3.13.0) (2026-11-18)
+
+### Minor Changes
+
+- feat: update SDK versions with updated near token lists (#8660)
+
+- feat(solana): support custom recipients (#8592)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@3.24.0
+  - @cowprotocol/types@4.16.0
+  - @cowprotocol/wallet@3.23.0
+
 ## [3.12.5](https://github.com/cowprotocol/cowswap/compare/multicall-v3.12.4...multicall-v3.12.5) (2026-11-16)
 
 ### Patch Changes

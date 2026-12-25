@@ -13,9 +13,9 @@ export const AFFILIATE_SUPPORTED_CHAIN_IDS: readonly SupportedChainId[] = [
   SupportedChainId.POLYGON,
   SupportedChainId.BNB,
   SupportedChainId.INK,
-  SupportedChainId.LINEA,
   // SupportedChainId.SEPOLIA,
   SupportedChainId.PLASMA,
+  SupportedChainId.ROBINHOOD,
 ] as const
 
 export const TRADE_ENVS_TO_CHECK: CowEnv[] = ['prod', 'staging']

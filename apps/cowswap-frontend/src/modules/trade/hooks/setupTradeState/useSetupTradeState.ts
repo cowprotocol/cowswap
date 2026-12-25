@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useWalletClient } from 'wagmi'
 
-import { useAvailableChains, useIsWindowVisible, usePrevious } from '@cowprotocol/common-hooks'
+import { useAvailableChains, useIsWindowVisible, useLatestRef, usePrevious } from '@cowprotocol/common-hooks'
 import { getRawCurrentChainIdFromUrl, isRejectRequestProviderError } from '@cowprotocol/common-utils'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { useSwitchNetwork, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useAppKitProvider } from '@reown/appkit/react'
+import { useInjectedWidgetParams, useIsWidgetParamsPending } from 'entities/injectedWidget'
 
 import { useOnSelectNetwork } from 'common/hooks/useOnSelectNetwork'
 import { TradeType, useTradeNavigate, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
@@ -40,10 +41,17 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   const { walletProvider: solanaWalletProvider } = useAppKitProvider('solana')
   const hasConnectedProvider = Boolean(walletClient || solanaWalletProvider)
   const tradeNavigate = useTradeNavigate()
+  // The wallet can sit on a switch prompt for a long time, so the route and search a navigation
+  // issued afterwards builds on must be the ones the user is on by then, not the ones it started from
+  const tradeNavigateRef = useLatestRef(tradeNavigate)
   const switchNetwork = useSwitchNetwork()
   const onSelectNetwork = useOnSelectNetwork()
   const { state, updateState } = useTradeState()
   const tradeTypeInfo = useTradeTypeInfoFromUrl()
+  const { lockChainId } = useInjectedWidgetParams()
+  const lockChainIdRef = useLatestRef(lockChainId)
+  const isWidgetParamsPending = useIsWidgetParamsPending()
+  const prevIsWidgetParamsPending = usePrevious(isWidgetParamsPending)
 
   // When wallet is connected, and user navigates to the URL with a new chainId
   // We must change chainId in provider, and only then change the trade state
@@ -64,33 +72,49 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   const isAlternativeModalVisible = useIsAlternativeOrderModalVisible()
   const isLimitOrderTrade = tradeTypeInfo?.tradeType === TradeType.LIMIT_ORDER
 
+  /** Resolves to whether the wallet ended up on `targetChainId`. */
   const switchNetworkInWallet = useCallback(
-    async (targetChainId: SupportedChainId, currentProviderChainId: SupportedChainId | null, selectNetwork = false) => {
+    async (
+      targetChainId: SupportedChainId,
+      currentProviderChainId: SupportedChainId | null,
+      selectNetwork = false,
+    ): Promise<boolean> => {
+      if (lockChainId || isWidgetParamsPending) return false
+
+      let switched = false
+
       try {
         if (selectNetwork) {
-          await onSelectNetwork(targetChainId)
+          switched = await onSelectNetwork(targetChainId)
         } else {
-          await switchNetwork(targetChainId)
+          switched = await switchNetwork(targetChainId)
         }
       } catch (error) {
         // We are ignoring Gnosis safe context error
         // Because it's a normal situation when we are not in Gnosis safe App
-        if (error.name === 'NoSafeContext') return
+        if (error?.name === 'NoSafeContext') return false
 
         console.error('Network switching error: ', error)
 
         // If user rejected the network switch, revert the URL to the provider's current chain
         // This ensures URL and wallet stay in sync, and user can try again
-        if (isRejectRequestProviderError(error) && currentProviderChainId) {
-          const defaultState = getDefaultTradeRawState(currentProviderChainId)
-          tradeNavigate(currentProviderChainId, defaultState)
+        const chainToRevertTo = getChainToRevertToAfterSwitchError(
+          error,
+          currentProviderChainId,
+          lockChainIdRef.current,
+        )
+
+        if (chainToRevertTo) {
+          tradeNavigate(chainToRevertTo, getDefaultTradeRawState(chainToRevertTo))
         }
       }
 
       // Clean up rememberedUrlStateRef when network switching is finished
       rememberedUrlStateRef.current = null
+
+      return switched
     },
-    [switchNetwork, onSelectNetwork, tradeNavigate],
+    [lockChainId, lockChainIdRef, isWidgetParamsPending, switchNetwork, onSelectNetwork, tradeNavigate],
   )
 
   const navigateAndSwitchNetwork = useCallback(
@@ -106,6 +130,8 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   )
 
   const onProviderNetworkChanges = useCallback(() => {
+    if (lockChainId || isWidgetParamsPending) return
+
     const rememberedUrlState = rememberedUrlStateRef.current
 
     if (rememberedUrlState) {
@@ -130,7 +156,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
     }
     // Triggering only when chainId was changed in the provider
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [providerChainId, prevProviderChainId])
+  }, [providerChainId, prevProviderChainId, isWidgetParamsPending, lockChainId])
 
   useEffect(() => {
     enableSellEqBuyRef.current = enableSellEqBuy
@@ -202,13 +228,15 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
 
     const defaultState = getDefaultTradeRawState(currentChainId)
 
+    if (lockChainId) rememberedUrlStateRef.current = null
+
     // While network change in progress and only chainId is changed, then do nothing
     if (rememberedUrlStateRef.current && onlyChainIdIsChanged) {
       return
     }
 
     // Applying of the remembered state after network successfully changed
-    if (isWalletConnected && providerAndUrlChainIdMismatch && prevTradeStateFromUrl) {
+    if (isWalletConnected && providerAndUrlChainIdMismatch && prevTradeStateFromUrl && !lockChainId) {
       rememberedUrlStateRef.current = tradeStateFromUrl
       updateState?.(tradeStateFromUrl)
       console.debug(
@@ -270,7 +298,27 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
     if (!providerChainId || providerChainId === currentChainId || !isUrlChainIdChanged) return
 
     const targetChainId = urlChainId ?? rememberedUrlStateRef.current?.chainId ?? currentChainId
-    switchNetworkInWallet(targetChainId, providerChainId, hasConnectedProvider)
+    const walletChainId = providerChainId
+    const stateBeforeUrlChange = prevTradeStateFromUrl
+
+    switchNetworkInWallet(targetChainId, providerChainId, hasConnectedProvider).then((switched) => {
+      // The URL moved to this chain before the wallet was asked — a token picked from another
+      // chain's list navigates first — so a wallet that refused leaves the app resolving that
+      // chain's tokens against the one it is still on, which renders as an empty form. Carry the
+      // state the user had back with the URL rather than this chain's defaults.
+      if (
+        switched ||
+        lockChainIdRef.current ||
+        isWidgetParamsPending ||
+        getRawCurrentChainIdFromUrl() !== targetChainId
+      )
+        return
+
+      const stateToRestore =
+        stateBeforeUrlChange?.chainId === walletChainId ? stateBeforeUrlChange : getDefaultTradeRawState(walletChainId)
+
+      tradeNavigateRef.current(walletChainId, stateToRestore)
+    })
 
     console.debug('[TRADE STATE]', 'Set chainId to provider', { hasConnectedProvider, urlChainId })
     // Triggering only when chainId in URL is changes, provider is changed or rememberedUrlState is changed
@@ -293,9 +341,13 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
     const providerChangedNetworkWhenWindowInactive =
       isWindowVisible && prevIsWindowVisible !== isWindowVisible && providerChainId !== urlChainId
 
+    const widgetParamsArrived = prevIsWidgetParamsPending === true && !isWidgetParamsPending
+
     // When wallet provider is not loaded yet, or chainId has not changed
     const noNetworkChanges =
-      !providerChainId || providerChainId === urlChainId || providerChainId === prevProviderChainId
+      !providerChainId ||
+      providerChainId === urlChainId ||
+      (providerChainId === prevProviderChainId && !widgetParamsArrived)
 
     const shouldSkip = !providerChangedNetworkWhenWindowInactive && noNetworkChanges
 
@@ -321,4 +373,14 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
    * Then we show alert, reset trade state to default and ask user to select token using UI
    */
   useResetStateWithSymbolDuplication(state || null)
+}
+
+function getChainToRevertToAfterSwitchError(
+  error: unknown,
+  currentProviderChainId: SupportedChainId | null,
+  isChainLocked: boolean | undefined,
+): SupportedChainId | null {
+  if (isChainLocked || !isRejectRequestProviderError(error)) return null
+
+  return currentProviderChainId
 }

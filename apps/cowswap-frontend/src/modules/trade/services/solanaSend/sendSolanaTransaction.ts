@@ -1,6 +1,13 @@
+import {
+  buildComputeBudgetInstructions,
+  getRuntimeDefaultComputeUnitLimit,
+  resolveSolanaComputeBudget,
+} from '@cowprotocol/sdk-trading-solana'
+
 import { Connection, PublicKey, TransactionInstruction } from '@solana/web3.js'
 
 import { buildSolanaTransaction } from './buildSolanaTransaction'
+import { mapTrustWalletSigningError } from './mapTrustWalletSigningError'
 
 import type { Provider as SolanaProvider } from '@reown/appkit-adapter-solana/react'
 
@@ -8,22 +15,61 @@ import type { Provider as SolanaProvider } from '@reown/appkit-adapter-solana/re
  * approve — refetching and retrying is the standard mitigation, not a sign of a broken transaction. */
 const MAX_SEND_ATTEMPTS = 3
 
+/** `SetComputeUnitLimit` and `SetComputeUnitPrice`, which the runtime counts like any other. */
+const COMPUTE_BUDGET_INSTRUCTION_COUNT = 2
+
+export interface SentSolanaTransaction {
+  hash: string
+  /** The block height past which the transaction can no longer be included. */
+  lastValidBlockHeight: number
+  blockhash: string
+}
+
 /**
  * Packs `instructions` into a complete transaction and sends it via the Solana wallet provider, retrying
- * on an expired blockhash. Shared by the Solana wrap/unwrap and approve flows.
- *
- * Each attempt rebuilds the transaction so it picks up a fresh blockhash: the provider's signing UI runs
- * between our fetch and the user's approval, and a slow approval can carry the transaction past the
- * blockhash's validity window. Anything other than that expiry failure is rethrown as-is.
+ * on an expired blockhash. Shared by every self-paid Solana flow.
  */
 export async function sendSolanaTransaction(
   connection: Connection,
   provider: SolanaProvider,
   owner: PublicKey,
   instructions: TransactionInstruction[],
+): Promise<SentSolanaTransaction> {
+  // The compute budget below arrives ahead of `buildSolanaTransaction`'s own guard, so without this
+  // a cancellation whose selection emptied out would reach the wallet as a budget-only no-op, for a fee.
+  if (instructions.length === 0) throw new Error('No instructions')
+
+  // A wallet handed no compute budget picks its own and the owner pays it: QA saw 75,000 lamports
+  // asked for a bundle consuming under 500. The SDK's fallback fits a single order creation, so an
+  // unsimulated cancellation batch would be capped below what it consumes and fail after signing.
+  const computeBudget = await resolveSolanaComputeBudget(connection, {
+    instructions,
+    feePayer: owner,
+    fallbackUnitLimit: getRuntimeDefaultComputeUnitLimit(instructions.length + COMPUTE_BUDGET_INSTRUCTION_COUNT),
+  })
+
+  return sendWithRetry(connection, provider, owner, [...buildComputeBudgetInstructions(computeBudget), ...instructions])
+}
+
+function isBlockhashExpiredError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return /blockhash not found/i.test(message) || /block ?height exceeded/i.test(message)
+}
+
+/**
+ * Each attempt rebuilds the transaction so it picks up a fresh blockhash: the provider's signing UI runs
+ * between our fetch and the user's approval, and a slow approval can carry the transaction past the
+ * blockhash's validity window. Anything other than that expiry failure is rethrown as-is.
+ */
+async function sendWithRetry(
+  connection: Connection,
+  provider: SolanaProvider,
+  owner: PublicKey,
+  instructions: TransactionInstruction[],
   attemptsLeft = MAX_SEND_ATTEMPTS,
-): Promise<{ hash: string; lastValidBlockHeight: number }> {
-  const { transaction, lastValidBlockHeight } = await buildSolanaTransaction({
+): Promise<SentSolanaTransaction> {
+  const { transaction, lastValidBlockHeight, blockhash } = await buildSolanaTransaction({
     connection,
     instructions,
     feePayer: owner,
@@ -32,16 +78,11 @@ export async function sendSolanaTransaction(
   try {
     const hash = await provider.sendTransaction(transaction, connection)
 
-    return { hash, lastValidBlockHeight }
-  } catch (error) {
+    return { hash, lastValidBlockHeight, blockhash }
+  } catch (err: unknown) {
+    const error = mapTrustWalletSigningError(err)
     if (attemptsLeft <= 1 || !isBlockhashExpiredError(error)) throw error
 
-    return sendSolanaTransaction(connection, provider, owner, instructions, attemptsLeft - 1)
+    return sendWithRetry(connection, provider, owner, instructions, attemptsLeft - 1)
   }
-}
-
-function isBlockhashExpiredError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error)
-
-  return /blockhash not found/i.test(message) || /block ?height exceeded/i.test(message)
 }

@@ -2,11 +2,12 @@ import { createStore, Provider } from 'jotai'
 
 import { QueryClient } from '@tanstack/query-core'
 
-import { fireEvent, render, type RenderResult, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, type RenderResult, screen, waitFor, within } from '@testing-library/react'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
 import { HomePage } from './HomePage'
 
+import { formatRefTime } from '../lib/formatRefTime'
 import { DEFAULT_ASSETS_PAGE_QUERY } from '../model/assetsPageQuery'
 
 import {
@@ -29,6 +30,8 @@ const NVDA: RwaMarketOverviewItem = {
   ],
 }
 
+const UPDATED_AT = '2026-10-01T14:00:00.000Z'
+
 const OVERVIEW: RwaMarketOverview = {
   totals: {
     marketCap: 526_000_000,
@@ -41,7 +44,7 @@ const OVERVIEW: RwaMarketOverview = {
   mostTraded: [{ ...NVDA, series: null }],
   gainers: [NVDA],
   losers: [],
-  updatedAt: '2026-10-01T14:00:00.000Z',
+  updatedAt: UPDATED_AT,
   tradingTime: { title: 'US market open', start: '09:30', end: '16:00', timeZone: 'America/New_York' },
   degraded: false,
 }
@@ -94,6 +97,10 @@ const ASSETS_PAGE: RwaAssetsPage = {
   issuers: ['Ondo', 'xStocks'],
   chainIds: [1],
   degraded: false,
+  marketsDegraded: false,
+  tokenMarketsDegraded: false,
+  marketsRetryAt: null,
+  tokenMarketsRetryAt: null,
 }
 
 const DEGRADED_ASSETS_PAGE: RwaAssetsPage = {
@@ -102,6 +109,14 @@ const DEGRADED_ASSETS_PAGE: RwaAssetsPage = {
   total: 0,
   totalPages: 0,
   degraded: true,
+  marketsDegraded: true,
+  tokenMarketsDegraded: true,
+}
+
+interface RenderHomePageOptions {
+  /** The default table page the server renders */
+  serverAssetsPage?: RwaAssetsPage
+  queryClient?: QueryClient
 }
 
 function mockApi(overview: RwaMarketOverview | null, assetsPage: RwaAssetsPage | null = null): void {
@@ -124,10 +139,11 @@ function mockPendingAssetsApi(overview: RwaMarketOverview): void {
   ) as unknown as typeof fetch
 }
 
-/** `serverAssetsPage` stands for the default table page the server renders */
-function renderHomePage(serverAssetsPage?: RwaAssetsPage): RenderResult {
+function renderHomePage({
+  serverAssetsPage,
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+}: RenderHomePageOptions = {}): RenderResult {
   const store = createStore()
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   if (serverAssetsPage)
     queryClient.setQueryData(assetsPageQueryOptions(DEFAULT_ASSETS_PAGE_QUERY).queryKey, serverAssetsPage)
@@ -142,6 +158,7 @@ function renderHomePage(serverAssetsPage?: RwaAssetsPage): RenderResult {
 
 describe('HomePage', () => {
   afterEach(() => {
+    jest.useRealTimers()
     localStorage.clear()
   })
 
@@ -149,7 +166,7 @@ describe('HomePage', () => {
     mockApi(OVERVIEW)
     renderHomePage()
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Explore tokenized real-world assets' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Tokenized stocks, ETFs and commodities' })).toBeTruthy()
     expect(screen.getByRole('searchbox', { name: 'Search assets' })).toBeTruthy()
   })
 
@@ -176,6 +193,31 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: 'ETFs', pressed: false })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'All', pressed: false })).toBeTruthy()
     await waitFor(() => expect(String((global.fetch as jest.Mock).mock.calls.at(-1)?.[0])).toContain('type=commodity'))
+  })
+
+  it('keeps the type filter through the market refresh', async () => {
+    const { refetchInterval } = assetsPageQueryOptions(DEFAULT_ASSETS_PAGE_QUERY)
+    if (typeof refetchInterval !== 'number') throw new Error('The assets page has no market refresh interval')
+
+    jest.useFakeTimers()
+    mockApi(OVERVIEW, ASSETS_PAGE)
+    const fetchMock = global.fetch as jest.Mock
+    renderHomePage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'ETFs' }))
+    await waitFor(() => expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain('type=index'))
+    const callsBeforeRefresh = fetchMock.mock.calls.length
+
+    await act(() => jest.advanceTimersByTimeAsync(refetchInterval))
+
+    const refreshedAssetsUrls = fetchMock.mock.calls
+      .slice(callsBeforeRefresh)
+      .map(([url]) => String(url))
+      .filter((url) => url.includes('/assets?'))
+
+    expect(refreshedAssetsUrls).not.toHaveLength(0)
+    expect(refreshedAssetsUrls.every((url) => url.includes('type=index'))).toBe(true)
+    expect(screen.getByRole('button', { name: 'ETFs', pressed: true })).toBeTruthy()
   })
 
   it('toggles a type off when it is selected again', async () => {
@@ -252,7 +294,7 @@ describe('HomePage', () => {
   it('hides the server-rendered rows while the stored filters load', async () => {
     localStorage.setItem('rwaAssetsFilters:v1', JSON.stringify({ type: 'index' }))
     mockPendingAssetsApi(OVERVIEW)
-    renderHomePage(ASSETS_PAGE)
+    renderHomePage({ serverAssetsPage: ASSETS_PAGE })
 
     expect(await screen.findByRole('button', { name: 'ETFs', pressed: true })).toBeTruthy()
     expect(screen.queryByText('$180M')).toBeNull()
@@ -260,7 +302,7 @@ describe('HomePage', () => {
 
   it('keeps the server-rendered rows while a filter picked on the page loads', async () => {
     mockPendingAssetsApi(OVERVIEW)
-    renderHomePage(ASSETS_PAGE)
+    renderHomePage({ serverAssetsPage: ASSETS_PAGE })
 
     expect(await screen.findByText('$180M')).toBeTruthy()
 
@@ -346,7 +388,7 @@ describe('HomePage', () => {
     ).toBe(true)
   })
 
-  it('labels the totals and most traded with the tokenized market figures, at a UTC reference time', async () => {
+  it('labels the totals and most traded with the tokenized market figures, at a local reference time', async () => {
     mockApi(OVERVIEW)
     renderHomePage()
 
@@ -354,8 +396,14 @@ describe('HomePage', () => {
 
     expect(totals.textContent).toContain('Tokenized market cap')
     expect(totals.textContent).toContain('24h total volume')
-    expect(await screen.findByText('Ref. 14:00 UTC')).toBeTruthy()
-    expect(screen.getByText('24h total volume · DEX volume chart · All networks')).toBeTruthy()
+    expect(await screen.findByText(`Ref. ${formatRefTime(UPDATED_AT)}`)).toBeTruthy()
+
+    const mostTraded = screen.getByRole('region', { name: 'Most traded' })
+    const topMovers = screen.getByRole('region', { name: 'Top movers' })
+
+    expect(mostTraded.textContent).toContain('24h total volume · DEX volume chart · All networks')
+    expect(within(mostTraded).getByRole('img', { name: 'About total volume' })).toBeTruthy()
+    expect(within(topMovers).getByRole('img', { name: 'About market data' })).toBeTruthy()
   })
 
   it('stores starred assets and requests them in the watchlist mode', async () => {
@@ -384,15 +432,16 @@ describe('HomePage', () => {
     expect(screen.getAllByRole('link', { name: /NVIDIA/ })[0]?.getAttribute('href')).toBe('/asset/NVDA')
   })
 
-  it('renders rows without sparklines when series is null', async () => {
+  it('renders rows with a dash instead of the sparkline when series is null', async () => {
     mockApi(OVERVIEW)
     renderHomePage()
 
     await screen.findByText('$12.4M')
     const mostTraded = screen.getByRole('region', { name: 'Most traded' })
 
-    expect(mostTraded.querySelector('svg')).toBeNull()
+    expect(mostTraded.querySelector('polyline')).toBeNull()
     expect(mostTraded.textContent).toContain('NVIDIA')
+    expect(within(mostTraded).getAllByText('—').length).toBeGreaterThan(0)
   })
 
   it('shows the empty text for an empty list', async () => {
@@ -405,13 +454,40 @@ describe('HomePage', () => {
     expect(screen.getByText('No losers in the last 24 hours')).toBeTruthy()
   })
 
+  it('labels retained overview totals as outdated', async () => {
+    mockApi({ ...OVERVIEW, degraded: true })
+    renderHomePage()
+
+    const totals = await screen.findByRole('region', { name: 'Market overview' })
+
+    expect(await within(totals).findByText('Market data may be outdated')).toBeTruthy()
+    expect(within(totals).getByText('Last load')).toBeTruthy()
+    expect(within(totals).queryByText('Today')).toBeNull()
+  })
+
+  it('labels retained volume as outdated when market cap is missing', async () => {
+    mockApi({
+      ...OVERVIEW,
+      totals: { ...OVERVIEW.totals, marketCap: null },
+      degraded: true,
+    })
+    renderHomePage()
+
+    const totals = await screen.findByRole('region', { name: 'Market overview' })
+
+    expect(await within(totals).findByText('Market data may be outdated')).toBeTruthy()
+    expect(within(totals).getByText('Last load')).toBeTruthy()
+    expect(within(totals).queryByText('Today')).toBeNull()
+    expect(within(totals).getByText('$29M')).toBeTruthy()
+  })
+
   it('shows dashes for null totals', async () => {
     mockApi({ ...OVERVIEW, totals: { marketCap: null, volume24h: null, marketCapSeries: null }, degraded: true })
     renderHomePage()
 
     const totals = await screen.findByRole('region', { name: 'Market overview' })
 
-    expect(await screen.findAllByText('—')).toHaveLength(2)
+    expect(await within(totals).findAllByText('—')).toHaveLength(2)
     expect(totals.querySelector('polyline')).toBeNull()
   })
 

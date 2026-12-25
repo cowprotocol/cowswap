@@ -1,33 +1,20 @@
-import { ReactNode, useRef } from 'react'
-
-import { useCountdown } from '@cowprotocol/common-hooks'
-import { formatAuctionCountdown } from '@cowprotocol/common-utils'
+import { ReactNode } from 'react'
 
 import { Trans } from '@lingui/react/macro'
 
-import * as styledEl from './AuctionCountdown.styled'
+import { MilkGlassCountdown } from 'common/pure/MilkGlassCountdown/MilkGlassCountdown.pure'
 
 export interface AuctionCountdownProps {
   targetEpochSec: number
-  onRemainingChange?: (remainingSec: number) => void
+  durationMs: number
 }
 
-export function AuctionCountdown({ targetEpochSec, onRemainingChange }: AuctionCountdownProps): ReactNode {
-  const timerRef = useRef<HTMLDivElement>(null)
-
-  useCountdown({
-    targetRef: timerRef,
-    targetEpochSec,
-    format: formatAuctionCountdown,
-    onRemainingChange,
-  })
-
+export function AuctionCountdown({ targetEpochSec, durationMs }: AuctionCountdownProps): ReactNode {
   return (
-    <styledEl.Wrapper>
-      <styledEl.Timer ref={timerRef} />
-      <styledEl.Caption>
-        <Trans>Until your order enters the auction</Trans>
-      </styledEl.Caption>
-    </styledEl.Wrapper>
+    <MilkGlassCountdown
+      targetEpochSec={targetEpochSec}
+      durationMs={durationMs}
+      label={<Trans>Until your order enters the auction</Trans>}
+    />
   )
 }

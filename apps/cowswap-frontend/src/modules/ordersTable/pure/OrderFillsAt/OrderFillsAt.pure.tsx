@@ -6,7 +6,7 @@ import { Currency, Price } from '@cowprotocol/currency'
 import { Command, UiOrderType } from '@cowprotocol/types'
 import { HoverTooltip, TokenAmount, percentIsAlmostHundred } from '@cowprotocol/ui'
 
-import { Trans, useLingui } from '@lingui/react/macro'
+import { Select, Trans, useLingui } from '@lingui/react/macro'
 import { Check, Clock, X, Zap } from 'react-feather'
 import SVG from 'react-inlinesvg'
 import { Nullish } from 'types'
@@ -122,12 +122,10 @@ export function OrderFillsAt({
   if (getIsFinalizedOrder(order)) {
     // Check filled status first
     if (Number(filledPercentDisplay) > 0) {
-      const value = Number(filledPercentDisplay) < 100 ? t`partially` : ''
-
       return (
         <styledEl.FilledDisplay>
           <Check size={14} strokeWidth={3.5} />
-          <Trans>Order {value} filled</Trans>
+          {Number(filledPercentDisplay) < 100 ? <Trans>Order partially filled</Trans> : <Trans>Order filled</Trans>}
         </styledEl.FilledDisplay>
       )
     }
@@ -160,7 +158,7 @@ export function OrderFillsAt({
 
   if (estimatedExecutionPrice && !estimatedExecutionPrice.equalTo(ZERO_FRACTION)) {
     const priceDiff = priceDiffs?.percentage.toFixed(2)
-    const filledValue = !percentIsAlmostHundred(filledPercentDisplay) ? t`partially` : ''
+    const fillType = !percentIsAlmostHundred(filledPercentDisplay) ? 'partial' : 'full'
 
     return (
       <styledEl.ExecuteCellWrapper>
@@ -177,7 +175,8 @@ export function OrderFillsAt({
                     fills at{' '}
                     <TokenAmount amount={executionPriceInverted} tokenSymbol={executionPriceInverted?.quoteCurrency} />
                   </b>
-                  , {priceDiff}% from market) and is expected to {filledValue} fill soon.
+                  , {priceDiff}% from market) and is expected to{' '}
+                  <Select value={fillType} _partial="partially fill" other="fill" /> soon.
                 </Trans>
                 <styledEl.ExecuteInformationTooltipWarning>
                   <Trans>
