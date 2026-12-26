@@ -48,6 +48,8 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
   const inputRef = useRef<HTMLInputElement>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
+  // Bumped on every new debounced query, so that responses to older queries can be ignored
+  const searchIdRef = useRef(0)
   const isSmallAndUp = useMediaQuery(Media.SmallAndUp(false))
   const router = useRouter()
 
@@ -90,6 +92,7 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
   // Server-side search using the searchArticlesAction
   useEffect(() => {
     const trimmedQuery = debouncedQuery.trim()
+    const searchId = ++searchIdRef.current
 
     if (trimmedQuery.length === 0) {
       setShowMinLengthMessage(false)
@@ -109,9 +112,11 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
 
     startTransition(async () => {
       try {
-        // NOTE: Next.js client runs every server action sequentially, thus here is NO race condition problem
-        // if you want to run multiple Next.js server actions in parallel, use https://github.com/icflorescu/next-server-actions-parallel
+        // NOTE: Next.js runs server actions sequentially, but clearing the query resets the results without
+        // calling one, so a response to an older query can still arrive afterwards.
         const result = await searchArticlesAction({ searchTerm: trimmedQuery, page: 0, pageSize: PAGE_SIZE })
+        if (searchId !== searchIdRef.current) return
+
         startTransition(() => {
           if (result.success) {
             setFilteredArticles(result.data.data)
@@ -123,6 +128,8 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
           }
         })
       } catch (error) {
+        if (searchId !== searchIdRef.current) return
+
         startTransition(() => {
           console.error('Error searching articles:', error)
           resetSearchResults('An error occurred while searching. Please try again.')
@@ -135,10 +142,13 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
   const loadMoreResults = useCallback(async () => {
     if (debouncedQuery.trim().length >= MIN_SEARCH_LENGTH && hasMoreResults && !isLoadingMore) {
       const nextPage = currentPage + 1
+      const searchId = searchIdRef.current
       setIsLoadingMore(true)
 
       try {
         const result = await searchArticlesAction({ searchTerm: debouncedQuery, page: nextPage, pageSize: PAGE_SIZE })
+        if (searchId !== searchIdRef.current) return
+
         if (result.success) {
           setFilteredArticles((prevArticles) => [...prevArticles, ...result.data.data])
           setCurrentPage(nextPage)
@@ -148,6 +158,8 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
         }
       } catch (error) {
         console.error('Error loading more results:', error)
+        if (searchId !== searchIdRef.current) return
+
         setError('Failed to load additional results. Please try again.')
       } finally {
         setIsLoadingMore(false)
@@ -184,6 +196,14 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
 
   useOnClickOutside([searchContainerRef], handleClickOutside)
 
+  // Close the results when focus moves elsewhere, e.g. with Tab. A null relatedTarget is ignored, because
+  // Safari does not focus links on click and closing then would remove the result before it is clicked.
+  const handleBlur = (e: React.FocusEvent<HTMLDivElement>): void => {
+    if (isSmallAndUp && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) {
+      setIsFocused(false)
+    }
+  }
+
   // Keep results visible if there's a query, even when input loses focus - memoized for performance
   const shouldShowResults = useMemo(
     () =>
@@ -200,7 +220,7 @@ export const SearchBar: React.FC<SearchBarProps> = () => {
   )
 
   return (
-    <SearchBarContainer ref={searchContainerRef}>
+    <SearchBarContainer ref={searchContainerRef} onBlur={handleBlur}>
       <InputContainer>
         <SearchIcon>
           <SVG src={iconSearchSrc} />
