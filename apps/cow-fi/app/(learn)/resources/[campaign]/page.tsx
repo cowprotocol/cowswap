@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return getPageMetadata({
     title: label,
-    description: `${label} guides and reference pages from CoW DAO.`,
+    description: `${label}: reference pages from CoW DAO.`,
   })
 }
 

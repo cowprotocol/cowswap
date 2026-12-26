@@ -110,7 +110,7 @@ export function ResourcesHubComponent({ campaigns, allCategories }: ResourcesHub
               <p>
                 {campaigns.length === 0
                   ? 'No resources have been published yet.'
-                  : 'Guides and reference pages from CoW DAO, grouped by topic.'}
+                  : 'Guides and reference pages from CoW DAO.'}
               </p>
             </PageDescription>
 
