@@ -8,7 +8,7 @@ msgstr ""
 "Language: fr\n"
 "Project-Id-Version: cow-swap\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-23 11:20\n"
+"PO-Revision-Date: 2026-12-26 19:32\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -19,6 +19,7 @@ msgstr ""
 "X-Crowdin-File-ID: 12\n"
 
 #: apps/cowswap-frontend/src/common/hooks/useCancelMultipleOrders.ts
+#: apps/cowswap-frontend/src/common/hooks/useCancelOrder/useOffChainCancelOrder.ts
 #: apps/cowswap-frontend/src/common/hooks/useCancelOrder/useSolanaCancelMultipleOrders.ts
 #: apps/cowswap-frontend/src/modules/ordersTable/hooks/useSolanaReclaimRent.ts
 #: apps/cowswap-frontend/src/modules/twap/hooks/useCancelTwapOrder.ts
@@ -1020,7 +1021,7 @@ msgstr "L’adresse du contrat EthFlow ({actualContractAddress}) ne correspond p
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
 msgid "Your order activation date & time."
-msgstr ""
+msgstr "La date et l’heure d’activation de votre ordre."
 
 #: apps/cowswap-frontend/src/modules/trade/containers/WrapNativeModal/index.tsx
 msgid "Unwrapping {inputSymbol}"
@@ -3338,7 +3339,7 @@ msgstr "Langues"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmDetails.tsx
 msgid "The first part of your TWAP order will become active with the next batch, at {startTimeDisplay}."
-msgstr ""
+msgstr "La première tranche de votre ordre TWAP deviendra active avec le prochain lot, le {startTimeDisplay}."
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/CustomDeadlineDialog/CustomDeadlineDialog.pure.tsx
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/CustomDeadlineDialog/CustomDeadlineDialog.pure.tsx
@@ -8481,7 +8482,7 @@ msgstr "Ajouter <0/> à {walletName}"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/ReceiptModal.modal.tsx
 msgid "Orders on CoW Swap can either be market orders (which fill at the market price within the slippage tolerance you set) or limit orders (which fill at a price you specify)."
-msgstr "Sur CoW Swap, les ordres peuvent être soit des ordres au marché (qui s’exécutent au prix du marché dans la limite de la tolérance au glissement que vous avez définie), soit des ordres limite (qui s’exécutent au prix que vous spécifiez)."
+msgstr "Sur CoW Swap, les ordres peuvent être soit des ordres au marché (qui s’exécutent au prix du marché dans la limite de la tolérance au slippage que vous avez définie), soit des ordres limite (qui s’exécutent au prix que vous spécifiez)."
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/TraderReferralCodeModal/TraderReferralCodeModalContent.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/pure/TraderReferralCodeModal/TraderReferralCodeModalContent.tsx
