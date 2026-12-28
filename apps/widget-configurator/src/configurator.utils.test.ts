@@ -19,6 +19,7 @@ import {
   resolveConfiguratorCustomColorsByTheme,
   resolveConfiguratorFormValues,
 } from './configurator.utils'
+import { NPM_WIDGET_REACT_LATEST_VERSION } from './utils/widget-sdk-versions/widget-sdk-versions.constants'
 
 const MAINNET_PARTNER_FEE_RECIPIENT = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const ARBITRUM_PARTNER_FEE_RECIPIENT = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
@@ -288,12 +289,19 @@ describe('Solana availability', () => {
     expect(getSolanaDappModeNotice(OPTED_IN_DAPP, true)).toBeUndefined()
   })
 
-  it('says a pinned SDK cannot take the host wallet, connected or not', () => {
-    const pinned = { ...OPTED_IN_DAPP, sdkVersion: '0.19.0' } as const
+  it('treats the latest npm SDK like the workspace build', () => {
+    const latest = { ...OPTED_IN_DAPP, sdkVersion: NPM_WIDGET_REACT_LATEST_VERSION } as const
+
+    expect(getSolanaDappModeNotice(latest, true)).toBeUndefined()
+    expect(getSolanaDappModeNotice(latest, false)).toMatch(/Connect a Solana wallet/)
+  })
+
+  it('says an older SDK cannot take the host wallet, connected or not', () => {
+    const legacy = { ...OPTED_IN_DAPP, sdkVersion: '2.0.2' } as const
 
     // With a wallet connected above all: that is the case where the preview silently runs without
     // one, so staying quiet reads as the handoff having worked.
-    expect(getSolanaDappModeNotice(pinned, true)).toMatch(/Pinned SDK versions/)
-    expect(getSolanaDappModeNotice(pinned, false)).toMatch(/Pinned SDK versions/)
+    expect(getSolanaDappModeNotice(legacy, true)).toMatch(/This SDK version cannot/)
+    expect(getSolanaDappModeNotice(legacy, false)).toMatch(/This SDK version cannot/)
   })
 })
