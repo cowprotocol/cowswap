@@ -113,7 +113,8 @@
     "allowBuilds": {
       "nx": true,
       "@swc/core": true,
-      "better-sqlite3": true
+      "better-sqlite3": true,
+      "bun": true
     },
     "overrides": {
       "@wagmi/core": "3.4.8",
@@ -207,6 +208,7 @@
     "babel-plugin-macros": "3.1.0",
     "babel-plugin-styled-components": "2.1.4",
     "babel-plugin-transform-import-meta": "2.3.3",
+    "bun": "1.5.0",
     "eslint": "9.37.0",
     "eslint-config-next": "16.1.5",
     "eslint-config-prettier": "10.1.8",

@@ -7,7 +7,7 @@
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsc --noEmit -p apps/widget-configurator/tsconfig.app.json"
+        "command": "bun check --no-script -p apps/widget-configurator/tsconfig.app.json"
       }
     },
     "build": {
