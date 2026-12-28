@@ -4,6 +4,12 @@
   "sourceRoot": "apps/cowswap-e2e-tests/src",
   "projectType": "application",
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p apps/cowswap-e2e-tests/tsconfig.json"
+      }
+    },
     "e2e": {
       "executor": "nx:run-commands",
       "options": {
