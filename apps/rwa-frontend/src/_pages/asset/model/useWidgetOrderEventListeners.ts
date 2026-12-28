@@ -15,14 +15,13 @@ import type { RwaTokenSummary } from '@/entities/asset'
 
 import { RWA_QUERY_KEY_ROOT } from '@/shared/api'
 import {
+  addFilledOrderAtom,
+  addPostedOrderAtom,
+  AWAIT_ORDER_MS,
   awaitedActivityOrderAtom,
-  awaitedOpenOrderAtom,
   type AwaitedOrder,
-  filledOrdersAtom,
-  ordersChangedAtAtom,
+  removePostedOrdersAtom,
 } from '@/widgets/account'
-
-const AWAIT_ORDER_MS = 60_000
 
 const ORDER_CLOSED_EVENTS = [
   CowWidgetEvents.ON_FULFILLED_ORDER,
@@ -46,6 +45,7 @@ export function useWidgetOrderEventListeners({
     const refreshAccount = (): void => {
       const queryClient = store.get(queryClientAtom)
 
+      void queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'known-open-orders-refresh'] })
       void queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'open-orders'] })
       void queryClient.invalidateQueries({ queryKey: [RWA_QUERY_KEY_ROOT, 'activity'] })
     }
@@ -53,10 +53,9 @@ export function useWidgetOrderEventListeners({
     return [
       {
         event: CowWidgetEvents.ON_POSTED_ORDER,
-        handler: ({ orderUid, isSafeWallet }) => {
-          if (!isSafeWallet) store.set(assetAccountTabAtomFamily(ticker), 'orders')
-          store.set(awaitedOpenOrderAtom, getAwaitedOrder(orderUid, address, ticker))
-          store.set(ordersChangedAtAtom, Date.now())
+        handler: (payload) => {
+          if (!payload.isSafeWallet) store.set(assetAccountTabAtomFamily(ticker), 'orders')
+          if (address) store.set(addPostedOrderAtom, payload)
           refreshAccount()
         },
       },
@@ -65,11 +64,10 @@ export function useWidgetOrderEventListeners({
         handler: (payload: OrderOutcome) => {
           const { order } = payload
 
-          store.set(ordersChangedAtAtom, Date.now())
-          store.set(awaitedOpenOrderAtom, (awaited) => (awaited?.id === order.uid ? null : awaited))
+          store.set(removePostedOrdersAtom, [order.uid])
           if (event === CowWidgetEvents.ON_FULFILLED_ORDER && isAssetSwap(tokens, payload)) {
+            if (address) store.set(addFilledOrderAtom, { owner: address, scope: ticker, tokens }, payload)
             store.set(awaitedActivityOrderAtom, getAwaitedOrder(order.uid, address, ticker))
-            store.set(filledOrdersAtom, (orders) => [...orders, { uid: order.uid, chainId: payload.chainId }])
           }
           refreshAccount()
         },

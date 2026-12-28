@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.4.0](https://github.com/cowprotocol/cowswap/compare/iframe-transport-v2.3.21...iframe-transport-v2.4.0) (2026-12-25)
+
+### Minor Changes
+
+- feat(widget): support Solana in dapp mode via a host-provided wallet (#8706)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/types@5.1.3
+
 ## [2.3.21](https://github.com/cowprotocol/cowswap/compare/iframe-transport-v2.3.20...iframe-transport-v2.3.21) (2026-12-21)
 
 ### Patch Changes

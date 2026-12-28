@@ -1,5 +1,14 @@
 # Changelog
 
+## [5.1.3](https://github.com/cowprotocol/cowswap/compare/types-v5.1.2...types-v5.1.3) (2026-12-25)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.2.2
+
 ## [5.1.2](https://github.com/cowprotocol/cowswap/compare/types-v5.1.1...types-v5.1.2) (2026-12-21)
 
 ### Patch Changes

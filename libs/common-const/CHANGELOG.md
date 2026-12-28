@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.3.0](https://github.com/cowprotocol/cowswap/compare/common-const-v4.2.1...common-const-v4.3.0) (2026-12-25)
+
+### Minor Changes
+
+- feat(solana): charge the widget partner fee on Solana (#8816)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- Updated dependencies []:
+  - @cowprotocol/currency@2.2.2
+  - @cowprotocol/types@5.1.3
+
 ## [4.2.1](https://github.com/cowprotocol/cowswap/compare/common-const-v4.2.0...common-const-v4.2.1) (2026-12-21)
 
 ### Patch Changes

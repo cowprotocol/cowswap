@@ -1,20 +1,19 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 
-const skippedLibs = new Set(['balances-and-allowances', 'core', 'snackbars', 'tokens', 'ui', 'wallet'])
-const skippedApps = new Set(['cowswap-frontend', 'cowswap-frontend-e2e'])
+const skippedApps = new Set(['cowswap-frontend'])
 
 const apps = readdirSync('apps', { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && !skippedApps.has(entry.name))
-  .filter((entry) => existsSync(`apps/${entry.name}/tsconfig.app.json`))
   .map((entry) => ({
     name: entry.name,
-    tsconfig: `apps/${entry.name}/tsconfig.app.json`,
+    tsconfig: `apps/${entry.name}/${entry.name === 'cowswap-e2e-tests' ? 'tsconfig.json' : 'tsconfig.app.json'}`,
   }))
+  .filter((project) => existsSync(project.tsconfig))
   .sort((a, b) => a.name.localeCompare(b.name))
 
 const libs = readdirSync('libs', { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && !skippedLibs.has(entry.name))
+  .filter((entry) => entry.isDirectory())
   .filter((entry) => existsSync(`libs/${entry.name}/tsconfig.lib.json`))
   .map((entry) => ({
     name: entry.name,
@@ -23,7 +22,6 @@ const libs = readdirSync('libs', { withFileTypes: true })
   .sort((a, b) => a.name.localeCompare(b.name))
 
 console.log(`🚨 Skipping apps: ${Array.from(skippedApps).sort().join(', ')}`)
-console.log(`🚨 Skipping failing libs: ${Array.from(skippedLibs).sort().join(', ')}`)
 
 for (const project of [...apps, ...libs]) {
   console.log(`\n> typecheck ${project.name}`)
