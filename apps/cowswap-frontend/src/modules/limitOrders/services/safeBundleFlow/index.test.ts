@@ -8,6 +8,7 @@ import { partialOrderUpdate } from 'legacy/state/orders/utils'
 
 import { fireOnBeforeApprovalHook, WidgetHookDeclineError } from 'modules/injectedWidget'
 import { buildApproveTx } from 'modules/operations/bundle/buildApproveTx'
+import { emitPostedOrderEvent } from 'modules/orders'
 import { addPendingOrderStep } from 'modules/trade/utils/addPendingOrderStep'
 import { shouldZeroApprove } from 'modules/zeroApproval'
 
@@ -301,5 +302,11 @@ describe('limit orders safeBundleFlow - Send analytics payload', () => {
     await expect(run(123, true, undefined, false)).rejects.toThrow('Posting failed')
     expect(addPendingOrderStep).not.toHaveBeenCalled()
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it.each([false, true])('reports the wallet type of the posted order for Safe=%s', async (isSafeWallet) => {
+    await run(123, false, undefined, isSafeWallet)
+
+    expect(emitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isSafeWallet }))
   })
 })

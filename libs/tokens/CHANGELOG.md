@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.1.4](https://github.com/cowprotocol/cowswap/compare/tokens-v4.1.3...tokens-v4.1.4) (2026-12-25)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- fix(rwa): keep the trade widget visible and block trading off the asset's network (#8764)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/common-hooks@4.2.1
+  - @cowprotocol/common-utils@4.2.0
+  - @cowprotocol/core@4.1.3
+  - @cowprotocol/currency@2.2.2
+  - @cowprotocol/types@5.1.3
+  - @cowprotocol/ui@4.3.1
+
 ## [4.1.3](https://github.com/cowprotocol/cowswap/compare/tokens-v4.1.2...tokens-v4.1.3) (2026-12-21)
 
 ### Patch Changes

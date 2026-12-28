@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 
 import styles from './AccountTable.module.css'
+import { AccountTableSkeleton } from './AccountTableSkeleton'
 import { ChainLabel } from './ChainLabel'
 import { RowMenu } from './RowMenu'
 import { StatusBadge } from './StatusBadge'
@@ -35,7 +36,11 @@ interface ActivityTableProps {
 
 export function ActivityTable({ activity, error, emptyText, getLogoUrl }: ActivityTableProps): ReactNode {
   if (!activity) {
-    return <StatusMessage>{error ? `Failed to load activity: ${error.message}` : 'Loading activity…'}</StatusMessage>
+    return error ? (
+      <StatusMessage>Failed to load activity: {error.message}</StatusMessage>
+    ) : (
+      <AccountTableSkeleton label="Loading activity" />
+    )
   }
 
   if (!activity.length) return <StatusMessage>{emptyText}</StatusMessage>

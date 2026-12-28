@@ -10,7 +10,6 @@ import { TRADE_MODES_OPTIONS, TRADE_TYPE_OPTIONS } from '../../../configurator.c
 import {
   getCrossChainBlockedReason,
   getSolanaDappModeNotice,
-  getSolanaFeeNotice,
   isSolanaSelectable,
   isTradeTypeAvailableOnChain,
 } from '../../../configurator.utils'
@@ -26,7 +25,7 @@ export function TradeSetupSectionForm({ values, onChange }: SidebarSectionFormPr
   const { solanaProvider } = useHostSolanaWallet()
   const availableChains = useAvailableChains({ excludeSolana: !isSolanaSelectable(values) })
   const crossChainBlockedReason = getCrossChainBlockedReason(values)
-  const solanaHelperText = getSolanaDappModeNotice(values, !!solanaProvider) ?? getSolanaFeeNotice(values)
+  const solanaHelperText = getSolanaDappModeNotice(values, !!solanaProvider)
 
   const tradeTypeOptions = useMemo(() => withChainAvailability(TRADE_TYPE_OPTIONS, values.chainId), [values.chainId])
   const tradeModesOptions = useMemo(() => withChainAvailability(TRADE_MODES_OPTIONS, values.chainId), [values.chainId])

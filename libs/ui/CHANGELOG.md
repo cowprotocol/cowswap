@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.3.1](https://github.com/cowprotocol/cowswap/compare/ui-v4.3.0...ui-v4.3.1) (2026-12-25)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.3
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/common-hooks@4.2.1
+  - @cowprotocol/common-utils@4.2.0
+  - @cowprotocol/core@4.1.3
+  - @cowprotocol/currency@2.2.2
+  - @cowprotocol/types@5.1.3
+
 ## [4.3.0](https://github.com/cowprotocol/cowswap/compare/ui-v4.2.1...ui-v4.3.0) (2026-12-21)
 
 ### Minor Changes

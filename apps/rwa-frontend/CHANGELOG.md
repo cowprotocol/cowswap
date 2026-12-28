@@ -1,5 +1,30 @@
 # @cowprotocol/rwa-frontend
 
+## [1.4.0](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v1.3.0...rwa-frontend-v1.4.0) (2026-12-25)
+
+### Minor Changes
+
+- feat: show degraded price data warning in portafolio page, avoid ReOwn missing RPCs (#8851)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- fix(rwa): show cancelling and scheduled order statuses, drop stale cancellation errors (#8850)
+
+- fix(rwa): keep tab after refresh, show actual orders info (#8856)
+
+- fix(rwa): keep the trade widget visible and block trading off the asset's network (#8764)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.3
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/common-hooks@4.2.1
+  - @cowprotocol/common-utils@4.2.0
+  - @cowprotocol/events@5.1.3
+  - @cowprotocol/widget-lib@5.4.0
+  - @cowprotocol/widget-react@3.4.0
+
 ## [1.3.0](https://github.com/cowprotocol/cowswap/compare/rwa-frontend-v1.2.1...rwa-frontend-v1.3.0) (2026-12-21)
 
 ### Minor Changes

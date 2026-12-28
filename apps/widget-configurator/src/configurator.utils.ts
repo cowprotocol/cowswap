@@ -69,7 +69,7 @@ export function buildConfiguratorState({
     bodyWrapperStyle: parseJsonOrFallback<CSS.Properties>(bodyWrapperStyleJson, {}),
     cardStyle: parseJsonOrFallback<CSS.Properties>(cardStyleJson, {}),
     disableToastMessages,
-    partnerFeeRecipient: DEFAULT_PARTNER_FEE_RECIPIENT_PER_NETWORK[effectiveChainId],
+    partnerFeeRecipient: getDefaultPartnerFeeRecipient(rest.enableSolana, effectiveChainId),
     rawParams: parseJsonOrFallback<Partial<CowSwapWidgetParams>>(rawParamsJson, {}),
   }
 }
@@ -126,12 +126,6 @@ export function getSolanaDappModeNotice(
   return 'In dapp mode the host app owns the wallet. Connect a Solana wallet with the button at the top to lend it to the widget.'
 }
 
-export function getSolanaFeeNotice({ enableSolana, partnerFeeBps }: ConfiguratorFormValues): string | undefined {
-  if (!enableSolana || partnerFeeBps <= 0) return undefined
-
-  return 'Partner fees are not charged on Solana yet, so Solana trades earn no fee.'
-}
-
 export function isSolanaSelectable({ enableSolana, widgetMode }: ConfiguratorFormValues): boolean {
   return isSolanaEnabledForWidget({ enableSolana, standaloneMode: widgetMode === 'standalone' })
 }
@@ -166,6 +160,14 @@ export function resolveConfiguratorFormValues(persistedValue: unknown): Configur
     sdkVersion: normalizeWidgetSdkVersion(merged.sdkVersion),
     tokenListUrls: withMissingDefaultTokenLists(merged.tokenListUrls),
   }
+}
+
+// The widget can switch between EVM and Solana inside the iframe, so each chain needs its own recipient.
+function getDefaultPartnerFeeRecipient(
+  enableSolana: boolean,
+  chainId: SupportedChainId,
+): ConfiguratorState['partnerFeeRecipient'] {
+  return enableSolana ? DEFAULT_PARTNER_FEE_RECIPIENT_PER_NETWORK : DEFAULT_PARTNER_FEE_RECIPIENT_PER_NETWORK[chainId]
 }
 
 function parseColorPalette(value: unknown): ColorPalette | null {

@@ -13,6 +13,9 @@ export const DEFAULT_MIN_GAS_LIMIT = 55_000n
 
 export const DEFAULT_PERMIT_GAS_LIMIT = 160_000n
 
+// Permits need up to 253k gas once a chain adopts EIP-8037. An order can outlive an estimate made before that.
+export const STATE_GAS_PERMIT_GAS_LIMIT = 300_000n
+
 export const DEFAULT_PERMIT_VALUE = maxUint256
 
 export const DEFAULT_PERMIT_DURATION = ms`5 years`

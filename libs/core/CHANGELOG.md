@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.1.3](https://github.com/cowprotocol/cowswap/compare/core-v4.1.2...core-v4.1.3) (2026-12-25)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/common-utils@4.2.0
+
 ## [4.1.2](https://github.com/cowprotocol/cowswap/compare/core-v4.1.1...core-v4.1.2) (2026-12-21)
 
 ### Patch Changes

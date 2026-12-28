@@ -41,6 +41,12 @@ export async function getLoadedTwapPart(
   return { index, status: getPartStatus(items[0]?.status) }
 }
 
+export function getNewestTwapOrders(chainId: SupportedChainId, owner: string, limit: number): Promise<TwapOrder[]> {
+  return programmaticOrderApi
+    .getTwapOrders({ resolvedOwner: owner, chainId }, { direction: 'desc', offset: 0, limit })
+    .then(({ items }) => items)
+}
+
 function getPartStatus(status: TwapPartOrderStatus | undefined): TwapPartStatus {
   if (!status || status === 'unconfirmed') return 'scheduled'
 

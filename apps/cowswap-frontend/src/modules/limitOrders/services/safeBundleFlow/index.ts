@@ -184,6 +184,7 @@ export async function safeBundleFlow(
       outputAmount,
       owner: account,
       uiOrderType: UiOrderType.LIMIT,
+      isSafeWallet,
     })
 
     analytics.sign(swapFlowAnalyticsContext)

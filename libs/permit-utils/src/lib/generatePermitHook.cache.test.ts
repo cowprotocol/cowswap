@@ -11,6 +11,7 @@ import type { PermitHookParams } from '../types'
 jest.mock('../const', () => ({
   DEFAULT_PERMIT_GAS_LIMIT: 50000n,
   DEFAULT_PERMIT_VALUE: 1n,
+  STATE_GAS_PERMIT_GAS_LIMIT: 50000n,
   PERMIT_ACCOUNT: {
     address: '0x0000000000000000000000000000000000000001',
   },

@@ -1,13 +1,22 @@
 import { createPublicClient, decodeFunctionData, http, type Hex } from 'viem'
 
 import { VIEM_CHAINS } from '@cowprotocol/common-const'
-import { AbstractProviderAdapter, EvmChains, LATEST_APP_DATA_VERSION, setGlobalAdapter } from '@cowprotocol/cow-sdk'
+import {
+  AbstractProviderAdapter,
+  EvmChains,
+  LATEST_APP_DATA_VERSION,
+  setGlobalAdapter,
+  SupportedChainId,
+} from '@cowprotocol/cow-sdk'
 import { ComposableCowPollerAbi } from '@cowprotocol/cowswap-abis'
 import { EOA_TWAP_POLL_FUNDS_DAPP_ID } from '@cowprotocol/hook-dapp-lib'
 import { ComposableCowPoller } from '@cowprotocol/sdk-composable'
 import { ViemAdapter } from '@cowprotocol/sdk-viem-adapter'
 
-import { POLL_FUNDS_HOOK_GAS_LIMIT } from 'entities/twap/composable-cow-poller.constants'
+import {
+  POLL_FUNDS_HOOK_GAS_LIMIT,
+  STATE_GAS_POLL_FUNDS_HOOK_GAS_LIMIT,
+} from 'entities/twap/composable-cow-poller.constants'
 
 import type { AppDataInfo, CowHook } from 'modules/appData'
 
@@ -51,7 +60,7 @@ function expectedPollFundsHook(): CowHook {
   return {
     target: POLLER_ADDRESS,
     callData: new ComposableCowPoller(POLLER_ADDRESS).encodePollFunds(SCHEDULE_ID),
-    gasLimit: POLL_FUNDS_HOOK_GAS_LIMIT,
+    gasLimit: STATE_GAS_POLL_FUNDS_HOOK_GAS_LIMIT,
     dappId: EOA_TWAP_POLL_FUNDS_DAPP_ID,
   }
 }
@@ -72,6 +81,7 @@ describe('injectPollFundsPreHookIntoAppData()', () => {
     const appData = buildAppData({ pre: [EXISTING_PRE_HOOK] })
 
     const result = await injectPollFundsPreHookIntoAppData(appData, {
+      chainId: SupportedChainId.MAINNET,
       pollerAddress: POLLER_ADDRESS,
       scheduleId: SCHEDULE_ID,
     })
@@ -86,6 +96,7 @@ describe('injectPollFundsPreHookIntoAppData()', () => {
     })
 
     const result = await injectPollFundsPreHookIntoAppData(appData, {
+      chainId: SupportedChainId.MAINNET,
       pollerAddress: POLLER_ADDRESS,
       scheduleId: SCHEDULE_ID,
     })
@@ -97,6 +108,7 @@ describe('injectPollFundsPreHookIntoAppData()', () => {
     const appData = buildAppData()
 
     const result = await injectPollFundsPreHookIntoAppData(appData, {
+      chainId: SupportedChainId.MAINNET,
       pollerAddress: POLLER_ADDRESS,
       scheduleId: SCHEDULE_ID,
     })
@@ -107,6 +119,7 @@ describe('injectPollFundsPreHookIntoAppData()', () => {
 
   it('encodes pollFunds(scheduleId) against the poller with the TWAP dapp id', async () => {
     const result = await injectPollFundsPreHookIntoAppData(buildAppData(), {
+      chainId: SupportedChainId.MAINNET,
       pollerAddress: POLLER_ADDRESS,
       scheduleId: SCHEDULE_ID,
     })
@@ -124,10 +137,21 @@ describe('injectPollFundsPreHookIntoAppData()', () => {
     expect(decoded.args).toEqual([SCHEDULE_ID])
   })
 
+  it('keeps the lower gas limit on chains without state gas pricing', async () => {
+    const result = await injectPollFundsPreHookIntoAppData(buildAppData(), {
+      chainId: SupportedChainId.AVALANCHE,
+      pollerAddress: POLLER_ADDRESS,
+      scheduleId: SCHEDULE_ID,
+    })
+
+    expect(result.doc.metadata.hooks?.pre?.[0]?.gasLimit).toBe(POLL_FUNDS_HOOK_GAS_LIMIT)
+  })
+
   it('re-hashes appData so staticInput picks up the injected pre-hook', async () => {
     const appData = buildAppData({ pre: [EXISTING_PRE_HOOK] })
 
     const result = await injectPollFundsPreHookIntoAppData(appData, {
+      chainId: SupportedChainId.MAINNET,
       pollerAddress: POLLER_ADDRESS,
       scheduleId: SCHEDULE_ID,
     })

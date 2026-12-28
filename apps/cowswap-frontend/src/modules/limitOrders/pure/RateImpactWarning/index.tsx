@@ -1,13 +1,13 @@
 import { Currency } from '@cowprotocol/currency'
-import { TokenSymbol, UI } from '@cowprotocol/ui'
+import { TokenSymbol } from '@cowprotocol/ui'
 
 import { Trans } from '@lingui/react/macro'
-import { AlertTriangle } from 'react-feather'
 import styled from 'styled-components/macro'
 
 import { LOW_RATE_THRESHOLD_PERCENT } from 'modules/limitOrders/const/trade'
 
 import { WarningAcknowledgement } from '../WarningAcknowledgement/WarningAcknowledgement.pure'
+import { WarningBox } from '../WarningBox/WarningBox.pure'
 
 export interface RateImpactWarningProps extends Partial<RateImpactAcknowledge> {
   rateImpact: number
@@ -20,19 +20,6 @@ interface RateImpactAcknowledge {
   isAccepted: boolean
   onAcknowledgeChange(checked: boolean): void
 }
-
-const RateImpactWarningBox = styled.div<{ withAcknowledge: boolean }>`
-  display: flex;
-  align-items: center;
-  border-radius: ${({ withAcknowledge }) => (withAcknowledge ? '18px 18px 0 0' : '18px')};
-  padding: 16px;
-  gap: 16px;
-  color: var(${UI.COLOR_DANGER_TEXT});
-  background: var(${UI.COLOR_DANGER_BG});
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-`
 
 const ReadMoreLink = styled.a`
   display: block;
@@ -63,21 +50,16 @@ export function RateImpactWarning({
 
   return (
     <div className={className}>
-      <RateImpactWarningBox withAcknowledge={withAcknowledge}>
-        <div>
-          <AlertTriangle size={32} />
-        </div>
-        <div>
-          <Trans>
-            Your limit price is {absoluteRateImpact}% lower than current market price. You could be selling your{' '}
-            <TokenSymbol token={inputCurrency} /> at a loss (although CoW Swap will always try to give you the best
-            price regardless).
-          </Trans>
-          <ReadMoreLink target="_blank" href="https://www.investopedia.com/terms/l/limitorder.asp">
-            <Trans>Read more about limit orders</Trans>
-          </ReadMoreLink>
-        </div>
-      </RateImpactWarningBox>
+      <WarningBox withAcknowledge={withAcknowledge}>
+        <Trans>
+          Your limit price is {absoluteRateImpact}% lower than current market price. You could be selling your{' '}
+          <TokenSymbol token={inputCurrency} /> at a loss (although CoW Swap will always try to give you the best price
+          regardless).
+        </Trans>
+        <ReadMoreLink target="_blank" href="https://www.investopedia.com/terms/l/limitorder.asp">
+          <Trans>Read more about limit orders</Trans>
+        </ReadMoreLink>
+      </WarningBox>
       {withAcknowledge && onAcknowledgeChange && (
         <WarningAcknowledgement isAccepted={!!isAccepted} onAcknowledgeChange={onAcknowledgeChange}>
           <Trans>I acknowledge the high price impact</Trans>

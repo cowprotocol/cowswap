@@ -267,6 +267,7 @@ export async function swapFlow(
       outputAmount: bridgeQuoteAmounts?.bridgeMinReceiveAmount || outputAmount,
       owner: account,
       uiOrderType: UiOrderType.SWAP,
+      isSafeWallet,
     })
 
     logTradeFlow('SWAP FLOW', 'STEP 6: unhide SC order (optional)')

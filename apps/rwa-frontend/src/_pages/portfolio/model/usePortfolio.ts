@@ -42,9 +42,12 @@ export interface Portfolio {
   /** Chains whose balances are missing or outdated in `holdings` */
   failedChainIds: number[]
   balancesProgress: BalancesProgress
+  isAwaitingFill: boolean
   refreshBalances(): void
-  orders: { data: OpenOrder[] | undefined; error: Error | null }
-  activity: { data: Activity[] | undefined; error: Error | null }
+  orders: TabData<OpenOrder> & { isAwaitingOrder: boolean }
+  refreshOrders(): void
+  activity: TabData<Activity>
+  refreshActivity(): void
   getLogoUrl(asset: RwaAssetSummary, token?: RwaTokenSummary): string | null
   getTokenLogoUrl(token: RwaTokenSummary): string | null
   /** ISO 8601, `null` while market data is loading */
@@ -59,6 +62,13 @@ export interface Portfolio {
   refreshPrices(): void
 }
 
+export interface TabData<T> {
+  data: T[] | undefined
+  dataUpdatedAt: number
+  error: Error | null
+  isFetching: boolean
+}
+
 interface PortfolioInput {
   activity: Portfolio['activity']
   arePricesFetching: boolean
@@ -70,6 +80,7 @@ interface PortfolioInput {
   filter: PortfolioFilter
   heldTickersKey: string
   holdings: Holding[] | null
+  isAwaitingFill: boolean
   markets: RwaAssetWithMarket[] | undefined
   marketsData:
     | {
@@ -84,7 +95,9 @@ interface PortfolioInput {
   orders: Portfolio['orders']
   positions: Position[] | null
   prices: HoldingPrices
+  refreshActivity(): void
   refreshBalances(): void
+  refreshOrders(): void
   refreshPrices(): void
 }
 
@@ -97,7 +110,7 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
   const params = useMemo((): AccountQueryParams => ({ owner, scope: PORTFOLIO_SCOPE, tokens }), [owner, tokens])
 
   const balances = useAccountBalanceSnapshots(owner, tokens)
-  const { positions, error: balancesError, failedChainIds, refresh: refreshBalances } = balances
+  const { positions, error: balancesError, failedChainIds, isAwaitingFill, refresh: refreshBalances } = balances
   const { loadedChains, totalChains, isFetching, updatedAt } = balances
   const balancesProgress = useMemo(
     (): BalancesProgress => ({ loaded: loadedChains, total: totalChains, isLoading: isFetching, updatedAt }),
@@ -112,7 +125,11 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
   const markets = marketsData?.items
   const refreshPrices = useCallback(() => void refetchPrices(), [refetchPrices])
   const orders = useAtomValue(openOrdersQueryAtomFamily(params))
+  const { refetch: refetchOrders } = orders
+  const refreshOrders = useCallback(() => void refetchOrders({ cancelRefetch: false }), [refetchOrders])
   const activity = useAtomValue(activityQueryAtomFamily(params))
+  const { refetch: refetchActivity } = activity
+  const refreshActivity = useCallback(() => void refetchActivity({ cancelRefetch: false }), [refetchActivity])
 
   const prices = useMemo(() => getHoldingPrices(markets), [markets])
   const holdings = useMemo(() => positions && buildHoldings(assets, positions, prices), [assets, positions, prices])
@@ -130,13 +147,16 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
         filter,
         heldTickersKey,
         holdings,
+        isAwaitingFill,
         markets,
         marketsData,
         marketsError,
         orders,
         positions,
         prices,
+        refreshActivity,
         refreshBalances,
+        refreshOrders,
         refreshPrices,
       }),
     [
@@ -150,13 +170,16 @@ export function usePortfolio(owner: string, assets: RwaAssetSummary[], filter: P
       filter,
       heldTickersKey,
       holdings,
+      isAwaitingFill,
       markets,
       marketsData,
       marketsError,
       orders,
       positions,
       prices,
+      refreshActivity,
       refreshBalances,
+      refreshOrders,
       refreshPrices,
     ],
   )
@@ -216,13 +239,16 @@ function toPortfolio({
   filter,
   heldTickersKey,
   holdings,
+  isAwaitingFill,
   markets,
   marketsData,
   marketsError,
   orders,
   positions,
   prices,
+  refreshActivity,
   refreshBalances,
+  refreshOrders,
   refreshPrices,
 }: PortfolioInput): Portfolio {
   const getAsset = (token: RwaTokenSummary): RwaAssetSummary | undefined => assetsByTokenKey.get(getTokenKey(token))
@@ -252,9 +278,12 @@ function toPortfolio({
     balancesError,
     failedChainIds,
     balancesProgress,
+    isAwaitingFill,
     refreshBalances,
-    orders: { data: filterLegs(orders.data), error: orders.error },
-    activity: { data: filterLegs(activity.data), error: activity.error },
+    orders: { ...toTabData(orders, filterLegs), isAwaitingOrder: orders.isAwaitingOrder },
+    refreshOrders,
+    activity: toTabData(activity, filterLegs),
+    refreshActivity,
     getLogoUrl: (asset) => asset.logoUrl ?? null,
     getTokenLogoUrl: (token) => getAsset(token)?.logoUrl ?? null,
     pricesUpdatedAt: markets?.find((item) => item.market?.updatedAt)?.market?.updatedAt ?? null,
@@ -262,4 +291,11 @@ function toPortfolio({
     pricesRetryAt: getPricesRetryAt(marketsError, marketsData, tokenPricesDegraded),
     refreshPrices,
   }
+}
+
+function toTabData<T>(
+  { data, dataUpdatedAt, error, isFetching }: TabData<T>,
+  filter: (items: T[] | undefined) => T[] | undefined,
+): TabData<T> {
+  return { data: filter(data), dataUpdatedAt, error, isFetching }
 }

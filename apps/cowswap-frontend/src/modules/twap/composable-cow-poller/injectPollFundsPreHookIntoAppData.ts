@@ -1,10 +1,13 @@
 import type { Hex } from 'viem'
 
-import { type AccountAddress } from '@cowprotocol/cow-sdk'
+import { type AccountAddress, isStateGasChain, type SupportedChainId } from '@cowprotocol/cow-sdk'
 import { EOA_TWAP_POLL_FUNDS_DAPP_ID } from '@cowprotocol/hook-dapp-lib'
 import { ComposableCowPoller } from '@cowprotocol/sdk-composable'
 
-import { POLL_FUNDS_HOOK_GAS_LIMIT } from 'entities/twap/composable-cow-poller.constants'
+import {
+  POLL_FUNDS_HOOK_GAS_LIMIT,
+  STATE_GAS_POLL_FUNDS_HOOK_GAS_LIMIT,
+} from 'entities/twap/composable-cow-poller.constants'
 
 import { replaceHooksOnAppData } from 'modules/appData'
 import type { AppDataInfo, CowHook } from 'modules/appData'
@@ -16,12 +19,12 @@ import type { AppDataInfo, CowHook } from 'modules/appData'
  */
 export async function injectPollFundsPreHookIntoAppData(
   appData: AppDataInfo,
-  { pollerAddress, scheduleId }: { pollerAddress: AccountAddress; scheduleId: Hex },
+  { chainId, pollerAddress, scheduleId }: { chainId: SupportedChainId; pollerAddress: AccountAddress; scheduleId: Hex },
 ): Promise<AppDataInfo> {
   const pollFundsHook: CowHook = {
     target: pollerAddress,
     callData: new ComposableCowPoller(pollerAddress).encodePollFunds(scheduleId),
-    gasLimit: POLL_FUNDS_HOOK_GAS_LIMIT,
+    gasLimit: isStateGasChain(chainId) ? STATE_GAS_POLL_FUNDS_HOOK_GAS_LIMIT : POLL_FUNDS_HOOK_GAS_LIMIT,
     dappId: EOA_TWAP_POLL_FUNDS_DAPP_ID,
   }
 
