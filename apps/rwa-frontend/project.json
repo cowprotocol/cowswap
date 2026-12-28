@@ -21,18 +21,8 @@
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": [
-        "{options.outputFile}"
-      ],
-      "options": {
-        "lintFilePatterns": [
-          "apps/rwa-frontend/**/*.{ts,tsx,js,jsx}"
-        ]
-      },
-      "dependsOn": [
-        "lint-fsd"
-      ]
+      "executor": "nx:run-commands",
+      "dependsOn": ["lint-fsd"]
     },
     "lint-fsd": {
       "executor": "nx:run-commands",

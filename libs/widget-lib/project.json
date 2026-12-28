@@ -23,10 +23,9 @@
       "configurations": {}
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/widget-lib/**/*.ts"]
+        "command": "bun lint --no-script --no-native-plugin-rules 'libs/widget-lib/**/*.ts'"
       }
     },
     "test": {

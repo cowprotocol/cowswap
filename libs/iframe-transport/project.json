@@ -6,11 +6,7 @@
   "tags": [],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["libs/iframe-transport/**/*.{ts,tsx,js,jsx}"]
-      }
+      "executor": "nx:run-commands"
     },
     "build": {
       "executor": "@nx/vite:build",

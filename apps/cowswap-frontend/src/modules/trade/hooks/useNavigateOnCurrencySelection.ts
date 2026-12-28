@@ -80,7 +80,7 @@ export function useNavigateOnCurrencySelection(enableSellEqBuy = false): Currenc
 
   return useCallback(
     // TODO: Reduce function complexity by extracting logic
-    // eslint-disable-next-line complexity
+    /* eslint-disable complexity */
     (
       field: Field,
       currency: Currency | null,
@@ -180,6 +180,7 @@ export function useNavigateOnCurrencySelection(enableSellEqBuy = false): Currenc
       })
 
       navigate(nextChainId, currencyIds, searchParams)
+      /* eslint-enable complexity */
     },
     [
       navigate,

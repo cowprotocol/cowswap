@@ -72,11 +72,7 @@
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["apps/cowswap-frontend/**/*.{ts,tsx,js,jsx}"]
-      }
+      "executor": "nx:run-commands"
     },
     "typecheck": {
       "executor": "nx:run-commands",
