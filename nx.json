@@ -19,6 +19,17 @@
     ]
   },
   "targetDefaults": {
+    "typecheck": {
+      "options": {
+        "command": "tsc --noEmit -p {projectRoot}/tsconfig.lib.json",
+        "cwd": "."
+      },
+      "dependsOn": [],
+      "syncGenerators": [],
+      "outputs": [],
+      "cache": true,
+      "inputs": ["default", "^default", "{workspaceRoot}/tsconfig.base.json"]
+    },
     "nx-release-publish": {
       "options": {
         "packageRoot": "dist/libs/{projectName}"
