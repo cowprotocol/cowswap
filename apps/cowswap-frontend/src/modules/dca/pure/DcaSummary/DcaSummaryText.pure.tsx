@@ -4,7 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import * as styledEl from './DcaSummary.styled'
 
-import { CADENCE_SUMMARY, type DcaCadenceKey, DcaSchedule } from '../../utils/dcaSchedule.utils'
+import { CADENCE_SUMMARY, DCA_START_FORMAT, type DcaCadenceKey, DcaSchedule } from '../../utils/dcaSchedule.utils'
 
 interface DcaSummaryTextProps {
   schedule: DcaSchedule
@@ -21,6 +21,17 @@ export function DcaSummaryText({ schedule, cadenceKey, side, sellSymbol, buySymb
   const maxSpend = schedule.orderFields.sellAmount.toSignificant(8)
   const sellEach = schedule.orderFields.sellAmount.divide(parts).toSignificant(8)
   const endDate = new Date(schedule.validTo * 1000).toLocaleDateString(i18n.locale, { month: 'short', day: 'numeric' })
+  const { startTime } = schedule.orderFields
+  const start = startTime ? new Date(startTime * 1000).toLocaleString(i18n.locale, DCA_START_FORMAT) : null
+  const timing = start ? (
+    <Trans>
+      starting <strong>{start}</strong>, until about <strong>{endDate}</strong>
+    </Trans>
+  ) : (
+    <Trans>
+      until about <strong>{endDate}</strong>
+    </Trans>
+  )
   return (
     <styledEl.SummaryText>
       {side === 'floor' ? (
@@ -29,7 +40,7 @@ export function DcaSummaryText({ schedule, cadenceKey, side, sellSymbol, buySymb
           <strong>
             {sellEach} {sellSymbol} {cadence}, {parts} times
           </strong>{' '}
-          for {buySymbol}, until about <strong>{endDate}</strong>. You spend at most{' '}
+          for {buySymbol}, {timing}. You spend at most{' '}
           <strong>
             {maxSpend} {sellSymbol}
           </strong>
@@ -41,7 +52,7 @@ export function DcaSummaryText({ schedule, cadenceKey, side, sellSymbol, buySymb
           <strong>
             {sellEach} {sellSymbol} {cadence}, {parts} times
           </strong>
-          , until about <strong>{endDate}</strong>. You spend at most{' '}
+          , {timing}. You spend at most{' '}
           <strong>
             {maxSpend} {sellSymbol}
           </strong>

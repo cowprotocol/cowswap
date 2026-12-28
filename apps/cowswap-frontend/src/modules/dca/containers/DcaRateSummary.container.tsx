@@ -37,8 +37,9 @@ export function DcaRateSummary({ minimum, quote, tradeCount: count }: DcaRateSum
         toggleAccordion={() => setOpen(!open)}
       >
         <NetworkCostsRow
-          networkFeeAmount={quote.costs.networkFee.amountInSellCurrency.multiply(count)}
+          networkFeeAmount={quote.costs.networkFee.amountInSellCurrency}
           networkFeeAmountUsd={null}
+          amountSuffix={<span>&nbsp;{t`per buy`}</span>}
         />
         {minimum && (
           <ReviewOrderModalAmountRow

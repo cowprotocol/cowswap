@@ -329,6 +329,10 @@ msgstr "Wrap {nativeSymbol}"
 msgid "Total earned"
 msgstr "Total earned"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+msgid "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, {timing}. You spend at most <1>{maxSpend} {sellSymbol}</1>."
+msgstr "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, {timing}. You spend at most <1>{maxSpend} {sellSymbol}</1>."
+
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 #~ msgid "day"
 #~ msgstr "day"
@@ -2114,6 +2118,10 @@ msgstr "Only \"sell\" orders are supported"
 msgid "Transaction cancelled"
 msgstr "Transaction cancelled"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+msgid "until about <0>{endDate}</0>"
+msgstr "until about <0>{endDate}</0>"
+
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/SwapResultContent/contents.tsx
 msgid "Surplus received"
 msgstr "Surplus received"
@@ -3439,6 +3447,10 @@ msgstr "Volume (24h)"
 msgid "Order partially filled"
 msgstr "Order partially filled"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+msgid "starting <0>{start}</0>, until about <1>{endDate}</1>"
+msgstr "starting <0>{start}</0>, until about <1>{endDate}</1>"
+
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Content/NoOrders/OrdersTableNoOrdersContent.utils.tsx
 msgid "Time to create a new one!"
 msgstr "Time to create a new one!"
@@ -3790,8 +3802,8 @@ msgid "Approval amount insufficient for input amount."
 msgstr "Approval amount insufficient for input amount."
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
-msgid "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
-msgstr "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
+#~ msgid "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
+#~ msgstr "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 #~ msgid "including an extra {amount}"
@@ -7569,6 +7581,10 @@ msgstr "Current network costs make up <0><1>{formattedFeePercentage}%</1></0> of
 msgid "6 months"
 msgstr "6 months"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+msgid "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, {timing}. You spend at most <1>{maxSpend} {sellSymbol}</1>."
+msgstr "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, {timing}. You spend at most <1>{maxSpend} {sellSymbol}</1>."
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTrader/AffiliateTraderUnsupportedNetwork.tsx
 msgid "Switch network"
 msgstr "Switch network"
@@ -9363,8 +9379,8 @@ msgid "Take profit on your <0/>"
 msgstr "Take profit on your <0/>"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
-msgid "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
-msgstr "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
+#~ msgid "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
+#~ msgstr "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
 
 #: libs/hook-dapp-lib/src/hookDappsRegistry.ts
 #~ msgid "This hook allows you to withdraw rewards from your Gnosis Chain validators through CoW Swap. It automates the process of interacting with the Gnosis Deposit Contract, enabling you to claim any available rewards directly to your specified withdrawal address. The hook monitors your validator's accrued rewards and triggers the claimWithdrawals function when rewards are ready for withdrawal. This simplifies the management of Gnosis validator earnings without requiring ready for withdrawal. This simplifies the management of Gnosis validator earnings without requiring manual contract interaction, providing a smoother and more efficient experience for users."
@@ -11867,6 +11883,10 @@ msgstr "Custom Tokens"
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappDetails/index.tsx
 msgid "Hook version"
 msgstr "Hook version"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaRateSummary.container.tsx
+msgid "per buy"
+msgstr "per buy"
 
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/PermitHookApp/index.tsx
 msgid "Spender"

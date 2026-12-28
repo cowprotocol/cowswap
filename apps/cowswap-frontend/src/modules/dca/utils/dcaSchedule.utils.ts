@@ -20,6 +20,14 @@ const isValidIntervalSeconds = isValidIntegerFactory(1, Number(MAX_FREQUENCY))
 
 export type DcaCadenceKey = 'every1day' | 'every1week' | 'every2weeks' | 'every30days'
 
+export const DCA_START_FORMAT: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+}
+
 export const CADENCE_SUMMARY: Record<DcaCadenceKey, MessageDescriptor> = {
   every1day: msg`every day`,
   every1week: msg`every week`,

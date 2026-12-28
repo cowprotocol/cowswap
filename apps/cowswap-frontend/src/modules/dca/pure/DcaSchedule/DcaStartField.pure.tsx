@@ -6,21 +6,15 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import * as styledEl from './DcaSchedule.styled'
 
+import { DCA_START_FORMAT } from '../../utils/dcaSchedule.utils'
+
 export function DcaStartField({ value, onChange }: { value: string; onChange(value: string): void }): ReactNode {
   const { i18n } = useLingui()
   const inputId = useId()
   const dateInput = useRef<HTMLInputElement>(null)
   const localTimeMs = useMachineTimeMs(1000)
   const start = new Date(value ? Date.parse(value) : localTimeMs)
-  const formatted = Number.isNaN(start.getTime())
-    ? '—'
-    : new Intl.DateTimeFormat(i18n.locale, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      }).format(start)
+  const formatted = Number.isNaN(start.getTime()) ? '—' : start.toLocaleString(i18n.locale, DCA_START_FORMAT)
 
   const openPicker = useCallback(() => {
     const input = dateInput.current
