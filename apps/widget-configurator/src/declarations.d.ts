@@ -4,7 +4,7 @@ interface Window {
   cowSwapWidgetParams?: Partial<import('@cowprotocol/widget-lib').CowSwapWidgetParams>
 }
 
-declare module 'widget-react-v3.3.10' {
+declare module 'widget-react-v3.4.0' {
   import type { ComponentType } from 'react'
 
   import type { CowSwapWidgetProps } from '@cowprotocol/widget-lib'

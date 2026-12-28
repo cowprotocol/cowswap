@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.4.1](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.4.0...widget-configurator-v4.4.1) (2026-12-28)
+
+### Patch Changes
+
+- fix(widget-configurator): pass the host Solana wallet to the latest SDK (#8875)
+
 ## [4.4.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.3.0...widget-configurator-v4.4.0) (2026-12-25)
 
 ### Minor Changes
