@@ -2,7 +2,7 @@ import { ReactNode } from 'react'
 
 import { TENDERLY_AVAILABLE } from '@cowprotocol/common-const'
 import { ExplorerDataType, getExplorerLink } from '@cowprotocol/common-utils'
-import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { faGroupArrowsRotate, faProjectDiagram } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -26,8 +26,6 @@ export function TxHashItem({ chainId, txHash, onCopy, isLoading }: TxHashItemPro
   if (!txHash) return null
 
   const shouldDisplayBatchGraph = TENDERLY_AVAILABLE[chainId]
-  // TODO: enable once the Solana order book serves transaction-orders, which the batch page needs
-  const hasBatchPage = !isSolanaChain(chainId)
   const tenderlyUrl = getTenderlyTxUrl(txHash)
 
   return (
@@ -42,12 +40,10 @@ export function TxHashItem({ chainId, txHash, onCopy, isLoading }: TxHashItemPro
         }
       />
       <Wrapper>
-        {hasBatchPage && (
-          <LinkButton to={`/tx/${txHash}`}>
-            <FontAwesomeIcon icon={faGroupArrowsRotate} />
-            Batch
-          </LinkButton>
-        )}
+        <LinkButton to={`/tx/${txHash}`}>
+          <FontAwesomeIcon icon={faGroupArrowsRotate} />
+          Batch
+        </LinkButton>
 
         {shouldDisplayBatchGraph && (
           <>

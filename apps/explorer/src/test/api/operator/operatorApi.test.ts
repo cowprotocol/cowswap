@@ -1,3 +1,5 @@
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
+
 import { orderBookSDK } from 'cowSdk'
 
 import {
@@ -8,6 +10,8 @@ import {
   getTxOrders,
 } from '../../../api/operator/operatorApi'
 import { OrderCompetitionStatus, RawOrder, RawTrade, SolverCompetitionResponse } from '../../../api/operator/types'
+import { toRawOrder } from '../../../api/solanaOrderbook'
+import { SolanaRawOrder } from '../../../api/solanaOrderbook/types'
 
 jest.mock('cowSdk', () => ({
   orderBookSDK: {
@@ -29,6 +33,14 @@ function unresolvedPromise<T>(): Promise<T> {
 const PROD_ORDER = { uid: 'prod-order' } as RawOrder
 const TRADE_A = { txHash: '0xa', blockNumber: 1 } as RawTrade
 const TRADE_B = { txHash: '0xb', blockNumber: 2 } as RawTrade
+const SOLANA_SIGNATURE = '33uMNRfHariuDA8YioX9VJWjvPHJXUXdRqMiTJJQi8ZcvEcavwykfNNZSy6sSssaXGHS2MrNUiVr74EzL7ZjoGU5'
+const SOLANA_ORDER = {
+  uid: '0x01',
+  kind: 'sell',
+  status: 'fulfilled',
+  receiver: null,
+  buyTokenAccount: '856SPf2A6Dx6P21WgWmzx5K181J43HqMHBebvNbJDXQN',
+} as SolanaRawOrder
 
 describe('operatorApi competition fallbacks', () => {
   beforeEach(() => {
@@ -215,5 +227,26 @@ describe('operatorApi competition fallbacks', () => {
     await jest.advanceTimersByTimeAsync(12_001)
 
     await expectation
+  })
+
+  it('reads Solana tx orders from the solver competition', async () => {
+    const competition = {
+      solutions: [{ isWinner: true, txSignature: SOLANA_SIGNATURE, orders: [{ id: '0x01' }] }],
+    } as SolverCompetitionResponse
+    mockedOrderBookSDK.getSolverCompetition.mockResolvedValue(competition)
+    mockedOrderBookSDK.getOrder.mockResolvedValue(SOLANA_ORDER as unknown as RawOrder)
+
+    const result = await getTxOrders({ networkId: SupportedChainId.SOLANA, txHash: SOLANA_SIGNATURE })
+
+    expect(result).toEqual([toRawOrder(SOLANA_ORDER)])
+    expect(mockedOrderBookSDK.getTxOrders).not.toHaveBeenCalled()
+  })
+
+  it('does not ask a chain for a transaction of the other family', async () => {
+    await expect(getTxOrders({ networkId: 1, txHash: SOLANA_SIGNATURE })).resolves.toEqual([])
+    await expect(getTxOrders({ networkId: SupportedChainId.SOLANA, txHash: '0xtx' })).resolves.toEqual([])
+
+    expect(mockedOrderBookSDK.getTxOrders).not.toHaveBeenCalled()
+    expect(mockedOrderBookSDK.getSolverCompetition).not.toHaveBeenCalled()
   })
 })

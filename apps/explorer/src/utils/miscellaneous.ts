@@ -6,6 +6,8 @@ import { DEFAULT_TIMEOUT, NATIVE_TOKEN_ADDRESS } from 'const'
 import { Network, Unpromise } from 'types'
 import Web3 from 'web3'
 
+import { isSolanaTxSignature } from 'api/solanaOrderbook/txOrders'
+
 const toChecksumAddress = Web3.utils.toChecksumAddress
 
 // TODO: Replace any with proper type definitions
@@ -212,13 +214,15 @@ export const isAnAddressAccount = (text: string): boolean => {
  */
 export const isEns = (text: string): boolean => text.match(/[a-zA-Z0-9]+\.[a-zA-Z]+$/)?.input !== undefined
 
+const EVM_TX_HASH_REGEX = /^(0x)?([a-fA-F0-9]{64})$/
+
 /**
- * Check if a string is a valid Tx Hash against regex
+ * Check if a string is an EVM transaction hash or a Solana transaction signature
  *
  * @param text Possible TxHash string to check
  * @returns true if valid or false if not
  */
-export const isATxHash = (text: string): boolean => text.match(/^(0x)?([a-fA-F0-9]{64})$/)?.input !== undefined
+export const isATxHash = (text: string): boolean => EVM_TX_HASH_REGEX.test(text) || isSolanaTxSignature(text)
 
 /** Convert string to lowercase and remove whitespace */
 export function cleanNetworkName(networkName: string | undefined): string {

@@ -18,6 +18,7 @@ import { transformOrder } from 'utils'
 
 import { Order, getAccountOrders, getTxOrders } from 'api/operator'
 import { GetTxOrdersParams, RawOrder } from 'api/operator/types'
+import { isSolanaTxSignature } from 'api/solanaOrderbook'
 import { updateWeb3Provider } from 'api/web3'
 
 import { web3 } from '../explorer/api'
@@ -207,7 +208,7 @@ export function useTxOrderExplorerLink(
   const [explorerLink, setExplorerLink] = useState<ExplorerLinkProps | Record<string, unknown> | undefined>()
 
   useEffect(() => {
-    if (!networkId || !isZeroOrders) return
+    if (!networkId || !isZeroOrders || isSolanaTxSignature(txHash)) return
 
     for (const network of RELEASED_SUPPORTED_CHAIN_IDS) {
       //update provider to find tx in network
