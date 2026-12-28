@@ -6,8 +6,10 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "strict": true,
-    "types": ["node", "vite/client"],
-    "baseUrl": "src",
+    "types": [
+      "node",
+      "vite/client"
+    ],
     "noImplicitAny": false,
     "moduleResolution": "bundler"
   },

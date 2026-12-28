@@ -7,8 +7,10 @@
     "allowSyntheticDefaultImports": true,
     "moduleResolution": "bundler",
     "strict": true,
-    "types": ["node", "vite/client"],
-    "baseUrl": "src"
+    "types": [
+      "node",
+      "vite/client"
+    ]
   },
   "files": [],
   "include": [],
