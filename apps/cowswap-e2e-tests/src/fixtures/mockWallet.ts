@@ -224,9 +224,9 @@ export const test = base.extend<MockWalletFixtures & MockWalletOptions>({
       const engine = createWalletEngine({
         privateKey: resolvePrivateKey(mockWalletKey),
         chainId: SupportedChainId.SEPOLIA,
-        // A wallet the user connected on Solana alone has not approved this site for EVM yet, so
-        // wagmi must see it as unauthorized until something asks for accounts.
-        isEvmApproved: hasEvm && bootNamespace === 'eip155',
+        // A wallet that boots disconnected, or connected on Solana alone, has not approved this site
+        // for EVM yet, so wagmi must see it as unauthorized until something asks for accounts.
+        isEvmApproved: mockWalletAutoConnect && bootNamespace === 'eip155',
         emit: (event, payload) => {
           page
             .evaluate(
