@@ -694,8 +694,8 @@ msgstr "Enter slippage percentage between {0}% and {1}%."
 msgid "Dismiss"
 msgstr "Dismiss"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaTradeWidget.container.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
-#: apps/cowswap-frontend/src/pages/AdvancedOrders/AdvancedOrders.page.tsx
 msgid "Sell each time"
 msgstr "Sell each time"
 
@@ -1247,6 +1247,10 @@ msgstr "Terms"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderStatusBox/getOrderStatusTitleAndColor.ts
 msgid "Scheduled"
 msgstr "Scheduled"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+msgid "Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before {date}."
+msgstr "Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before {date}."
 
 #: apps/cowswap-frontend/src/modules/trade/hooks/useGetConfirmButtonLabel.ts
 msgid "Approve and Swap"
@@ -2949,6 +2953,10 @@ msgstr "Your limit price is {absoluteRateImpact}% lower than current market pric
 msgid "Token pair selected has insufficient liquidity."
 msgstr "Token pair selected has insufficient liquidity."
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+msgid "Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before the first buy."
+msgstr "Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before the first buy."
+
 #: apps/cowswap-frontend/src/modules/dca/utils/dcaSchedule.utils.ts
 msgid "every 30 days"
 msgstr "every 30 days"
@@ -4303,6 +4311,10 @@ msgstr "Enable trade alerts"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/constants.ts
 msgid "Transaction completed"
 msgstr "Transaction completed"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaFunding.container.tsx
+#~ msgid "{fundedTrades} of {numOfParts} trades funded."
+#~ msgstr "{fundedTrades} of {numOfParts} trades funded."
 
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 #~ msgid "Waiting for tx"
@@ -5659,6 +5671,10 @@ msgstr "COW token not found for chain {SupportedChainIdMAINNET}"
 #: apps/cowswap-frontend/src/modules/tokensList/pure/TokenTags/tokenListTagText.utils.ts
 msgid "Tokenized by {tokenizedByIssuer}"
 msgstr "Tokenized by {tokenizedByIssuer}"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+#~ msgid "Top up before {date}."
+#~ msgstr "Top up before {date}."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/WaitAndSaveOutcome/WaitAndSaveOutcome.pure.tsx
 #~ msgid "Compared to the estimated amount you would have received by trading alone outside a CoW batch."
@@ -7848,6 +7864,10 @@ msgstr "Revoke approval"
 msgid "1 hour in 1 minute intervals"
 msgstr "1 hour in 1 minute intervals"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+#~ msgid "Top up for the first trade."
+#~ msgstr "Top up for the first trade."
+
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/ActiveOrdersWithAffectedPermit/ActiveOrdersWithAffectedPermit.tsx
 #~ msgid "Partial approval may block <0>{ordersWithPermitLength}</0> {ordersWithPermitLength, plural, one {other order} few {other orders} many {other orders} other {other orders}}"
 #~ msgstr "Partial approval may block <0>{ordersWithPermitLength}</0> {ordersWithPermitLength, plural, one {other order} few {other orders} many {other orders} other {other orders}}"
@@ -8251,6 +8271,10 @@ msgstr "Leave TWAP setup?"
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 msgid "Selling {symbol} is not supported"
 msgstr "Selling {symbol} is not supported"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaFunding.container.tsx
+#~ msgid "Your <0/> covers {fundedTrades} of {numOfParts} trades."
+#~ msgstr "Your <0/> covers {fundedTrades} of {numOfParts} trades."
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Row/WarningTooltip/WarningTooltip.pure.tsx
 #~ msgid "before that time."
@@ -9122,10 +9146,6 @@ msgstr "Checking"
 #: apps/cowswap-frontend/src/common/pure/MilkGlassCountdown/CountdownDigits/CountdownDigits.pure.tsx
 #~ msgid "{seconds, plural, one {# second} other {# seconds}}"
 #~ msgstr "{seconds, plural, one {# second} other {# seconds}}"
-
-#: apps/cowswap-frontend/src/modules/dca/containers/DcaScheduleFields.container.tsx
-msgid "Trades occur every 30 days. The calendar date can change each month."
-msgstr "Trades occur every 30 days. The calendar date can change each month."
 
 #: apps/cowswap-frontend/src/modules/tradeFormValidation/pure/TradeFormButtons/tradeButtonsMap.tsx
 msgid "Enter an amount"
@@ -10362,10 +10382,9 @@ msgstr "Simulation successful"
 #~ msgid "part"
 #~ msgstr "part"
 
-#. placeholder {0}: Number(funded)
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaFunding.container.tsx
-msgid "{0, plural, one {Your balance covers # trade.} other {Your balance covers # trades.}}"
-msgstr "{0, plural, one {Your balance covers # trade.} other {Your balance covers # trades.}}"
+#~ msgid "{0, plural, one {Your balance covers # trade.} other {Your balance covers # trades.}}"
+#~ msgstr "{0, plural, one {Your balance covers # trade.} other {Your balance covers # trades.}}"
 
 #: apps/cowswap-frontend/src/modules/swap/pure/CrossChainUnlockScreen/index.tsx
 msgid "Cross-chain swaps are here"

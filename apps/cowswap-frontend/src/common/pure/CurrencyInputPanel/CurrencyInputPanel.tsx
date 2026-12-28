@@ -118,6 +118,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
     amount,
     isIndependent,
     receiveAmountInfo,
+    bottomContent,
     isUsdValuesMode = false,
   } = currencyInfo
   const disabled = !!props.disabled || isProviderNetworkUnsupported || isProviderNetworkDeprecated
@@ -259,7 +260,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
         id={id}
         className={className}
         data-address={selectedTokenAddress}
-        withReceiveAmountInfo={!!receiveAmountInfo}
+        $hasBottomContent={!!receiveAmountInfo || (!!bottomContent && !disabled)}
         pointerDisabled={disabled}
         readOnly={inputDisabled}
       >
@@ -314,6 +315,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
         </styledEl.CurrencyInputBox>
       </styledEl.Wrapper>
 
+      {bottomContent && !disabled && <styledEl.BottomContent>{bottomContent}</styledEl.BottomContent>}
       {receiveAmountInfo && currency && (
         <ReceiveAmount
           allowsOffchainSigning={allowsOffchainSigning}

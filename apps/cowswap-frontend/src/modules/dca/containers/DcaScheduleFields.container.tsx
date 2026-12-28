@@ -91,11 +91,6 @@ export function DcaScheduleFields({
           onLengthChange={(units) => setDraft((current) => ({ ...current, customUnits: units?.toString() ?? '' }))}
         />
       </DcaDurationFields>
-      {draft.cadence === 'every30days' && (
-        <styledEl.PriceNote>
-          <Trans>Trades occur every 30 days. The calendar date can change each month.</Trans>
-        </styledEl.PriceNote>
-      )}
       {children}
     </scheduleStyles.Schedule>
   )

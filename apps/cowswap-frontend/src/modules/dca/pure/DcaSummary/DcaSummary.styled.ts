@@ -19,3 +19,14 @@ export const SummaryText = styled.p`
     color: var(${UI.COLOR_TEXT_PAPER});
   }
 `
+
+export const FundingStrip = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(${UI.COLOR_INFO_BG});
+  color: var(${UI.COLOR_INFO_TEXT});
+  ${font('FONT_SMALL')};
+`

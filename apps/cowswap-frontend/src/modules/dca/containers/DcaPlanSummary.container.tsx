@@ -8,7 +8,6 @@ import { InlineBanner } from '@cowprotocol/ui'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 
-import { DcaFunding } from './DcaFunding.container'
 import { DcaNativeActions } from './DcaNativeActions.container'
 
 import * as styledEl from '../pure/DcaSummary/DcaSummary.styled'
@@ -28,7 +27,6 @@ const SCHEDULE_ERRORS: Record<Exclude<DcaScheduleError, 'tradeCount'>, MessageDe
 interface DcaPlanSummaryProps {
   schedule: DcaSchedule | { error: DcaScheduleError } | undefined
   startInPast: boolean
-  funded: bigint | undefined
   side: 'cap' | 'floor'
   sellSymbol?: string
   buySymbol?: string
@@ -39,7 +37,6 @@ interface DcaPlanSummaryProps {
 export function DcaPlanSummary({
   schedule: result,
   startInPast,
-  funded,
   side,
   sellSymbol,
   buySymbol,
@@ -63,9 +60,6 @@ export function DcaPlanSummary({
       )}
       {scheduleError && scheduleError !== 'tradeCount' && (
         <InlineBanner>{i18n._(SCHEDULE_ERRORS[scheduleError])}</InlineBanner>
-      )}
-      {schedule && !startInPast && funded !== undefined && funded < BigInt(schedule.orderFields.numOfParts) && (
-        <DcaFunding schedule={schedule} funded={funded} />
       )}
       {children}
       {nativeSell && <DcaNativeActions />}

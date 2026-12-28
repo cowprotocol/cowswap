@@ -11,17 +11,15 @@ import { TabOrderTypes } from 'entities/routes/routes.atom'
 import { useParams } from 'react-router'
 
 import { Loading } from 'legacy/components/FlashingLoading'
-import { Field } from 'legacy/state/types'
 
 import {
   advancedOrdersDerivedStateAtom,
   AdvancedOrdersWidget,
   SetupAdvancedOrderAmountsFromUrlUpdater,
-  useAdvancedOrdersDerivedState,
   useAdvancedOrdersDerivedStateToFill,
 } from 'modules/advancedOrders'
 import { PageTitle } from 'modules/application'
-import { DcaConfirmModal, DcaForm, useDcaDerivedState } from 'modules/dca'
+import { DcaTradeWidget, useDcaDerivedState } from 'modules/dca'
 import { limitOrdersSettingsAtom } from 'modules/limitOrders'
 import { OrdersTableWidget, ordersTableStateAtom, useOrdersTable } from 'modules/ordersTable'
 import { PriceChart } from 'modules/priceChart'
@@ -169,32 +167,19 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
 }
 
 function AdvancedOrderForm({ isDca, disablePriceImpact }: { isDca: boolean; disablePriceImpact: boolean }): ReactNode {
-  const { t } = useLingui()
   const mapTwapCurrencyInfo = useMapTwapCurrencyInfo()
-  const { dca } = useAdvancedOrdersDerivedState()
+
+  if (isDca) return <DcaTradeWidget disablePriceImpact={disablePriceImpact} />
+
   return (
     <AdvancedOrdersWidget
       updaters={<TwapUpdaters />}
-      confirmContent={isDca ? <DcaConfirmModal /> : <TwapConfirmModal />}
-      params={{ disablePriceImpact, tokenSelectorLayout: isDca ? 'inline' : undefined }}
-      mapCurrencyInfo={
-        isDca
-          ? (info) =>
-              info.field === Field.INPUT
-                ? {
-                    ...info,
-                    amount: dca?.sellAmountPerTrade ?? null,
-                    fiatAmount: dca?.sellFiatAmountPerTrade ?? null,
-                    label: t`Sell each time`,
-                  }
-                : info
-          : mapTwapCurrencyInfo
-      }
-      topContent={isDca ? undefined : <TwapSellAmountDescription />}
+      confirmContent={<TwapConfirmModal />}
+      params={{ disablePriceImpact }}
+      mapCurrencyInfo={mapTwapCurrencyInfo}
+      topContent={<TwapSellAmountDescription />}
     >
-      {(tradeWarnings, captcha) =>
-        isDca ? <DcaForm captcha={captcha} /> : <TwapFormWidget tradeWarnings={tradeWarnings} captcha={captcha} />
-      }
+      {(tradeWarnings, captcha) => <TwapFormWidget tradeWarnings={tradeWarnings} captcha={captcha} />}
     </AdvancedOrdersWidget>
   )
 }

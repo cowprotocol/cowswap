@@ -21,11 +21,17 @@ import { DcaPriceFields } from './DcaPriceFields.container'
 import { DcaRateSummary } from './DcaRateSummary.container'
 import { DcaScheduleFields } from './DcaScheduleFields.container'
 
-import { useDcaSetup } from '../hooks/useDcaSetup'
 import * as styledEl from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import { dcaReviewAtom } from '../state/dcaDraft.atoms'
 
-export function DcaForm({ captcha }: { captcha: ReactNode }): ReactNode {
+import type { useDcaSetup } from '../hooks/useDcaSetup'
+
+interface DcaFormProps {
+  captcha: ReactNode
+  setup: ReturnType<typeof useDcaSetup>
+}
+
+export function DcaForm({ captcha, setup }: DcaFormProps): ReactNode {
   const setReview = useSetAtom(dcaReviewAtom)
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
   const { account } = useWalletInfo()
@@ -34,7 +40,6 @@ export function DcaForm({ captcha }: { captcha: ReactNode }): ReactNode {
   const { isTwapEoaEnabled } = useFeatureFlags()
   const isEoaTwap = !!isTwapEoaEnabled && !isSafe && !isSafeViaWc
   const { confirmTrade } = useConfirmTradeWithRwaCheck()
-  const setup = useDcaSetup()
   const { dca } = useAdvancedOrdersDerivedState()
   const validation = useTwapFormState({
     partTime: setup.interval / 1000,
@@ -72,7 +77,6 @@ export function DcaForm({ captcha }: { captcha: ReactNode }): ReactNode {
       <DcaPlanSummary
         schedule={setup.schedule}
         startInPast={setup.startInPast}
-        funded={setup.funded}
         side={setup.side}
         sellSymbol={setup.sellToken?.symbol}
         buySymbol={setup.buyToken?.symbol}
