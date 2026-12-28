@@ -31,7 +31,7 @@ export function DcaFunding({ balance, schedule, funded }: DcaFundingProps): Reac
   return (
     <styledEl.FundingStrip>
       <span>
-        <DcaTopUp schedule={schedule} funded={funded} compact />
+        <DcaTopUp schedule={schedule} funded={funded} />
       </span>
       {split?.greaterThan(0n) && (
         <ButtonSecondary

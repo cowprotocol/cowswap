@@ -180,7 +180,7 @@ export function TwapConfirmModal({
 
 function getConfirmCopy(isDca: boolean): { review: string; order: string; place: string } {
   return isDca
-    ? { review: t`Review DCA plan`, order: t`DCA plan`, place: t`Place DCA plan` }
+    ? { review: t`Review DCA plan`, order: t`DCA plan`, place: t`Confirm DCA plan` }
     : { review: t`Review TWAP`, order: t`TWAP order`, place: t`Place TWAP order` }
 }
 

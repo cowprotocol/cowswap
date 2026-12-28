@@ -22,7 +22,6 @@ import { DcaWalletActions } from './DcaWalletActions.container'
 import { DcaBalance } from '../pure/DcaReview/DcaBalance.pure'
 import { DcaLimitDetails } from '../pure/DcaReview/DcaLimitDetails.pure'
 import { DcaScheduleDetails } from '../pure/DcaReview/DcaScheduleDetails.pure'
-import { DcaTopUp } from '../pure/DcaSummary/DcaTopUp.pure'
 
 import type { DcaReview } from '../state/dcaDraft.atoms'
 
@@ -50,8 +49,8 @@ export function DcaConfirmDetails({
       <TradeFeesAndCosts
         receiveAmountInfo={receiveAmountInfo}
         withTimelineDot={false}
-        networkCostsSuffix={<Trans>+ setup gas</Trans>}
-        networkCostsTooltipSuffix={<DcaNetworkCosts fee={review.quote.costs.networkFee.amountInSellCurrency} />}
+        networkCostsSuffix={<DcaNetworkCosts fee={review.quote.costs.networkFee.amountInSellCurrency} />}
+        networkCostsTooltipSuffix={<Trans>You also pay gas to place the plan on-chain.</Trans>}
       />
       <DividerHorizontal />
       <DcaLimitDetails
@@ -77,9 +76,9 @@ export function DcaConfirmDetails({
       <ConfirmDetailsItem label={t`Your balance`} tooltip={t`You can top up your balance while the plan is active.`}>
         <DcaBalance balance={review.balance} funded={review.funded} numOfParts={order.numOfParts} />
       </ConfirmDetailsItem>
-      {review.funded !== undefined && review.funded < BigInt(order.numOfParts) && (
+      {review.funded === 0n && !order.startTime && (
         <styledEl.LimitNote>
-          <DcaTopUp schedule={review.schedule} funded={review.funded} />
+          <Trans>Top up now for the first trade. You can still set up this plan.</Trans>
         </styledEl.LimitNote>
       )}
       <ConfirmDetailsItem label={t`In your wallet`} tooltip={t`Approving spending does not transfer your tokens.`}>

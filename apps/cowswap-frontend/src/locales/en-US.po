@@ -1392,6 +1392,10 @@ msgstr "White"
 msgid "Can't find the pool you're looking for?"
 msgstr "Can't find the pool you're looking for?"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/EoaTwapSigningPendingContent/EoaTwapSuccessContent.pure.tsx
+msgid "Your DCA plan is active"
+msgstr "Your DCA plan is active"
+
 #: apps/cowswap-frontend/src/common/utils/tradeSettingsTooltips.tsx
 msgid "Custom slippage amount set{amountRange}."
 msgstr "Custom slippage amount set{amountRange}."
@@ -7574,8 +7578,8 @@ msgstr "Switch network"
 #~ msgstr "With Wait for CoWs, expiration starts after the next batch. Total time until expiry is the batch wait plus this expiration."
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmModal.container.tsx
-msgid "Place DCA plan"
-msgstr "Place DCA plan"
+#~ msgid "Place DCA plan"
+#~ msgstr "Place DCA plan"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/OrderTypeField.tsx
 msgid "Hooks buy order"
@@ -8908,8 +8912,8 @@ msgstr "This is the cost of settling your order on-chain, including gas and any 
 #~ msgstr "more signature is"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/EoaTwapSigningPendingContent/EoaTwapSuccessContent.pure.tsx
-msgid "Your DCA plan is set up"
-msgstr "Your DCA plan is set up"
+#~ msgid "Your DCA plan is set up"
+#~ msgstr "Your DCA plan is set up"
 
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
 #~ msgid "Save more by joining a batch in <0/>"
@@ -8918,6 +8922,10 @@ msgstr "Your DCA plan is set up"
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/Settings/LimitOrdersSettings.pure.tsx
 #~ msgid "<0><1>Allow you to choose whether your limit orders will be <2>Partially fillable</2> or <3>Fill or kill</3>.</1><4><5><6><7>Partially fillable</7> orders may be filled partially if there isn't enough liquidity to fill the full amount.</6><8><9>Fill or kill</9> orders will either be filled fully or not at all.</8></5></4></0>"
 #~ msgstr "<0><1>Allow you to choose whether your limit orders will be <2>Partially fillable</2> or <3>Fill or kill</3>.</1><4><5><6><7>Partially fillable</7> orders may be filled partially if there isn't enough liquidity to fill the full amount.</6><8><9>Fill or kill</9> orders will either be filled fully or not at all.</8></5></4></0>"
+
+#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmModal.container.tsx
+msgid "Confirm DCA plan"
+msgstr "Confirm DCA plan"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
@@ -10042,6 +10050,10 @@ msgstr "on explorer"
 msgid "Your trade will be executed in 2 stops. First, you swap on <0>{COW_PROTOCOL_NAME} (Stop 1)</0>, then you bridge via <1>{providerInfoName} (Stop 2)</1>."
 msgstr "Your trade will be executed in 2 stops. First, you swap on <0>{COW_PROTOCOL_NAME} (Stop 1)</0>, then you bridge via <1>{providerInfoName} (Stop 2)</1>."
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaNetworkCosts.container.tsx
+msgid "({cost} per trade) + setup gas"
+msgstr "({cost} per trade) + setup gas"
+
 #: apps/cowswap-frontend/src/common/utils/assertProviderNetwork.ts
 #~ msgid "Wallet chainId differs from app chainId. Wallet: {networkString}, App: {chainId}. Action: {description}"
 #~ msgstr "Wallet chainId differs from app chainId. Wallet: {networkString}, App: {chainId}. Action: {description}"
@@ -10176,7 +10188,7 @@ msgstr "My Rewards"
 msgid "This trade has a price impact of at least {pct}%."
 msgstr "This trade has a price impact of at least {pct}%."
 
-#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaConfirmDetails.container.tsx
 msgid "Top up now for the first trade. You can still set up this plan."
 msgstr "Top up now for the first trade. You can still set up this plan."
 
@@ -10705,8 +10717,8 @@ msgid "Account deposit"
 msgstr "Account deposit"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaNetworkCosts.container.tsx
-msgid "Estimated network costs are {cost} per trade. You also pay gas to place the plan on-chain."
-msgstr "Estimated network costs are {cost} per trade. You also pay gas to place the plan on-chain."
+#~ msgid "Estimated network costs are {cost} per trade. You also pay gas to place the plan on-chain."
+#~ msgstr "Estimated network costs are {cost} per trade. You also pay gas to place the plan on-chain."
 
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 msgid "Still activating"
@@ -11387,6 +11399,10 @@ msgstr "Approve spending <0/> <1/> on CoW Swap"
 msgid "Refresh chart data every 30 seconds."
 msgstr "Refresh chart data every 30 seconds."
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaConfirmDetails.container.tsx
+msgid "You also pay gas to place the plan on-chain."
+msgstr "You also pay gas to place the plan on-chain."
+
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartControls.tsx
 msgid "Price chart type"
 msgstr "Price chart type"
@@ -12029,8 +12045,8 @@ msgid "Text"
 msgstr "Text"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
-msgid "If every trade fills, top up before {date}."
-msgstr "If every trade fills, top up before {date}."
+#~ msgid "If every trade fills, top up before {date}."
+#~ msgstr "If every trade fills, top up before {date}."
 
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaOrderNotPlaced/index.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaOrderNotPlaced/index.tsx
@@ -12151,8 +12167,8 @@ msgid "checkmark"
 msgstr "checkmark"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaConfirmDetails.container.tsx
-msgid "+ setup gas"
-msgstr "+ setup gas"
+#~ msgid "+ setup gas"
+#~ msgstr "+ setup gas"
 
 #: apps/cowswap-frontend/src/modules/trade/containers/QuotePolingProgress/index.tsx
 msgid "Quote will be updated in {time}"

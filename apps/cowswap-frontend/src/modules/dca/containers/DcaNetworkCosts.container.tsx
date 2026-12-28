@@ -12,5 +12,9 @@ export function DcaNetworkCosts({ fee }: { fee: CurrencyAmount<Currency> }): Rea
   const fiat = useFreezeWhileConfirming(useUsdAmount(fee).value)
   const cost = fiat ? <FiatAmount amount={fiat} accurate /> : <TokenAmount amount={fee} tokenSymbol={fee.currency} />
 
-  return <Trans>Estimated network costs are {cost} per trade. You also pay gas to place the plan on-chain.</Trans>
+  return (
+    <span>
+      &nbsp;<Trans>({cost} per trade) + setup gas</Trans>
+    </span>
+  )
 }

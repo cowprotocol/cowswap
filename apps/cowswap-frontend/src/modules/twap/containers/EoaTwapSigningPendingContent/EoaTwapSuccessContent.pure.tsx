@@ -37,7 +37,7 @@ export function EoaTwapSuccessContent({
         <styledEl.ActivePanel role="status">
           <Check size={28} aria-hidden />
           <strong>
-            <Trans>Your DCA plan is set up</Trans>
+            <Trans>Your DCA plan is active</Trans>
           </strong>
           {onViewOrders && <Trans>Track its progress in Orders.</Trans>}
           {explorerLink}
