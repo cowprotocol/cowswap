@@ -11,7 +11,10 @@ import { DcaCustomPrice } from './DcaCustomPrice.container'
 import * as layoutStyles from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import * as styledEl from '../pure/DcaPrice/DcaPrice.styled'
 import { DcaPriceSlider } from '../pure/DcaPrice/DcaPriceSlider.pure'
+import { DcaPriceWarning } from '../pure/DcaPrice/DcaPriceWarning.pure'
 import { dcaDraftAtom } from '../state/dcaDraft.atoms'
+
+const NEAR_MARKET_CAP_PERCENT = 10
 
 interface DcaPriceFieldsProps {
   pair: string
@@ -45,6 +48,8 @@ export function DcaPriceFields({
   const updateLimit = (value: string, preset?: number): void =>
     setDraft({ ...draft, limit: { pair, side, value, preset } })
   const price = limitPrice?.toSignificant(6)
+  const delta = getPriceDelta(limitPrice, marketPrice)
+  const warning = selected === 'custom' ? getPriceWarning(delta, isCap) : undefined
 
   return (
     <styledEl.Price>
@@ -62,20 +67,40 @@ export function DcaPriceFields({
         />
       </layoutStyles.ScheduleRow>
       {selected === 'custom' && (
-        <DcaCustomPrice
-          key={pair + ':' + side}
-          base={baseToken}
-          quote={quoteToken}
+        <styledEl.CustomPriceCard>
+          <DcaCustomPrice
+            key={pair + ':' + side}
+            base={baseToken}
+            quote={quoteToken}
+            price={limitPrice}
+            tokenValue={tokenValue}
+            isCap={isCap}
+            onChange={updateLimit}
+          />
+          {warning && (
+            <DcaPriceWarning
+              isCap={isCap}
+              outsideMarket={warning.outsideMarket}
+              percent={warning.percent}
+              price={price}
+              quote={quote}
+              buySymbol={buyToken?.symbol}
+              onUsePreset={() => updateLimit('', presets[0])}
+            />
+          )}
+        </styledEl.CustomPriceCard>
+      )}
+      {selected === 'custom' && (
+        <DcaPriceSlider
+          market={marketPrice}
           price={limitPrice}
-          tokenValue={tokenValue}
+          priceDelta={delta}
           isCap={isCap}
+          showNearMarketWarning={warning?.outsideMarket === false}
           onChange={updateLimit}
         />
       )}
-      {selected === 'custom' && (
-        <DcaPriceSlider market={marketPrice} price={limitPrice} isCap={isCap} onChange={updateLimit} />
-      )}
-      {price && (
+      {price && !warning && (
         <layoutStyles.PriceNote>
           {isCap ? (
             <Trans>
@@ -98,4 +123,23 @@ export function DcaPriceFields({
       )}
     </styledEl.Price>
   )
+}
+
+function getPriceDelta(price: Fraction | undefined, market: Fraction | undefined): number | undefined {
+  if (!price?.greaterThan(0) || !market?.greaterThan(0)) return undefined
+
+  // The slider stores 12 significant digits, so rounding can put a 0% limit on either side of market.
+  return Number(price.divide(market).subtract(1).multiply(100).toFixed(4))
+}
+
+function getPriceWarning(
+  delta: number | undefined,
+  isCap: boolean,
+): { percent: string; outsideMarket: boolean } | undefined {
+  if (delta === undefined) return undefined
+
+  const outsideMarket = isCap ? delta < 0 : delta > 0
+  if (!outsideMarket && (!isCap || delta > NEAR_MARKET_CAP_PERCENT)) return undefined
+
+  return { percent: Math.abs(delta).toFixed(0), outsideMarket }
 }

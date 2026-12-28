@@ -2027,6 +2027,10 @@ msgstr "Est. partial fill price"
 msgid "Total time to complete the order is {totalDurationDisplay}."
 msgstr "Total time to complete the order is {totalDurationDisplay}."
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
+msgid "{price} {quote} is {warningPercent}% above market. Sales wait for this price."
+msgstr "{price} {quote} is {warningPercent}% above market. Sales wait for this price."
+
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerCodeCreation.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerCodeCreation.tsx
 #~ msgid "That code is unavailable. Try another."
@@ -2121,10 +2125,6 @@ msgstr "The transaction didn't pass its checks, so your order wasn't submitted."
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/ActivityDetails.tsx
 #~ msgid "signature is"
 #~ msgstr "signature is"
-
-#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceSliderWarning.pure.tsx
-msgid "Your maximum is below market. Buys will wait for the price to fall."
-msgstr "Your maximum is below market. Buys will wait for the price to fall."
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/AddCustomHookForm/constants.tsx
 #~ msgid "This app/hook can only be used as a <0>{hookType}-hook</0>"
@@ -2424,8 +2424,8 @@ msgid "All orders"
 msgstr "All orders"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceSliderWarning.pure.tsx
-msgid "Your minimum is above market. Sales will wait for the price to rise."
-msgstr "Your minimum is above market. Sales will wait for the price to rise."
+#~ msgid "Your minimum is above market. Sales will wait for the price to rise."
+#~ msgstr "Your minimum is above market. Sales will wait for the price to rise."
 
 #: apps/cowswap-frontend/src/pages/graffiti/ClaimScreens.pure.tsx
 msgid "← back to the wall"
@@ -6250,6 +6250,10 @@ msgstr ""
 #~ msgid "Confirm the approval transaction in your connected wallet. Each part is pulled right before it trades."
 #~ msgstr "Confirm the approval transaction in your connected wallet. Each part is pulled right before it trades."
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
+msgid "Use +25%"
+msgstr "Use +25%"
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/WaitAndSaveOutcome/components/OutcomeWithWaivedFee/OutcomeWithWaivedFee.pure.tsx
 msgid "Wait & save: <0>{volumeFeeSavedFiat}</0> saved on the volume fee"
 msgstr "Wait & save: <0>{volumeFeeSavedFiat}</0> saved on the volume fee"
@@ -7180,6 +7184,10 @@ msgstr "No order was submitted"
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/Settings/LimitOrdersSettings.pure.tsx
 msgid "Lock Limit Price"
 msgstr "Lock Limit Price"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
+msgid "{price} {quote} is {warningPercent}% below market. Buys wait for this price."
+msgstr "{price} {quote} is {warningPercent}% below market. Buys wait for this price."
 
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/BuildHookApp/index.tsx
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappIframeReview/HookRequestDetails.pure.tsx
@@ -8393,6 +8401,10 @@ msgstr "Edit"
 msgid "{0, plural, one {# trade} other {# trades}}, {cadence}"
 msgstr "{0, plural, one {# trade} other {# trades}}, {cadence}"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
+msgid "Use −20%"
+msgstr "Use −20%"
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliatePartner/AffiliatePartnerCodeForm.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderModal/AffiliateTradeCodeForm.tsx
 #~ msgid "The code must be at least {REF_CODE_MIN_LENGTH} characters long."
@@ -9604,6 +9616,10 @@ msgstr "Click \"Approve {wrappedSymbol}\" to try again."
 msgid "Add Pre-Hook Action"
 msgstr "Add Pre-Hook Action"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
+msgid "A buy is skipped if {buySymbol} rises more than {warningPercent}%."
+msgstr "A buy is skipped if {buySymbol} rises more than {warningPercent}%."
+
 #: apps/cowswap-frontend/src/legacy/components/Tokens/TokensTable.tsx
 msgid "Page {page} of {maxPage}"
 msgstr "Page {page} of {maxPage}"
@@ -10262,7 +10278,7 @@ msgstr "a native currency"
 msgid "Confirm order"
 msgstr "Confirm order"
 
-#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceSliderWarning.pure.tsx
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceSlider.pure.tsx
 msgid "Enter a price above zero."
 msgstr "Enter a price above zero."
 
@@ -11259,6 +11275,10 @@ msgstr "color {c}"
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartSettingsDropdown.tsx
 msgid "Expand the price chart to use more space."
 msgstr "Expand the price chart to use more space."
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
+#~ msgid "A buy is skipped if {buySymbol} rises more than {risePercent}%."
+#~ msgstr "A buy is skipped if {buySymbol} rises more than {risePercent}%."
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/TraderReferralCodeModal/TraderReferralCodeForm.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/pure/TraderReferralCodeModal/TraderReferralCodeForm.tsx

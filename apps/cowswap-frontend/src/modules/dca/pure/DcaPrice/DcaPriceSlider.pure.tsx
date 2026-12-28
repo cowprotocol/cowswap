@@ -1,53 +1,56 @@
 import { type CSSProperties, type ReactNode } from 'react'
 
 import { type Fraction } from '@cowprotocol/currency'
+import { InlineBanner } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronLeft, ChevronRight } from 'react-feather'
 
 import * as styledEl from './DcaPrice.styled'
-import { DcaPriceSliderWarning } from './DcaPriceSliderWarning.pure'
+
+const MIN_LABEL_FRACTION = 0.15
 
 export function DcaPriceSlider({
   market,
   price,
+  priceDelta,
+  showNearMarketWarning,
   isCap,
   onChange,
 }: {
   market: Fraction | undefined
   price: Fraction | undefined
+  priceDelta: number | undefined
+  showNearMarketWarning: boolean
   isCap: boolean
   onChange(value: string): void
 }): ReactNode {
   const { t } = useLingui()
   const direction = isCap ? 1 : -1
   const max = isCap ? 100 : 99
-  const delta = market
-    ? price
-        ?.divide(market)
-        .subtract(1)
-        .multiply(100 * direction)
-    : undefined
-  const percent = Number(delta?.toFixed(4) ?? 0)
+  const pricePercent = priceDelta ?? 0
+  const percent = pricePercent * direction
   const sliderPercent = Math.min(max, Math.max(0, Math.round(percent)))
-  const pricePercent = percent * direction
   const valueLabel = `${pricePercent < 0 ? '−' : '+'}${Math.round(Math.abs(pricePercent))}%`
   const position = market ? sliderPercent / max : 0.5
+  const showInvalidPrice = market && !price?.greaterThan(0)
 
   return (
     <>
       <styledEl.PriceSlider
+        data-all-skipped={percent < 0}
+        data-floor={!isCap}
         data-disabled={!market || undefined}
         style={{ '--price-slider-position': position } as CSSProperties}
       >
-        <styledEl.PriceSliderTrack aria-hidden="true">
-          <span>{position >= 0.25 && (isCap ? <Trans>Buys</Trans> : <Trans>Sells</Trans>)}</span>
-          <span>{position <= 0.75 && <Trans>Skipped</Trans>}</span>
+        <styledEl.PriceSliderTrack aria-hidden="true" $warn={showNearMarketWarning}>
+          <span>{position >= MIN_LABEL_FRACTION && (isCap ? <Trans>Buys</Trans> : <Trans>Sells</Trans>)}</span>
+          <span>{position <= 1 - MIN_LABEL_FRACTION && <Trans>Skipped</Trans>}</span>
         </styledEl.PriceSliderTrack>
         <styledEl.PriceSliderThumb aria-hidden="true">
-          {market && <ChevronLeft size={14} />}
+          {market && <ChevronLeft size={12} />}
           {market ? valueLabel : '—'}
-          {market && <ChevronRight size={14} />}
+          {market && <ChevronRight size={12} />}
         </styledEl.PriceSliderThumb>
         <input
           type="range"
@@ -67,7 +70,11 @@ export function DcaPriceSlider({
           }}
         />
       </styledEl.PriceSlider>
-      {market && <DcaPriceSliderWarning delta={delta} isCap={isCap} hasValidPrice={price?.greaterThan(0) === true} />}
+      {showInvalidPrice && (
+        <InlineBanner>
+          <Trans>Enter a price above zero.</Trans>
+        </InlineBanner>
+      )}
     </>
   )
 }

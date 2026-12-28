@@ -6,20 +6,42 @@ export const Price = styled.div`
   border-top: 1px solid var(${UI.COLOR_TEXT_OPACITY_10});
 `
 
-export const CustomPriceField = styled.div`
-  display: grid;
-  gap: 6px;
+export const CustomPriceCard = styled.div`
   margin-bottom: 8px;
-  padding: 10px 14px;
   border: 1px solid var(${UI.COLOR_TEXT_OPACITY_15});
   border-radius: 12px;
   background: var(${UI.COLOR_PAPER});
-  color: var(${UI.COLOR_TEXT_OPACITY_70});
-  ${font('FONT_SMALL')};
+  overflow: hidden;
 
   &:focus-within {
     border-color: var(${UI.COLOR_PRIMARY_PAPER});
   }
+`
+
+export const CustomPriceField = styled.div`
+  display: grid;
+  gap: 6px;
+  padding: 10px 14px;
+  color: var(${UI.COLOR_TEXT_OPACITY_70});
+  ${font('FONT_SMALL')};
+`
+
+export const PriceWarning = styled.div`
+  padding: 8px 14px;
+  background: var(${UI.COLOR_ALERT_BG});
+  color: var(${UI.COLOR_ALERT_TEXT});
+  ${font('FONT_SMALL')};
+`
+
+export const PriceWarningAction = styled.button<{ $ownLine: boolean }>`
+  display: ${({ $ownLine }) => ($ownLine ? 'block' : 'inline')};
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 `
 
 export const PriceToken = styled.span`
@@ -61,7 +83,7 @@ export const PriceEquivalent = styled.span`
 `
 
 export const PriceSlider = styled.div`
-  --thumb-inset: 38px;
+  --thumb-inset: 34px;
   --split: calc(var(--thumb-inset) + (100% - 2 * var(--thumb-inset)) * var(--price-slider-position));
   position: relative;
   min-height: 44px;
@@ -72,8 +94,9 @@ export const PriceSlider = styled.div`
 
   input {
     position: absolute;
-    inset: 0 30px;
-    width: calc(100% - 60px);
+    inset-block: 0;
+    inset-inline: calc(var(--thumb-inset) - 8px);
+    width: calc(100% - 2 * (var(--thumb-inset) - 8px));
     height: 100%;
     margin: 0;
     opacity: 0;
@@ -85,6 +108,24 @@ export const PriceSlider = styled.div`
     outline-offset: 2px;
   }
 
+  &[data-floor='true'] {
+    direction: rtl;
+  }
+
+  &[data-all-skipped='true'] {
+    > div[aria-hidden='true'] {
+      grid-template-columns: 0 minmax(0, 1fr);
+
+      span:first-child {
+        display: none;
+      }
+
+      span:last-child {
+        grid-column: 2;
+      }
+    }
+  }
+
   &[data-disabled] {
     opacity: 0.55;
 
@@ -94,7 +135,7 @@ export const PriceSlider = styled.div`
   }
 `
 
-export const PriceSliderTrack = styled.div`
+export const PriceSliderTrack = styled.div<{ $warn: boolean }>`
   position: absolute;
   inset: 0;
   display: grid;
@@ -110,13 +151,13 @@ export const PriceSliderTrack = styled.div`
   }
 
   span:first-child {
-    padding-inline-end: 22px;
-    background: var(${UI.COLOR_SUCCESS_BG});
-    color: var(${UI.COLOR_SUCCESS_TEXT});
+    padding-inline-end: 34px;
+    background: var(${({ $warn }) => ($warn ? UI.COLOR_ALERT_BG : UI.COLOR_SUCCESS_BG)});
+    color: var(${({ $warn }) => ($warn ? UI.COLOR_ALERT_TEXT : UI.COLOR_SUCCESS_TEXT)});
   }
 
   span:last-child {
-    padding-inline-start: 22px;
+    padding-inline-start: 34px;
     background: repeating-linear-gradient(-45deg, var(${UI.COLOR_TEXT_OPACITY_10}) 0 1px, transparent 1px 5px);
   }
 `
@@ -127,8 +168,8 @@ export const PriceSliderThumb = styled.span`
   left: var(--split);
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 5px;
+  gap: 1px;
+  padding: 4px;
   border: 1px solid var(${UI.COLOR_PRIMARY_PAPER});
   border-radius: 999px;
   background: var(${UI.COLOR_PAPER});
@@ -136,4 +177,11 @@ export const PriceSliderThumb = styled.span`
   transform: translate(-50%, -50%);
   white-space: nowrap;
   pointer-events: none;
+
+  [data-floor='true'] & {
+    right: var(--split);
+    left: auto;
+    direction: ltr;
+    transform: translate(50%, -50%);
+  }
 `
