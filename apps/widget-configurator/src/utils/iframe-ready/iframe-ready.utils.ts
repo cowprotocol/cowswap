@@ -1,6 +1,5 @@
+import { isLocalEnvOrigin } from '@cowprotocol/iframe-transport'
 import { WidgetMethodsEmit, widgetIframeTransport } from '@cowprotocol/widget-lib'
-
-const LOCAL_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]']
 
 /**
  * Calls back for every document that comes up in the widget iframe inside `host`.
@@ -13,11 +12,11 @@ export function listenToIframeReady(host: HTMLElement, onIframeReady: () => void
 
     if (!iframe || !isReadyMessage(event.data)) return
 
-    const { origin, hostname } = new URL(iframe.src)
+    const { origin } = new URL(iframe.src)
 
     if (event.origin !== origin) return
     // Some local dev setups deliver a null or non-matching `source`; `IframeTransport` allows it there too.
-    if (event.source !== iframe.contentWindow && !LOCAL_HOSTNAMES.includes(hostname)) return
+    if (event.source !== iframe.contentWindow && !isLocalEnvOrigin(origin)) return
 
     onIframeReady()
   }
