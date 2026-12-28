@@ -19,7 +19,10 @@ import {
 } from './configurator.constants'
 import { ColorPalette, ConfiguratorFormValues, ConfiguratorState, TokenListItem } from './configurator.types'
 import { parseJsonOrFallback } from './utils/json-field-parsing/jsonFieldParsing'
-import { normalizeWidgetSdkVersion } from './utils/widget-sdk-versions/widget-sdk-versions.utils'
+import {
+  normalizeWidgetSdkVersion,
+  widgetSdkVersionSupportsSolanaProvider,
+} from './utils/widget-sdk-versions/widget-sdk-versions.utils'
 
 import type * as CSS from 'csstype'
 
@@ -114,11 +117,11 @@ export function getSolanaDappModeNotice(
 ): string | undefined {
   if (!enableSolana || widgetMode === 'standalone') return undefined
 
-  // Answered before the connected wallet below, not after: a pinned build has no
+  // Answered before the connected wallet below, not after: an older build has no
   // `updateSolanaProvider` to hand the wallet to, so the preview drops it — and a host that has
   // one connected is exactly the case where saying nothing looks like the handoff worked.
-  if (sdkVersion !== 'local') {
-    return 'Pinned SDK versions cannot take the host wallet, so the preview runs without one. Switch the SDK version to "local" under Advanced to try the handoff.'
+  if (!widgetSdkVersionSupportsSolanaProvider(sdkVersion)) {
+    return 'This SDK version cannot take the host wallet, so the preview runs without one. Switch the SDK version to "Latest" under Advanced to try the handoff.'
   }
 
   if (hasSolanaProvider) return undefined

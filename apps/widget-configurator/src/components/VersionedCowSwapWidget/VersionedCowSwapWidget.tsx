@@ -5,7 +5,10 @@ import type { CowSwapWidgetParams, CowSwapWidgetProps } from '@cowprotocol/widge
 import { CowSwapWidget } from '@cowprotocol/widget-react'
 
 import { LAZY_WIDGETS_BY_VERSION } from '../../utils/widget-sdk-versions/widget-sdk-versions.loaders'
-import { widgetSdkVersionSupportsReadyEvent } from '../../utils/widget-sdk-versions/widget-sdk-versions.utils'
+import {
+  widgetSdkVersionSupportsReadyEvent,
+  widgetSdkVersionSupportsSolanaProvider,
+} from '../../utils/widget-sdk-versions/widget-sdk-versions.utils'
 
 import type { WidgetSdkVersion } from '../../utils/widget-sdk-versions/widget-sdk-versions.constants'
 
@@ -36,9 +39,7 @@ export function VersionedCowSwapWidget({
     return <CowSwapWidget {...widgetProps} />
   }
 
-  const { solanaProvider: _solanaProvider, ...pinnedWidgetProps } = widgetProps
-
-  return <LazyPinnedCowSwapWidget sdkVersion={sdkVersion} {...pinnedWidgetProps} />
+  return <LazyPinnedCowSwapWidget sdkVersion={sdkVersion} {...widgetProps} />
 }
 
 function attachIframeLoadReveal(host: HTMLElement, onIframeLoad: () => void): void {
@@ -52,6 +53,7 @@ function LazyPinnedCowSwapWidget({
   sdkVersion,
   params,
   provider,
+  solanaProvider,
   listeners,
   onReady,
 }: VersionedCowSwapWidgetProps & { sdkVersion: PinnedWidgetSdkVersion }): ReactNode {
@@ -61,7 +63,13 @@ function LazyPinnedCowSwapWidget({
   return (
     <Suspense fallback={null}>
       <LegacyPinnedPreviewReveal onIframeLoad={legacyIframeLoadReveal}>
-        <LazyCowSwapWidget params={params} provider={provider} listeners={listeners} onReady={onReady} />
+        <LazyCowSwapWidget
+          params={params}
+          provider={provider}
+          solanaProvider={widgetSdkVersionSupportsSolanaProvider(sdkVersion) ? solanaProvider : undefined}
+          listeners={listeners}
+          onReady={onReady}
+        />
       </LegacyPinnedPreviewReveal>
     </Suspense>
   )

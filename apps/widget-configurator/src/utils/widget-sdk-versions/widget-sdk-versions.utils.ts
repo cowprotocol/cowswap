@@ -1,6 +1,7 @@
 import {
   LOCAL_WIDGET_REACT_VERSION,
   NPM_WIDGET_REACT_FIRST_VERSION_WITH_ON_READY,
+  NPM_WIDGET_REACT_FIRST_VERSION_WITH_SOLANA_PROVIDER,
   NPM_WIDGET_REACT_LATEST_VERSION,
   VALID_WIDGET_SDK_VERSIONS,
   type WidgetSdkVersion,
@@ -49,6 +50,10 @@ export function widgetSdkVersionSupportsReadyEvent(sdkVersion: WidgetSdkVersion)
   const widgetReactVersion = sdkVersion === 'local' ? LOCAL_WIDGET_REACT_VERSION : sdkVersion
 
   return isSemverAtLeast(widgetReactVersion, NPM_WIDGET_REACT_FIRST_VERSION_WITH_ON_READY)
+}
+
+export function widgetSdkVersionSupportsSolanaProvider(sdkVersion: WidgetSdkVersion): boolean {
+  return sdkVersion === 'local' || isSemverAtLeast(sdkVersion, NPM_WIDGET_REACT_FIRST_VERSION_WITH_SOLANA_PROVIDER)
 }
 
 function isSemverAtLeast(version: string, minimum: string): boolean {
