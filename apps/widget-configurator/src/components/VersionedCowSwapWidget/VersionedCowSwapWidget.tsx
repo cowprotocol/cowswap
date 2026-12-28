@@ -4,6 +4,7 @@ import type { CowWidgetEventListeners } from '@cowprotocol/events'
 import type { CowSwapWidgetParams, CowSwapWidgetProps } from '@cowprotocol/widget-lib'
 import { CowSwapWidget } from '@cowprotocol/widget-react'
 
+import { listenToIframeReady } from '../../utils/iframe-ready/iframe-ready.utils'
 import { LAZY_WIDGETS_BY_VERSION } from '../../utils/widget-sdk-versions/widget-sdk-versions.loaders'
 import {
   widgetSdkVersionSupportsReadyEvent,
@@ -61,24 +62,26 @@ function LazyPinnedCowSwapWidget({
   onIframeReady,
 }: VersionedCowSwapWidgetProps & { sdkVersion: PinnedWidgetSdkVersion }): ReactNode {
   const LazyCowSwapWidget = LAZY_WIDGETS_BY_VERSION[sdkVersion]
-  // Pinned SDKs predate `onIframeReady`, so their `onReady` has to stand in for it.
-  const handleReady = useCallback((): void => {
+  const supportsReadyEvent = widgetSdkVersionSupportsReadyEvent(sdkVersion)
+  const handleLegacyIframeLoad = useCallback((): void => {
     onIframeReady?.()
     onReady?.()
   }, [onIframeReady, onReady])
-  const legacyIframeLoadReveal = widgetSdkVersionSupportsReadyEvent(sdkVersion) ? undefined : handleReady
 
   return (
     <Suspense fallback={null}>
-      <LegacyPinnedPreviewReveal onIframeLoad={legacyIframeLoadReveal}>
+      <PinnedIframeLifecycle
+        onIframeReady={supportsReadyEvent ? onIframeReady : undefined}
+        onIframeLoad={supportsReadyEvent ? undefined : handleLegacyIframeLoad}
+      >
         <LazyCowSwapWidget
           params={params}
           provider={provider}
           solanaProvider={widgetSdkVersionSupportsSolanaProvider(sdkVersion) ? solanaProvider : undefined}
           listeners={listeners}
-          onReady={handleReady}
+          onReady={onReady}
         />
-      </LegacyPinnedPreviewReveal>
+      </PinnedIframeLifecycle>
     </Suspense>
   )
 }
@@ -87,10 +90,12 @@ function LazyPinnedCowSwapWidget({
  * Mounts inside Suspense after the pinned chunk loads, so CowSwapWidget's effect has already
  * appended the iframe — no MutationObserver needed.
  */
-function LegacyPinnedPreviewReveal({
+function PinnedIframeLifecycle({
+  onIframeReady,
   onIframeLoad,
   children,
 }: {
+  onIframeReady?: () => void
   onIframeLoad?: () => void
   children: ReactNode
 }): ReactNode {
@@ -104,6 +109,14 @@ function LegacyPinnedPreviewReveal({
 
     attachIframeLoadReveal(host, onIframeLoad)
   }, [onIframeLoad])
+
+  // Published SDKs may lack `onIframeReady`, and their `onReady` stays silent when a new Solana
+  // provider reloads the iframe, so READY is read straight from the iframe.
+  useEffect(() => {
+    if (!onIframeReady || !hostRef.current) return
+
+    return listenToIframeReady(hostRef.current, onIframeReady)
+  }, [onIframeReady])
 
   return (
     <div ref={hostRef} style={{ width: '100%' }}>
