@@ -59,6 +59,14 @@ export function _getStoreOrderClass(order: EnrichedOrder): OrderClass {
 }
 
 /**
+ * Whether the user cancelled an EthFlow order on-chain, which also returns its ETH.
+ * An order rejected at placement can be `cancelled` too, but its ETH stays in the contract until the refund.
+ */
+export function _isEthFlowOrderCancelled(order: EnrichedOrder): boolean {
+  return !!order.ethflowData && order.status === 'cancelled' && order.invalidated
+}
+
+/**
  * Updater for orders
  *
  * This updater fetches orders from CoWProtocol backend API instead of onchain (since we work with offline orders)
@@ -245,7 +253,7 @@ function _transformOrderBookOrderToStoreOrder(
   // EthFlow adjustments
   // It can happen that EthFlow cancellation is identified in the app before the API is aware
   // In that case
-  if (order.ethflowData && order.status === 'cancelled') {
+  if (_isEthFlowOrderCancelled(order)) {
     storeOrder.status = OrderStatus.CANCELLED
     storeOrder.isCancelling = false
   }

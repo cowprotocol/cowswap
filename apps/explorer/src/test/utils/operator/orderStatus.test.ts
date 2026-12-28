@@ -1,4 +1,4 @@
-import { OrderStatus, OrderKind } from '@cowprotocol/cow-sdk'
+import { OnchainOrderData, OrderStatus, OrderKind } from '@cowprotocol/cow-sdk'
 
 import { getOrderStatus } from 'utils'
 
@@ -138,6 +138,34 @@ describe('Expired status', () => {
       validTo: _getPastTimestamp(),
     }
     expect(getOrderStatus(order)).toEqual('expired')
+  })
+})
+
+describe('Cancelled status', () => {
+  const rejectedOrder: RawOrder = {
+    ...RAW_ORDER,
+    kind: OrderKind.SELL,
+    sellAmount: '10000',
+    onchainOrderData: {
+      sender: RAW_ORDER.owner,
+      placementError: OnchainOrderData.placementError.PRE_VALIDATION_ERROR,
+    },
+  }
+
+  test('Rejected when placed on-chain', () => {
+    expect(getOrderStatus({ ...rejectedOrder, validTo: _getCurrentTimestamp() })).toEqual('cancelled')
+  })
+  test('Rejected when placed on-chain, past its validity', () => {
+    expect(getOrderStatus({ ...rejectedOrder, validTo: _getPastTimestamp() })).toEqual('cancelled')
+  })
+  test('Placed on-chain without an error', () => {
+    const order = {
+      ...rejectedOrder,
+      validTo: _getCurrentTimestamp(),
+      onchainOrderData: { sender: RAW_ORDER.owner },
+    }
+
+    expect(getOrderStatus(order)).toEqual('open')
   })
 })
 
