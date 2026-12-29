@@ -27,12 +27,7 @@
     "useUnknownInCatchVariables": false,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "allowSyntheticDefaultImports": true,
-    "paths": {
-      "*": [
-        "./src/*"
-      ]
-    }
+    "allowSyntheticDefaultImports": true
   },
   "files": [
     "../../node_modules/@nx/react/typings/cssmodule.d.ts",
