@@ -7,7 +7,7 @@
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsc --noEmit -p apps/cowswap-e2e-tests/tsconfig.json"
+        "command": "bun check --no-script -p apps/cowswap-e2e-tests/tsconfig.json"
       }
     },
     "e2e": {

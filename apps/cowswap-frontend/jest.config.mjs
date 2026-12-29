@@ -27,6 +27,7 @@ export default {
     ],
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
+  modulePaths: ['<rootDir>/src'],
   coverageDirectory: '../../coverage/cowswap',
   setupFilesAfterEnv: ['./jest.setup.ts'],
   setupFiles: ['dotenv/config'],
@@ -35,6 +36,7 @@ export default {
     '/node_modules/(?!(\\.pnpm|lightweight-charts|react-dnd|dnd-core|@react-dnd|wagmi|@wagmi|viem|@reown|jotai-tanstack-query))',
   ],
   moduleNameMapper: {
+    '^entities/(.*)$': '<rootDir>/src/entities/$1',
     '\\.css\\?inline$': '<rootDir>/../../testing/imgMock.js',
     '^lightweight-charts$': join(
       dirname(require.resolve('lightweight-charts/package.json')),

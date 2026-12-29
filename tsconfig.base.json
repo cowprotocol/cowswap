@@ -1,11 +1,15 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    "noUncheckedSideEffectImports": false,
     "rootDir": ".",
     "moduleResolution": "node",
     "target": "es2022",
     "module": "esnext",
-    "lib": ["es2022", "dom"],
+    "lib": [
+      "es2022",
+      "dom"
+    ],
     "allowJs": true,
     "sourceMap": true,
     "declaration": false,
@@ -27,9 +31,10 @@
     "useUnknownInCatchVariables": false,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "downlevelIteration": true,
-    "allowSyntheticDefaultImports": true,
-    "baseUrl": "."
+    "allowSyntheticDefaultImports": true
   },
-  "exclude": ["node_modules", "tmp"]
+  "exclude": [
+    "node_modules",
+    "tmp"
+  ]
 }

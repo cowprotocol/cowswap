@@ -1,14 +1,21 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "paths": {
+      "*": [
+        "./src/*"
+      ]
+    },
     "jsx": "react-jsx",
     "allowJs": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "moduleResolution": "bundler",
     "strict": true,
-    "types": ["node", "vite/client"],
-    "baseUrl": "src"
+    "types": [
+      "node",
+      "vite/client"
+    ]
   },
   "files": [],
   "include": [],

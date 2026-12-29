@@ -21,7 +21,7 @@
   "targetDefaults": {
     "typecheck": {
       "options": {
-        "command": "tsc --noEmit -p {projectRoot}/tsconfig.lib.json",
+        "command": "bun check --no-script -p {projectRoot}/tsconfig.lib.json",
         "cwd": "."
       },
       "dependsOn": [],
