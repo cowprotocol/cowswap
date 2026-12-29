@@ -8,7 +8,6 @@ const KEYBOARD_KEYS = {
   ARROW_UP: 'ArrowUp',
   ENTER: 'Enter',
   ESCAPE: 'Escape',
-  TAB: 'Tab',
 } as const
 
 // Navigation helper function
@@ -64,13 +63,6 @@ export function useKeyboardNavigation(
           break
         case KEYBOARD_KEYS.ESCAPE:
           onEscape()
-          break
-        case KEYBOARD_KEYS.TAB:
-          // Allow normal tab navigation but keep track of selected item
-          if (itemsLength > 0) {
-            e.preventDefault()
-            setSelectedIndex((prevIndex) => getNextIndex(prevIndex, itemsLength, e.shiftKey ? 'up' : 'down'))
-          }
           break
       }
     }
