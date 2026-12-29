@@ -8,8 +8,6 @@ import { InlineBanner } from '@cowprotocol/ui'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 
-import { DcaNativeActions } from './DcaNativeActions.container'
-
 import * as styledEl from '../pure/DcaSummary/DcaSummary.styled'
 import { DcaSummaryText } from '../pure/DcaSummary/DcaSummaryText.pure'
 import { dcaDraftAtom } from '../state/dcaDraft.atoms'
@@ -30,7 +28,6 @@ interface DcaPlanSummaryProps {
   side: 'cap' | 'floor'
   sellSymbol?: string
   buySymbol?: string
-  nativeSell: boolean
   children: ReactNode
 }
 
@@ -40,7 +37,6 @@ export function DcaPlanSummary({
   side,
   sellSymbol,
   buySymbol,
-  nativeSell,
   children,
 }: DcaPlanSummaryProps): ReactNode {
   const { i18n } = useLingui()
@@ -62,7 +58,6 @@ export function DcaPlanSummary({
         <InlineBanner>{i18n._(SCHEDULE_ERRORS[scheduleError])}</InlineBanner>
       )}
       {children}
-      {nativeSell && <DcaNativeActions />}
     </styledEl.Summary>
   )
 }

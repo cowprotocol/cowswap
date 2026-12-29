@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react'
 
 import { CurrencyAmount, type Currency } from '@cowprotocol/currency'
-import { ButtonSecondary, ButtonSize } from '@cowprotocol/ui'
 
 import { Trans } from '@lingui/react/macro'
 
@@ -22,25 +21,26 @@ interface DcaFundingProps {
 
 export function DcaFunding({ balance, schedule, funded }: DcaFundingProps): ReactNode {
   const { onUserInput } = useAdvancedOrdersActions()
-  const { sellAmount, numOfParts } = schedule.orderFields
+  const { numOfParts } = schedule.orderFields
   const split =
-    balance.currency.equals(sellAmount.currency) && balance.equalTo(sellAmount.divide(numOfParts))
-      ? CurrencyAmount.fromRawAmount(balance.currency, balance.quotient / BigInt(numOfParts))
-      : undefined
+    funded === 1n ? CurrencyAmount.fromRawAmount(balance.currency, balance.quotient / BigInt(numOfParts)) : undefined
 
+  const warning = (funded === 0n && !schedule.orderFields.startTime) || !!split
+  const symbol = balance.currency.symbol
+  const amount = split?.toExact()
+
+  const available = balance.toExact()
   return (
-    <styledEl.FundingStrip>
-      <span>
-        <DcaTopUp schedule={schedule} funded={funded} />
-      </span>
-      {split?.greaterThan(0n) && (
-        <ButtonSecondary
-          buttonSize={ButtonSize.SMALL}
-          type="button"
-          onClick={() => onUserInput(Field.INPUT, split.toExact())}
-        >
-          <Trans>Split my balance across {numOfParts} trades</Trans>
-        </ButtonSecondary>
+    <styledEl.FundingStrip data-tone={warning ? 'warning' : 'info'}>
+      {split?.greaterThan(0n) ? (
+        <Trans>
+          Your {available} {symbol} covers 1 of {numOfParts} buys. Did you mean {available} {symbol} in total?{' '}
+          <styledEl.StripAction type="button" onClick={() => onUserInput(Field.INPUT, split.toExact())}>
+            Sell {amount} {symbol} each time
+          </styledEl.StripAction>
+        </Trans>
+      ) : (
+        <DcaTopUp balance={available} schedule={schedule} funded={funded} />
       )}
     </styledEl.FundingStrip>
   )

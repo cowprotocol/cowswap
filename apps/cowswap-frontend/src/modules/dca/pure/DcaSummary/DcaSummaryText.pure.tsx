@@ -40,7 +40,7 @@ export function DcaSummaryText({ schedule, cadenceKey, side, sellSymbol, buySymb
           <strong>
             {sellEach} {sellSymbol} {cadence}, {parts} times
           </strong>{' '}
-          for {buySymbol}, {timing}. You spend at most{' '}
+          for {buySymbol}, {timing}. You sell at most{' '}
           <strong>
             {maxSpend} {sellSymbol}
           </strong>

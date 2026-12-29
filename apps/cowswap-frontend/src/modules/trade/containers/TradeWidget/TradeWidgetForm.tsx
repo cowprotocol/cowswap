@@ -352,7 +352,7 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
                 inputLabel={hasInlineTokenSelectors ? inputCurrencyInfo.label : undefined}
                 showOnlyCurrencySymbol={hasInlineTokenSelectors}
                 showBalanceLabel={hasInlineTokenSelectors}
-                topLabel={isWrapOrUnwrap ? undefined : inputCurrencyInfo.label}
+                topLabel={isWrapOrUnwrap && !hasInlineTokenSelectors ? undefined : inputCurrencyInfo.label}
                 topContent={inputCurrencyInfo.topContent}
                 openTokenSelectWidget={openSellTokenSelect}
                 customSelectTokenButton={params.customSelectTokenButton}

@@ -27,7 +27,7 @@ export function DcaPriceSlider({
 }): ReactNode {
   const { t } = useLingui()
   const direction = isCap ? 1 : -1
-  const max = isCap ? 100 : 99
+  const max = isCap ? 100 : 50
   const pricePercent = priceDelta ?? 0
   const percent = pricePercent * direction
   const sliderPercent = Math.min(max, Math.max(0, Math.round(percent)))
@@ -43,7 +43,7 @@ export function DcaPriceSlider({
         data-disabled={!market || undefined}
         style={{ '--price-slider-position': position } as CSSProperties}
       >
-        <styledEl.PriceSliderTrack aria-hidden="true" $warn={showNearMarketWarning}>
+        <styledEl.PriceSliderTrack aria-hidden="true" $warn={showNearMarketWarning || (isCap && pricePercent > 100)}>
           <span>{position >= MIN_LABEL_FRACTION && (isCap ? <Trans>Buys</Trans> : <Trans>Sells</Trans>)}</span>
           <span>{position <= 1 - MIN_LABEL_FRACTION && <Trans>Skipped</Trans>}</span>
         </styledEl.PriceSliderTrack>

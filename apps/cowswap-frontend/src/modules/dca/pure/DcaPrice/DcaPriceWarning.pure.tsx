@@ -10,6 +10,7 @@ export function DcaPriceWarning({
   percent: warningPercent,
   price,
   quote,
+  marketPrice,
   buySymbol,
   onUsePreset,
 }: {
@@ -18,13 +19,14 @@ export function DcaPriceWarning({
   percent: string
   price: string | undefined
   quote: string | undefined
+  marketPrice: string
   buySymbol: string | undefined
   onUsePreset(): void
 }): ReactNode {
   const { t } = useLingui()
   const buyWarning = outsideMarket
     ? t`${price} ${quote} is ${warningPercent}% below market. Buys wait for this price.`
-    : t`A buy is skipped if ${buySymbol} rises more than ${warningPercent}%.`
+    : t`${buySymbol} is now ${marketPrice} ${quote}. A buy is skipped if ${buySymbol} rises more than ${warningPercent}%.`
 
   return (
     <styledEl.PriceWarning>

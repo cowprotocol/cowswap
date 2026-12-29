@@ -27,6 +27,11 @@ export const CustomPriceField = styled.div`
 `
 
 export const PriceWarning = styled.div`
+  label {
+    display: block;
+    margin-top: 6px;
+  }
+
   padding: 8px 14px;
   background: var(${UI.COLOR_ALERT_BG});
   color: var(${UI.COLOR_ALERT_TEXT});

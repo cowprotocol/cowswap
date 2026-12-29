@@ -12,7 +12,7 @@ export function useDcaPriceInput(
   price: Fraction | undefined,
   tokenValue: string,
   isCap: boolean,
-  onChange: (value: string) => void,
+  onChange: (value: string, enteredInUsd?: boolean) => void,
 ): {
   unit: 'token' | 'usd'
   setUnit(unit: 'token' | 'usd'): void
@@ -21,6 +21,7 @@ export function useDcaPriceInput(
   usdValue: Fraction | undefined
   canEditUsd: boolean
   displayValue: string
+  applyDollarValue(): void
   updatePrice(value: string): void
 } {
   const [unit, setUnit] = useState<'token' | 'usd'>('token')
@@ -41,13 +42,23 @@ export function useDcaPriceInput(
       return
     }
 
+    updateDollarPrice(value)
+  }
+
+  function updateDollarPrice(value: string): void {
     if (!usdRate?.greaterThan(0)) return
     const amount = parseDcaPrice(value.replace(/\.$/, ''))
     const rounding = isCap ? Rounding.ROUND_DOWN : Rounding.ROUND_UP
     const converted = amount?.divide(usdRate).toSignificant(18, undefined, rounding) ?? ''
     setUsdInput({ value, tokenValue: converted })
-    onChange(converted)
+    onChange(converted, true)
   }
 
-  return { unit, setUnit, isStable, isUsd, usdValue, canEditUsd, displayValue, updatePrice }
+  function applyDollarValue(): void {
+    if (!canEditUsd) return
+    setUnit('usd')
+    updateDollarPrice(tokenValue)
+  }
+
+  return { applyDollarValue, unit, setUnit, isStable, isUsd, usdValue, canEditUsd, displayValue, updatePrice }
 }

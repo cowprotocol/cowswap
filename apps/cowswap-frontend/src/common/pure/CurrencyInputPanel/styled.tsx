@@ -22,6 +22,11 @@ export const Wrapper = styled.label<{ $hasBottomContent: boolean; readOnly: bool
   border-radius: ${({ $hasBottomContent }) => ($hasBottomContent ? '16px 16px 0 0' : '16px')};
   color: inherit;
   min-height: 106px;
+
+  &:has(+ div > [data-tone='error']) {
+    box-shadow: inset 0 0 0 1px var(${UI.COLOR_DANGER_TEXT});
+  }
+
   pointer-events: ${({ pointerDisabled }) => (pointerDisabled ? 'none' : '')};
   max-width: 100%;
 

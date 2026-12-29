@@ -4,14 +4,15 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import { getTwapPartWindow } from 'common/utils/getTwapPartStartTime.utils'
 
-import type { DcaSchedule } from '../../utils/dcaSchedule.utils'
+import { DCA_START_FORMAT, type DcaSchedule } from '../../utils/dcaSchedule.utils'
 
 interface DcaTopUpProps {
   schedule: DcaSchedule
+  balance: string
   funded: bigint
 }
 
-export function DcaTopUp({ schedule, funded }: DcaTopUpProps): ReactNode {
+export function DcaTopUp({ schedule, funded, balance }: DcaTopUpProps): ReactNode {
   const { i18n } = useLingui()
   const { startTime, timeInterval, span, sellAmount, numOfParts } = schedule.orderFields
   const fundedTrades = Number(funded)
@@ -19,13 +20,16 @@ export function DcaTopUp({ schedule, funded }: DcaTopUpProps): ReactNode {
   if (!startTime && funded === 0n) {
     return (
       <Trans>
-        Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before the first buy.
+        Your {balance} {token} covers 0 of {numOfParts} buys. Buys skip until you add {token}.
       </Trans>
     )
   }
 
   const { start } = getTwapPartWindow(schedule.firstWindowStart, fundedTrades, { t: timeInterval, span })
-  const date = new Date(start * 1000).toLocaleString(i18n.locale, { month: 'short', day: 'numeric' })
+  const date = new Date(start * 1000).toLocaleString(
+    i18n.locale,
+    startTime ? DCA_START_FORMAT : { month: 'short', day: 'numeric' },
+  )
   return (
     <Trans>
       Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before {date}.

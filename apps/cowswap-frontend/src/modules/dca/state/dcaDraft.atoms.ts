@@ -12,7 +12,14 @@ export interface DcaDraft {
   term: number | 'custom' | null
   customUnits: string
   startsAt: string
-  limit: { pair: string; side: 'cap' | 'floor'; value: string; preset?: number; isTypedValue?: boolean } | null
+  limit: {
+    pair: string
+    side: 'cap' | 'floor'
+    value: string
+    preset?: number
+    isTypedValue?: boolean
+    enteredInUsd?: boolean
+  } | null
 }
 
 export const dcaDraftAtom = atom<DcaDraft>({

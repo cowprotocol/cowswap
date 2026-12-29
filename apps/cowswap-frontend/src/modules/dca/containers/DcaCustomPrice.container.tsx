@@ -10,7 +10,10 @@ import * as styledEl from '../pure/DcaPrice/DcaPrice.styled'
 import { DcaPriceToken } from '../pure/DcaPrice/DcaPriceToken.pure'
 import { DcaPriceUnit } from '../pure/DcaPrice/DcaPriceUnit.pure'
 
+import type { PriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
+
 export function DcaCustomPrice({
+  unitWarning,
   base,
   quote,
   price,
@@ -18,23 +21,21 @@ export function DcaCustomPrice({
   isCap,
   onChange,
 }: {
+  unitWarning?: PriceUnitWarning
   base?: Token
   quote?: Token
   price: Fraction | undefined
   tokenValue: string
   isCap: boolean
-  onChange(value: string): void
+  onChange(value: string, enteredInUsd?: boolean): void
 }): ReactNode {
   const { t } = useLingui()
+  const baseSymbol = base?.symbol
+  const quoteSymbol = quote?.symbol
   const inputId = useId()
   const [editing, setEditing] = useState(false)
-  const { unit, setUnit, isStable, isUsd, usdValue, canEditUsd, displayValue, updatePrice } = useDcaPriceInput(
-    quote,
-    price,
-    tokenValue,
-    isCap,
-    onChange,
-  )
+  const { applyDollarValue, unit, setUnit, isStable, isUsd, usdValue, canEditUsd, displayValue, updatePrice } =
+    useDcaPriceInput(quote, price, tokenValue, isCap, onChange)
 
   return (
     <styledEl.CustomPriceField>
@@ -83,6 +84,26 @@ export function DcaCustomPrice({
             <FiatAmount amount={usdValue} />
           )}
         </styledEl.PriceEquivalent>
+      )}
+      {unitWarning && (
+        <styledEl.PriceWarning>
+          <Trans>
+            Did you mean ${tokenValue} per {baseSymbol}?
+          </Trans>{' '}
+          <styledEl.PriceWarningAction type="button" $ownLine={false} onClick={applyDollarValue}>
+            <Trans>Use ${tokenValue}</Trans>
+          </styledEl.PriceWarningAction>
+          <label>
+            <input
+              type="checkbox"
+              checked={unitWarning.accepted}
+              onChange={(event) => unitWarning.onAccept(event.target.checked)}
+            />{' '}
+            <Trans>
+              Keep {tokenValue} {quoteSymbol} per {baseSymbol}
+            </Trans>
+          </label>
+        </styledEl.PriceWarning>
       )}
     </styledEl.CustomPriceField>
   )

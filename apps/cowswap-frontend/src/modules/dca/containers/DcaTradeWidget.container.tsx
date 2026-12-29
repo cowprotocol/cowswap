@@ -1,23 +1,60 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 
-import { useLingui } from '@lingui/react/macro'
+import { InfoTooltip, InlineBanner, StatusColorVariant } from '@cowprotocol/ui'
+
+import { Trans, useLingui } from '@lingui/react/macro'
 
 import { Field } from 'legacy/state/types'
 
 import { AdvancedOrdersWidget, useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
+import { useHighFeeWarning } from 'modules/tradeWidgetAddons'
 import { TwapUpdaters } from 'modules/twap'
 
 import { DcaConfirmModal } from './DcaConfirmModal.container'
+import { DcaFeeWarning } from './DcaFeeWarning.container'
 import { DcaForm } from './DcaForm.container'
 import { DcaFunding } from './DcaFunding.container'
+import { DcaNativeActions } from './DcaNativeActions.container'
 
 import { useDcaSetup } from '../hooks/useDcaSetup'
+import * as styledEl from '../pure/DcaSummary/DcaSummary.styled'
 
 export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boolean }): ReactNode {
   const { t } = useLingui()
   const setup = useDcaSetup()
   const { dca, inputCurrencyBalance } = useAdvancedOrdersDerivedState()
   const { schedule, funded, startInPast } = setup
+  const { isHighFee, feePercentage, feeWarningAccepted, setFeeWarningAccepted } = useHighFeeWarning()
+  const sellAmount = dca?.sellAmountPerTrade?.quotient
+  useEffect(() => {
+    setFeeWarningAccepted(false)
+  }, [sellAmount, setup.pair, setup.interval, setup.tradeCount, setFeeWarningAccepted])
+  const highFee = setup.quote && isHighFee && feePercentage
+  const percent = highFee ? highFee.toFixed(2) : undefined
+  const feeConsent =
+    percent && !setup.nativeSell ? (
+      <InlineBanner
+        noWrapContent
+        bannerType={StatusColorVariant.Alert}
+        customContent={
+          <styledEl.FeeConsent>
+            <input
+              type="checkbox"
+              checked={feeWarningAccepted}
+              onChange={(event) => setFeeWarningAccepted(event.target.checked)}
+            />{' '}
+            <strong>
+              <Trans>Continue anyway</Trans>
+            </strong>
+          </styledEl.FeeConsent>
+        }
+      >
+        <span>
+          <Trans>Costs are about {percent}% of each buy</Trans>
+        </span>
+        <InfoTooltip content={t`Larger, less frequent buys can reduce the share spent on network costs.`} />
+      </InlineBanner>
+    ) : null
   const funding =
     inputCurrencyBalance &&
     schedule &&
@@ -27,6 +64,20 @@ export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boo
     funded < BigInt(schedule.orderFields.numOfParts) ? (
       <DcaFunding balance={inputCurrencyBalance} schedule={schedule} funded={funded} />
     ) : undefined
+
+  const bottomContent = setup.nativeSell ? (
+    <DcaNativeActions />
+  ) : percent ? (
+    <>
+      <DcaFeeWarning
+        percent={percent}
+        schedule={schedule && !('error' in schedule) && setup.widgetDeadline === undefined ? schedule : undefined}
+      />
+      {funding}
+    </>
+  ) : (
+    funding
+  )
 
   return (
     <AdvancedOrdersWidget
@@ -40,12 +91,14 @@ export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boo
               amount: dca?.sellAmountPerTrade ?? null,
               fiatAmount: dca?.sellFiatAmountPerTrade ?? null,
               label: t`Sell each time`,
-              bottomContent: funding,
+              bottomContent,
             }
           : info
       }
     >
-      {(_, captcha) => <DcaForm setup={setup} captcha={captcha} />}
+      {(_, captcha) => (
+        <DcaForm feeConsent={feeConsent} feeWarningAccepted={feeWarningAccepted} setup={setup} captcha={captcha} />
+      )}
     </AdvancedOrdersWidget>
   )
 }

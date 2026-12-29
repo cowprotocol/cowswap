@@ -15,9 +15,12 @@ import { DcaPriceSlider } from '../pure/DcaPrice/DcaPriceSlider.pure'
 import { DcaPriceWarning } from '../pure/DcaPrice/DcaPriceWarning.pure'
 import { dcaDraftAtom } from '../state/dcaDraft.atoms'
 
+import type { PriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
+
 const NEAR_MARKET_CAP_PERCENT = 10
 
 interface DcaPriceFieldsProps {
+  unitWarning?: PriceUnitWarning
   pair: string
   side: 'cap' | 'floor'
   sellToken?: Token
@@ -29,6 +32,7 @@ interface DcaPriceFieldsProps {
 }
 
 export function DcaPriceFields({
+  unitWarning,
   pair,
   side,
   sellToken,
@@ -46,8 +50,8 @@ export function DcaPriceFields({
   const { t } = useLingui()
   const priceLabel = isCap ? t`Max price vs market` : t`Min price vs market`
   const presets = isCap ? [25, 50, 100] : [20, 30, 50]
-  const updateLimit = (value: string, preset?: number, isTypedValue?: boolean): void =>
-    setDraft({ ...draft, limit: { pair, side, value, preset, isTypedValue } })
+  const updateLimit = (value: string, preset?: number, isTypedValue?: boolean, enteredInUsd?: boolean): void =>
+    setDraft({ ...draft, limit: { pair, side, value, preset, isTypedValue, enteredInUsd } })
   const price = limitPrice?.toSignificant(6)
   const delta = getPriceDelta(limitPrice, marketPrice)
   const warning = selected === 'custom' ? getPriceWarning(delta, isCap) : undefined
@@ -76,7 +80,8 @@ export function DcaPriceFields({
             price={limitPrice}
             tokenValue={draft.limit?.isTypedValue ? tokenValue : formatInputAmount(limitPrice)}
             isCap={isCap}
-            onChange={(value) => updateLimit(value, undefined, true)}
+            unitWarning={unitWarning}
+            onChange={(value, enteredInUsd) => updateLimit(value, undefined, true, enteredInUsd)}
           />
           {warning && (
             <DcaPriceWarning
@@ -85,6 +90,7 @@ export function DcaPriceFields({
               percent={warning.percent}
               price={price}
               quote={quote}
+              marketPrice={formatInputAmount(marketPrice)}
               buySymbol={buyToken?.symbol}
               onUsePreset={() => updateLimit('', presets[0])}
             />

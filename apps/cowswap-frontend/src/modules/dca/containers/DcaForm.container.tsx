@@ -21,17 +21,20 @@ import { DcaPriceFields } from './DcaPriceFields.container'
 import { DcaRateSummary } from './DcaRateSummary.container'
 import { DcaScheduleFields } from './DcaScheduleFields.container'
 
+import { useDcaPriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
 import * as styledEl from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import { dcaReviewAtom } from '../state/dcaDraft.atoms'
 
 import type { useDcaSetup } from '../hooks/useDcaSetup'
 
 interface DcaFormProps {
+  feeConsent: ReactNode
+  feeWarningAccepted: boolean
   captcha: ReactNode
   setup: ReturnType<typeof useDcaSetup>
 }
 
-export function DcaForm({ captcha, setup }: DcaFormProps): ReactNode {
+export function DcaForm({ captcha, setup, feeConsent, feeWarningAccepted }: DcaFormProps): ReactNode {
   const setReview = useSetAtom(dcaReviewAtom)
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
   const { account } = useWalletInfo()
@@ -49,9 +52,12 @@ export function DcaForm({ captcha, setup }: DcaFormProps): ReactNode {
   const connect = useToggleWalletModal()
   const { t } = useLingui()
   const context = useTradeFormButtonContext(t`DCA plan`, openReview, true)
+  const unitWarning = useDcaPriceUnitWarning(setup)
+  const review =
+    feeWarningAccepted && setup.validation === null && unitWarning?.accepted !== false ? setup.review : undefined
   function openReview(): void {
-    if (!account || !setup.review || setup.validation !== null) return
-    setReview({ plan: setup.review, owner: account })
+    if (!account || !review) return
+    setReview({ plan: review, owner: account })
     confirmTrade()
   }
   return (
@@ -64,6 +70,7 @@ export function DcaForm({ captcha, setup }: DcaFormProps): ReactNode {
         widgetDeadline={setup.widgetDeadline}
       >
         <DcaPriceFields
+          unitWarning={unitWarning}
           pair={setup.pair}
           side={setup.side}
           sellToken={setup.sellToken}
@@ -80,7 +87,6 @@ export function DcaForm({ captcha, setup }: DcaFormProps): ReactNode {
         side={setup.side}
         sellSymbol={setup.sellToken?.symbol}
         buySymbol={setup.buyToken?.symbol}
-        nativeSell={setup.nativeSell}
       >
         <DcaRateSummary minimum={setup.minimum} quote={setup.quote} tradeCount={setup.tradeCount} />
       </DcaPlanSummary>
@@ -95,6 +101,7 @@ export function DcaForm({ captcha, setup }: DcaFormProps): ReactNode {
         </TradeRows>
       )}
       {captcha}
+      {feeConsent}
       {!account ? (
         <ButtonPrimary buttonSize={ButtonSize.BIG} onClick={connect}>
           <Trans>Connect wallet</Trans>
@@ -104,11 +111,7 @@ export function DcaForm({ captcha, setup }: DcaFormProps): ReactNode {
       ) : setup.validation !== null && context ? (
         <TradeFormButtons confirmText={t`Review DCA plan`} validation={setup.validation} context={context} />
       ) : (
-        <ButtonPrimary
-          buttonSize={ButtonSize.BIG}
-          disabled={!setup.review || setup.validation !== null}
-          onClick={() => openReview()}
-        >
+        <ButtonPrimary buttonSize={ButtonSize.BIG} disabled={!review} onClick={() => openReview()}>
           <Trans>Review DCA plan</Trans>
         </ButtonPrimary>
       )}
