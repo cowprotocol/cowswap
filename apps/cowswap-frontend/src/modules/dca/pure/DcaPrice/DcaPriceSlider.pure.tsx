@@ -6,7 +6,7 @@ import { InlineBanner } from '@cowprotocol/ui'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronLeft, ChevronRight } from 'react-feather'
 
-import * as styledEl from './DcaPrice.styled'
+import * as styledEl from './styles'
 
 import { formatSliderPercent } from '../../utils/dcaPriceLimit.utils'
 

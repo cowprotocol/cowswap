@@ -1,9 +1,9 @@
-import { useSetAtom, useAtomValue } from 'jotai'
+import { useAtomValue } from 'jotai'
 import { type ReactNode } from 'react'
 
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { ButtonPrimary, ButtonSize } from '@cowprotocol/ui'
-import { isSafeWalletAtom, isSafeViaWcAtom, useWalletInfo } from '@cowprotocol/wallet'
+import { isSafeWalletAtom, isSafeViaWcAtom } from '@cowprotocol/wallet'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 
@@ -12,7 +12,7 @@ import { useToggleWalletModal } from 'legacy/state/application/hooks'
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
 import { AffiliateTraderRewardsRow, useIsRewardsRowEnabled } from 'modules/affiliate'
 import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
-import { TradeRows, useConfirmTradeWithRwaCheck } from 'modules/trade'
+import { TradeRows } from 'modules/trade'
 import { TradeFormButtons, useTradeFormButtonContext } from 'modules/tradeFormValidation'
 import { PrimaryActionButton, useTwapFormState } from 'modules/twap'
 
@@ -22,27 +22,24 @@ import { DcaRateSummary } from './DcaRateSummary.container'
 import { DcaScheduleFields } from './DcaScheduleFields.container'
 
 import { useDcaPriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
+import { useDcaReviewAction } from '../hooks/useDcaReviewAction'
 import * as styledEl from '../pure/DcaFormLayout/DcaFormLayout.styled'
-import { dcaReviewAtom } from '../state/dcaDraft.atoms'
 
-import type { useDcaSetup } from '../hooks/useDcaSetup'
+import type { DcaSetup } from '../hooks/useDcaSetup'
 
 interface DcaFormProps {
   feeConsent: ReactNode
   feeWarningAccepted: boolean
   captcha: ReactNode
-  setup: ReturnType<typeof useDcaSetup>
+  setup: DcaSetup
 }
 
 export function DcaForm({ captcha, setup, feeConsent, feeWarningAccepted }: DcaFormProps): ReactNode {
-  const setReview = useSetAtom(dcaReviewAtom)
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
-  const { account } = useWalletInfo()
   const isSafe = useAtomValue(isSafeWalletAtom)
   const isSafeViaWc = useAtomValue(isSafeViaWcAtom)
   const { isTwapEoaEnabled } = useFeatureFlags()
   const isEoaTwap = !!isTwapEoaEnabled && !isSafe && !isSafeViaWc
-  const { confirmTrade } = useConfirmTradeWithRwaCheck()
   const { dca } = useAdvancedOrdersDerivedState()
   const validation = useTwapFormState({
     partTime: setup.interval / 1000,
@@ -51,15 +48,11 @@ export function DcaForm({ captcha, setup, feeConsent, feeWarningAccepted }: DcaF
   })
   const connect = useToggleWalletModal()
   const { t } = useLingui()
-  const context = useTradeFormButtonContext(t`DCA plan`, openReview, true)
   const unitWarning = useDcaPriceUnitWarning(setup)
   const blocked = unitWarning?.accepted === false
-  const review = feeWarningAccepted && setup.validation === null && !blocked ? setup.review : undefined
-  function openReview(): void {
-    if (!account || !review) return
-    setReview({ plan: review, owner: account })
-    confirmTrade()
-  }
+  const { connected, canReview, openReview } = useDcaReviewAction(setup, feeWarningAccepted && !blocked)
+  const context = useTradeFormButtonContext(t`DCA plan`, openReview, true)
+
   return (
     <styledEl.Setup aria-label={t`DCA plan`}>
       <style>{styledEl.dcaFieldRowStackCss}</style>
@@ -103,7 +96,7 @@ export function DcaForm({ captcha, setup, feeConsent, feeWarningAccepted }: DcaF
       )}
       {captcha}
       {feeConsent}
-      {!account ? (
+      {!connected ? (
         <ButtonPrimary buttonSize={ButtonSize.BIG} onClick={connect}>
           <Trans>Connect wallet</Trans>
         </ButtonPrimary>
@@ -112,7 +105,7 @@ export function DcaForm({ captcha, setup, feeConsent, feeWarningAccepted }: DcaF
       ) : setup.validation !== null && context ? (
         <TradeFormButtons confirmText={t`Review DCA plan`} validation={setup.validation} context={context} />
       ) : (
-        <ButtonPrimary buttonSize={ButtonSize.BIG} disabled={!review} onClick={() => openReview()}>
+        <ButtonPrimary buttonSize={ButtonSize.BIG} disabled={!canReview} onClick={openReview}>
           <Trans>Review DCA plan</Trans>
         </ButtonPrimary>
       )}

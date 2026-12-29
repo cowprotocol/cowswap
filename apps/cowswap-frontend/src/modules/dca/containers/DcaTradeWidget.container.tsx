@@ -1,9 +1,8 @@
 import { type ReactNode, useEffect } from 'react'
 
 import { Rounding } from '@cowprotocol/currency'
-import { BannerOrientation, InfoTooltip, InlineBanner, StatusColorVariant } from '@cowprotocol/ui'
 
-import { Trans, useLingui } from '@lingui/react/macro'
+import { useLingui } from '@lingui/react/macro'
 
 import { Field } from 'legacy/state/types'
 
@@ -18,7 +17,7 @@ import { DcaFunding } from './DcaFunding.container'
 import { DcaNativeActions } from './DcaNativeActions.container'
 
 import { useDcaSetup } from '../hooks/useDcaSetup'
-import * as styledEl from '../pure/DcaSummary/DcaSummary.styled'
+import { DcaFeeConsent } from '../pure/DcaSummary/DcaFeeConsent.pure'
 
 export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boolean }): ReactNode {
   const { t } = useLingui()
@@ -34,28 +33,7 @@ export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boo
   const percent = highFee ? highFee.toFixed(0, undefined, Rounding.ROUND_DOWN) : undefined
   const feeConsent =
     percent && !setup.nativeSell ? (
-      <InlineBanner
-        orientation={BannerOrientation.Vertical}
-        noWrapContent
-        bannerType={StatusColorVariant.Alert}
-        customContent={
-          <styledEl.FeeConsent>
-            <input
-              type="checkbox"
-              checked={feeWarningAccepted}
-              onChange={(event) => setFeeWarningAccepted(event.target.checked)}
-            />{' '}
-            <strong>
-              <Trans>Continue anyway</Trans>
-            </strong>
-          </styledEl.FeeConsent>
-        }
-      >
-        <span>
-          <Trans>Costs are at least {percent}% of each buy</Trans>
-        </span>
-        <InfoTooltip content={t`Larger, less frequent buys can reduce the share spent on network costs.`} />
-      </InlineBanner>
+      <DcaFeeConsent percent={percent} accepted={feeWarningAccepted} onAccept={setFeeWarningAccepted} />
     ) : null
   const funding =
     inputCurrencyBalance &&

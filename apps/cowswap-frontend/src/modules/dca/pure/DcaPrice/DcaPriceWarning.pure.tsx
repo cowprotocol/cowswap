@@ -2,7 +2,7 @@ import { type ReactNode } from 'react'
 
 import { useLingui } from '@lingui/react/macro'
 
-import * as styledEl from './DcaPrice.styled'
+import * as styledEl from './styles'
 
 export function DcaPriceWarning({
   isCap,

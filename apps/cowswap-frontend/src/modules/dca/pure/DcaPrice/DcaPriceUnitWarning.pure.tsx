@@ -1,0 +1,51 @@
+import type { ReactNode } from 'react'
+
+import { Trans, useLingui } from '@lingui/react/macro'
+
+import * as styledEl from './styles'
+
+import { formatSliderPercent } from '../../utils/dcaPriceLimit.utils'
+
+import type { PriceUnitWarning } from '../../hooks/useDcaPriceUnitWarning'
+
+export function DcaPriceUnitWarning({
+  entered,
+  quoteSymbol,
+  baseSymbol,
+  delta = 0,
+  unitWarning,
+  applyDollarValue,
+}: {
+  entered: string
+  quoteSymbol?: string
+  baseSymbol?: string
+  delta?: number
+  unitWarning: PriceUnitWarning
+  applyDollarValue(): void
+}): ReactNode {
+  const { t } = useLingui()
+  const multiple = Math.floor(1 + delta / 100)
+  const premium = formatSliderPercent(delta)
+  return (
+    <styledEl.PriceWarning>
+      {multiple >= 2
+        ? t`${entered} ${quoteSymbol} per ${baseSymbol} is at least ${multiple} times the market price.`
+        : t`${entered} ${quoteSymbol} per ${baseSymbol} is less than half the market price.`}
+      <br />
+      <Trans>Did you mean ${entered}?</Trans>{' '}
+      <styledEl.PriceWarningAction type="button" $ownLine={false} onClick={applyDollarValue}>
+        <Trans>Switch to dollars</Trans>
+      </styledEl.PriceWarningAction>
+      <label>
+        <input
+          type="checkbox"
+          checked={unitWarning.accepted}
+          onChange={(event) => unitWarning.onAccept(event.target.checked)}
+        />{' '}
+        <Trans>
+          Keep {entered} {quoteSymbol} per {baseSymbol} ({premium})
+        </Trans>
+      </label>
+    </styledEl.PriceWarning>
+  )
+}

@@ -13,7 +13,8 @@ import { FallbackHandlerWarning, TwapConfirmModal, useIsFallbackHandlerRequired 
 import { DcaConfirmDetails } from './DcaConfirmDetails.container'
 
 import { useDcaSetup } from '../hooks/useDcaSetup'
-import { dcaReviewAtom, type DcaReview } from '../state/dcaDraft.atoms'
+import { dcaReviewAtom } from '../state/dcaDraft.atoms'
+import { isSameOrder } from '../utils/dcaReview.utils'
 
 export function DcaConfirmModal(): ReactNode {
   const snapshot = useAtomValue(dcaReviewAtom)
@@ -54,19 +55,5 @@ export function DcaConfirmModal(): ReactNode {
         </>
       }
     />
-  )
-}
-
-function isSameOrder(order: DcaReview['order'], latest: DcaReview['order']): boolean {
-  return (
-    areAddressesEqual(order.receiver, latest.receiver) &&
-    order.startTime === latest.startTime &&
-    order.timeInterval === latest.timeInterval &&
-    order.numOfParts === latest.numOfParts &&
-    order.span === latest.span &&
-    order.sellAmount.currency.equals(latest.sellAmount.currency) &&
-    order.sellAmount.equalTo(latest.sellAmount) &&
-    order.buyAmount.currency.equals(latest.buyAmount.currency) &&
-    order.buyAmount.equalTo(latest.buyAmount)
   )
 }
