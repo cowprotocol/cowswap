@@ -46,8 +46,8 @@ interface DcaCadence {
 
 export const DCA_CADENCES: Record<DcaCadenceKey, DcaCadence> = {
   every1day: { interval: ms`1d`, tradePresets: [7, 14, 30] },
-  every1week: { interval: ms`1w`, tradePresets: [4, 12, 24] },
-  every2weeks: { interval: ms`2w`, tradePresets: [4, 6, 12] },
+  every1week: { interval: ms`1w`, tradePresets: [4, 13, 26] },
+  every2weeks: { interval: ms`2w`, tradePresets: [2, 6, 13] },
   every30days: { interval: ms`30d`, tradePresets: [3, 6, 12] },
 }
 

@@ -12,8 +12,8 @@ import * as styledEl from '../DcaFormLayout/DcaFormLayout.styled'
 
 const TERM_LABELS: Record<DcaCadenceKey, Record<number, MessageDescriptor>> = {
   every1day: { 7: msg`1 week`, 14: msg`2 weeks`, 30: msg`1 month` },
-  every1week: { 4: msg`4 weeks`, 12: msg`12 weeks`, 24: msg`24 weeks` },
-  every2weeks: { 4: msg`8 weeks`, 6: msg`12 weeks`, 12: msg`24 weeks` },
+  every1week: { 4: msg`1 month`, 13: msg`3 months`, 26: msg`6 months` },
+  every2weeks: { 2: msg`1 month`, 6: msg`3 months`, 13: msg`6 months` },
   every30days: { 3: msg`3 months`, 6: msg`6 months`, 12: msg`1 year` },
 }
 
