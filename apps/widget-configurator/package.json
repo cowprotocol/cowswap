@@ -31,6 +31,7 @@
     "@cowprotocol/common-utils": "workspace:*",
     "@cowprotocol/cow-sdk": "10.0.4",
     "@cowprotocol/events": "workspace:*",
+    "@cowprotocol/iframe-transport": "workspace:*",
     "@cowprotocol/reown-utils": "workspace:*",
     "@cowprotocol/types": "workspace:*",
     "@cowprotocol/ui": "workspace:*",

@@ -855,6 +855,25 @@ describe('createCowSwapWidget params handshake', () => {
 
     expect(afterSecond).toBeGreaterThan(afterFirst)
   })
+
+  it('calls onIframeReady for every document that comes up, and onReady only for the first', () => {
+    const onReady = jest.fn()
+    const onIframeReady = jest.fn()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const handler = createCowSwapWidget(container, {
+      params: { appCode: 'test-app', chainId: 1, standaloneMode: false, enableSolana: true },
+      onReady,
+      onIframeReady,
+    })
+    widgetHandlers.push(handler)
+
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+    emitWidgetEvent(handler.iframe, WidgetMethodsEmit.READY, {})
+
+    expect(onIframeReady).toHaveBeenCalledTimes(2)
+    expect(onReady).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('createCowSwapWidget param validation', () => {

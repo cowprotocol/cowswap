@@ -1518,6 +1518,9 @@ importers:
       '@cowprotocol/events':
         specifier: workspace:*
         version: link:../../libs/events
+      '@cowprotocol/iframe-transport':
+        specifier: workspace:*
+        version: link:../../libs/iframe-transport
       '@cowprotocol/reown-utils':
         specifier: workspace:*
         version: link:../../libs/reown-utils

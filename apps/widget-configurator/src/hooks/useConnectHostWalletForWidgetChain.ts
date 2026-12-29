@@ -49,7 +49,7 @@ export function useConnectHostWalletForWidgetChain(
   hostChainId?: SupportedChainId,
 ): {
   onTradeParams: (payload: OnTradeParamsPayload) => void
-  onWidgetReady: () => void
+  onIframeReady: () => void
   widgetTradeState: WidgetTradeState | undefined
 } {
   const { isConnected: isEvmConnected } = useConnection()
@@ -63,7 +63,7 @@ export function useConnectHostWalletForWidgetChain(
   // The family the widget last reported, so a report can be told from a move.
   const reportedNamespace = useRef<ChainNamespace | null>(null)
   const [widgetTradeState, setWidgetTradeState] = useState<WidgetTradeState | undefined>()
-  const { onWidgetReady, isStaleBootReport } = useStaleBootReports(hostChainId)
+  const { onIframeReady, isStaleBootReport } = useStaleBootReports(hostChainId)
 
   // Leaving dapp mode stops new reports, but not an attempt already waiting on the wallet — and its
   // fallback is a disconnect, which must not land on a page that has stopped lending anything.
@@ -135,7 +135,7 @@ export function useConnectHostWalletForWidgetChain(
     [followTradeParams, isStaleBootReport],
   )
 
-  return { onTradeParams, onWidgetReady, widgetTradeState }
+  return { onTradeParams, onIframeReady, widgetTradeState }
 }
 
 async function connectHostWalletForNamespace(
@@ -223,7 +223,7 @@ function toWidgetTradeState(
 
 /** Lifecycle around `checkBootReport`: which chains the host left, and when the widget last booted. */
 function useStaleBootReports(hostChainId: SupportedChainId | undefined): {
-  onWidgetReady: () => void
+  onIframeReady: () => void
   isStaleBootReport: (chainId: SupportedChainId) => boolean
 } {
   const staleUntil = useRef(0)
@@ -240,7 +240,7 @@ function useStaleBootReports(hostChainId: SupportedChainId | undefined): {
     hostChainIdRef.current = hostChainId
   }, [hostChainId])
 
-  const onWidgetReady = useCallback(() => {
+  const onIframeReady = useCallback(() => {
     bootChainIds.current = leftHostChainIds.current
     leftHostChainIds.current = []
     staleUntil.current = Date.now() + BOOT_REPORTS_GRACE_MS
@@ -260,5 +260,5 @@ function useStaleBootReports(hostChainId: SupportedChainId | undefined): {
     return decision.isStale
   }, [])
 
-  return { onWidgetReady, isStaleBootReport }
+  return { onIframeReady, isStaleBootReport }
 }

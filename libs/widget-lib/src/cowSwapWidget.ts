@@ -76,6 +76,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
     solanaProvider: solanaProviderAux,
     listeners,
     onReady,
+    onIframeReady,
     enableSafeSdkBridge = true,
   } = props
 
@@ -153,6 +154,7 @@ export function createCowSwapWidget(container: HTMLElement, props: CowSwapWidget
             if (solanaProvider) iframeSolanaProviderBridge?.onConnect(solanaProvider)
           }
           updateParams(contentWindow, iframeOrigin, currentParams, provider)
+          onIframeReady?.()
         },
         iframeOrigin,
       ),
