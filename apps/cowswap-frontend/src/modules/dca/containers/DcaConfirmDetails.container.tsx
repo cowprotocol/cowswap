@@ -49,8 +49,9 @@ export function DcaConfirmDetails({
       <TradeFeesAndCosts
         receiveAmountInfo={receiveAmountInfo}
         withTimelineDot={false}
-        networkCostsSuffix={<DcaNetworkCosts fee={review.quote.costs.networkFee.amountInSellCurrency} />}
-        networkCostsTooltipSuffix={<Trans>You also pay gas to place the plan on-chain.</Trans>}
+        networkCostsRow={
+          <DcaNetworkCosts fee={review.quote.costs.networkFee.amountInSellCurrency} count={order.numOfParts} />
+        }
       />
       <DividerHorizontal />
       <DcaLimitDetails
@@ -65,7 +66,7 @@ export function DcaConfirmDetails({
       <DcaScheduleDetails
         numOfParts={order.numOfParts}
         startTime={order.startTime}
-        validTo={review.schedule.validTo}
+        lastWindowStart={review.schedule.lastWindowStart}
         cadenceKey={review.cadence}
       />
       <ReviewOrderModalAmountRow

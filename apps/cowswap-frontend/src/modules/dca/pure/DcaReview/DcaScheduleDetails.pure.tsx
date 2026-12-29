@@ -13,15 +13,15 @@ import type { DcaCadenceKey } from '../../utils/dcaSchedule.utils'
 interface DcaScheduleDetailsProps {
   numOfParts: number
   startTime: number
-  validTo: number
+  lastWindowStart: number
   cadenceKey: DcaCadenceKey
 }
 
 export function DcaScheduleDetails(props: DcaScheduleDetailsProps): ReactNode {
-  const { startTime, validTo, cadenceKey } = props
+  const { startTime, lastWindowStart, cadenceKey } = props
   const { i18n } = useLingui()
   const cadence = i18n._(CADENCE_SUMMARY[cadenceKey])
-  const ends = new Date(validTo * 1000).toLocaleDateString(i18n.locale, { dateStyle: 'medium' })
+  const ends = new Date(lastWindowStart * 1000).toLocaleDateString(i18n.locale, { dateStyle: 'medium' })
 
   return (
     <>
@@ -41,7 +41,7 @@ export function DcaScheduleDetails(props: DcaScheduleDetailsProps): ReactNode {
         withTimelineDot
         isLast
         label={t`Ends`}
-        tooltip={t`The plan ends when the final trading window closes.`}
+        tooltip={t`The last scheduled buy can fill from this date until its trading window closes.`}
       >
         <Trans>About {ends}</Trans>
       </ConfirmDetailsItem>

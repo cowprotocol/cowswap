@@ -5,6 +5,10 @@ import { Fraction, safeFromRawAmount, type CurrencyAmount, type Token } from '@c
 
 import type { DcaCadenceKey } from './dcaSchedule.utils'
 
+export function formatSliderPercent(percent: number): string {
+  return `${percent < 0 ? '-' : '+'}${Math.round(Math.abs(percent))}%`
+}
+
 export function getDcaDefaultLimit(side: 'cap' | 'floor', cadence: DcaCadenceKey, tradeCount: number): number {
   if (side === 'cap' && cadence === 'every30days' && tradeCount === 3) return 100
   if (side === 'floor' && cadence === 'every1day') return 30
@@ -42,8 +46,24 @@ export function isUsdStablecoin(token?: Token): boolean {
   )
 }
 
+export function looksLikeDollarPrice(
+  price: Fraction | undefined,
+  marketPrice: Fraction | undefined,
+  usdRate: Fraction,
+): boolean {
+  if (!price?.greaterThan(0) || !marketPrice?.greaterThan(0) || !usdRate.greaterThan(0)) return false
+
+  const tokenRatio = price.divide(marketPrice)
+  const tokenDistance = marketDistance(tokenRatio)
+  return tokenDistance.greaterThan(2) && marketDistance(tokenRatio.divide(usdRate)).lessThan(tokenDistance)
+}
+
 export function parseDcaPrice(value: string): Fraction | undefined {
   if (value.length > 100 || !/^\d*\.?\d+$/.test(value)) return undefined
   const [whole, fraction = ''] = value.split('.')
   return new Fraction(BigInt(whole + fraction), 10n ** BigInt(fraction.length))
+}
+
+function marketDistance(ratio: Fraction): Fraction {
+  return ratio.lessThan(1) ? ratio.invert() : ratio
 }

@@ -20,7 +20,10 @@ export function DcaSummaryText({ schedule, cadenceKey, side, sellSymbol, buySymb
   const parts = schedule.orderFields.numOfParts
   const maxSpend = schedule.orderFields.sellAmount.toSignificant(8, { groupSeparator: ',' })
   const sellEach = schedule.orderFields.sellAmount.divide(parts).toSignificant(8, { groupSeparator: ',' })
-  const endDate = new Date(schedule.validTo * 1000).toLocaleDateString(i18n.locale, { month: 'short', day: 'numeric' })
+  const endDate = new Date(schedule.lastWindowStart * 1000).toLocaleDateString(i18n.locale, {
+    month: 'short',
+    day: 'numeric',
+  })
   const { startTime } = schedule.orderFields
   const start = startTime ? new Date(startTime * 1000).toLocaleString(i18n.locale, DCA_START_FORMAT) : null
   const subject = start ? (

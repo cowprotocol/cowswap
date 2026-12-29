@@ -69,9 +69,13 @@ export const StartDate = styled.div`
     &:focus {
       opacity: 1;
       pointer-events: auto;
-      font: inherit;
+      ${font('FONT_SMALL')};
       color: inherit;
       background: var(${UI.COLOR_PAPER});
+    }
+
+    &::-webkit-calendar-picker-indicator {
+      display: none;
     }
 
     &:focus + button {

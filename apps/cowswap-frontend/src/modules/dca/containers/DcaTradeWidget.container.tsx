@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 
-import { InfoTooltip, InlineBanner, StatusColorVariant } from '@cowprotocol/ui'
+import { Rounding } from '@cowprotocol/currency'
+import { BannerOrientation, InfoTooltip, InlineBanner, StatusColorVariant } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 
@@ -30,10 +31,11 @@ export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boo
     setFeeWarningAccepted(false)
   }, [sellAmount, setup.pair, setup.interval, setup.tradeCount, setFeeWarningAccepted])
   const highFee = setup.quote && isHighFee && feePercentage
-  const percent = highFee ? highFee.toFixed(0) : undefined
+  const percent = highFee ? highFee.toFixed(0, undefined, Rounding.ROUND_DOWN) : undefined
   const feeConsent =
     percent && !setup.nativeSell ? (
       <InlineBanner
+        orientation={BannerOrientation.Vertical}
         noWrapContent
         bannerType={StatusColorVariant.Alert}
         customContent={
@@ -50,7 +52,7 @@ export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boo
         }
       >
         <span>
-          <Trans>Costs are about {percent}% of each buy</Trans>
+          <Trans>Costs are at least {percent}% of each buy</Trans>
         </span>
         <InfoTooltip content={t`Larger, less frequent buys can reduce the share spent on network costs.`} />
       </InlineBanner>

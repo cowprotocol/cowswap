@@ -147,8 +147,8 @@ msgstr "Set to trade"
 #~ msgstr "To override this, enter your desired slippage amount.<0/><1/>Either way, your slippage is protected from MEV!"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaScheduleDetails.pure.tsx
-msgid "The plan ends when the final trading window closes."
-msgstr "The plan ends when the final trading window closes."
+#~ msgid "The plan ends when the final trading window closes."
+#~ msgstr "The plan ends when the final trading window closes."
 
 #: apps/cowswap-frontend/src/modules/account/pure/OrderFillabilityWarning/index.tsx
 #~ msgid "Order cannot be filled due to insufficient allowance on the current account."
@@ -357,6 +357,7 @@ msgstr "Accept All"
 msgid "Order expires in"
 msgstr "Order expires in"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaNetworkCosts.container.tsx
 #: apps/cowswap-frontend/src/modules/trade/pure/NetworkCostsRow/index.tsx
 msgid "Network costs (est.)"
 msgstr "Network costs (est.)"
@@ -1058,6 +1059,10 @@ msgstr "Running out of {token} doesn't cancel this order. If {token} returns to 
 msgid "One-click convert, <0>boost yield</0>"
 msgstr "One-click convert, <0>boost yield</0>"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaCustomPrice.container.tsx
+msgid "{entered} {quoteSymbol} per {baseSymbol} is at least {multiple} times the market price."
+msgstr "{entered} {quoteSymbol} per {baseSymbol} is at least {multiple} times the market price."
+
 #: apps/cowswap-frontend/src/pages/Account/Tokens/TokensOverview.tsx
 msgid "Name, symbol or address"
 msgstr "Name, symbol or address"
@@ -1266,6 +1271,10 @@ msgstr "CoW Shed setup is invalid!"
 #: apps/cowswap-frontend/src/pages/Account/Balances.tsx
 msgid "COW token is not available on this network"
 msgstr "COW token is not available on this network"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
+msgid "{price} {quote} is {warningPercent}% above market. Buys fill up to this price."
+msgstr "{price} {quote} is {warningPercent}% above market. Buys fill up to this price."
 
 #: apps/cowswap-frontend/src/modules/tokensList/containers/LpTokenListsWidget/index.tsx
 msgid "CoW AMM only"
@@ -1590,8 +1599,8 @@ msgid "Signing"
 msgstr "Signing"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaFeeWarning.container.tsx
-msgid "Buy weekly for {budget} {symbol} in {weeks} buys"
-msgstr "Buy weekly for {budget} {symbol} in {weeks} buys"
+#~ msgid "Buy weekly for {budget} {symbol} in {weeks} buys"
+#~ msgstr "Buy weekly for {budget} {symbol} in {weeks} buys"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/ReceiptModal/fields/OrderTypeField.tsx
 msgid "TWAP buy order"
@@ -1893,8 +1902,8 @@ msgid "is on {chainName} network"
 msgstr "is on {chainName} network"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
-msgid "A buy is skipped above <0>{price} {quote}</0>."
-msgstr "A buy is skipped above <0>{price} {quote}</0>."
+#~ msgid "A buy is skipped above <0>{price} {quote}</0>."
+#~ msgstr "A buy is skipped above <0>{price} {quote}</0>."
 
 #: apps/cowswap-frontend/src/modules/trade/pure/TxCostRow/index.tsx
 msgid "You pay it from your SOL balance when you sign, so it comes on top of the amount you sell rather than out of your trade."
@@ -2259,6 +2268,10 @@ msgstr "DCA activation needs more time. Do not submit the plan again."
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceSlider.pure.tsx
 msgid "Skipped"
 msgstr "Skipped"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaScheduleDetails.pure.tsx
+msgid "The last scheduled buy can fill from this date until its trading window closes."
+msgstr "The last scheduled buy can fill from this date until its trading window closes."
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/SellNativeWarningBanner/index.tsx
 #~ msgid "Switch to {wrappedNativeSymbol}"
@@ -4943,6 +4956,10 @@ msgstr "Partner fee can not be less than 0!"
 msgid "No order history"
 msgstr "No order history"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
+msgid "A sale is skipped below {priceLabelValue}."
+msgstr "A sale is skipped below {priceLabelValue}."
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderModal/PayoutConfirmation.tsx
 msgid "Rewards will be sent on Ethereum to"
 msgstr "Rewards will be sent on Ethereum to"
@@ -5182,8 +5199,8 @@ msgstr ""
 "Give it a quick check and try again in a moo-ment! 🐄"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaCustomPrice.container.tsx
-msgid "Keep {tokenValue} {quoteSymbol} per {baseSymbol}"
-msgstr "Keep {tokenValue} {quoteSymbol} per {baseSymbol}"
+#~ msgid "Keep {tokenValue} {quoteSymbol} per {baseSymbol}"
+#~ msgstr "Keep {tokenValue} {quoteSymbol} per {baseSymbol}"
 
 #: apps/cowswap-frontend/src/modules/twap/pure/TwapSellAmountDescription/TwapSellAmountDescription.pure.tsx
 msgid "TWAP splits your swap into equal parts over time"
@@ -5983,6 +6000,10 @@ msgstr "Close"
 msgid "Up to {MAX_SOLANA_BATCH_CANCEL_ORDERS} orders can be cancelled together"
 msgstr "Up to {MAX_SOLANA_BATCH_CANCEL_ORDERS} orders can be cancelled together"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
+msgid "A buy is skipped above {priceLabelValue}."
+msgstr "A buy is skipped above {priceLabelValue}."
+
 #: libs/common-utils/src/swapErrorToUserReadableMessage.tsx
 #~ msgid "Unknown error{0}. Try increasing your slippage tolerance. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
 #~ msgstr "Unknown error{0}. Try increasing your slippage tolerance. Note: fee on transfer and rebase tokens are incompatible with Uniswap V3."
@@ -6548,6 +6569,10 @@ msgstr "Careers"
 msgid "Expected sell amount"
 msgstr "Expected sell amount"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaCustomPrice.container.tsx
+msgid "Keep {entered} {quoteSymbol} per {baseSymbol} ({premium})"
+msgstr "Keep {entered} {quoteSymbol} per {baseSymbol} ({premium})"
+
 #: apps/cowswap-frontend/src/modules/twap/containers/DcaForm.container.tsx
 #~ msgid "Minimum sell price"
 #~ msgstr "Minimum sell price"
@@ -6901,6 +6926,10 @@ msgstr "Top"
 #: apps/cowswap-frontend/src/pages/Account/Affiliate.tsx
 #~ msgid "Referral QR code"
 #~ msgstr "Referral QR code"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaCustomPrice.container.tsx
+msgid "Switch to dollars"
+msgstr "Switch to dollars"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapFormWidget/tooltips.tsx
 msgid "Estimated amount that will be sold in each part of the order."
@@ -7268,8 +7297,8 @@ msgid "No pool tokens available"
 msgstr "No pool tokens available"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaTradeWidget.container.tsx
-msgid "Costs are about {percent}% of each buy"
-msgstr "Costs are about {percent}% of each buy"
+#~ msgid "Costs are about {percent}% of each buy"
+#~ msgstr "Costs are about {percent}% of each buy"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Content/NoOrders/OrdersTableNoOrdersContent.utils.tsx
 msgid "Try adjusting your filters"
@@ -7523,8 +7552,8 @@ msgstr "Alert"
 #~ msgstr "Start time first"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaCustomPrice.container.tsx
-msgid "Did you mean ${tokenValue} per {baseSymbol}?"
-msgstr "Did you mean ${tokenValue} per {baseSymbol}?"
+#~ msgid "Did you mean ${tokenValue} per {baseSymbol}?"
+#~ msgstr "Did you mean ${tokenValue} per {baseSymbol}?"
 
 #: apps/cowswap-frontend/src/modules/twap/pure/TotalDurationTooltip/TotalDurationTooltip.pure.tsx
 msgid "Your order consists of <0>{parts, plural, one {# part} few {# parts} many {# parts} other {# parts}}</0>."
@@ -7839,6 +7868,10 @@ msgstr "📍 frame locked — undo everything to move it"
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 msgid "The account needs to approve the selling token in order to trade."
 msgstr "The account needs to approve the selling token in order to trade."
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaCustomPrice.container.tsx
+msgid "{entered} {quoteSymbol} per {baseSymbol} is less than half the market price."
+msgstr "{entered} {quoteSymbol} per {baseSymbol} is less than half the market price."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverAuctionResult/SolverAuctionResult.pure.tsx
 #~ msgid "View all {solversLength, plural, one {# bid} few {# bids} many {# bids} other {# bids}}"
@@ -8161,6 +8194,10 @@ msgstr "every week"
 #: apps/cowswap-frontend/src/modules/rwa/pure/RwaConsentModal/index.tsx
 #~ msgid "Confirm and continue"
 #~ msgstr "Confirm and continue"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaCustomPrice.container.tsx
+msgid "Did you mean ${entered}?"
+msgstr "Did you mean ${entered}?"
 
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartStatus.tsx
 msgid "Service unavailable"
@@ -9683,6 +9720,10 @@ msgstr "Open"
 msgid "Recover funds from {accountProxyLabelString}"
 msgstr "Recover funds from {accountProxyLabelString}"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaNetworkCosts.container.tsx
+msgid "Estimated settlement costs if every buy fills. You also pay gas to place the plan on-chain."
+msgstr "Estimated settlement costs if every buy fills. You also pay gas to place the plan on-chain."
+
 #: apps/cowswap-frontend/src/modules/bridge/pure/RecipientDetailsItem/index.tsx
 msgid "The address that will receive the tokens on the destination chain."
 msgstr "The address that will receive the tokens on the destination chain."
@@ -10185,6 +10226,10 @@ msgstr "Post Hooks"
 #: apps/cowswap-frontend/src/pages/graffiti/SidebarSections.pure.tsx
 msgid "Nothing to approve? Nothing has been burned yet — reset and sign again, your drawing is kept."
 msgstr "Nothing to approve? Nothing has been burned yet — reset and sign again, your drawing is kept."
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaTradeWidget.container.tsx
+msgid "Costs are at least {percent}% of each buy"
+msgstr "Costs are at least {percent}% of each buy"
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDetailHeader/index.tsx
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookListItem/index.tsx
@@ -11369,8 +11414,8 @@ msgid "Could not connect to the provided URL. Please check if the URL is correct
 msgstr "Could not connect to the provided URL. Please check if the URL is correct and the server is accessible."
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaCustomPrice.container.tsx
-msgid "Use ${tokenValue}"
-msgstr "Use ${tokenValue}"
+#~ msgid "Use ${tokenValue}"
+#~ msgstr "Use ${tokenValue}"
 
 #: apps/cowswap-frontend/src/modules/trade/containers/TradeWidgetLinks/AdvancedOrderSelector.container.tsx
 msgid "Buy or sell over time"
@@ -11602,8 +11647,8 @@ msgid "Refresh chart data every 30 seconds."
 msgstr "Refresh chart data every 30 seconds."
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaConfirmDetails.container.tsx
-msgid "You also pay gas to place the plan on-chain."
-msgstr "You also pay gas to place the plan on-chain."
+#~ msgid "You also pay gas to place the plan on-chain."
+#~ msgstr "You also pay gas to place the plan on-chain."
 
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartControls.tsx
 msgid "Price chart type"
@@ -12463,6 +12508,10 @@ msgstr "Loading"
 msgid "Alert channels"
 msgstr "Alert channels"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaFeeWarning.container.tsx
+msgid "Buy weekly: same {budget} {symbol} in {weeks} buys"
+msgstr "Buy weekly: same {budget} {symbol} in {weeks} buys"
+
 #: apps/cowswap-frontend/src/common/constants/routes.ts
 #: apps/cowswap-frontend/src/pages/LimitOrders/RegularLimitOrders.page.tsx
 msgid "Limit"
@@ -12767,8 +12816,8 @@ msgid "Week"
 msgstr "Week"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
-msgid "A sale is skipped below <0>{price} {quote}</0>."
-msgstr "A sale is skipped below <0>{price} {quote}</0>."
+#~ msgid "A sale is skipped below <0>{price} {quote}</0>."
+#~ msgstr "A sale is skipped below <0>{price} {quote}</0>."
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/HighFeeWarning/highFeeWarningHelpers.ts
 msgid "Swap and bridge costs are at least {formattedFeePercentage}% of the swap amount"

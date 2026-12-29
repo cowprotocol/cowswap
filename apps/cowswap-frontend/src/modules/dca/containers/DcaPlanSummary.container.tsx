@@ -24,6 +24,7 @@ const SCHEDULE_ERRORS: Record<Exclude<DcaScheduleError, 'tradeCount'>, MessageDe
 
 interface DcaPlanSummaryProps {
   schedule: DcaSchedule | { error: DcaScheduleError } | undefined
+  hideSummary: boolean
   startInPast: boolean
   side: 'cap' | 'floor'
   sellSymbol?: string
@@ -33,6 +34,7 @@ interface DcaPlanSummaryProps {
 
 export function DcaPlanSummary({
   schedule: result,
+  hideSummary,
   startInPast,
   side,
   sellSymbol,
@@ -45,7 +47,7 @@ export function DcaPlanSummary({
   const scheduleError = result && 'error' in result ? result.error : undefined
   return (
     <styledEl.Summary>
-      {schedule && !startInPast && (
+      {schedule && !hideSummary && !startInPast && (
         <DcaSummaryText
           cadenceKey={cadence}
           side={side}

@@ -8,9 +8,12 @@ import { ChevronLeft, ChevronRight } from 'react-feather'
 
 import * as styledEl from './DcaPrice.styled'
 
+import { formatSliderPercent } from '../../utils/dcaPriceLimit.utils'
+
 const MIN_LABEL_FRACTION = 0.15
 
 export function DcaPriceSlider({
+  blocked,
   market,
   price,
   priceDelta,
@@ -18,6 +21,7 @@ export function DcaPriceSlider({
   isCap,
   onChange,
 }: {
+  blocked: boolean
   market: Fraction | undefined
   price: Fraction | undefined
   priceDelta: number | undefined
@@ -32,13 +36,15 @@ export function DcaPriceSlider({
   const percent = pricePercent * direction
   const sliderPercent = Math.min(max, Math.max(0, Math.round(percent)))
   const aboveRange = isCap && pricePercent > 100
-  const valueLabel = `${pricePercent < 0 ? '−' : '+'}${Math.round(Math.abs(pricePercent))}%`
+  const valueLabel = formatSliderPercent(pricePercent)
   const position = market ? sliderPercent / max : 0.5
   const showInvalidPrice = market && !price?.greaterThan(0)
 
   return (
     <>
       <styledEl.PriceSlider
+        data-wide={valueLabel.length >= 5}
+        data-blocked={blocked}
         data-all-skipped={percent < 0}
         data-floor={!isCap}
         data-disabled={!market || undefined}
@@ -62,7 +68,7 @@ export function DcaPriceSlider({
           min={0}
           max={max}
           value={sliderPercent}
-          disabled={!market}
+          disabled={blocked || !market}
           aria-label={isCap ? t`Maximum price above market (%)` : t`Minimum price below market (%)`}
           aria-valuetext={market ? valueLabel : undefined}
           onChange={(event) => {

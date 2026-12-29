@@ -6,7 +6,7 @@ import * as styledEl from './DcaPrice.styled'
 
 export function DcaPriceWarning({
   isCap,
-  outsideMarket,
+  kind,
   percent: warningPercent,
   price,
   quote,
@@ -15,7 +15,7 @@ export function DcaPriceWarning({
   onUsePreset,
 }: {
   isCap: boolean
-  outsideMarket: boolean
+  kind: 'outside' | 'high' | 'near'
   percent: string
   price: string | undefined
   quote: string | undefined
@@ -24,6 +24,12 @@ export function DcaPriceWarning({
   onUsePreset(): void
 }): ReactNode {
   const { t } = useLingui()
+  if (kind === 'high') {
+    return (
+      <styledEl.PriceWarning>{t`${price} ${quote} is ${warningPercent}% above market. Buys fill up to this price.`}</styledEl.PriceWarning>
+    )
+  }
+  const outsideMarket = kind === 'outside'
   const buyWarning = outsideMarket
     ? t`${price} ${quote} is ${warningPercent}% below market. Buys wait for this price.`
     : t`${buySymbol} is now ${marketPrice} ${quote}. A buy is skipped if ${buySymbol} rises more than ${warningPercent}%.`

@@ -53,8 +53,8 @@ export function DcaForm({ captcha, setup, feeConsent, feeWarningAccepted }: DcaF
   const { t } = useLingui()
   const context = useTradeFormButtonContext(t`DCA plan`, openReview, true)
   const unitWarning = useDcaPriceUnitWarning(setup)
-  const review =
-    feeWarningAccepted && setup.validation === null && unitWarning?.accepted !== false ? setup.review : undefined
+  const blocked = unitWarning?.accepted === false
+  const review = feeWarningAccepted && setup.validation === null && !blocked ? setup.review : undefined
   function openReview(): void {
     if (!account || !review) return
     setReview({ plan: review, owner: account })
@@ -83,6 +83,7 @@ export function DcaForm({ captcha, setup, feeConsent, feeWarningAccepted }: DcaF
       </DcaScheduleFields>
       <DcaPlanSummary
         schedule={setup.schedule}
+        hideSummary={blocked}
         startInPast={setup.startInPast}
         side={setup.side}
         sellSymbol={setup.sellToken?.symbol}

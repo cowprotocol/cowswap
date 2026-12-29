@@ -52,8 +52,12 @@ export function DcaPriceFields({
   const presets = isCap ? [25, 50, 100] : [20, 30, 50]
   const updateLimit = (value: string, preset?: number, isTypedValue?: boolean, enteredInUsd?: boolean): void =>
     setDraft({ ...draft, limit: { pair, side, value, preset, isTypedValue, enteredInUsd } })
-  const raw = limitPrice?.toSignificant(6) ?? ''
   const price = formatPrice(limitPrice)
+  const priceLabelValue = (
+    <strong>
+      {price} {quote}
+    </strong>
+  )
   const delta = getPriceDelta(limitPrice, marketPrice)
   const warning = selected === 'custom' ? getPriceWarning(delta, isCap) : undefined
 
@@ -69,7 +73,7 @@ export function DcaPriceFields({
             ...presets.map((value) => ({ value, label: `${isCap ? '+' : '−'}${value}%` })),
             { value: 'custom', label: t`Custom` },
           ]}
-          onChange={(next) => (next === 'custom' ? updateLimit(raw) : updateLimit('', next))}
+          onChange={(next) => (next === 'custom' ? updateLimit(formatPrice(limitPrice, false)) : updateLimit('', next))}
         />
       </layoutStyles.ScheduleRow>
       {selected === 'custom' && (
@@ -82,12 +86,13 @@ export function DcaPriceFields({
             tokenValue={draft.limit?.isTypedValue ? tokenValue : formatInputAmount(limitPrice)}
             isCap={isCap}
             unitWarning={unitWarning}
+            delta={delta}
             onChange={(value, enteredInUsd) => updateLimit(value, undefined, true, enteredInUsd)}
           />
-          {warning && (
+          {warning && !unitWarning && (
             <DcaPriceWarning
               isCap={isCap}
-              outsideMarket={warning.outsideMarket}
+              kind={warning.kind}
               percent={warning.percent}
               price={price}
               quote={quote}
@@ -100,32 +105,21 @@ export function DcaPriceFields({
       )}
       {selected === 'custom' && (
         <DcaPriceSlider
+          blocked={unitWarning?.accepted === false}
           market={marketPrice}
           price={limitPrice}
           priceDelta={delta}
           isCap={isCap}
-          showNearMarketWarning={warning?.outsideMarket === false}
+          showNearMarketWarning={warning?.kind === 'near'}
           onChange={updateLimit}
         />
       )}
-      {price && !warning && (
+      {price && !warning && !unitWarning && (
         <layoutStyles.PriceNote>
           {isCap ? (
-            <Trans>
-              A buy is skipped above{' '}
-              <strong>
-                {price} {quote}
-              </strong>
-              .
-            </Trans>
+            <Trans>A buy is skipped above {priceLabelValue}.</Trans>
           ) : (
-            <Trans>
-              A sale is skipped below{' '}
-              <strong>
-                {price} {quote}
-              </strong>
-              .
-            </Trans>
+            <Trans>A sale is skipped below {priceLabelValue}.</Trans>
           )}
         </layoutStyles.PriceNote>
       )}
@@ -133,8 +127,8 @@ export function DcaPriceFields({
   )
 }
 
-function formatPrice(price: Fraction | undefined): string {
-  return price?.toSignificant(6, { groupSeparator: ',' }) ?? ''
+function formatPrice(price: Fraction | undefined, grouped = true): string {
+  return price?.toSignificant(6, { groupSeparator: grouped ? ',' : '' }) ?? ''
 }
 
 function getPriceDelta(price: Fraction | undefined, market: Fraction | undefined): number | undefined {
@@ -147,11 +141,13 @@ function getPriceDelta(price: Fraction | undefined, market: Fraction | undefined
 function getPriceWarning(
   delta: number | undefined,
   isCap: boolean,
-): { percent: string; outsideMarket: boolean } | undefined {
+): { percent: string; kind: 'outside' | 'high' | 'near' } | undefined {
   if (delta === undefined) return undefined
 
   const outsideMarket = isCap ? delta < 0 : delta > 0
-  if (!outsideMarket && (!isCap || delta > NEAR_MARKET_CAP_PERCENT)) return undefined
-
-  return { percent: Math.abs(delta).toFixed(0), outsideMarket }
+  const percent = Math.abs(delta).toFixed(0)
+  if (outsideMarket) return { percent, kind: 'outside' }
+  if (!isCap) return undefined
+  if (delta > 100) return { percent, kind: 'high' }
+  return delta <= NEAR_MARKET_CAP_PERCENT ? { percent, kind: 'near' } : undefined
 }

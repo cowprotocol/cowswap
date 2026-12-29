@@ -1,7 +1,7 @@
 import { USDC_MAINNET, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { CurrencyAmount, Fraction, Token } from '@cowprotocol/currency'
 
-import { getDcaDefaultLimit, getDcaMinimumPerTrade, getDcaPriceSide } from './dcaPriceLimit.utils'
+import { getDcaDefaultLimit, getDcaMinimumPerTrade, getDcaPriceSide, looksLikeDollarPrice } from './dcaPriceLimit.utils'
 import { buildDcaSchedule, DCA_CADENCES, getDcaTradeCount } from './dcaSchedule.utils'
 
 import type { DcaDraft } from '../state/dcaDraft.atoms'
@@ -24,6 +24,7 @@ describe('DCA schedule and price', () => {
     expect(schedule).toMatchObject({
       orderFields: { numOfParts: 4, sellAmount: { quotient: 400_000_000n }, startTime: 0, timeInterval: 1_209_600 },
       firstWindowStart: start.timestampSeconds,
+      lastWindowStart: start.timestampSeconds + 3 * 1_209_600,
       validTo: start.timestampSeconds + 4 * 1_209_600 - 1,
     })
   })
@@ -51,5 +52,26 @@ describe('DCA schedule and price', () => {
     expect(minimum?.quotient).toBe(2_000_000_000n)
     expect(getDcaDefaultLimit('floor', 'every1day', 30)).toBe(30)
     expect(getDcaDefaultLimit('cap', 'every30days', 3)).toBe(100)
+  })
+})
+
+describe('DCA dollar price detection', () => {
+  it.each([
+    [500, false],
+    [1000, true],
+    [2500, true],
+    [3500, true],
+  ])('checks %i UNI against both interpretations', (price, expected) => {
+    expect(looksLikeDollarPrice(new Fraction(price), new Fraction(335), new Fraction(462, 100))).toBe(expected)
+  })
+
+  it('requires a strictly closer USD price and a token price outside half to double market', () => {
+    const market = new Fraction(100)
+    expect(looksLikeDollarPrice(new Fraction(25), market, new Fraction(1, 4))).toBe(true)
+    expect(looksLikeDollarPrice(new Fraction(50), market, new Fraction(1, 2))).toBe(false)
+    expect(looksLikeDollarPrice(new Fraction(200), market, new Fraction(2))).toBe(false)
+    expect(looksLikeDollarPrice(new Fraction(300), market, new Fraction(9))).toBe(false)
+    expect(looksLikeDollarPrice(new Fraction(300), market, new Fraction(10))).toBe(false)
+    expect(looksLikeDollarPrice(new Fraction(0), market, new Fraction(2))).toBe(false)
   })
 })

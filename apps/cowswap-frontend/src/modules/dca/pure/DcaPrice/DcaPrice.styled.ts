@@ -29,7 +29,9 @@ export const CustomPriceField = styled.div`
 export const PriceWarning = styled.div`
   label {
     display: block;
-    margin-top: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(${UI.COLOR_TEXT_OPACITY_15});
   }
 
   padding: 8px 14px;
@@ -100,6 +102,11 @@ export const PriceEquivalent = styled.span`
 
 export const PriceSlider = styled.div`
   --thumb-inset: 34px;
+
+  &[data-wide='true'] {
+    --thumb-inset: 42px;
+  }
+
   --split: calc(var(--thumb-inset) + (100% - 2 * var(--thumb-inset)) * var(--price-slider-position));
   position: relative;
   min-height: 44px;
@@ -139,6 +146,18 @@ export const PriceSlider = styled.div`
       span:last-child {
         grid-column: 2;
       }
+    }
+  }
+
+  &[data-blocked='true'] {
+    background: var(${UI.COLOR_TEXT_OPACITY_10});
+
+    > div {
+      visibility: hidden;
+    }
+
+    input {
+      cursor: default;
     }
   }
 

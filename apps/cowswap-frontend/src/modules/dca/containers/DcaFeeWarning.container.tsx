@@ -44,7 +44,7 @@ export function DcaFeeWarning({ percent, schedule }: DcaFeeWarningProps): ReactN
       {weekly?.greaterThan(0n) && (
         <styledEl.StripAction type="button" onClick={() => switchToWeekly()}>
           <Trans>
-            Buy weekly for {budget} {symbol} in {weeks} buys
+            Buy weekly: same {budget} {symbol} in {weeks} buys
           </Trans>
         </styledEl.StripAction>
       )}

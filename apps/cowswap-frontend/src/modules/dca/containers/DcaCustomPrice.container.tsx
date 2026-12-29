@@ -9,11 +9,13 @@ import { useDcaPriceInput } from '../hooks/useDcaPriceInput'
 import * as styledEl from '../pure/DcaPrice/DcaPrice.styled'
 import { DcaPriceToken } from '../pure/DcaPrice/DcaPriceToken.pure'
 import { DcaPriceUnit } from '../pure/DcaPrice/DcaPriceUnit.pure'
+import { formatSliderPercent } from '../utils/dcaPriceLimit.utils'
 
 import type { PriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
 
 export function DcaCustomPrice({
   unitWarning,
+  delta,
   base,
   quote,
   price,
@@ -21,6 +23,7 @@ export function DcaCustomPrice({
   isCap,
   onChange,
 }: {
+  delta?: number
   unitWarning?: PriceUnitWarning
   base?: Token
   quote?: Token
@@ -32,60 +35,67 @@ export function DcaCustomPrice({
   const { t } = useLingui()
   const baseSymbol = base?.symbol
   const quoteSymbol = quote?.symbol
+  const entered = groupPrice(tokenValue)
+  const multiple = Math.floor(1 + (delta ?? 0) / 100)
+  const premium = formatSliderPercent(delta ?? 0)
   const inputId = useId()
   const { applyDollarValue, unit, setUnit, isStable, isUsd, usdValue, canEditUsd, displayValue, updatePrice } =
     useDcaPriceInput(quote, price, tokenValue, isCap, onChange)
 
   return (
-    <styledEl.CustomPriceField>
-      <label htmlFor={inputId}>
-        {isCap ? (
-          <Trans>
-            Max price per <DcaPriceToken token={base} />
-          </Trans>
-        ) : (
-          <Trans>
-            Min price per <DcaPriceToken token={base} />
-          </Trans>
-        )}
-      </label>
-      <styledEl.PriceInput $stable={isStable}>
-        {isUsd && <span aria-hidden="true">$</span>}
-        <input
-          id={inputId}
-          inputMode="decimal"
-          aria-label={isUsd ? t`Price in USD` : undefined}
-          value={groupPrice(displayValue)}
-          placeholder="0.00"
-          readOnly={isUsd && !canEditUsd}
-          onChange={(e) => handlePriceChange(e.currentTarget, e.nativeEvent as InputEvent, updatePrice)}
-        />
-        {isStable ? (
-          <styledEl.PriceSymbol htmlFor={inputId}>{quote?.symbol}</styledEl.PriceSymbol>
-        ) : (
-          <DcaPriceUnit token={quote} unit={unit} canSwitch={canEditUsd || isUsd} onChange={setUnit} />
-        )}
-      </styledEl.PriceInput>
-      {(isUsd || usdValue) && (
-        <styledEl.PriceEquivalent>
-          {isUsd ? (
-            price && (
-              <>
-                ~{price.toSignificant(6, { groupSeparator: ',' })} {quote?.symbol}
-              </>
-            )
+    <>
+      <styledEl.CustomPriceField>
+        <label htmlFor={inputId}>
+          {isCap ? (
+            <Trans>
+              Max price per <DcaPriceToken token={base} />
+            </Trans>
           ) : (
-            <FiatAmount amount={usdValue} />
+            <Trans>
+              Min price per <DcaPriceToken token={base} />
+            </Trans>
           )}
-        </styledEl.PriceEquivalent>
-      )}
+        </label>
+        <styledEl.PriceInput $stable={isStable}>
+          {isUsd && <span aria-hidden="true">$</span>}
+          <input
+            id={inputId}
+            inputMode="decimal"
+            aria-label={isUsd ? t`Price in USD` : undefined}
+            value={groupPrice(displayValue)}
+            placeholder="0.00"
+            readOnly={isUsd && !canEditUsd}
+            onChange={(e) => handlePriceChange(e.currentTarget, e.nativeEvent as InputEvent, updatePrice)}
+          />
+          {isStable ? (
+            <styledEl.PriceSymbol htmlFor={inputId}>{quote?.symbol}</styledEl.PriceSymbol>
+          ) : (
+            <DcaPriceUnit token={quote} unit={unit} canSwitch={canEditUsd || isUsd} onChange={setUnit} />
+          )}
+        </styledEl.PriceInput>
+        {(isUsd || usdValue) && (
+          <styledEl.PriceEquivalent>
+            {isUsd ? (
+              price && (
+                <>
+                  ~{price.toSignificant(6, { groupSeparator: ',' })} {quote?.symbol}
+                </>
+              )
+            ) : (
+              <FiatAmount amount={usdValue} />
+            )}
+          </styledEl.PriceEquivalent>
+        )}
+      </styledEl.CustomPriceField>
       {unitWarning && (
         <styledEl.PriceWarning>
-          <Trans>
-            Did you mean ${tokenValue} per {baseSymbol}?
-          </Trans>{' '}
+          {multiple >= 2
+            ? t`${entered} ${quoteSymbol} per ${baseSymbol} is at least ${multiple} times the market price.`
+            : t`${entered} ${quoteSymbol} per ${baseSymbol} is less than half the market price.`}
+          <br />
+          <Trans>Did you mean ${entered}?</Trans>{' '}
           <styledEl.PriceWarningAction type="button" $ownLine={false} onClick={applyDollarValue}>
-            <Trans>Use ${tokenValue}</Trans>
+            <Trans>Switch to dollars</Trans>
           </styledEl.PriceWarningAction>
           <label>
             <input
@@ -94,12 +104,12 @@ export function DcaCustomPrice({
               onChange={(event) => unitWarning.onAccept(event.target.checked)}
             />{' '}
             <Trans>
-              Keep {tokenValue} {quoteSymbol} per {baseSymbol}
+              Keep {entered} {quoteSymbol} per {baseSymbol} ({premium})
             </Trans>
           </label>
         </styledEl.PriceWarning>
       )}
-    </styledEl.CustomPriceField>
+    </>
   )
 }
 
