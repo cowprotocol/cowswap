@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 
 import { Wrapper, StyledSearch } from './styled'
 
+import { isSolanaTxSignature } from '../../api/solanaOrderbook'
 import RedirectToSearch from '../../components/RedirectToSearch'
 import { useNetworkId } from '../../state/network'
 import { isATxHash } from '../../utils'
@@ -19,7 +20,7 @@ const TransactionDetails = () => {
     return <RedirectToSearch from="tx" />
   }
 
-  const txHashWithOx = !txHash || txHash.startsWith('0x') ? txHash : `0x${txHash}`
+  const txHashWithOx = !txHash || txHash.startsWith('0x') || isSolanaTxSignature(txHash) ? txHash : `0x${txHash}`
 
   return (
     <Wrapper>

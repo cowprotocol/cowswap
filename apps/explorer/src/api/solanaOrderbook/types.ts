@@ -2,8 +2,8 @@
  * Wire shapes of the Solana order book — a separate service whose paths mirror the EVM ones but
  * whose payloads do not. See `cowprotocol/services`, `crates/solana-orderbook/openapi.yml`.
  *
- * It has no transaction-orders, solver-competition, native-price, app-data or total-surplus
- * endpoint, so explorer pages needing those stay EVM-only.
+ * It has no transaction-orders, native-price, app-data or total-surplus endpoint, so explorer
+ * pages needing those stay EVM-only.
  */
 
 /** The parts of a Solana order with no EVM counterpart. */

@@ -139,6 +139,16 @@ describe('useSearchSubmit', () => {
     expect(result.location.pathname).toBe(`/tx/${SOLANA_ORDER_ID}`)
   })
 
+  const SOLANA_TX_SIGNATURE = '33uMNRfHariuDA8YioX9VJWjvPHJXUXdRqMiTJJQi8ZcvEcavwykfNNZSy6sSssaXGHS2MrNUiVr74EzL7ZjoGU5'
+
+  it('should be /tx/... for a Solana transaction signature on any chain', () => {
+    const onSolana = runHook(SOLANA_TX_SIGNATURE, { networkId: SupportedChainId.SOLANA })
+    const onMainnet = runHook(SOLANA_TX_SIGNATURE, { networkId: SupportedChainId.MAINNET })
+
+    expect(onSolana.location.pathname).toBe(`/tx/${SOLANA_TX_SIGNATURE}`)
+    expect(onMainnet.location.pathname).toBe(`/tx/${SOLANA_TX_SIGNATURE}`)
+  })
+
   it('should keep selected chain prefix on canonical /solvers', () => {
     const query = 'invalid_search'
 

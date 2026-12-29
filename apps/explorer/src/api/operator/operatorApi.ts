@@ -1,8 +1,9 @@
 import { withTimeout } from '@cowprotocol/common-utils'
+import { isSolanaChain } from '@cowprotocol/cow-sdk'
 
 import { orderBookSDK } from 'cowSdk'
 
-import { orderNormalizer, tradesNormalizer } from 'api/solanaOrderbook'
+import { getSettledOrderIds, isSolanaTxSignature, orderNormalizer, tradesNormalizer } from 'api/solanaOrderbook'
 
 import { backoffOpts } from './operator.constants'
 import {
@@ -188,8 +189,13 @@ export async function getTrades(params: GetTradesParams): Promise<RawTrade[]> {
 export async function getTxOrders(params: GetTxOrdersParams): Promise<RawOrder[]> {
   const { networkId, txHash } = params
   const context = { chainId: networkId, backoffOpts }
+  const isSolana = isSolanaChain(networkId)
+
+  if (isSolana !== isSolanaTxSignature(txHash)) return []
 
   console.log(`[getTxOrders] Fetching tx orders on network ${networkId}`)
+
+  if (isSolana) return getSolanaTxOrders(params)
 
   const rejectIfEmpty = (orders: RawOrder[]): RawOrder[] => {
     if (!orders?.length) throw new EmptyTxOrdersResultError()
@@ -258,6 +264,16 @@ function ensureSolverCompetition(
   }
 
   return competition
+}
+
+async function getSolanaTxOrders({ networkId, txHash }: GetTxOrdersParams): Promise<RawOrder[]> {
+  const competition = await withProdTimeout(getSolverCompetitionByTxHash({ networkId, txHash }), 'getTxOrders')
+  const orderIds = getSettledOrderIds(competition, txHash)
+  const orders = await Promise.allSettled(
+    orderIds.map((orderId) => withProdTimeout(getOrder({ networkId, orderId }), 'getTxOrders')),
+  )
+
+  return orders.flatMap((order) => (order.status === 'fulfilled' ? [order.value] : []))
 }
 
 function withBarnTimeout<T>(promise: Promise<T>, operation: string): Promise<T> {
