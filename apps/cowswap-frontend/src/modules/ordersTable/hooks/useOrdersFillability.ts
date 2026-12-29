@@ -9,6 +9,7 @@ import { GenericOrder } from 'common/types'
 import { doesOrderHavePermit } from 'common/utils/doesOrderHavePermit'
 import { getIsAllowanceDeferredToSettlement } from 'utils/orderUtils/getIsAllowanceDeferredToSettlement'
 import { getIsWithinPlacementGrace } from 'utils/orderUtils/getIsWithinPlacementGrace'
+import { getKnownOrderAllowance } from 'utils/orderUtils/getKnownOrderAllowance'
 import { getOrderFundingToken } from 'utils/orderUtils/getOrderFundingToken'
 
 export interface OrderFillability {
@@ -37,7 +38,7 @@ export function useOrdersFillability(orders: GenericOrder[]): Record<string, Ord
       }
 
       const balance = balances[getAddressKey(getOrderFundingToken(chainId, order).address)]
-      const allowance = allowances[inputTokenAddress]
+      const allowance = getKnownOrderAllowance(chainId, order, allowances[inputTokenAddress])
       const sellAmount = order.sellAmount !== undefined ? BigInt(order.sellAmount) : undefined
       const hasEnoughAllowance =
         allowance !== undefined && sellAmount !== undefined ? allowance >= sellAmount : undefined

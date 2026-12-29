@@ -1,10 +1,11 @@
 import { useTradeSpenderAddress } from '@cowprotocol/balances-and-allowances'
+import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { renderHook, waitFor } from '@testing-library/react'
 
-import { useTradeApproveCallback } from 'modules/erc20Approve'
+import { useSolanaTradeApproveCallback, useTradeApproveCallback } from 'modules/erc20Approve'
 import { callWidgetHook } from 'modules/injectedWidget'
 import { useShouldZeroApprove, useZeroApprove } from 'modules/zeroApproval'
 
@@ -19,6 +20,7 @@ jest.mock('@cowprotocol/wallet', () => ({
 }))
 
 jest.mock('modules/erc20Approve', () => ({
+  useSolanaTradeApproveCallback: jest.fn(),
   useTradeApproveCallback: jest.fn(),
 }))
 
@@ -34,6 +36,9 @@ jest.mock('modules/zeroApproval', () => ({
 const mockUseTradeSpenderAddress = useTradeSpenderAddress as jest.MockedFunction<typeof useTradeSpenderAddress>
 const mockUseWalletInfo = useWalletInfo as jest.MockedFunction<typeof useWalletInfo>
 const mockUseTradeApproveCallback = useTradeApproveCallback as jest.MockedFunction<typeof useTradeApproveCallback>
+const mockUseSolanaTradeApproveCallback = useSolanaTradeApproveCallback as jest.MockedFunction<
+  typeof useSolanaTradeApproveCallback
+>
 const mockCallWidgetHook = callWidgetHook as jest.MockedFunction<typeof callWidgetHook>
 const mockUseShouldZeroApprove = useShouldZeroApprove as jest.MockedFunction<typeof useShouldZeroApprove>
 const mockUseZeroApprove = useZeroApprove as jest.MockedFunction<typeof useZeroApprove>
@@ -45,6 +50,7 @@ describe('useApproveCurrency', () => {
   const spenderAddress = '0x9008d19f58aabd9ed0d60971565aa8510560ab41'
   const approveAmount = BigInt('123')
   const tradeApproveCallback = jest.fn()
+  const solanaTradeApproveCallback = jest.fn()
   const shouldZeroApprove = jest.fn()
   const zeroApprove = jest.fn()
 
@@ -54,6 +60,7 @@ describe('useApproveCurrency', () => {
     mockUseTradeSpenderAddress.mockReturnValue(spenderAddress)
     mockUseWalletInfo.mockReturnValue({ account } as ReturnType<typeof useWalletInfo>)
     mockUseTradeApproveCallback.mockReturnValue(tradeApproveCallback)
+    mockUseSolanaTradeApproveCallback.mockReturnValue(solanaTradeApproveCallback)
     mockCallWidgetHook.mockResolvedValue(true)
     shouldZeroApprove.mockResolvedValue(false)
     mockUseShouldZeroApprove.mockReturnValue(shouldZeroApprove)
@@ -99,5 +106,22 @@ describe('useApproveCurrency', () => {
       expect(zeroApprove).not.toHaveBeenCalled()
       expect(tradeApproveCallback).not.toHaveBeenCalled()
     })
+  })
+
+  it('approves through the Solana callback for a Solana token', async () => {
+    const solanaToken = new Token(
+      SupportedChainId.SOLANA,
+      'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+      6,
+      'USDC',
+      'USD Coin',
+    )
+    const { result } = renderHook(() => useApproveCurrency(CurrencyAmount.fromRawAmount(solanaToken, '1000000'), true))
+
+    await result.current(approveAmount)
+
+    expect(solanaTradeApproveCallback).toHaveBeenCalledWith(approveAmount, { useModals: true })
+    expect(shouldZeroApprove).not.toHaveBeenCalled()
+    expect(tradeApproveCallback).not.toHaveBeenCalled()
   })
 })

@@ -17,6 +17,8 @@ import { useIsInfiniteApproveDisabledInWidget } from 'modules/injectedWidget'
 
 import { OrderActionsWrapper } from './styled'
 
+import { getOrderPartialApproveAmount } from '../../utils/getOrderPartialApproveAmount'
+
 export type OrderPartialApproveProps = {
   amountToApprove: CurrencyAmount<Currency>
   amountToBuy?: CurrencyAmount<Currency>
@@ -37,7 +39,7 @@ export function OrderPartialApprove({
 
   const currency = amountToApprove.currency
 
-  const partialAmountToApproveFinal = amountSetByUser ?? amountToApprove
+  const partialAmountToApproveFinal = getOrderPartialApproveAmount(amountToApprove, amountSetByUser)
 
   const finalAmountToApprove = useMemo(() => {
     if (isInfiniteApproveDisabledInWidget) {

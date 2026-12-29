@@ -2,7 +2,7 @@ import { useAtomValue } from 'jotai'
 import { ReactNode, useMemo } from 'react'
 
 import { useTradeSpenderAddress } from '@cowprotocol/balances-and-allowances'
-import type { AccountAddress } from '@cowprotocol/cow-sdk'
+import { isSolanaChain, type AccountAddress } from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 import { TokenSymbol } from '@cowprotocol/ui'
 
@@ -17,6 +17,7 @@ import { doesOrderUsePollerApproval } from 'common/utils/doesOrderUsePollerAppro
 import * as styledEl from './styled'
 
 import { useIsPartialApproveSelectedByUser } from '../../state'
+import { getOrdersSharingSolanaDelegation } from '../../utils/getOrdersSharingSolanaDelegation'
 
 import type { AffectedOrdersApprovalTarget } from '../../types/affectedOrdersApprovalTarget.types'
 
@@ -47,6 +48,10 @@ export function ActiveOrdersWithAffectedPermit({
           doesOrderUsePollerApproval(order, pollerAddress as AccountAddress)
         )
       })
+    }
+
+    if (isSolanaChain(currency.chainId)) {
+      return getOrdersSharingSolanaDelegation(pendingOrders, currency, orderId)
     }
 
     return pendingOrders.filter((order) => {

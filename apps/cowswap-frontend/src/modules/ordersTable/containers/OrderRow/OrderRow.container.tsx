@@ -180,7 +180,9 @@ export function OrderRow({
         ? WarningReason.Allowance
         : undefined
 
-  const onApprove = withAllowanceWarning ? () => orderActions.approveOrderToken(order.inputToken) : undefined
+  const onApprove = withAllowanceWarning
+    ? () => orderActions.approveOrderToken(order.inputToken, order.sellAmount)
+    : undefined
 
   const estimatedPriceWarning = withWarning ? (
     <OrderRowWarningEstimatedPrice
@@ -386,7 +388,7 @@ export function OrderRow({
                     hasEnoughAllowance={hasEnoughAllowance ?? false}
                     inputTokenSymbol={inputTokenSymbol}
                     isOrderScheduled={isOrderScheduled}
-                    onApprove={() => orderActions.approveOrderToken(order.inputToken)}
+                    onApprove={() => orderActions.approveOrderToken(order.inputToken, order.sellAmount)}
                   />
                 )
               }

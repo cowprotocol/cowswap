@@ -15,7 +15,7 @@ import {
   useIsPartialApprovalModeSelected,
 } from '../../hooks'
 import { useSetUserApproveAmountModalState } from '../../state'
-import { isMaxAmountToApprove } from '../../utils'
+import { getShouldShowAffectedOrders } from '../../utils/getShouldShowAffectedOrders'
 import { ActiveOrdersWithAffectedPermit } from '../ActiveOrdersWithAffectedPermit'
 import { TradeApproveToggle } from '../TradeApproveToggle'
 
@@ -50,10 +50,11 @@ export function TradeApproveWithAffectedOrderList({
     isApproveRequired === ApproveRequiredReason.Eip2612PermitRequired ||
     isApproveRequired === ApproveRequiredReason.BundleApproveRequired
 
-  const showAffectedOrders =
-    (isApproveRequired === ApproveRequiredReason.Eip2612PermitRequired ||
-      (approvalTarget === 'poller' && isApproveOrPartialPermitRequired)) &&
-    !isMaxAmountToApprove(finalAmountToApprove)
+  const showAffectedOrders = getShouldShowAffectedOrders({
+    reason: isApproveRequired,
+    amountToApprove: finalAmountToApprove,
+    approvalTarget,
+  })
 
   const showApproveToggle = !isDaiLikePermit && (isApproveOrPartialPermitRequired || showAffectedOrders)
 
