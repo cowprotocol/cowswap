@@ -63,7 +63,7 @@ export function getOrderFilledAmount(order: RawOrder): { amount: BigNumber; perc
 export function getOrderStatus(order: RawOrder): OrderStatus {
   if (isOrderFilled(order)) {
     return OrderStatus.Filled
-  } else if (isOrderCancelled(order)) {
+  } else if (isOrderCancelled(order) || isOrderRejectedAtPlacement(order)) {
     return OrderStatus.Cancelled
   } else if (isOrderExpired(order)) {
     return OrderStatus.Expired
@@ -134,6 +134,10 @@ function isOrderPartiallyFilled(order: RawOrder): boolean {
 
 function isOrderPresigning(order: RawOrder): boolean {
   return order.status === RAW_ORDER_STATUS.PRESIGNATURE_PENDING
+}
+
+function isOrderRejectedAtPlacement(order: Pick<RawOrder, 'onchainOrderData'>): boolean {
+  return !!order.onchainOrderData?.placementError
 }
 
 // The surplus calculation can be called for huge and small values

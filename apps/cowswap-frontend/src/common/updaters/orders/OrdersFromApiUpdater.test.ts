@@ -1,4 +1,4 @@
-import type { EnrichedOrder } from '@cowprotocol/cow-sdk'
+import { EnrichedOrder, OrderStatus as ApiOrderStatus } from '@cowprotocol/cow-sdk'
 import { OrderClass } from '@cowprotocol/types'
 
 import { Order, OrderStatus } from 'legacy/state/orders/actions'
@@ -7,7 +7,7 @@ import { deserializeOrder } from 'legacy/state/orders/utils/deserializeOrder'
 
 import { getIsBridgeOrder } from 'common/utils/getIsBridgeOrder'
 
-import { _getOrdersToQueueForSurplusModal, _getStoreOrderClass } from './OrdersFromApiUpdater'
+import { _getOrdersToQueueForSurplusModal, _getStoreOrderClass, _isEthFlowOrderCancelled } from './OrdersFromApiUpdater'
 
 jest.mock('legacy/state/orders/utils/deserializeOrder', () => ({
   deserializeOrder: jest.fn(),
@@ -128,5 +128,25 @@ describe('_getStoreOrderClass', () => {
 
   it('stores an order without an appData order class as a limit order', () => {
     expect(_getStoreOrderClass(buildApiOrder())).toBe(OrderClass.LIMIT)
+  })
+})
+
+describe('_isEthFlowOrderCancelled', () => {
+  const cancelledOrder = {
+    status: ApiOrderStatus.CANCELLED,
+    invalidated: true,
+    ethflowData: { refundTxHash: null, userValidTo: 0 },
+  } as unknown as EnrichedOrder
+
+  it('accepts an EthFlow order invalidated on-chain', () => {
+    expect(_isEthFlowOrderCancelled(cancelledOrder)).toBe(true)
+  })
+
+  it('skips an EthFlow order rejected at placement, since its ETH is not back yet', () => {
+    expect(_isEthFlowOrderCancelled({ ...cancelledOrder, invalidated: false })).toBe(false)
+  })
+
+  it('skips an order that was not placed through EthFlow', () => {
+    expect(_isEthFlowOrderCancelled({ ...cancelledOrder, ethflowData: undefined })).toBe(false)
   })
 })
