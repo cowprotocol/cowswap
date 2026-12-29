@@ -16,6 +16,7 @@ export function useDcaPriceInput(
 ): {
   unit: 'token' | 'usd'
   setUnit(unit: 'token' | 'usd'): void
+  isStable: boolean
   isUsd: boolean
   usdValue: Fraction | undefined
   canEditUsd: boolean
@@ -24,7 +25,8 @@ export function useDcaPriceInput(
 } {
   const [unit, setUnit] = useState<'token' | 'usd'>('token')
   const [usdInput, setUsdInput] = useState<{ value: string; tokenValue: string }>()
-  const tokenUsdPrice = useUsdPrice(isUsdStablecoin(quote) ? undefined : quote)?.price
+  const isStable = isUsdStablecoin(quote)
+  const tokenUsdPrice = useUsdPrice(isStable ? undefined : quote)?.price
   const usdRate = tokenUsdPrice && FractionUtils.fromPrice(tokenUsdPrice)
   const canEditUsd = usdRate?.greaterThan(0) === true
   const usdValue = canEditUsd ? price?.multiply(usdRate) : undefined
@@ -47,5 +49,5 @@ export function useDcaPriceInput(
     onChange(converted)
   }
 
-  return { unit, setUnit, isUsd, usdValue, canEditUsd, displayValue, updatePrice }
+  return { unit, setUnit, isStable, isUsd, usdValue, canEditUsd, displayValue, updatePrice }
 }

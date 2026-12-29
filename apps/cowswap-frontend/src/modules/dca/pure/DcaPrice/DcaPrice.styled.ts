@@ -53,15 +53,22 @@ export const PriceToken = styled.span`
   color: var(${UI.COLOR_TEXT_PAPER});
 `
 
-export const PriceInput = styled.div`
+export const PriceSymbol = styled.label`
+  flex: 1;
+  cursor: text;
+  ${font('FONT_SMALL_PLUS', 'semibold')};
+`
+
+export const PriceInput = styled.div<{ $stable: boolean }>`
   display: flex;
-  align-items: center;
+  min-width: 0;
+  align-items: ${({ $stable }) => ($stable ? 'baseline' : 'center')};
   gap: 6px;
-  ${font('FONT_LARGE', 'semibold')};
+  ${({ $stable }) => font($stable ? 'FONT_LARGEST' : 'FONT_LARGE', 'semibold')};
 
   input {
-    flex: 1;
-    width: 100%;
+    flex: ${({ $stable }) => ($stable ? '0 1 auto' : '1')};
+    field-sizing: content;
     min-width: 0;
     font: inherit;
     color: var(${UI.COLOR_TEXT_PAPER});

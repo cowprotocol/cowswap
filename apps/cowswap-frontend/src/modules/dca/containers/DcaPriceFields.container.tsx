@@ -1,6 +1,7 @@
 import { useAtom } from 'jotai'
 import { type ReactNode } from 'react'
 
+import { formatInputAmount } from '@cowprotocol/common-utils'
 import { type Fraction, type Token } from '@cowprotocol/currency'
 import { SegmentedRadioGroup } from '@cowprotocol/ui'
 
@@ -45,8 +46,8 @@ export function DcaPriceFields({
   const { t } = useLingui()
   const priceLabel = isCap ? t`Max price vs market` : t`Min price vs market`
   const presets = isCap ? [25, 50, 100] : [20, 30, 50]
-  const updateLimit = (value: string, preset?: number): void =>
-    setDraft({ ...draft, limit: { pair, side, value, preset } })
+  const updateLimit = (value: string, preset?: number, isTypedValue?: boolean): void =>
+    setDraft({ ...draft, limit: { pair, side, value, preset, isTypedValue } })
   const price = limitPrice?.toSignificant(6)
   const delta = getPriceDelta(limitPrice, marketPrice)
   const warning = selected === 'custom' ? getPriceWarning(delta, isCap) : undefined
@@ -73,9 +74,9 @@ export function DcaPriceFields({
             base={baseToken}
             quote={quoteToken}
             price={limitPrice}
-            tokenValue={tokenValue}
+            tokenValue={draft.limit?.isTypedValue ? tokenValue : formatInputAmount(limitPrice)}
             isCap={isCap}
-            onChange={updateLimit}
+            onChange={(value) => updateLimit(value, undefined, true)}
           />
           {warning && (
             <DcaPriceWarning

@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 
 import { type Fraction, type Token } from '@cowprotocol/currency'
 import { FiatAmount } from '@cowprotocol/ui'
@@ -27,7 +27,8 @@ export function DcaCustomPrice({
 }): ReactNode {
   const { t } = useLingui()
   const inputId = useId()
-  const { unit, setUnit, isUsd, usdValue, canEditUsd, displayValue, updatePrice } = useDcaPriceInput(
+  const [editing, setEditing] = useState(false)
+  const { unit, setUnit, isStable, isUsd, usdValue, canEditUsd, displayValue, updatePrice } = useDcaPriceInput(
     quote,
     price,
     tokenValue,
@@ -48,17 +49,27 @@ export function DcaCustomPrice({
           </Trans>
         )}
       </label>
-      <styledEl.PriceInput>
+      <styledEl.PriceInput $stable={isStable}>
         <input
           id={inputId}
           inputMode="decimal"
           aria-label={isUsd ? t`Price in USD` : undefined}
-          value={displayValue}
+          value={
+            isStable && !editing
+              ? displayValue.replace(/^\d+/, (digits) => BigInt(digits).toLocaleString('en-US'))
+              : displayValue
+          }
+          onFocus={() => setEditing(true)}
+          onBlur={() => setEditing(false)}
           placeholder="0.00"
           readOnly={isUsd && !canEditUsd}
           onChange={(e) => updatePrice(e.target.value)}
         />
-        <DcaPriceUnit token={quote} unit={unit} canSwitch={canEditUsd || isUsd} onChange={setUnit} />
+        {isStable ? (
+          <styledEl.PriceSymbol htmlFor={inputId}>{quote?.symbol}</styledEl.PriceSymbol>
+        ) : (
+          <DcaPriceUnit token={quote} unit={unit} canSwitch={canEditUsd || isUsd} onChange={setUnit} />
+        )}
       </styledEl.PriceInput>
       {(isUsd || usdValue) && (
         <styledEl.PriceEquivalent>
