@@ -80,7 +80,7 @@ export function useTwapConfirmCurrencyPreview(dca?: TwapOrderReview): UseTwapCon
           amount: dcaAmounts.buy,
           fiatAmount: dcaAmounts.buyFiat,
           balance: outputCurrencyBalance,
-          label: t`Estimated per trade`,
+          label: t`Expected per buy`,
           prefix: '≈',
           secondaryAmount: eoaTwapSigningStep ? getDcaMinimumPreview(dca.minimumPerTrade) : undefined,
         }
@@ -128,7 +128,7 @@ function getDcaMinimumPreview(amount: TwapOrderReview['minimumPerTrade']): Curre
   return {
     amount,
     prefix: `${t`Min.`} `,
-    tooltip: t`The least you will receive after costs for each completed trade.`,
+    tooltip: t`The least you will receive after costs for each completed buy.`,
   }
 }
 

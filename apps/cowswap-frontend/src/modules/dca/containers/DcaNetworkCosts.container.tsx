@@ -14,7 +14,7 @@ export function DcaNetworkCosts({ fee }: { fee: CurrencyAmount<Currency> }): Rea
 
   return (
     <span>
-      &nbsp;<Trans>({cost} per trade) + setup gas</Trans>
+      &nbsp;<Trans>({cost} per buy) + setup gas</Trans>
     </span>
   )
 }

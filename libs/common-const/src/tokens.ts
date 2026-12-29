@@ -1,4 +1,10 @@
-import { AdditionalTargetChainId, mapSupportedNetworks, SupportedChainId, TargetChainId } from '@cowprotocol/cow-sdk'
+import {
+  AdditionalTargetChainId,
+  getAddressKey,
+  mapSupportedNetworks,
+  SupportedChainId,
+  TargetChainId,
+} from '@cowprotocol/cow-sdk'
 
 import { COW_CONTRACT_ADDRESS, V_COW_CONTRACT_ADDRESS } from './cowContracts'
 import { cowprotocolTokenLogoUrl } from './cowprotocolTokenLogoUrl'
@@ -765,6 +771,17 @@ export const STABLECOINS: Record<SupportedChainId, Set<string>> = {
   [SupportedChainId.INK]: new Set(INK_STABLECOINS),
   [SupportedChainId.ROBINHOOD]: new Set(ROBINHOOD_STABLECOINS),
   [SupportedChainId.SOLANA]: new Set([USDC_SOLANA.address]),
+}
+
+export const USD_STABLECOINS: Record<SupportedChainId, Set<string>> = {
+  ...STABLECOINS,
+  [SupportedChainId.GNOSIS_CHAIN]: new Set(
+    GNOSIS_CHAIN_STABLECOINS.filter(
+      (key) =>
+        ![SDAI_GNOSIS_CHAIN_ADDRESS, getAddressKey(EURE_GNOSIS_CHAIN.address), GBPE_GNOSIS_CHAIN_ADDRESS].includes(key),
+    ),
+  ),
+  [SupportedChainId.BASE]: new Set(BASE_STABLECOINS.filter((key) => key !== getAddressKey(EURC_BASE.address))),
 }
 
 /**

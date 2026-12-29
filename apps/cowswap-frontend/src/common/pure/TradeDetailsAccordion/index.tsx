@@ -15,6 +15,7 @@ interface TradeDetailsAccordionProps {
   feeTotalAmount: CurrencyAmount<Currency> | null
   feeUsdTotalAmount: CurrencyAmount<Currency> | null
   children?: ReactNode
+  keepTotalVisible?: boolean
   open: boolean
   onToggle: () => void
   feeWrapper?: (feeElement: ReactNode, isOpen: boolean) => ReactNode
@@ -31,6 +32,7 @@ export function TradeDetailsAccordion({
   feeTotalAmount,
   feeUsdTotalAmount,
   children,
+  keepTotalVisible,
   open,
   onToggle,
   feeWrapper,
@@ -57,7 +59,7 @@ export function TradeDetailsAccordion({
           onKeyDown={handleKeyDown}
           aria-expanded={open}
           tabIndex={0}
-          isOpen={open}
+          isOpen={open && !keepTotalVisible}
         >
           {feeWrapper ? feeWrapper(defaultFeeContent, open) : defaultFeeContent}
 

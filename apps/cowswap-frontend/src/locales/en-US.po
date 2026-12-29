@@ -338,10 +338,8 @@ msgstr "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} t
 #~ msgstr "day"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaRateSummary.container.tsx
-#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
-#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
-msgid "The least you will receive after costs for each completed trade."
-msgstr "The least you will receive after costs for each completed trade."
+#~ msgid "The least you will receive after costs for each completed trade."
+#~ msgstr "The least you will receive after costs for each completed trade."
 
 #: apps/cowswap-frontend/src/common/containers/CookieConsentBanner/CookieConsentBanner.container.tsx
 msgid "Accept All"
@@ -1884,8 +1882,8 @@ msgid "Protection from MEV by default"
 msgstr "Protection from MEV by default"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
-msgid "Estimated per trade"
-msgstr "Estimated per trade"
+#~ msgid "Estimated per trade"
+#~ msgstr "Estimated per trade"
 
 #: apps/cowswap-frontend/src/modules/twap/pure/PrimaryActionButton/PrimaryActionButton.pure.tsx
 msgid "Interval time too long"
@@ -3352,8 +3350,8 @@ msgstr "You have already claimed this airdrop"
 #~ msgstr "Checking availability..."
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
-msgid "A skipped trade keeps its <0/> in your wallet."
-msgstr "A skipped trade keeps its <0/> in your wallet."
+#~ msgid "A skipped trade keeps its <0/> in your wallet."
+#~ msgstr "A skipped trade keeps its <0/> in your wallet."
 
 #: apps/cowswap-frontend/src/pages/graffiti/StartOverlay.pure.tsx
 msgid "🎟 Got a claim code? Redeem it here."
@@ -4352,6 +4350,10 @@ msgstr "<0/> on {chainName}"
 #~ msgid "{orderType} {orderKind} order"
 #~ msgstr "{orderType} {orderKind} order"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
+msgid "A skipped buy keeps its <0/> in your wallet."
+msgstr "A skipped buy keeps its <0/> in your wallet."
+
 #: apps/cowswap-frontend/src/common/pure/SafeWalletLink/index.tsx
 #: apps/cowswap-frontend/src/legacy/components/ExplorerLink/index.tsx
 msgid "View on Safe"
@@ -4792,6 +4794,10 @@ msgstr "<0>Switch to {wrappedNativeSymbol}</0> or <1>Wrap {nativeSymbol} to {wra
 #~ msgid "Estimated bridge transaction time: {bridgeEstimatedTime} minutes"
 #~ msgstr "Estimated bridge transaction time: {bridgeEstimatedTime} minutes"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
+#~ msgid "Expected per sell"
+#~ msgstr "Expected per sell"
+
 #: apps/cowswap-frontend/src/common/containers/CoWAmmBanner/index.tsx
 msgid "Booooost APR gas-free!"
 msgstr "Booooost APR gas-free!"
@@ -5063,6 +5069,7 @@ msgid "Fill or kill"
 msgstr "Fill or kill"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaRateSummary.container.tsx
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
 msgid "Minimum per buy"
 msgstr "Minimum per buy"
 
@@ -5769,8 +5776,8 @@ msgid "Visit the graffiti wall"
 msgstr "Visit the graffiti wall"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
-msgid "Minimum per trade"
-msgstr "Minimum per trade"
+#~ msgid "Minimum per trade"
+#~ msgstr "Minimum per trade"
 
 #: apps/cowswap-frontend/src/pages/graffiti/StartOverlay.pure.tsx
 #~ msgid "⛶ fullscreen"
@@ -6209,6 +6216,10 @@ msgstr "Simulation:"
 #~ msgid "Locked limits - lock or unlock prices for finer control, the order does the rest"
 #~ msgstr "Locked limits - lock or unlock prices for finer control, the order does the rest"
 
+#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
+msgid "Expected per buy"
+msgstr "Expected per buy"
+
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 #~ msgid "{minutes, plural, one {minute} few {minutes} many {minutes} other {minutes}}"
 #~ msgstr "{minutes, plural, one {minute} few {minutes} many {minutes} other {minutes}}"
@@ -6268,6 +6279,10 @@ msgstr "Wait & save: <0>{volumeFeeSavedFiat}</0> saved on the volume fee"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 msgid "saved"
 msgstr "saved"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaRateSummary.container.tsx
+msgid "Total costs {fee}"
+msgstr "Total costs {fee}"
 
 #: apps/cowswap-frontend/src/modules/hooksStore/containers/HookRegistryList/index.tsx
 msgid "Hook Store"
@@ -7183,6 +7198,10 @@ msgstr "Advanced chart"
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappIframeReview/index.tsx
 #~ msgid "Only confirm if you trust this dapp and recognize the target contract and calldata below."
 #~ msgstr "Only confirm if you trust this dapp and recognize the target contract and calldata below."
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaNetworkCosts.container.tsx
+#~ msgid "({cost} per sell) + setup gas"
+#~ msgstr "({cost} per sell) + setup gas"
 
 #: apps/cowswap-frontend/src/modules/trade/pure/SolanaSigningWindowExpired/index.tsx
 msgid "No order was submitted"
@@ -8543,6 +8562,10 @@ msgstr "{TOKEN_SYMBOL} left {left}"
 msgid "{seconds, plural, one {#s} few {#s} many {#s} other {#s}}"
 msgstr "{seconds, plural, one {#s} few {#s} many {#s} other {#s}}"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
+#~ msgid "Minimum per sell"
+#~ msgstr "Minimum per sell"
+
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 msgid "Transfer simulation of native currency failed. This is likely due to the current unsupported state of smart contract wallets."
 msgstr "Transfer simulation of native currency failed. This is likely due to the current unsupported state of smart contract wallets."
@@ -9124,6 +9147,12 @@ msgstr "Out of range"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/OrderIntent.tsx
 msgid "{sellTokenPart} for at least {buyTokenPart} to {recipientPart}"
 msgstr "{sellTokenPart} for at least {buyTokenPart} to {recipientPart}"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaRateSummary.container.tsx
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
+msgid "The least you will receive after costs for each completed buy."
+msgstr "The least you will receive after costs for each completed buy."
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/Settings/LimitOrdersSettings.pure.tsx
 #: apps/cowswap-frontend/src/modules/swap/containers/SwapWidget/index.tsx
@@ -10060,8 +10089,8 @@ msgid "Your trade will be executed in 2 stops. First, you swap on <0>{COW_PROTOC
 msgstr "Your trade will be executed in 2 stops. First, you swap on <0>{COW_PROTOCOL_NAME} (Stop 1)</0>, then you bridge via <1>{providerInfoName} (Stop 2)</1>."
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaNetworkCosts.container.tsx
-msgid "({cost} per trade) + setup gas"
-msgstr "({cost} per trade) + setup gas"
+#~ msgid "({cost} per trade) + setup gas"
+#~ msgstr "({cost} per trade) + setup gas"
 
 #: apps/cowswap-frontend/src/common/utils/assertProviderNetwork.ts
 #~ msgid "Wallet chainId differs from app chainId. Wallet: {networkString}, App: {chainId}. Action: {description}"
@@ -10339,6 +10368,10 @@ msgstr "Cancellation rejected in your multisig"
 #: apps/cowswap-frontend/src/modules/priceChart/pure/PriceChartHeader.tsx
 msgid "Chart metric"
 msgstr "Chart metric"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaNetworkCosts.container.tsx
+msgid "({cost} per buy) + setup gas"
+msgstr "({cost} per buy) + setup gas"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverAuctionResult/SolverAuctionRow/SolverAuctionRow.pure.tsx
 msgid "Why {name} won"
@@ -11105,6 +11138,10 @@ msgstr "The first part of your TWAP order will become active as soon as you conf
 #: apps/cowswap-frontend/src/pages/graffiti/StartOverlay.pure.tsx
 msgid "Connect first: painting burns {TOKEN_SYMBOL} from your wallet."
 msgstr "Connect first: painting burns {TOKEN_SYMBOL} from your wallet."
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaRateSummary.container.tsx
+#~ msgid "Total costs"
+#~ msgstr "Total costs"
 
 #: apps/cowswap-frontend/src/pages/error/AnySwapAffectedUsers/index.tsx
 msgid "In order to protect your funds, you will need to remove the approval on this contract."

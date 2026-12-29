@@ -1,4 +1,4 @@
-import { STABLECOINS } from '@cowprotocol/common-const'
+import { STABLECOINS, USD_STABLECOINS } from '@cowprotocol/common-const'
 import { isSupportedChainId } from '@cowprotocol/common-utils'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 import { Fraction, safeFromRawAmount, type CurrencyAmount, type Token } from '@cowprotocol/currency'
@@ -34,6 +34,12 @@ export function getDcaPriceSide(sell?: Token, buy?: Token, buyPerSell?: Fraction
   if (stablecoins.has(getAddressKey(sell.address))) return 'cap'
   if (stablecoins.has(getAddressKey(buy.address))) return 'floor'
   return buyPerSell?.greaterThan(1) ? 'floor' : 'cap'
+}
+
+export function isUsdStablecoin(token?: Token): boolean {
+  return (
+    !!token && isSupportedChainId(token.chainId) && USD_STABLECOINS[token.chainId].has(getAddressKey(token.address))
+  )
 }
 
 export function parseDcaPrice(value: string): Fraction | undefined {

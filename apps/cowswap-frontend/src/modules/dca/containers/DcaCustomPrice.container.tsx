@@ -60,17 +60,19 @@ export function DcaCustomPrice({
         />
         <DcaPriceUnit token={quote} unit={unit} canSwitch={canEditUsd || isUsd} onChange={setUnit} />
       </styledEl.PriceInput>
-      <styledEl.PriceEquivalent>
-        {isUsd ? (
-          price && (
-            <>
-              ~{price.toSignificant(6)} {quote?.symbol}
-            </>
-          )
-        ) : (
-          <FiatAmount amount={usdValue} />
-        )}
-      </styledEl.PriceEquivalent>
+      {(isUsd || usdValue) && (
+        <styledEl.PriceEquivalent>
+          {isUsd ? (
+            price && (
+              <>
+                ~{price.toSignificant(6)} {quote?.symbol}
+              </>
+            )
+          ) : (
+            <FiatAmount amount={usdValue} />
+          )}
+        </styledEl.PriceEquivalent>
+      )}
     </styledEl.CustomPriceField>
   )
 }

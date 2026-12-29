@@ -53,8 +53,8 @@ export function DcaLimitDetails({
       <ReviewOrderModalAmountRow
         highlighted
         amount={minimumPerTrade}
-        label={t`Minimum per trade`}
-        tooltip={t`The least you will receive after costs for each completed trade.`}
+        label={t`Minimum per buy`}
+        tooltip={t`The least you will receive after costs for each completed buy.`}
       />
       <styledEl.LimitNote>
         {isCap ? (
@@ -68,7 +68,7 @@ export function DcaLimitDetails({
         )}
         <br />
         <Trans>
-          A skipped trade keeps its <TokenAmount amount={sellEach} tokenSymbol={sellEach.currency} /> in your wallet.
+          A skipped buy keeps its <TokenAmount amount={sellEach} tokenSymbol={sellEach.currency} /> in your wallet.
         </Trans>
       </styledEl.LimitNote>
     </>

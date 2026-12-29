@@ -12,6 +12,7 @@ import * as styledEl from './styled'
 export interface TradeRatesProps {
   rateInfoParams: RateInfoParams
   totalCosts: CurrencyAmount<Currency> | null
+  keepTotalVisible?: boolean
   isFeeDetailsOpen: boolean
   toggleAccordion: () => void
   children?: ReactNode
@@ -31,6 +32,7 @@ export function TradeTotalCostsDetails(props: TradeRatesProps): ReactNode {
       rateInfo={<RateInfo noLabel={true} stylized={true} rateInfoParams={rateInfoParams} fontSize={13} fontBold />}
       feeUsdTotalAmount={totalCostsUsd}
       feeTotalAmount={totalCosts}
+      keepTotalVisible={props.keepTotalVisible}
       open={isFeeDetailsOpen}
       onToggle={toggleAccordion}
       feeWrapper={feeWrapper}

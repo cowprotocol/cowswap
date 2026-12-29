@@ -5,7 +5,7 @@ import { type Fraction, Rounding, type Token } from '@cowprotocol/currency'
 
 import { useUsdPrice } from 'modules/usdAmount'
 
-import { parseDcaPrice } from '../utils/dcaPriceLimit.utils'
+import { isUsdStablecoin, parseDcaPrice } from '../utils/dcaPriceLimit.utils'
 
 export function useDcaPriceInput(
   quote: Token | undefined,
@@ -24,7 +24,7 @@ export function useDcaPriceInput(
 } {
   const [unit, setUnit] = useState<'token' | 'usd'>('token')
   const [usdInput, setUsdInput] = useState<{ value: string; tokenValue: string }>()
-  const tokenUsdPrice = useUsdPrice(quote)?.price
+  const tokenUsdPrice = useUsdPrice(isUsdStablecoin(quote) ? undefined : quote)?.price
   const usdRate = tokenUsdPrice && FractionUtils.fromPrice(tokenUsdPrice)
   const canEditUsd = usdRate?.greaterThan(0) === true
   const usdValue = canEditUsd ? price?.multiply(usdRate) : undefined

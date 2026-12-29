@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 
 import type { CurrencyAmount, Token } from '@cowprotocol/currency'
 
-import { useLingui } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 
 import {
   TradeRows,
@@ -33,6 +33,8 @@ export function DcaRateSummary({ minimum, quote, tradeCount: count }: DcaRateSum
       <TradeTotalCostsDetails
         rateInfoParams={rateInfoParams}
         totalCosts={getTotalCosts(quote).multiply(count)}
+        keepTotalVisible
+        feeWrapper={renderTotalCosts}
         isFeeDetailsOpen={open}
         toggleAccordion={() => setOpen(!open)}
       >
@@ -45,10 +47,18 @@ export function DcaRateSummary({ minimum, quote, tradeCount: count }: DcaRateSum
           <ReviewOrderModalAmountRow
             amount={minimum}
             label={t`Minimum per buy`}
-            tooltip={t`The least you will receive after costs for each completed trade.`}
+            tooltip={t`The least you will receive after costs for each completed buy.`}
           />
         )}
       </TradeTotalCostsDetails>
     </TradeRows>
+  )
+}
+
+function renderTotalCosts(fee: ReactNode): ReactNode {
+  return (
+    <span>
+      <Trans>Total costs {fee}</Trans>
+    </span>
   )
 }
