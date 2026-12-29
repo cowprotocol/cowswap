@@ -23,10 +23,9 @@
       "configurations": {}
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/hook-dapp-lib/**/*.ts"]
+        "command": "bun lint --no-script --no-native-plugin-rules 'libs/hook-dapp-lib/**/*.ts'"
       }
     },
     "test": {

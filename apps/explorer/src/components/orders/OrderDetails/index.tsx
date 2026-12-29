@@ -64,7 +64,7 @@ function useQueryViewParams(): string {
 
 // TODO: Break down this large function into smaller functions
 // TODO: Reduce function complexity by extracting logic
-// eslint-disable-next-line complexity
+/* eslint-disable complexity */
 const tabItems = (
   chainId: SupportedChainId,
   _order: Order | null,
@@ -159,6 +159,7 @@ const tabItems = (
 
   return [overviewTab, fillsTab]
 }
+/* eslint-enable complexity */
 
 function enrichOrderFromTrades(order: Order | null, trades: Trade[], hasMultipleTrades: boolean): Order | null {
   if (order && trades.length === 1 && !hasMultipleTrades) {
