@@ -30,9 +30,13 @@ export function DcaTopUp({ schedule, funded, balance }: DcaTopUpProps): ReactNod
     i18n.locale,
     startTime ? DCA_START_FORMAT : { month: 'short', day: 'numeric' },
   )
-  return (
+  return startTime ? (
     <Trans>
-      Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before {date}.
+      Your {balance} {token} covers {fundedTrades} of {numOfParts} buys. Add {token} before {date}.
+    </Trans>
+  ) : (
+    <Trans>
+      Your {balance} {token} covers {fundedTrades} of {numOfParts} buys, so add {token} before {date}.
     </Trans>
   )
 }

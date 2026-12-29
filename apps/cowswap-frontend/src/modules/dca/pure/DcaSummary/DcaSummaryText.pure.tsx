@@ -18,29 +18,27 @@ export function DcaSummaryText({ schedule, cadenceKey, side, sellSymbol, buySymb
   const { i18n } = useLingui()
   const cadence = i18n._(CADENCE_SUMMARY[cadenceKey])
   const parts = schedule.orderFields.numOfParts
-  const maxSpend = schedule.orderFields.sellAmount.toSignificant(8)
-  const sellEach = schedule.orderFields.sellAmount.divide(parts).toSignificant(8)
+  const maxSpend = schedule.orderFields.sellAmount.toSignificant(8, { groupSeparator: ',' })
+  const sellEach = schedule.orderFields.sellAmount.divide(parts).toSignificant(8, { groupSeparator: ',' })
   const endDate = new Date(schedule.validTo * 1000).toLocaleDateString(i18n.locale, { month: 'short', day: 'numeric' })
   const { startTime } = schedule.orderFields
   const start = startTime ? new Date(startTime * 1000).toLocaleString(i18n.locale, DCA_START_FORMAT) : null
-  const timing = start ? (
+  const subject = start ? (
     <Trans>
-      starting <strong>{start}</strong>, until about <strong>{endDate}</strong>
+      From <strong>{start}</strong> (your time), you
     </Trans>
   ) : (
-    <Trans>
-      until about <strong>{endDate}</strong>
-    </Trans>
+    <Trans>You</Trans>
   )
   return (
     <styledEl.SummaryText>
       {side === 'floor' ? (
         <Trans>
-          You sell{' '}
+          {subject} sell{' '}
           <strong>
             {sellEach} {sellSymbol} {cadence}, {parts} times
           </strong>{' '}
-          for {buySymbol}, {timing}. You sell at most{' '}
+          for {buySymbol}, until about <strong>{endDate}</strong>. You sell at most{' '}
           <strong>
             {maxSpend} {sellSymbol}
           </strong>
@@ -48,11 +46,11 @@ export function DcaSummaryText({ schedule, cadenceKey, side, sellSymbol, buySymb
         </Trans>
       ) : (
         <Trans>
-          You buy {buySymbol} with{' '}
+          {subject} buy {buySymbol} with{' '}
           <strong>
             {sellEach} {sellSymbol} {cadence}, {parts} times
           </strong>
-          , {timing}. You spend at most{' '}
+          , until about <strong>{endDate}</strong>. You spend at most{' '}
           <strong>
             {maxSpend} {sellSymbol}
           </strong>

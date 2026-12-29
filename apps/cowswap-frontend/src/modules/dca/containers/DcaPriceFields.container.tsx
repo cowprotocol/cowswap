@@ -52,7 +52,8 @@ export function DcaPriceFields({
   const presets = isCap ? [25, 50, 100] : [20, 30, 50]
   const updateLimit = (value: string, preset?: number, isTypedValue?: boolean, enteredInUsd?: boolean): void =>
     setDraft({ ...draft, limit: { pair, side, value, preset, isTypedValue, enteredInUsd } })
-  const price = limitPrice?.toSignificant(6)
+  const raw = limitPrice?.toSignificant(6) ?? ''
+  const price = formatPrice(limitPrice)
   const delta = getPriceDelta(limitPrice, marketPrice)
   const warning = selected === 'custom' ? getPriceWarning(delta, isCap) : undefined
 
@@ -68,7 +69,7 @@ export function DcaPriceFields({
             ...presets.map((value) => ({ value, label: `${isCap ? '+' : '−'}${value}%` })),
             { value: 'custom', label: t`Custom` },
           ]}
-          onChange={(next) => updateLimit(next === 'custom' ? (price ?? '') : '', next === 'custom' ? undefined : next)}
+          onChange={(next) => (next === 'custom' ? updateLimit(raw) : updateLimit('', next))}
         />
       </layoutStyles.ScheduleRow>
       {selected === 'custom' && (
@@ -90,7 +91,7 @@ export function DcaPriceFields({
               percent={warning.percent}
               price={price}
               quote={quote}
-              marketPrice={formatInputAmount(marketPrice)}
+              marketPrice={formatPrice(marketPrice)}
               buySymbol={buyToken?.symbol}
               onUsePreset={() => updateLimit('', presets[0])}
             />
@@ -119,7 +120,7 @@ export function DcaPriceFields({
             </Trans>
           ) : (
             <Trans>
-              A sell is skipped below{' '}
+              A sale is skipped below{' '}
               <strong>
                 {price} {quote}
               </strong>
@@ -130,6 +131,10 @@ export function DcaPriceFields({
       )}
     </styledEl.Price>
   )
+}
+
+function formatPrice(price: Fraction | undefined): string {
+  return price?.toSignificant(6, { groupSeparator: ',' }) ?? ''
 }
 
 function getPriceDelta(price: Fraction | undefined, market: Fraction | undefined): number | undefined {

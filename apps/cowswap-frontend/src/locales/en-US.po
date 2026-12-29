@@ -334,8 +334,8 @@ msgid "Total earned"
 msgstr "Total earned"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
-msgid "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, {timing}. You spend at most <1>{maxSpend} {sellSymbol}</1>."
-msgstr "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, {timing}. You spend at most <1>{maxSpend} {sellSymbol}</1>."
+#~ msgid "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, {timing}. You spend at most <1>{maxSpend} {sellSymbol}</1>."
+#~ msgstr "You buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, {timing}. You spend at most <1>{maxSpend} {sellSymbol}</1>."
 
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 #~ msgid "day"
@@ -412,6 +412,10 @@ msgstr "higher APR available for your {poolName} pool:"
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookListsTabs/index.tsx
 msgid "My Custom Hooks ({customHooksCount})"
 msgstr "My Custom Hooks ({customHooksCount})"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+msgid "From <0>{start}</0> (your time), you"
+msgstr "From <0>{start}</0> (your time), you"
 
 #. placeholder {0}: Math.round(intervalSeconds / 60)
 #: apps/cowswap-frontend/src/modules/swap/containers/WaitAndSaveRow/WaitAndSaveRow.container.tsx
@@ -515,6 +519,11 @@ msgstr "Start boooosting your yield!"
 #~ msgid "replaced"
 #~ msgstr "replaced"
 
+#. placeholder {0}: Number(funded)
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaBalance.pure.tsx
+msgid "{0, plural, one {covers # buy} other {covers # buys}}"
+msgstr "{0, plural, one {covers # buy} other {covers # buys}}"
+
 #. Followed by the bridge provider name
 #: apps/cowswap-frontend/src/modules/bridge/pure/StopStatus/index.tsx
 msgid "Bridge via"
@@ -579,6 +588,10 @@ msgstr "Free tokens, one per pixel you paint"
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderModal/AffiliateTradeCodeForm.tsx
 msgid "You've been referred - here's your reward"
 msgstr "You've been referred - here's your reward"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaConfirmDetails.container.tsx
+msgid "Top up now for the first buy. You can still set up this plan."
+msgstr "Top up now for the first buy. You can still set up this plan."
 
 #: apps/cowswap-frontend/src/modules/tokensList/containers/SelectTokenWidget/hooks/useWidgetMetadata.ts
 msgid "From network"
@@ -855,6 +868,10 @@ msgstr "Solana charges a one-time deposit to open your {tokenLabel} account, whi
 #: apps/cowswap-frontend/src/modules/accountProxy/hooks/useRecoverFundsCallback.ts
 #~ msgid "Recover funds from {ACCOUNT_PROXY_LABEL}"
 #~ msgstr "Recover funds from {ACCOUNT_PROXY_LABEL}"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+#~ msgid "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, until about <1>{endDate}</1>. You sell at most <2>{maxSpend} {sellSymbol}</2>."
+#~ msgstr "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, until about <1>{endDate}</1>. You sell at most <2>{maxSpend} {sellSymbol}</2>."
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSchedule/DcaCustomDuration.pure.tsx
 msgid "Length in months"
@@ -1263,8 +1280,8 @@ msgid "Scheduled"
 msgstr "Scheduled"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
-msgid "Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before {date}."
-msgstr "Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before {date}."
+#~ msgid "Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before {date}."
+#~ msgstr "Your balance covers {fundedTrades} out of {numOfParts} buys, so add {token} before {date}."
 
 #: apps/cowswap-frontend/src/modules/trade/hooks/useGetConfirmButtonLabel.ts
 msgid "Approve and Swap"
@@ -1867,6 +1884,10 @@ msgstr "TWAP orders"
 msgid "Unsupported token"
 msgstr "Unsupported token"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+msgid "{subject} sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, until about <1>{endDate}</1>. You sell at most <2>{maxSpend} {sellSymbol}</2>."
+msgstr "{subject} sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, until about <1>{endDate}</1>. You sell at most <2>{maxSpend} {sellSymbol}</2>."
+
 #: apps/cowswap-frontend/src/modules/swap/pure/SmartContractReceiverWarning/index.tsx
 msgid "is on {chainName} network"
 msgstr "is on {chainName} network"
@@ -2136,8 +2157,8 @@ msgid "Transaction cancelled"
 msgstr "Transaction cancelled"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
-msgid "until about <0>{endDate}</0>"
-msgstr "until about <0>{endDate}</0>"
+#~ msgid "until about <0>{endDate}</0>"
+#~ msgstr "until about <0>{endDate}</0>"
 
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/SwapResultContent/contents.tsx
 msgid "Surplus received"
@@ -2280,6 +2301,10 @@ msgstr "Proposal 1"
 msgid "Edit code"
 msgstr "Edit code"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+msgid "{subject} buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
+msgstr "{subject} buy {buySymbol} with <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0>, until about <1>{endDate}</1>. You spend at most <2>{maxSpend} {sellSymbol}</2>."
+
 #: apps/cowswap-frontend/src/modules/accountProxy/containers/AccountProxiesPage/AccountProxiesPage.container.tsx
 msgid "Select an {accountProxyLabelString} to check for available refunds {chain}"
 msgstr "Select an {accountProxyLabelString} to check for available refunds {chain}"
@@ -2334,10 +2359,9 @@ msgstr "✏ paint more"
 msgid "Gas-free"
 msgstr "Gas-free"
 
-#. placeholder {0}: Number(funded)
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaBalance.pure.tsx
-msgid "{0, plural, one {covers # trade} other {covers # trades}}"
-msgstr "{0, plural, one {covers # trade} other {covers # trades}}"
+#~ msgid "{0, plural, one {covers # trade} other {covers # trades}}"
+#~ msgstr "{0, plural, one {covers # trade} other {covers # trades}}"
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderActivityTable.tsx
 msgid "Eligible volume"
@@ -2816,6 +2840,10 @@ msgstr "Cancelled orders"
 msgid "On-chain cancellations require a regular on-chain transaction and cost gas."
 msgstr "On-chain cancellations require a regular on-chain transaction and cost gas."
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaConfirmDetails.container.tsx
+#~ msgid "The total if every buy fills. Skipped buys do not increase later buys."
+#~ msgstr "The total if every buy fills. Skipped buys do not increase later buys."
+
 #: apps/cowswap-frontend/src/modules/bridge/pure/StopStatus/index.tsx
 #~ msgid "Swap failed"
 #~ msgstr "Swap failed"
@@ -2847,6 +2875,10 @@ msgstr "Great!"
 #: apps/cowswap-frontend/src/modules/bridge/pure/ProxyAccountBanner/index.tsx
 msgid "View your private {accountProxyLabelString}"
 msgstr "View your private {accountProxyLabelString}"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaScheduleDetails.pure.tsx
+#~ msgid "The first buy can fill once its trading window opens."
+#~ msgstr "The first buy can fill once its trading window opens."
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/helpers.ts
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/SurplusModal.tsx
@@ -3477,8 +3509,8 @@ msgid "Order partially filled"
 msgstr "Order partially filled"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
-msgid "starting <0>{start}</0>, until about <1>{endDate}</1>"
-msgstr "starting <0>{start}</0>, until about <1>{endDate}</1>"
+#~ msgid "starting <0>{start}</0>, until about <1>{endDate}</1>"
+#~ msgstr "starting <0>{start}</0>, until about <1>{endDate}</1>"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Content/NoOrders/OrdersTableNoOrdersContent.utils.tsx
 msgid "Time to create a new one!"
@@ -5559,6 +5591,10 @@ msgstr "Trade alerts enabled"
 #~ msgid "Your swap expires and will not execute if it is pending for longer than the selected duration.<0/><1/>{INPUT_OUTPUT_EXPLANATION}"
 #~ msgstr "Your swap expires and will not execute if it is pending for longer than the selected duration.<0/><1/>{INPUT_OUTPUT_EXPLANATION}"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+#~ msgid "Your {balance} {token} covers 0 of {numOfParts} buys. Buys are skipped until you add {token}."
+#~ msgstr "Your {balance} {token} covers 0 of {numOfParts} buys. Buys are skipped until you add {token}."
+
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderOnboard.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderRewardsRow.tsx
 msgid "Add code"
@@ -5648,8 +5684,8 @@ msgid "CoW Swap does not support all tokens. Some tokens use Token-2022 extensio
 msgstr "CoW Swap does not support all tokens. Some tokens use Token-2022 extensions, such as transfer fees, which do not operate optimally with CoW Protocol."
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
-msgid "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, {timing}. You sell at most <1>{maxSpend} {sellSymbol}</1>."
-msgstr "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, {timing}. You sell at most <1>{maxSpend} {sellSymbol}</1>."
+#~ msgid "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, {timing}. You sell at most <1>{maxSpend} {sellSymbol}</1>."
+#~ msgstr "You sell <0>{sellEach} {sellSymbol} {cadence}, {parts} times</0> for {buySymbol}, {timing}. You sell at most <1>{maxSpend} {sellSymbol}</1>."
 
 #: libs/hook-dapp-lib/src/hookDappsRegistry.ts
 #~ msgid "Aave Collateral Swap"
@@ -5724,6 +5760,10 @@ msgstr "Switch to Ethereum"
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/AddCustomHookForm/constants.tsx
 msgid "Invalid URL: No manifest.json file found. Please check the URL and try again."
 msgstr "Invalid URL: No manifest.json file found. Please check the URL and try again."
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+msgid "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys. Add {token} before {date}."
+msgstr "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys. Add {token} before {date}."
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/ReferralCodeModal/controller.helpers.tsx
 #~ msgid "Your wallet is eligible for rewards. After your first trade, the referral code will bind and stay active for the program window."
@@ -6336,6 +6376,10 @@ msgstr "Use +25%"
 msgid "Wait & save: <0>{volumeFeeSavedFiat}</0> saved on the volume fee"
 msgstr "Wait & save: <0>{volumeFeeSavedFiat}</0> saved on the volume fee"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaBalance.pure.tsx
+msgid "covers all {numOfParts} buys"
+msgstr "covers all {numOfParts} buys"
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 msgid "saved"
 msgstr "saved"
@@ -6918,6 +6962,10 @@ msgstr "Deprecated network"
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 #~ msgid "Your {tokenSymbol} was sent to {recipientLabel}. <0>{explorerTitle} ↗</0>"
 #~ msgstr "Your {tokenSymbol} was sent to {recipientLabel}. <0>{explorerTitle} ↗</0>"
+
+#: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
+msgid "Sit tight! We’re getting your plan ready"
+msgstr "Sit tight! We’re getting your plan ready"
 
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/QuoteBridgeContent/index.tsx
 #: apps/cowswap-frontend/src/modules/bridge/pure/contents/QuoteSwapContent/index.tsx
@@ -8200,6 +8248,10 @@ msgstr "Your wallet is eligible for rewards. After your first trade, the referra
 msgid "Update Pre-hook"
 msgstr "Update Pre-hook"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaFunding.container.tsx
+#~ msgid "Your {available} {symbol} covers 1 of {numOfParts} buys. Did you mean to split your balance? <0>Sell {amount} {symbol} each time</0>"
+#~ msgstr "Your {available} {symbol} covers 1 of {numOfParts} buys. Did you mean to split your balance? <0>Sell {amount} {symbol} each time</0>"
+
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
 msgid "Max price vs market"
 msgstr "Max price vs market"
@@ -8508,10 +8560,9 @@ msgstr "Edit"
 #~ msgid "Order Expiration"
 #~ msgstr "Order Expiration"
 
-#. placeholder {0}: props.numOfParts
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaScheduleDetails.pure.tsx
-msgid "{0, plural, one {# trade} other {# trades}}, {cadence}"
-msgstr "{0, plural, one {# trade} other {# trades}}, {cadence}"
+#~ msgid "{0, plural, one {# trade} other {# trades}}, {cadence}"
+#~ msgstr "{0, plural, one {# trade} other {# trades}}, {cadence}"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
 msgid "Use −20%"
@@ -8685,6 +8736,10 @@ msgstr "📍 drag the frame to position it, then ✓ draw here (or press Enter)"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderEstimatedExecutionPrice/OrderEstimatedExecutionPrice.pure.tsx
 msgid "of your sell amount! Therefore, your order is unlikely to execute."
 msgstr "of your sell amount! Therefore, your order is unlikely to execute."
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+#~ msgid "Starts <0>{start}</0> (your time). "
+#~ msgstr "Starts <0>{start}</0> (your time). "
 
 #: libs/hook-dapp-lib/src/hookDappsRegistry.ts
 #~ msgid "This hook allows you to easily set up vesting contracts with LlamaPay. Enter the recipient’s address or ENS name, then choose how much to transfer: the token buy will be automatically detected by the hook and the contracts will be linked to your LlamaPay dashboard for seamless tracking."
@@ -9529,8 +9584,8 @@ msgid "Network compatibility error"
 msgstr "Network compatibility error"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
-msgid "A sell is skipped below <0>{price} {quote}</0>."
-msgstr "A sell is skipped below <0>{price} {quote}</0>."
+#~ msgid "A sell is skipped below <0>{price} {quote}</0>."
+#~ msgstr "A sell is skipped below <0>{price} {quote}</0>."
 
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 msgid "The order signature is invalid. Check whether your Wallet app supports off-chain signing."
@@ -9673,6 +9728,10 @@ msgstr "Swapping on"
 #: apps/cowswap-frontend/src/legacy/components/swap/UnsupportedCurrencyFooter/index.tsx
 msgid "For more information, please refer to the <0>FAQ</0>."
 msgstr "For more information, please refer to the <0>FAQ</0>."
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
+msgid "You"
+msgstr "You"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 #~ msgid "month"
@@ -10311,8 +10370,8 @@ msgid "This trade has a price impact of at least {pct}%."
 msgstr "This trade has a price impact of at least {pct}%."
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaConfirmDetails.container.tsx
-msgid "Top up now for the first trade. You can still set up this plan."
-msgstr "Top up now for the first trade. You can still set up this plan."
+#~ msgid "Top up now for the first trade. You can still set up this plan."
+#~ msgstr "Top up now for the first trade. You can still set up this plan."
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderExpiryBanner.tsx
 msgid "Your referral code expired on {rewardsEndLabel}."
@@ -10772,6 +10831,11 @@ msgstr "You sold"
 msgid "Your order expired"
 msgstr "Your order expired"
 
+#. placeholder {0}: props.numOfParts
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaScheduleDetails.pure.tsx
+msgid "{0, plural, one {# buy} other {# buys}}, {cadence}"
+msgstr "{0, plural, one {# buy} other {# buys}}, {cadence}"
+
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/AddCustomHookForm/index.tsx
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/AddCustomHookForm/index.tsx
 msgid "Add custom hook"
@@ -10912,8 +10976,8 @@ msgid "Creating Order"
 msgstr "Creating Order"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
-msgid "CoW Swap will show your DCA plan here after confirmation."
-msgstr "CoW Swap will show your DCA plan here after confirmation."
+#~ msgid "CoW Swap will show your DCA plan here after confirmation."
+#~ msgstr "CoW Swap will show your DCA plan here after confirmation."
 
 #: apps/cowswap-frontend/src/pages/graffiti/SidebarSections.pure.tsx
 msgid "Drawing"
@@ -12036,6 +12100,10 @@ msgstr "Dismiss TWAP announcement"
 msgid "Ends"
 msgstr "Ends"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+msgid "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys, so add {token} before {date}."
+msgstr "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys, so add {token} before {date}."
+
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSchedule/DcaDurationFields.pure.tsx
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSchedule/DcaDurationFields.pure.tsx
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSchedule/DcaDurationFields.pure.tsx
@@ -12598,8 +12666,8 @@ msgid "The amount you should expect to receive at the next payout, if no further
 msgstr "The amount you should expect to receive at the next payout, if no further volume is generated."
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaBalance.pure.tsx
-msgid "covers all {numOfParts} trades"
-msgstr "covers all {numOfParts} trades"
+#~ msgid "covers all {numOfParts} trades"
+#~ msgstr "covers all {numOfParts} trades"
 
 #: apps/cowswap-frontend/src/utils/orderUtils/parseOrder.ts
 msgid "Creation transaction"
@@ -12697,6 +12765,10 @@ msgstr "Learn more"
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaScheduleFields.container.tsx
 msgid "Week"
 msgstr "Week"
+
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
+msgid "A sale is skipped below <0>{price} {quote}</0>."
+msgstr "A sale is skipped below <0>{price} {quote}</0>."
 
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/HighFeeWarning/highFeeWarningHelpers.ts
 msgid "Swap and bridge costs are at least {formattedFeePercentage}% of the swap amount"

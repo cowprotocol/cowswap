@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 
+import { formatTokenAmount } from '@cowprotocol/common-utils'
 import { CurrencyAmount, type Currency } from '@cowprotocol/currency'
 
 import { Trans } from '@lingui/react/macro'
@@ -27,15 +28,15 @@ export function DcaFunding({ balance, schedule, funded }: DcaFundingProps): Reac
 
   const warning = (funded === 0n && !schedule.orderFields.startTime) || !!split
   const symbol = balance.currency.symbol
-  const amount = split?.toExact()
-
-  const available = balance.toExact()
+  const amount =
+    split && split.quotient >= split.decimalScale && split.currency.decimals > 2 ? split.toFixed(2) : split?.toExact()
+  const available = formatTokenAmount(balance)
   return (
     <styledEl.FundingStrip data-tone={warning ? 'warning' : 'info'}>
-      {split?.greaterThan(0n) ? (
+      {amount && split?.greaterThan(0n) ? (
         <Trans>
           Your {available} {symbol} covers 1 of {numOfParts} buys. Did you mean {available} {symbol} in total?{' '}
-          <styledEl.StripAction type="button" onClick={() => onUserInput(Field.INPUT, split.toExact())}>
+          <styledEl.StripAction type="button" onClick={() => onUserInput(Field.INPUT, amount)}>
             Sell {amount} {symbol} each time
           </styledEl.StripAction>
         </Trans>

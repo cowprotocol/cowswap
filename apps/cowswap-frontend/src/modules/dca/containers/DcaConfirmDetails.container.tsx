@@ -78,7 +78,7 @@ export function DcaConfirmDetails({
       </ConfirmDetailsItem>
       {review.funded === 0n && !order.startTime && (
         <styledEl.LimitNote>
-          <Trans>Top up now for the first trade. You can still set up this plan.</Trans>
+          <Trans>Top up now for the first buy. You can still set up this plan.</Trans>
         </styledEl.LimitNote>
       )}
       <ConfirmDetailsItem label={t`In your wallet`} tooltip={t`Approving spending does not transfer your tokens.`}>

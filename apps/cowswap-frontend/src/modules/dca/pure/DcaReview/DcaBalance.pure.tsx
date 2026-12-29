@@ -18,9 +18,9 @@ export function DcaBalance({ balance, funded, numOfParts }: DcaBalanceProps): Re
     <span>
       <TokenAmount amount={balance} tokenSymbol={balance.currency} />,{' '}
       {funded >= BigInt(numOfParts) ? (
-        <Trans>covers all {numOfParts} trades</Trans>
+        <Trans>covers all {numOfParts} buys</Trans>
       ) : (
-        <Plural value={Number(funded)} one="covers # trade" other="covers # trades" />
+        <Plural value={Number(funded)} one="covers # buy" other="covers # buys" />
       )}
     </span>
   )

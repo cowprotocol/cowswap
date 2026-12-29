@@ -30,7 +30,7 @@ export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boo
     setFeeWarningAccepted(false)
   }, [sellAmount, setup.pair, setup.interval, setup.tradeCount, setFeeWarningAccepted])
   const highFee = setup.quote && isHighFee && feePercentage
-  const percent = highFee ? highFee.toFixed(2) : undefined
+  const percent = highFee ? highFee.toFixed(0) : undefined
   const feeConsent =
     percent && !setup.nativeSell ? (
       <InlineBanner

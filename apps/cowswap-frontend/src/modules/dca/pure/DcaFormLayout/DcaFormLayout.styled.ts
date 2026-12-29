@@ -4,8 +4,6 @@ import styled from 'styled-components/macro'
 
 import { TWAP_FIELD_ROW_STACK_MAX_WIDTH } from 'modules/twap'
 
-import { Price } from '../DcaPrice/DcaPrice.styled'
-
 export const Setup = styled.section`
   display: grid;
   gap: 8px;
@@ -33,7 +31,7 @@ export const PriceNote = styled.p`
   margin: 4px 0 8px;
   color: var(${UI.COLOR_TEXT_OPACITY_70});
 
-  ${Price} > & {
+  ${ScheduleRow} + & {
     padding-inline-start: 76px;
   }
 
@@ -50,9 +48,8 @@ export const dcaFieldRowStackCss = `
     gap: 4px;
   }
 
-  ${Price} > ${PriceNote} {
+  ${ScheduleRow} + ${PriceNote} {
     padding-inline-start: 0;
   }
-
 }
 `

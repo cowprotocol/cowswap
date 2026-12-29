@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useId } from 'react'
 
 import { type Fraction, type Token } from '@cowprotocol/currency'
 import { FiatAmount } from '@cowprotocol/ui'
@@ -33,7 +33,6 @@ export function DcaCustomPrice({
   const baseSymbol = base?.symbol
   const quoteSymbol = quote?.symbol
   const inputId = useId()
-  const [editing, setEditing] = useState(false)
   const { applyDollarValue, unit, setUnit, isStable, isUsd, usdValue, canEditUsd, displayValue, updatePrice } =
     useDcaPriceInput(quote, price, tokenValue, isCap, onChange)
 
@@ -51,20 +50,15 @@ export function DcaCustomPrice({
         )}
       </label>
       <styledEl.PriceInput $stable={isStable}>
+        {isUsd && <span aria-hidden="true">$</span>}
         <input
           id={inputId}
           inputMode="decimal"
           aria-label={isUsd ? t`Price in USD` : undefined}
-          value={
-            isStable && !editing
-              ? displayValue.replace(/^\d+/, (digits) => BigInt(digits).toLocaleString('en-US'))
-              : displayValue
-          }
-          onFocus={() => setEditing(true)}
-          onBlur={() => setEditing(false)}
+          value={groupPrice(displayValue)}
           placeholder="0.00"
           readOnly={isUsd && !canEditUsd}
-          onChange={(e) => updatePrice(e.target.value)}
+          onChange={(e) => handlePriceChange(e.currentTarget, e.nativeEvent as InputEvent, updatePrice)}
         />
         {isStable ? (
           <styledEl.PriceSymbol htmlFor={inputId}>{quote?.symbol}</styledEl.PriceSymbol>
@@ -77,7 +71,7 @@ export function DcaCustomPrice({
           {isUsd ? (
             price && (
               <>
-                ~{price.toSignificant(6)} {quote?.symbol}
+                ~{price.toSignificant(6, { groupSeparator: ',' })} {quote?.symbol}
               </>
             )
           ) : (
@@ -107,4 +101,29 @@ export function DcaCustomPrice({
       )}
     </styledEl.CustomPriceField>
   )
+}
+
+function groupPrice(value: string): string {
+  return value.replace(/^\d+/, (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ','))
+}
+
+function handlePriceChange(input: HTMLInputElement, event: InputEvent, updatePrice: (value: string) => void): void {
+  const raw = input.value.replaceAll(',', '')
+  if (raw.length > 100 || !/^\d*\.?\d*$/.test(raw)) return
+
+  const formatted = groupPrice(raw)
+  // Reject malformed pasted prices such as 1,50 instead of interpreting them as 150.
+  if (event.data?.includes(',') && input.value !== formatted) return
+  if (event.inputType === 'insertFromPaste' && input.value.includes(',') && input.value !== formatted) return
+
+  const caret = input.selectionStart ?? input.value.length
+  const digits = input.value.slice(0, caret).replaceAll(',', '').length
+  input.value = formatted
+  let position = 0
+  for (let count = 0; count < digits; position++) {
+    if (input.value[position] !== ',') count++
+  }
+  if (event.inputType === 'deleteContentForward' && formatted[position] === ',') position++
+  input.setSelectionRange(position, position)
+  updatePrice(raw)
 }

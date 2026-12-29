@@ -69,7 +69,11 @@ export const PriceInput = styled.div<{ $stable: boolean }>`
   min-width: 0;
   align-items: ${({ $stable }) => ($stable ? 'baseline' : 'center')};
   gap: 6px;
-  ${({ $stable }) => font($stable ? 'FONT_LARGEST' : 'FONT_LARGE', 'semibold')};
+  ${font('FONT_LARGEST', 'semibold')};
+
+  > span:first-child {
+    margin-inline-end: -6px;
+  }
 
   input {
     flex: ${({ $stable }) => ($stable ? '0 1 auto' : '1')};
@@ -147,11 +151,11 @@ export const PriceSlider = styled.div`
   }
 `
 
-export const PriceSliderTrack = styled.div<{ $warn: boolean }>`
+export const PriceSliderTrack = styled.div<{ $warn: boolean; $aboveRange: boolean }>`
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: var(--split) minmax(0, 1fr);
+  grid-template-columns: ${({ $aboveRange }) => ($aboveRange ? '100%' : 'var(--split)')} minmax(0, 1fr);
   border-radius: inherit;
   overflow: hidden;
   pointer-events: none;

@@ -392,9 +392,7 @@ export function getEoaTwapStepDescription(
       )
 
     case EoaTwapSigningSteps.SubmitTwap:
-      return options?.isDca
-        ? t`CoW Swap will show your DCA plan here after confirmation.`
-        : t`Sit tight! We're getting your order ready`
+      return options?.isDca ? t`Sit tight! We’re getting your plan ready` : t`Sit tight! We're getting your order ready`
 
     case EoaTwapSigningSteps.SubmitTwapSlow:
       return options?.isDca

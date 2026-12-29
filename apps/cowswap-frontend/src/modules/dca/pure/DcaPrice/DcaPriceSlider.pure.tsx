@@ -31,6 +31,7 @@ export function DcaPriceSlider({
   const pricePercent = priceDelta ?? 0
   const percent = pricePercent * direction
   const sliderPercent = Math.min(max, Math.max(0, Math.round(percent)))
+  const aboveRange = isCap && pricePercent > 100
   const valueLabel = `${pricePercent < 0 ? '−' : '+'}${Math.round(Math.abs(pricePercent))}%`
   const position = market ? sliderPercent / max : 0.5
   const showInvalidPrice = market && !price?.greaterThan(0)
@@ -43,7 +44,11 @@ export function DcaPriceSlider({
         data-disabled={!market || undefined}
         style={{ '--price-slider-position': position } as CSSProperties}
       >
-        <styledEl.PriceSliderTrack aria-hidden="true" $warn={showNearMarketWarning || (isCap && pricePercent > 100)}>
+        <styledEl.PriceSliderTrack
+          aria-hidden="true"
+          $warn={showNearMarketWarning || aboveRange}
+          $aboveRange={aboveRange}
+        >
           <span>{position >= MIN_LABEL_FRACTION && (isCap ? <Trans>Buys</Trans> : <Trans>Sells</Trans>)}</span>
           <span>{position <= 1 - MIN_LABEL_FRACTION && <Trans>Skipped</Trans>}</span>
         </styledEl.PriceSliderTrack>

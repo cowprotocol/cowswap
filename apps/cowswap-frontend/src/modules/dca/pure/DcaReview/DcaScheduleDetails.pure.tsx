@@ -27,7 +27,7 @@ export function DcaScheduleDetails(props: DcaScheduleDetailsProps): ReactNode {
     <>
       <styledEl.TwapSplitTitle>
         <Trans>
-          <Plural value={props.numOfParts} one="# trade" other="# trades" />, {cadence}
+          <Plural value={props.numOfParts} one="# buy" other="# buys" />, {cadence}
         </Trans>
       </styledEl.TwapSplitTitle>
       <ConfirmDetailsItem
