@@ -23,7 +23,9 @@ import {
   OrderStatus,
   preSignOrders,
   requestOrderCancellation,
-  SerializedOrder,
+  resolvePresignBatch,
+  rejectHiddenPresignOrder,
+  type SerializedOrder,
   setIsOrderRefundedBatch,
   setIsOrderUnfillable,
   setOrderCancellationHash,
@@ -275,6 +277,7 @@ export default createReducer(initialState, (builder) =>
       const { order, id, chainId, isSafeWallet } = action.payload
 
       order.openSince = CREATING_STATES.includes(order.status) ? undefined : Date.now()
+      delete order.presignSubmissionRejected
 
       // Ensure the order doesn't exist in multiple buckets (e.g., creating + pending)
       deleteOrderById(state, chainId, id)
@@ -299,15 +302,50 @@ export default createReducer(initialState, (builder) =>
       ids.forEach((id) => {
         const orderObject = getOrderById(state, chainId, id)
 
-        if (orderObject) {
+        if (
+          orderObject &&
+          (orderObject.order.status === OrderStatus.PRESIGNATURE_PENDING ||
+            orderObject.order.status === OrderStatus.PENDING)
+        ) {
           deleteOrderById(state, chainId, id)
 
           orderObject.order.status = OrderStatus.PENDING
-          orderObject.order.openSince = now
+          orderObject.order.openSince ??= now
+          revealConfirmedPresignBundle(orderObject.order)
+          orderObject.order.isPresignConfirmedByApi = true
+          if (orderObject.order.presignBatch) {
+            orderObject.order.presignBatch.status = 'success'
+          }
 
           addOrderToState(state, chainId, id, 'pending', orderObject.order, isSafeWallet)
         }
       })
+    })
+    .addCase(rejectHiddenPresignOrder, (state, action) => {
+      prefillState(state, action)
+      const { chainId, orderId } = action.payload
+      const orderObject = state[chainId].presignaturePending[orderId]
+      if (!orderObject?.order.isHidden || orderObject.order.presignBatch) return
+      orderObject.order.presignSubmissionRejected = true
+      failOrderById(state, chainId, orderId, orderObject.isSafeWallet)
+    })
+    .addCase(resolvePresignBatch, (state, action) => {
+      prefillState(state, action)
+      const { chainId, orderId, batchId, status } = action.payload
+      const orderObject = state[chainId].presignaturePending[orderId]
+      const batch = orderObject?.order.presignBatch
+      if (!orderObject || !batch || batch.id !== batchId) return
+
+      batch.status = status
+      if (status === 'failure') {
+        failOrderById(state, chainId, orderId, orderObject.isSafeWallet)
+        return
+      }
+
+      deleteOrderById(state, chainId, orderId)
+      orderObject.order.status = OrderStatus.PENDING
+      orderObject.order.openSince = Date.now()
+      addOrderToState(state, chainId, orderId, 'pending', orderObject.order, orderObject.isSafeWallet)
     })
     // TODO: addCase for ethflow from open -> refunded
     .addCase(updatePresignGnosisSafeTx, (state, action) => {
@@ -371,6 +409,10 @@ export default createReducer(initialState, (builder) =>
             }
           : { ...newOrder, validTo }
 
+        if (newStatus === OrderStatus.PENDING || newStatus === OrderStatus.FULFILLED) {
+          revealConfirmedPresignBundle(order)
+        }
+
         // add order to respective state
         addOrderToState(state, chainId, id, status, order, isSafeWallet)
       })
@@ -400,6 +442,7 @@ export default createReducer(initialState, (builder) =>
           deleteOrderById(state, chainId, uid)
 
           orderObject.order.status = OrderStatus.FULFILLED
+          revealConfirmedPresignBundle(orderObject.order)
           orderObject.order.fulfillmentTime = new Date().toISOString()
 
           orderObject.order.isCancelling = false
@@ -579,6 +622,17 @@ export default createReducer(initialState, (builder) =>
     }),
 )
 
+function isStalePresignStatus(newOrder: SerializedOrder, existing: SerializedOrder): boolean {
+  return (
+    newOrder.status === OrderStatus.PRESIGNATURE_PENDING &&
+    Boolean(
+      existing.presignBatch?.status ||
+        existing.presignSubmissionRejected ||
+        (existing.isNonSafePresignBundle && !CREATING_STATES.includes(existing.status)),
+    )
+  )
+}
+
 function reClassifyOrder(
   newOrder: SerializedOrder,
   existingOrder: OrderObject | undefined,
@@ -590,5 +644,21 @@ function reClassifyOrder(
   if (existingOrder?.order.status === OrderStatus.CANCELLED) {
     return { status: existingOrder.order.status, isCancelling: false }
   }
+  // The order book may still report presign pending after wallet confirmation or rejection.
+  const existing = existingOrder?.order
+  if (existing && isStalePresignStatus(newOrder, existing)) {
+    return { status: existing.status, isCancelling: existing.isCancelling }
+  }
   return { status: newOrder.status, isCancelling: existingOrder?.order.isCancelling || newOrder.isCancelling }
+}
+
+// A confirmed order can be live even if the wallet never returned a batch ID.
+// Do not expose hidden orders belonging to the other signing flows.
+function revealConfirmedPresignBundle(order: SerializedOrder): void {
+  if (order.status !== OrderStatus.PENDING && order.status !== OrderStatus.FULFILLED) return
+  if (!order.isNonSafePresignBundle && !order.presignSubmissionRejected) return
+
+  order.isHidden = false
+  order.isNonSafePresignBundle = true
+  delete order.presignSubmissionRejected
 }

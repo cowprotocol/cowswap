@@ -9,7 +9,7 @@ import {
   walletInfoAtom,
   isEagerConnectInProgressAtom,
 } from './state'
-import { isAtomicBatchSupportedAtom } from './state/walletCapabilitiesAtom'
+import { isAtomicBatchSupportedAtom, isAtomicBatchSupportedWithoutUpgradeAtom } from './state/walletCapabilitiesAtom'
 import { ConnectionType, GnosisSafeInfo, WalletDetails, WalletInfo } from './types'
 
 import { BRAVE_WALLET_RDNS, METAMASK_RDNS, RABBY_RDNS, WATCH_ASSET_SUPPORED_WALLETS } from '../constants'
@@ -55,8 +55,8 @@ export function useIsRabbyWallet(): boolean {
   return connector?.id === RABBY_RDNS
 }
 
-export function useIsTxBundlingSupported(): boolean | null {
-  return useAtomValue(isAtomicBatchSupportedAtom)
+export function useIsTxBundlingSupported({ allowUpgrade = true }: { allowUpgrade?: boolean } = {}): boolean | null {
+  return useAtomValue(allowUpgrade ? isAtomicBatchSupportedAtom : isAtomicBatchSupportedWithoutUpgradeAtom)
 }
 
 export function useWalletDetails(): WalletDetails {

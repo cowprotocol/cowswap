@@ -223,7 +223,10 @@ describe('useLimitOrdersTradeCallback', () => {
         ...tradeContextMock,
         postOrderParams: { ...tradeContextMock.postOrderParams, isSafeWallet: true },
       } as never)
-      mockUseSafeBundleFlowContext.mockReturnValue({ postOrderParams: { isSafeWallet: true } } as never)
+      mockUseSafeBundleFlowContext.mockReturnValue({
+        getValidTo: () => 1699999999,
+        postOrderParams: { isSafeWallet: true },
+      } as never)
 
       const { result } = renderTradeCallback()
 
@@ -276,14 +279,78 @@ describe('useLimitOrdersTradeCallback', () => {
         ...tradeContextMock,
         postOrderParams: { ...tradeContextMock.postOrderParams, isSafeWallet: true },
       } as never)
-      const safeBundleContextMock = { postOrderParams: { isSafeWallet: true } } as never
+      const safeBundleContextMock = { getValidTo: () => 1699999999, postOrderParams: { isSafeWallet: true } } as never
       mockUseSafeBundleFlowContext.mockReturnValue(safeBundleContextMock)
 
       const { result } = renderTradeCallback()
 
       await result.current()
 
-      expect(mockSafeBundleFlow).toHaveBeenCalledWith(safeBundleContextMock, tradeFlowParamsMock)
+      expect(mockSafeBundleFlow).toHaveBeenCalledWith(safeBundleContextMock, 1699999999, tradeFlowParamsMock)
+      expect(mockTradeFlow).not.toHaveBeenCalled()
+    })
+
+    it.each(['supported', 'ready'] as const)('selects the non-Safe EVM flow for atomic status %s', async (status) => {
+      mockUseIsSafeApprovalBundle.mockImplementation(
+        (_amount, options) => status === 'supported' || options?.allowUpgrade !== false,
+      )
+      const tradeContext = {
+        ...tradeContextMock,
+        postOrderParams: { ...tradeContextMock.postOrderParams, isSafeWallet: false },
+      }
+      mockUseTradeFlowContext.mockReturnValue(tradeContext)
+      const context = { getValidTo: () => 1699999999, postOrderParams: { isSafeWallet: false } } as never
+      mockUseSafeBundleFlowContext.mockReturnValue(context)
+      const { result } = renderTradeCallback()
+      await result.current()
+      expect(mockUseIsSafeApprovalBundle).toHaveBeenCalledWith(tradeContext.postOrderParams.inputAmount, {
+        allowUpgrade: false,
+      })
+      if (status === 'supported') {
+        expect(mockSafeBundleFlow).toHaveBeenCalledWith(context, 1699999999, tradeFlowParamsMock)
+        expect(mockTradeFlow).not.toHaveBeenCalled()
+      } else {
+        expect(mockTradeFlow).toHaveBeenCalledWith(tradeContext, tradeFlowParamsMock)
+        expect(mockSafeBundleFlow).not.toHaveBeenCalled()
+      }
+    })
+
+    it('places the bundled order with the deadline the widget host approved', async () => {
+      let deadline = 1699999999
+      const context = { getValidTo: () => deadline } as never
+      mockUseIsSafeApprovalBundle.mockReturnValue(true)
+      mockUseSafeBundleFlowContext.mockReturnValue(context)
+      mockCallWidgetHook.mockImplementation(async () => {
+        deadline -= 1
+        return true
+      })
+
+      const { result } = renderTradeCallback()
+
+      await result.current()
+
+      expect(mockSafeBundleFlow).toHaveBeenCalledWith(context, 1699999999, tradeFlowParamsMock)
+
+      expect(mockCallWidgetHook).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ validTo: 1699999999 }),
+      )
+    })
+
+    it('selects the bundle by the approval amount instead of the sell amount', async () => {
+      const allowance = 150n
+      mockUseIsSafeApprovalBundle.mockImplementation((amount) => BigInt(amount?.quotient.toString() ?? 0) > allowance)
+      mockUseTradeFlowContext.mockReturnValue({ ...tradeContextMock, amountToApprove: 200n })
+      mockUseSafeBundleFlowContext.mockReturnValue({
+        getValidTo: () => 1699999999,
+        postOrderParams: { isSafeWallet: false },
+      } as never)
+
+      const { result } = renderTradeCallback()
+
+      await result.current()
+
+      expect(mockSafeBundleFlow).toHaveBeenCalled()
       expect(mockTradeFlow).not.toHaveBeenCalled()
     })
 
@@ -295,7 +362,10 @@ describe('useLimitOrdersTradeCallback', () => {
         permitInfo: { type: 'eip-2612', name: 'USDC', version: '2' },
         postOrderParams: { ...tradeContextMock.postOrderParams, isSafeWallet: true },
       } as never)
-      mockUseSafeBundleFlowContext.mockReturnValue({ postOrderParams: { isSafeWallet: true } } as never)
+      mockUseSafeBundleFlowContext.mockReturnValue({
+        getValidTo: () => 1699999999,
+        postOrderParams: { isSafeWallet: true },
+      } as never)
 
       const { result } = renderTradeCallback()
 
@@ -346,7 +416,11 @@ describe('useLimitOrdersTradeCallback', () => {
     rerender()
     expect(result.current).toBe(firstCallback)
 
-    mockUseSafeBundleFlowContext.mockReturnValue({ postOrderParams: { isSafeWallet: true } } as never)
+    mockUseIsSafeApprovalBundle.mockReturnValue(true)
+    mockUseSafeBundleFlowContext.mockReturnValue({
+      getValidTo: () => 1699999999,
+      postOrderParams: { isSafeWallet: true },
+    } as never)
     rerender()
 
     await waitFor(() => {
