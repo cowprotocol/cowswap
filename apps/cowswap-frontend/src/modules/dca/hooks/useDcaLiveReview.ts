@@ -2,23 +2,19 @@ import { useAtomValue } from 'jotai'
 import { createContext, useContext, useMemo } from 'react'
 
 import type { Fraction } from '@cowprotocol/currency'
-import { useWalletInfo } from '@cowprotocol/wallet'
 
-import { advancedOrdersSettingsAtom } from 'modules/advancedOrders'
 import { TradeFormValidation, useGetTradeFormValidations } from 'modules/tradeFormValidation'
 
 import {
   dcaPricingInputsAtom,
   dcaFundedTradesAtom,
-  dcaBalanceAtom,
+  dcaTokenBalanceAtom,
   dcaHasOutputAtom,
-  dcaRecipientAtom,
-  dcaRecipientAddressAtom,
-  getTokenAmount,
+  dcaDestinationAtom,
 } from '../state/dcaOrder.atoms'
 import { getDcaPriceDetails, type DcaPriceDetails } from '../utils/dcaPriceDetails.utils'
 import { isUsdStablecoin } from '../utils/dcaPriceLimit.utils'
-import { getDcaDestination, getDcaReview } from '../utils/dcaReview.utils'
+import { getDcaReview } from '../utils/dcaReview.utils'
 
 import type { DcaQuote } from './useDcaQuote'
 import type { DcaReview } from '../state/dcaDraft.atoms'
@@ -39,12 +35,9 @@ export function useDcaLiveReview(
   live: LiveReview
   pricing: LivePricing
 } {
-  const { account } = useWalletInfo()
-  const { showRecipient } = useAtomValue(advancedOrdersSettingsAtom)
-  const recipient = useAtomValue(dcaRecipientAtom)
-  const resolved = useAtomValue(dcaRecipientAddressAtom)
+  const destination = useAtomValue(dcaDestinationAtom)
   const hasOutput = useAtomValue(dcaHasOutputAtom)
-  const balance = useAtomValue(dcaBalanceAtom)
+  const balance = useAtomValue(dcaTokenBalanceAtom)
   const funded = useAtomValue(dcaFundedTradesAtom)
   const { pair, sell, cadence, limit } = useAtomValue(dcaPricingInputsAtom)
   const { tradeCount } = timing
@@ -56,33 +49,18 @@ export function useDcaLiveReview(
   const usdRate = isUsdStablecoin(isCap ? pair.sellToken : pair.buyToken) ? undefined : isCap ? sellUsd : buyUsd
   const pricing = useMemo(() => ({ ...details, usdRate }), [details, usdRate])
   const validation = useDcaValidation()
-  const target = showRecipient && recipient ? recipient : account
   const live = useMemo(() => {
-    const destination = getDcaDestination(target, resolved)
     const review =
       hasOutput && quote && hasMatchingQuote
         ? getDcaReview(timing, details, destination, {
             quote,
             cadence,
-            balance: getTokenAmount(pair.sellToken, balance),
+            balance,
             funded,
           })
         : undefined
     return { review, validation }
-  }, [
-    target,
-    resolved,
-    hasOutput,
-    quote,
-    hasMatchingQuote,
-    timing,
-    details,
-    cadence,
-    pair,
-    balance,
-    funded,
-    validation,
-  ])
+  }, [destination, hasOutput, quote, hasMatchingQuote, timing, details, cadence, balance, funded, validation])
   return { live, pricing }
 }
 

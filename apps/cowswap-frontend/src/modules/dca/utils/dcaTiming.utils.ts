@@ -30,9 +30,9 @@ export function getDcaTiming(
   nowSeconds: number,
   widgetDeadline: number | undefined,
   batch?: BatchSchedule,
+  tradeCount = getDcaTradeCount(draft, widgetDeadline),
 ): DcaTiming {
   const { interval, tradePresets } = DCA_CADENCES[draft.cadence]
-  const tradeCount = getDcaTradeCount(draft, widgetDeadline)
   const start = getPreviewStart(widgetDeadline === undefined ? draft.startsAt : '', nowSeconds, batch)
   const startInPast =
     start.kind === 'scheduled' &&

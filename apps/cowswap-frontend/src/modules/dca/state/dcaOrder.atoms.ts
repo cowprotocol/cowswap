@@ -2,10 +2,13 @@ import { atom } from 'jotai'
 
 import { getIsNativeToken } from '@cowprotocol/common-utils'
 import { CurrencyAmount, Token, type Currency } from '@cowprotocol/currency'
+import { walletInfoAtom } from '@cowprotocol/wallet'
 
-import { advancedOrdersDerivedStateAtom } from 'modules/advancedOrders'
+import { advancedOrdersDerivedStateAtom, advancedOrdersSettingsAtom } from 'modules/advancedOrders'
 
 import { dcaCadenceAtom, dcaLimitAtom } from './dcaDraft.atoms'
+
+import { getDcaDestination } from '../utils/dcaReview.utils'
 
 export const dcaInputAtom = atom((get) => get(advancedOrdersDerivedStateAtom).inputCurrency)
 const outputAtom = atom((get) => get(advancedOrdersDerivedStateAtom).outputCurrency)
@@ -13,8 +16,14 @@ export const dcaAmountAtom = atom((get) => get(advancedOrdersDerivedStateAtom).d
 export const dcaFiatAtom = atom((get) => get(advancedOrdersDerivedStateAtom).dca?.sellFiatAmountPerTrade ?? null)
 export const dcaBalanceAtom = atom((get) => get(advancedOrdersDerivedStateAtom).inputCurrencyBalance)
 export const dcaHasOutputAtom = atom((get) => !!get(advancedOrdersDerivedStateAtom).outputCurrencyAmount)
-export const dcaRecipientAtom = atom((get) => get(advancedOrdersDerivedStateAtom).recipient)
-export const dcaRecipientAddressAtom = atom((get) => get(advancedOrdersDerivedStateAtom).recipientAddress)
+const dcaRecipientAtom = atom((get) => get(advancedOrdersDerivedStateAtom).recipient)
+const dcaRecipientAddressAtom = atom((get) => get(advancedOrdersDerivedStateAtom).recipientAddress)
+
+const targetAtom = atom(
+  (get) => (get(advancedOrdersSettingsAtom).showRecipient && get(dcaRecipientAtom)) || get(walletInfoAtom).account,
+)
+
+export const dcaDestinationAtom = atom((get) => getDcaDestination(get(targetAtom), get(dcaRecipientAddressAtom)))
 
 export const dcaPairAtom = atom((get) => {
   const input = get(dcaInputAtom)
@@ -35,6 +44,8 @@ export const dcaSellPerTradeAtom = atom((get) => {
   return getTokenAmount(sellToken, get(dcaAmountAtom))
 })
 
+export const dcaTokenBalanceAtom = atom((get) => getTokenAmount(get(dcaPairAtom).sellToken, get(dcaBalanceAtom)))
+
 export const dcaPricingInputsAtom = atom((get) => ({
   cadence: get(dcaCadenceAtom),
   limit: get(dcaPairLimitAtom),
@@ -49,7 +60,7 @@ export const dcaFundedTradesAtom = atom((get) => {
   return balance.divide(sellPerTrade).quotient
 })
 
-export function getTokenAmount(
+function getTokenAmount(
   token: Token | undefined,
   amount: CurrencyAmount<Currency> | null | undefined,
 ): CurrencyAmount<Token> | undefined {

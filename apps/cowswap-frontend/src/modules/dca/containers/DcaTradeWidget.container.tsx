@@ -21,7 +21,6 @@ import { DcaNativeActions } from './DcaNativeActions.container'
 import { DcaReviewProvider } from './DcaReviewProvider.container'
 
 import { useDcaQuote } from '../hooks/useDcaQuote'
-import { useDcaTiming } from '../hooks/useDcaTiming'
 import { DcaFeeConsent } from '../pure/DcaSummary/DcaFeeConsent.pure'
 import {
   dcaBalanceAtom,
@@ -31,6 +30,7 @@ import {
   dcaPairAtom,
   dcaSellPerTradeAtom,
 } from '../state/dcaOrder.atoms'
+import { dcaTimingAtom } from '../state/dcaTiming.atoms'
 
 export function DcaTradeWidget({
   disablePriceImpact,
@@ -40,7 +40,7 @@ export function DcaTradeWidget({
   isUnlocked: boolean
 }): ReactNode {
   const { t } = useLingui()
-  const timing = useDcaTiming()
+  const timing = useAtomValue(dcaTimingAtom)
   const { schedule, startInPast } = timing
   const { sellToken, buyToken, pair, nativeSell } = useAtomValue(dcaPairAtom)
   const prices = useDcaQuote(useAtomValue(dcaSellPerTradeAtom), sellToken, buyToken)
