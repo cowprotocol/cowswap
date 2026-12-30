@@ -11,7 +11,8 @@ interface DcaBalanceProps {
   numOfParts: number
 }
 
-export function DcaBalance({ balance, fundedParts, numOfParts }: DcaBalanceProps): ReactNode {
+export function DcaBalance(props: DcaBalanceProps): ReactNode {
+  const { balance, fundedParts, numOfParts } = props
   if (!balance || fundedParts === undefined) return '—'
 
   return (

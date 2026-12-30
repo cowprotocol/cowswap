@@ -17,14 +17,8 @@ interface DcaLimitDetailsProps {
   marketPrice: Fraction
 }
 
-export const DcaLimitDetails = memo(function DcaLimitDetails({
-  sellAmount,
-  numOfParts,
-  minPartLimit,
-  side,
-  price,
-  marketPrice,
-}: DcaLimitDetailsProps): ReactNode {
+export const DcaLimitDetails = memo(function DcaLimitDetails(props: DcaLimitDetailsProps): ReactNode {
+  const { sellAmount, numOfParts, minPartLimit, side, price, marketPrice } = props
   const { t } = useLingui()
   const isCap = side === 'cap'
   const sell = sellAmount.currency.symbol

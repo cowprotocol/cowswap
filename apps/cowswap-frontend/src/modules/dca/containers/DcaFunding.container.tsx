@@ -20,7 +20,8 @@ interface DcaFundingProps {
   fundedParts: bigint
 }
 
-export const DcaFunding = memo(function DcaFunding({ balance, schedule, fundedParts }: DcaFundingProps): ReactNode {
+export const DcaFunding = memo(function DcaFunding(props: DcaFundingProps): ReactNode {
+  const { balance, schedule, fundedParts } = props
   const { onUserInput } = useAdvancedOrdersActions()
   const { numOfParts } = schedule.orderFields
   const split =

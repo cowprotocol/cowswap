@@ -56,6 +56,7 @@ Root rules: [`../../AGENTS.md`](../../AGENTS.md) (global safety, workflow, and v
 - Hooks are the naming exception: use descriptive `useX.ts`/`useX.tsx` filenames.
 - Avoid generic filenames like `styled` or `index` unless the file is an actual barrel export. `pnpm arch:check` ratchets per-module counts of files named `index.*` or `styled.*`.
 - Avoid generic type names like `Props`/`Options`; use specific names (for example, `TradeWidgetContainerProps`).
+- For components with props, define a named `ComponentNameProps` interface and use `props: ComponentNameProps` as the parameter. Destructure props only inside the function body.
 - Use named exports only (no default exports).
 - In component files, export only components and their interfaces to preserve React Fast Refresh behavior.
 - Simple components can keep very small styling/type definitions in the same file; split only when complexity grows.

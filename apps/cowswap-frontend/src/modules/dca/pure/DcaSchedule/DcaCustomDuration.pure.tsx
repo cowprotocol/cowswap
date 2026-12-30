@@ -16,14 +16,8 @@ interface DcaCustomDurationProps {
   onLengthChange(units: number | null): void
 }
 
-export function DcaCustomDuration({
-  cadence,
-  startsAt,
-  customUnits,
-  valid,
-  onStartChange,
-  onLengthChange,
-}: DcaCustomDurationProps): ReactNode {
+export function DcaCustomDuration(props: DcaCustomDurationProps): ReactNode {
+  const { cadence, startsAt, customUnits, valid, onStartChange, onLengthChange } = props
   const { t } = useLingui()
   const everyTwoWeeks = cadence === 'every2weeks'
   const unit = cadence === 'every1day' ? t`days` : cadence === 'every30days' ? t`months` : t`weeks`

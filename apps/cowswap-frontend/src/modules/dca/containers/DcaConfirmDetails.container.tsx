@@ -35,14 +35,8 @@ interface DcaConfirmDetailsProps {
   receiveAmountInfo: ReceiveAmountInfo | null
 }
 
-export function DcaConfirmDetails({
-  startTime,
-  review,
-  account,
-  approval,
-  rateInfoParams,
-  receiveAmountInfo,
-}: DcaConfirmDetailsProps): ReactNode {
+export function DcaConfirmDetails(props: DcaConfirmDetailsProps): ReactNode {
+  const { startTime, review, account, approval, rateInfoParams, receiveAmountInfo } = props
   const { order, recipient } = review
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
 

@@ -12,17 +12,15 @@ const MarketTooltip = styled(NewTooltip)`
   text-underline-offset: 3px;
 `
 
-export function DcaMarketLabel({
-  isCap,
-  market,
-  base,
-  quote,
-}: {
+interface DcaMarketLabelProps {
   isCap: boolean
   market?: Fraction
   base?: string
   quote?: string
-}): ReactNode {
+}
+
+export function DcaMarketLabel(props: DcaMarketLabelProps): ReactNode {
+  const { isCap, market, base, quote } = props
   const { t } = useLingui()
   const price = market?.toSignificant(6, { groupSeparator: ',' })
   if (!price || !base || !quote) return <span>{isCap ? t`Max price vs market` : t`Min price vs market`}</span>

@@ -12,7 +12,8 @@ interface DcaTopUpProps {
   fundedParts: bigint
 }
 
-export function DcaTopUp({ schedule, fundedParts, balance }: DcaTopUpProps): ReactNode {
+export function DcaTopUp(props: DcaTopUpProps): ReactNode {
+  const { schedule, fundedParts, balance } = props
   const { i18n } = useLingui()
   const { startTime, timeInterval, span, sellAmount, numOfParts } = schedule.orderFields
   const fundedPartCount = Number(fundedParts)

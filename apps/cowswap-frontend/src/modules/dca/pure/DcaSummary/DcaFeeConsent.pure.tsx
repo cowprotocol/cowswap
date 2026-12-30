@@ -6,15 +6,14 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import * as styledEl from './DcaSummary.styled'
 
-export function DcaFeeConsent({
-  percent,
-  accepted,
-  onAccept,
-}: {
+interface DcaFeeConsentProps {
   percent: string
   accepted: boolean
   onAccept(accepted: boolean): void
-}): ReactNode {
+}
+
+export function DcaFeeConsent(props: DcaFeeConsentProps): ReactNode {
+  const { percent, accepted, onAccept } = props
   const { t } = useLingui()
   return (
     <InlineBanner

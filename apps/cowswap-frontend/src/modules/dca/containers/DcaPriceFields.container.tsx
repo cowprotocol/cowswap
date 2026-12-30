@@ -28,13 +28,8 @@ interface DcaPriceFieldsProps {
   marketPrice: Fraction | undefined
 }
 
-export const DcaPriceFields = memo(function DcaPriceFields({
-  unitWarning,
-  side,
-  pricePreset: selected,
-  price: limitPrice,
-  marketPrice,
-}: DcaPriceFieldsProps): ReactNode {
+export const DcaPriceFields = memo(function DcaPriceFields(props: DcaPriceFieldsProps): ReactNode {
+  const { unitWarning, side, pricePreset: selected, price: limitPrice, marketPrice } = props
   const { pair, sellToken, buyToken } = useAtomValue(dcaPairAtom)
   const limit = useAtomValue(dcaPairLimitAtom)
   const dispatch = useSetAtom(dcaDispatchAtom)

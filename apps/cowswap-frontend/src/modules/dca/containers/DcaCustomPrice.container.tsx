@@ -13,16 +13,7 @@ import * as styledEl from '../pure/DcaPrice/styles'
 
 import type { PriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
 
-export function DcaCustomPrice({
-  unitWarning,
-  delta,
-  base,
-  quote,
-  price,
-  tokenValue,
-  isCap,
-  onChange,
-}: {
+interface DcaCustomPriceProps {
   delta?: number
   unitWarning?: PriceUnitWarning
   base?: Token
@@ -31,7 +22,10 @@ export function DcaCustomPrice({
   tokenValue: string
   isCap: boolean
   onChange(value: string, enteredInUsd?: boolean): void
-}): ReactNode {
+}
+
+export function DcaCustomPrice(props: DcaCustomPriceProps): ReactNode {
+  const { unitWarning, delta, base, quote, price, tokenValue, isCap, onChange } = props
   const { t } = useLingui()
   const inputId = useId()
   const {

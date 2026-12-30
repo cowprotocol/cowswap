@@ -8,17 +8,15 @@ import { useLingui } from '@lingui/react/macro'
 
 import { DcaPriceToken } from './DcaPriceToken.pure'
 
-export const DcaPriceUnit = memo(function DcaPriceUnit({
-  token,
-  unit,
-  canSwitch,
-  onChange,
-}: {
+interface DcaPriceUnitProps {
   token?: Token
   unit: 'token' | 'usd'
   canSwitch: boolean
   onChange(unit: 'token' | 'usd'): void
-}): ReactNode {
+}
+
+export const DcaPriceUnit = memo(function DcaPriceUnit(props: DcaPriceUnitProps): ReactNode {
+  const { token, unit, canSwitch, onChange } = props
   const { t } = useLingui()
   if (!token?.symbol) return null
   if (!canSwitch) return <DcaPriceToken token={token} />

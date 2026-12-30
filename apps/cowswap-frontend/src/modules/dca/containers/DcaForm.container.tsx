@@ -27,7 +27,8 @@ interface DcaFormProps {
   quote: DcaQuote['quote']
 }
 
-export function DcaForm({ captcha, timing, quote, feeConsent, feeWarningAccepted }: DcaFormProps): ReactNode {
+export function DcaForm(props: DcaFormProps): ReactNode {
+  const { captcha, timing, quote, feeConsent, feeWarningAccepted } = props
   const { t } = useLingui()
   const pricing = useLivePricing()
   const { sellToken, buyToken } = useAtomValue(dcaPairAtom)

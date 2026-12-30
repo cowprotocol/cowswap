@@ -16,7 +16,8 @@ interface DcaWalletActionsProps {
   approval: TwapApprovalPreview
 }
 
-export function DcaWalletActions({ sellAmount, approval }: DcaWalletActionsProps): ReactNode {
+export function DcaWalletActions(props: DcaWalletActionsProps): ReactNode {
+  const { sellAmount, approval } = props
   const isSafe = useAtomValue(isSafeWalletAtom)
   const amount = isSafe ? undefined : approval.amount
   const { data: allowance } = useTokenAllowance(

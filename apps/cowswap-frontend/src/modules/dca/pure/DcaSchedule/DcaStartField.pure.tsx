@@ -9,13 +9,13 @@ import { dcaMinuteAtom } from '../../state/dcaClock.atom'
 import { dcaStartExpiryEffectAtom } from '../../state/dcaStartExpiry.atoms'
 import { DCA_START_FORMAT } from '../../utils/dcaSchedule.utils'
 
-export const DcaStartField = memo(function DcaStartField({
-  value,
-  onChange,
-}: {
+interface DcaStartFieldProps {
   value: string
   onChange(value: string): void
-}): ReactNode {
+}
+
+export const DcaStartField = memo(function DcaStartField(props: DcaStartFieldProps): ReactNode {
+  const { value, onChange } = props
   const { i18n } = useLingui()
   const inputId = useId()
   const dateInput = useRef<HTMLInputElement>(null)

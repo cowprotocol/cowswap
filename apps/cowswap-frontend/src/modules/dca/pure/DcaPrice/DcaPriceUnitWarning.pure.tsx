@@ -8,21 +8,17 @@ import { formatSliderPercent } from '../../utils/dcaPriceLimit.utils'
 
 import type { PriceUnitWarning } from '../../hooks/useDcaPriceUnitWarning'
 
-export function DcaPriceUnitWarning({
-  entered,
-  quoteSymbol,
-  baseSymbol,
-  delta = 0,
-  unitWarning,
-  applyDollarValue,
-}: {
+interface DcaPriceUnitWarningProps {
   entered: string
   quoteSymbol?: string
   baseSymbol?: string
   delta?: number
   unitWarning: PriceUnitWarning
   applyDollarValue(): void
-}): ReactNode {
+}
+
+export function DcaPriceUnitWarning(props: DcaPriceUnitWarningProps): ReactNode {
+  const { entered, quoteSymbol, baseSymbol, delta = 0, unitWarning, applyDollarValue } = props
   const { t } = useLingui()
   const multiple = Math.floor(1 + delta / 100)
   const premium = formatSliderPercent(delta)

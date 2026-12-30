@@ -5,7 +5,12 @@ import { TokenLogo } from '@cowprotocol/tokens'
 
 import * as styledEl from './styles'
 
-export const DcaPriceToken = memo(function DcaPriceToken({ token }: { token?: Token }): ReactNode {
+interface DcaPriceTokenProps {
+  token?: Token
+}
+
+export const DcaPriceToken = memo(function DcaPriceToken(props: DcaPriceTokenProps): ReactNode {
+  const { token } = props
   if (!token?.symbol) return null
 
   return (

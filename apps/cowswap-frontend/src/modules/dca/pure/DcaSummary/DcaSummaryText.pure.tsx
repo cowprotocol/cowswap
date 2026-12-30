@@ -14,7 +14,8 @@ interface DcaSummaryTextProps {
   buySymbol?: string
 }
 
-export function DcaSummaryText({ schedule, cadenceKey, side, sellSymbol, buySymbol }: DcaSummaryTextProps): ReactNode {
+export function DcaSummaryText(props: DcaSummaryTextProps): ReactNode {
+  const { schedule, cadenceKey, side, sellSymbol, buySymbol } = props
   const { i18n } = useLingui()
   const cadence = i18n._(CADENCE_SUMMARY[cadenceKey])
   const parts = schedule.orderFields.numOfParts

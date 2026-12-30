@@ -19,15 +19,14 @@ import { isEoaTwapAtom } from '../state/dcaBatch.atoms'
 import { dcaTimeIntervalMsAtom } from '../state/dcaDraft.atoms'
 import { dcaSellAmountPartFiatAtom } from '../state/dcaOrder.atoms'
 
-export function DcaActionButtons({
-  numOfParts,
-  warningsAccepted,
-  children,
-}: {
+interface DcaActionButtonsProps {
   numOfParts: number
   warningsAccepted: boolean
   children: ReactNode
-}): ReactNode {
+}
+
+export function DcaActionButtons(props: DcaActionButtonsProps): ReactNode {
+  const { numOfParts, warningsAccepted, children } = props
   const { review, validation: formValidation } = useLiveReview()
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
   const isEoaTwap = useAtomValue(isEoaTwapAtom)

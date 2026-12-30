@@ -30,12 +30,8 @@ interface DcaScheduleFieldsProps {
   widgetDeadline: number | undefined
 }
 
-export const DcaScheduleFields = memo(function DcaScheduleFields({
-  batchStart,
-  numOfParts,
-  partPresets,
-  widgetDeadline,
-}: DcaScheduleFieldsProps): ReactNode {
+export const DcaScheduleFields = memo(function DcaScheduleFields(props: DcaScheduleFieldsProps): ReactNode {
+  const { batchStart, numOfParts, partPresets, widgetDeadline } = props
   const draft = useAtomValue(dcaScheduleDraftAtom)
   const dispatch = useSetAtom(dcaDispatchAtom)
   const { t, i18n } = useLingui()

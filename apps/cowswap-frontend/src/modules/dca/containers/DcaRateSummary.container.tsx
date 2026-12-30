@@ -21,11 +21,8 @@ interface DcaRateSummaryProps {
   numOfParts: number
 }
 
-export const DcaRateSummary = memo(function DcaRateSummary({
-  minPartLimit,
-  quote,
-  numOfParts: count,
-}: DcaRateSummaryProps): ReactNode {
+export const DcaRateSummary = memo(function DcaRateSummary(props: DcaRateSummaryProps): ReactNode {
+  const { minPartLimit, quote, numOfParts: count } = props
   const { t } = useLingui()
   const amounts = quote?.beforeAllFees
   const rateInfoParams = useRateInfoParams(amounts?.sellAmount, amounts?.buyAmount)

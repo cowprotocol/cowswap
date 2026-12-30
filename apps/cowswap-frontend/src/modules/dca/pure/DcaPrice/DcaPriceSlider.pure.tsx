@@ -12,15 +12,7 @@ import { formatSliderPercent } from '../../utils/dcaPriceLimit.utils'
 
 const MIN_LABEL_FRACTION = 0.15
 
-export function DcaPriceSlider({
-  blocked,
-  market,
-  price,
-  priceDelta,
-  showNearMarketWarning,
-  isCap,
-  onChange,
-}: {
+interface DcaPriceSliderProps {
   blocked: boolean
   market: Fraction | undefined
   price: Fraction | undefined
@@ -28,7 +20,10 @@ export function DcaPriceSlider({
   showNearMarketWarning: boolean
   isCap: boolean
   onChange(value: string): void
-}): ReactNode {
+}
+
+export function DcaPriceSlider(props: DcaPriceSliderProps): ReactNode {
+  const { blocked, market, price, priceDelta, showNearMarketWarning, isCap, onChange } = props
   const { t } = useLingui()
   const direction = isCap ? 1 : -1
   const max = isCap ? 100 : 50

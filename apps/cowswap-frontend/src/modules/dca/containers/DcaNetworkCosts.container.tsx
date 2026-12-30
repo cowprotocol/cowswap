@@ -8,13 +8,13 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { ConfirmDetailsItem, useFreezeWhileConfirming } from 'modules/trade'
 import { useUsdAmount } from 'modules/usdAmount'
 
-export const DcaNetworkCosts = memo(function DcaNetworkCosts({
-  fee,
-  count,
-}: {
+interface DcaNetworkCostsProps {
   fee: CurrencyAmount<Currency>
   count: number
-}): ReactNode {
+}
+
+export const DcaNetworkCosts = memo(function DcaNetworkCosts(props: DcaNetworkCostsProps): ReactNode {
+  const { fee, count } = props
   const { t } = useLingui()
   const fiat = useFreezeWhileConfirming(useUsdAmount(fee).value)
   const cost = fiat ? <FiatAmount amount={fiat} accurate /> : <TokenAmount amount={fee} tokenSymbol={fee.currency} />

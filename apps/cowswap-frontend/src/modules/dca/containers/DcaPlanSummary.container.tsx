@@ -30,14 +30,8 @@ interface DcaPlanSummaryProps {
   buySymbol?: string
 }
 
-export const DcaPlanSummary = memo(function DcaPlanSummary({
-  schedule: result,
-  hideSummary,
-  startInPast,
-  side,
-  sellSymbol,
-  buySymbol,
-}: DcaPlanSummaryProps): ReactNode {
+export const DcaPlanSummary = memo(function DcaPlanSummary(props: DcaPlanSummaryProps): ReactNode {
+  const { schedule: result, hideSummary, startInPast, side, sellSymbol, buySymbol } = props
   const { i18n } = useLingui()
   const cadence = useAtomValue(dcaCadenceAtom)
   const schedule = result && !('error' in result) ? result : undefined

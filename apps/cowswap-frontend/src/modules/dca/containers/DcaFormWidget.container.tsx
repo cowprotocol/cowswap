@@ -32,13 +32,13 @@ import {
 } from '../state/dcaOrder.atoms'
 import { dcaTimingAtom } from '../state/dcaTiming.atoms'
 
-export function DcaFormWidget({
-  disablePriceImpact,
-  isUnlocked,
-}: {
+interface DcaFormWidgetProps {
   disablePriceImpact: boolean
   isUnlocked: boolean
-}): ReactNode {
+}
+
+export function DcaFormWidget(props: DcaFormWidgetProps): ReactNode {
+  const { disablePriceImpact, isUnlocked } = props
   const { t } = useLingui()
   const timing = useAtomValue(dcaTimingAtom)
   const { schedule, startInPast } = timing

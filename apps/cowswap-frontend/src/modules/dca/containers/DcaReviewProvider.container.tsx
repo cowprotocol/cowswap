@@ -5,15 +5,14 @@ import { useDcaLiveReview, ReviewContext, PricingContext } from '../hooks/useDca
 import type { DcaQuote } from '../hooks/useDcaQuote'
 import type { DcaTiming } from '../utils/dcaTiming.utils'
 
-export function DcaReviewProvider({
-  timing,
-  prices,
-  children,
-}: {
+interface DcaReviewProviderProps {
   timing: DcaTiming
   prices: DcaQuote
   children: ReactNode
-}): ReactNode {
+}
+
+export function DcaReviewProvider(props: DcaReviewProviderProps): ReactNode {
+  const { timing, prices, children } = props
   const { pricing, live } = useDcaLiveReview(timing, prices)
   return (
     <ReviewContext.Provider value={live}>

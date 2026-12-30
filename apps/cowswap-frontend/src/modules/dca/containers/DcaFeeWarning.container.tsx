@@ -16,7 +16,8 @@ interface DcaFeeWarningProps {
   schedule?: DcaSchedule
 }
 
-export const DcaFeeWarning = memo(function DcaFeeWarning({ percent, schedule }: DcaFeeWarningProps): ReactNode {
+export const DcaFeeWarning = memo(function DcaFeeWarning(props: DcaFeeWarningProps): ReactNode {
+  const { percent, schedule } = props
   const cadence = useAtomValue(dcaCadenceAtom)
   const dispatch = useSetAtom(dcaDispatchAtom)
   const { onUserInput } = useAdvancedOrdersActions()

@@ -4,17 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 
 import * as styledEl from './styles'
 
-export function DcaPriceWarning({
-  isCap,
-  kind,
-  percent: warningPercent,
-  price,
-  quote,
-  marketPrice,
-  marketMoved,
-  buySymbol,
-  onUsePreset,
-}: {
+interface DcaPriceWarningProps {
   isCap: boolean
   kind: 'outside' | 'high' | 'near'
   percent: string
@@ -24,7 +14,10 @@ export function DcaPriceWarning({
   marketMoved?: boolean
   buySymbol: string | undefined
   onUsePreset(): void
-}): ReactNode {
+}
+
+export function DcaPriceWarning(props: DcaPriceWarningProps): ReactNode {
+  const { isCap, kind, percent: warningPercent, price, quote, marketPrice, marketMoved, buySymbol, onUsePreset } = props
   const { t } = useLingui()
   if (kind === 'high') {
     return (
