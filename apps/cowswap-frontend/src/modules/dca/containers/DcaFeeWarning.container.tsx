@@ -1,5 +1,5 @@
 import { useAtomValue, useSetAtom } from 'jotai'
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 
 import { CurrencyAmount } from '@cowprotocol/currency'
 
@@ -19,7 +19,7 @@ interface DcaFeeWarningProps {
   schedule?: DcaSchedule
 }
 
-export function DcaFeeWarning({ percent, schedule }: DcaFeeWarningProps): ReactNode {
+export const DcaFeeWarning = memo(function DcaFeeWarning({ percent, schedule }: DcaFeeWarningProps): ReactNode {
   const cadence = useAtomValue(dcaCadenceAtom)
   const setWeeklySchedule = useSetAtom(setDcaWeeklyScheduleAtom)
   const { onUserInput } = useAdvancedOrdersActions()
@@ -51,4 +51,4 @@ export function DcaFeeWarning({ percent, schedule }: DcaFeeWarningProps): ReactN
       )}
     </styledEl.FundingStrip>
   )
-}
+})

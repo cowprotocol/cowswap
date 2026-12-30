@@ -1,5 +1,5 @@
 import { useAtomValue, useSetAtom } from 'jotai'
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, memo, useCallback } from 'react'
 
 import type { MessageDescriptor } from '@lingui/core'
 
@@ -13,7 +13,6 @@ import { isValidTwapPartCount } from 'common/utils/twapOrderAmounts'
 import * as styledEl from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import { DcaCustomDuration } from '../pure/DcaSchedule/DcaCustomDuration.pure'
 import { DcaDurationFields } from '../pure/DcaSchedule/DcaDurationFields.pure'
-import * as scheduleStyles from '../pure/DcaSchedule/DcaSchedule.styled'
 import { dcaScheduleDraftAtom, setDcaCadenceAtom, setDcaDurationAtom } from '../state/dcaDraft.atoms'
 import { type DcaCadenceKey } from '../utils/dcaSchedule.utils'
 
@@ -29,31 +28,30 @@ interface DcaScheduleFieldsProps {
   tradeCount: number
   tradePresets: number[]
   widgetDeadline: number | undefined
-  children: ReactNode
 }
 
-export function DcaScheduleFields({
+export const DcaScheduleFields = memo(function DcaScheduleFields({
   startInPast,
   tradeCount,
   tradePresets,
   widgetDeadline,
-  children,
 }: DcaScheduleFieldsProps): ReactNode {
   const draft = useAtomValue(dcaScheduleDraftAtom)
   const setCadence = useSetAtom(setDcaCadenceAtom)
   const setDuration = useSetAtom(setDcaDurationAtom)
   const { t, i18n } = useLingui()
   const { startsAt } = draft
+  const changeStart = useCallback((startsAt: string) => setDuration({ startsAt }), [setDuration])
   const valid = isValidTwapPartCount(tradeCount)
 
   useEffect(() => {
-    if (!startInPast) return
+    if (!startInPast || Date.parse(startsAt) > Date.now()) return
 
     setDuration({ expiredStart: startsAt })
   }, [setDuration, startInPast, startsAt])
 
   return (
-    <scheduleStyles.Schedule aria-label={t`Schedule`}>
+    <>
       <styledEl.ScheduleRow>
         <span>
           <Trans>Every</Trans>
@@ -80,11 +78,10 @@ export function DcaScheduleFields({
           startsAt={draft.startsAt}
           customUnits={draft.customUnits}
           valid={valid}
-          onStartChange={(startsAt) => setDuration({ startsAt })}
+          onStartChange={changeStart}
           onLengthChange={(units) => setDuration({ customUnits: units?.toString() ?? '' })}
         />
       </DcaDurationFields>
-      {children}
-    </scheduleStyles.Schedule>
+    </>
   )
-}
+})

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { memo, type ReactNode, useState } from 'react'
 
 import type { CurrencyAmount, Token } from '@cowprotocol/currency'
 
@@ -21,7 +21,11 @@ interface DcaRateSummaryProps {
   tradeCount: number
 }
 
-export function DcaRateSummary({ minimum, quote, tradeCount: count }: DcaRateSummaryProps): ReactNode {
+export const DcaRateSummary = memo(function DcaRateSummary({
+  minimum,
+  quote,
+  tradeCount: count,
+}: DcaRateSummaryProps): ReactNode {
   const { t } = useLingui()
   const amounts = quote?.beforeAllFees
   const rateInfoParams = useRateInfoParams(amounts?.sellAmount, amounts?.buyAmount)
@@ -53,7 +57,7 @@ export function DcaRateSummary({ minimum, quote, tradeCount: count }: DcaRateSum
       </TradeTotalCostsDetails>
     </TradeRows>
   )
-}
+})
 
 function renderTotalCosts(fee: ReactNode): ReactNode {
   return (

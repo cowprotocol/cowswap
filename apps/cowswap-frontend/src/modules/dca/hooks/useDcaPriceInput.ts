@@ -1,9 +1,9 @@
 import { useState, type ChangeEvent } from 'react'
 
-import { formatInputAmount, FractionUtils } from '@cowprotocol/common-utils'
+import { formatInputAmount } from '@cowprotocol/common-utils'
 import { type Fraction, Rounding, type Token } from '@cowprotocol/currency'
 
-import { useUsdPrice } from 'modules/usdAmount'
+import { useLivePricing } from './useDcaLiveReview'
 
 import { isUsdStablecoin, parseDcaPrice } from '../utils/dcaPriceLimit.utils'
 
@@ -28,8 +28,7 @@ export function useDcaPriceInput(
   const [unit, setUnit] = useState<'token' | 'usd'>('token')
   const [usdInput, setUsdInput] = useState<{ value: string; tokenValue: string }>()
   const isStable = isUsdStablecoin(quote)
-  const tokenUsdPrice = useUsdPrice(isStable ? undefined : quote)?.price
-  const usdRate = tokenUsdPrice && FractionUtils.fromPrice(tokenUsdPrice)
+  const { usdRate } = useLivePricing()
   const canEditUsd = usdRate?.greaterThan(0) === true
   const usdValue = canEditUsd ? price?.multiply(usdRate) : undefined
   const hasUsdInput = usdInput?.tokenValue === tokenValue

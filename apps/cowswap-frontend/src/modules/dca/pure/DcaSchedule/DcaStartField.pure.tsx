@@ -1,18 +1,24 @@
-import { type ReactNode, useCallback, useId, useRef } from 'react'
-
-import { useMachineTimeMs } from '@cowprotocol/common-hooks'
+import { useAtomValue } from 'jotai'
+import { memo, type ReactNode, useCallback, useId, useRef } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 
 import * as styledEl from './DcaSchedule.styled'
 
+import { dcaMinuteAtom } from '../../state/dcaClock.atom'
 import { DCA_START_FORMAT } from '../../utils/dcaSchedule.utils'
 
-export function DcaStartField({ value, onChange }: { value: string; onChange(value: string): void }): ReactNode {
+export const DcaStartField = memo(function DcaStartField({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange(value: string): void
+}): ReactNode {
   const { i18n } = useLingui()
   const inputId = useId()
   const dateInput = useRef<HTMLInputElement>(null)
-  const localTimeMs = useMachineTimeMs(1000)
+  const localTimeMs = useAtomValue(dcaMinuteAtom)
   const start = new Date(value ? Date.parse(value) : localTimeMs)
   const formatted = Number.isNaN(start.getTime()) ? '—' : start.toLocaleString(i18n.locale, DCA_START_FORMAT)
 
@@ -67,7 +73,7 @@ export function DcaStartField({ value, onChange }: { value: string; onChange(val
       </styledEl.StartControls>
     </styledEl.CustomStartField>
   )
-}
+})
 
 function getMinimumLocalStart(timestampSeconds: number): string {
   const nextMinute = new Date((Math.floor(timestampSeconds / 60) + 1) * 60_000)

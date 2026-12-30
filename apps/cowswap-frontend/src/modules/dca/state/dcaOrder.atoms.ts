@@ -5,22 +5,38 @@ import { CurrencyAmount, Token, type Currency } from '@cowprotocol/currency'
 
 import { advancedOrdersDerivedStateAtom } from 'modules/advancedOrders'
 
+import { dcaLimitAtom } from './dcaDraft.atoms'
+
+export const dcaInputAtom = atom((get) => get(advancedOrdersDerivedStateAtom).inputCurrency)
+const outputAtom = atom((get) => get(advancedOrdersDerivedStateAtom).outputCurrency)
+export const dcaAmountAtom = atom((get) => get(advancedOrdersDerivedStateAtom).dca?.sellAmountPerTrade ?? null)
+export const dcaFiatAtom = atom((get) => get(advancedOrdersDerivedStateAtom).dca?.sellFiatAmountPerTrade ?? null)
+export const dcaBalanceAtom = atom((get) => get(advancedOrdersDerivedStateAtom).inputCurrencyBalance)
+export const dcaHasOutputAtom = atom((get) => !!get(advancedOrdersDerivedStateAtom).outputCurrencyAmount)
+export const dcaRecipientAtom = atom((get) => get(advancedOrdersDerivedStateAtom).recipient)
+export const dcaRecipientAddressAtom = atom((get) => get(advancedOrdersDerivedStateAtom).recipientAddress)
+
 export const dcaPairAtom = atom((get) => {
-  const { inputCurrency: input, outputCurrency: output } = get(advancedOrdersDerivedStateAtom)
+  const input = get(dcaInputAtom)
+  const output = get(outputAtom)
   const sellToken = input instanceof Token ? input : undefined
   const buyToken = output instanceof Token ? output : undefined
   const pair = sellToken && buyToken ? [sellToken.chainId, sellToken.address, buyToken.address].join(':') : ''
   return { sellToken, buyToken, pair, nativeSell: input ? getIsNativeToken(input) : false }
 })
 
+export const dcaPairLimitAtom = atom((get) => {
+  const limit = get(dcaLimitAtom)
+  return limit?.pair === get(dcaPairAtom).pair ? limit : null
+})
+
 export const dcaSellPerTradeAtom = atom((get) => {
   const { sellToken } = get(dcaPairAtom)
-  const { dca } = get(advancedOrdersDerivedStateAtom)
-  return getTokenAmount(sellToken, dca?.sellAmountPerTrade)
+  return getTokenAmount(sellToken, get(dcaAmountAtom))
 })
 
 export const dcaFundedTradesAtom = atom((get) => {
-  const balance = get(advancedOrdersDerivedStateAtom).inputCurrencyBalance
+  const balance = get(dcaBalanceAtom)
   const sellPerTrade = get(dcaSellPerTradeAtom)
   if (!balance || !sellPerTrade?.greaterThan(0n) || !balance.currency.equals(sellPerTrade.currency)) return undefined
   return balance.divide(sellPerTrade).quotient

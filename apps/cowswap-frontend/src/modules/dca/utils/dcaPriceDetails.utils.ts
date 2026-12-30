@@ -14,12 +14,12 @@ export interface DcaPriceDetails {
 }
 
 export function getDcaPriceDetails(
-  draft: DcaDraft,
-  { pair, sellToken, buyToken, tradeCount }: { pair: string; sellToken?: Token; buyToken?: Token; tradeCount: number },
+  draft: Pick<DcaDraft, 'limit' | 'cadence'>,
+  { sellToken, buyToken, tradeCount }: { sellToken?: Token; buyToken?: Token; tradeCount: number },
   sellPerTrade: CurrencyAmount<Token> | undefined,
   rate: Fraction | undefined,
 ): DcaPriceDetails {
-  const limit = draft.limit?.pair === pair ? draft.limit : null
+  const { limit } = draft
   const side = limit?.side ?? getDcaPriceSide(sellToken, buyToken, rate)
   const marketPrice = side === 'cap' ? rate?.invert() : rate
   const { pricePreset, price } = getLimitPrice(

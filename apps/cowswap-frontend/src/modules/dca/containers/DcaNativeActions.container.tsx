@@ -1,4 +1,5 @@
-import { type ReactNode } from 'react'
+import { useAtomValue } from 'jotai'
+import { memo, type ReactNode } from 'react'
 
 import { WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { getIsNativeToken } from '@cowprotocol/common-utils'
@@ -7,19 +8,16 @@ import { Trans } from '@lingui/react/macro'
 
 import { Field } from 'legacy/state/types'
 
-import {
-  useAdvancedOrdersActions,
-  useAdvancedOrdersDerivedState,
-  useComposableCowContractData,
-} from 'modules/advancedOrders'
+import { useAdvancedOrdersActions, useComposableCowContractData } from 'modules/advancedOrders'
 import { useWrapNativeFlow } from 'modules/trade'
 
 import * as styledEl from '../pure/DcaSummary/DcaSummary.styled'
+import { dcaInputAtom } from '../state/dcaOrder.atoms'
 
-export function DcaNativeActions(): ReactNode {
+export const DcaNativeActions = memo(function DcaNativeActions(): ReactNode {
   const wrap = useWrapNativeFlow()
   const { onCurrencySelection } = useAdvancedOrdersActions()
-  const { inputCurrency } = useAdvancedOrdersDerivedState()
+  const inputCurrency = useAtomValue(dcaInputAtom)
   const { chainId } = useComposableCowContractData()
   const wrapped = chainId ? WRAPPED_NATIVE_CURRENCIES[chainId] : undefined
   const nativeSymbol = inputCurrency?.symbol
@@ -44,4 +42,4 @@ export function DcaNativeActions(): ReactNode {
       </styledEl.NativeActions>
     </styledEl.FundingStrip>
   )
-}
+})

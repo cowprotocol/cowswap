@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { memo, ReactNode } from 'react'
 
 import { t } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
@@ -17,7 +17,7 @@ interface DcaScheduleDetailsProps {
   cadenceKey: DcaCadenceKey
 }
 
-export function DcaScheduleDetails(props: DcaScheduleDetailsProps): ReactNode {
+export const DcaScheduleDetails = memo(function DcaScheduleDetails(props: DcaScheduleDetailsProps): ReactNode {
   const { startTime, lastWindowStart, cadenceKey } = props
   const { i18n } = useLingui()
   const cadence = i18n._(CADENCE_SUMMARY[cadenceKey])
@@ -47,4 +47,4 @@ export function DcaScheduleDetails(props: DcaScheduleDetailsProps): ReactNode {
       </ConfirmDetailsItem>
     </>
   )
-}
+})

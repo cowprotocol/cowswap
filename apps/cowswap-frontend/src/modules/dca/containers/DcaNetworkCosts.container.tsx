@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { memo, ReactNode } from 'react'
 
 import type { Currency, CurrencyAmount } from '@cowprotocol/currency'
 import { FiatAmount, TokenAmount } from '@cowprotocol/ui'
@@ -8,7 +8,13 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { ConfirmDetailsItem, useFreezeWhileConfirming } from 'modules/trade'
 import { useUsdAmount } from 'modules/usdAmount'
 
-export function DcaNetworkCosts({ fee, count }: { fee: CurrencyAmount<Currency>; count: number }): ReactNode {
+export const DcaNetworkCosts = memo(function DcaNetworkCosts({
+  fee,
+  count,
+}: {
+  fee: CurrencyAmount<Currency>
+  count: number
+}): ReactNode {
   const { t } = useLingui()
   const fiat = useFreezeWhileConfirming(useUsdAmount(fee).value)
   const cost = fiat ? <FiatAmount amount={fiat} accurate /> : <TokenAmount amount={fee} tokenSymbol={fee.currency} />
@@ -28,4 +34,4 @@ export function DcaNetworkCosts({ fee, count }: { fee: CurrencyAmount<Currency>;
       </span>
     </ConfirmDetailsItem>
   )
-}
+})

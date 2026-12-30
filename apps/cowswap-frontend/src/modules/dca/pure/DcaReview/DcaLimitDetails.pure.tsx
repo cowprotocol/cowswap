@@ -1,10 +1,9 @@
-import { ReactNode } from 'react'
+import { memo, ReactNode } from 'react'
 
 import type { CurrencyAmount, Fraction, Token } from '@cowprotocol/currency'
 import { TokenAmount } from '@cowprotocol/ui'
 
-import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 
 import { ConfirmDetailsItem, ReviewOrderModalAmountRow } from 'modules/trade'
 import { TwapConfirmDetailsStyles as styledEl } from 'modules/twap'
@@ -18,7 +17,7 @@ interface DcaLimitDetailsProps {
   marketPrice: Fraction
 }
 
-export function DcaLimitDetails({
+export const DcaLimitDetails = memo(function DcaLimitDetails({
   sellAmount,
   numOfParts,
   minimumPerTrade,
@@ -26,6 +25,7 @@ export function DcaLimitDetails({
   price,
   marketPrice,
 }: DcaLimitDetailsProps): ReactNode {
+  const { t } = useLingui()
   const isCap = side === 'cap'
   const sell = sellAmount.currency.symbol
   const buy = minimumPerTrade.currency.symbol
@@ -73,4 +73,4 @@ export function DcaLimitDetails({
       </styledEl.LimitNote>
     </>
   )
-}
+})

@@ -1,11 +1,11 @@
-import { type ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 
 import { type Token } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
 
 import * as styledEl from './styles'
 
-export function DcaPriceToken({ token }: { token?: Token }): ReactNode {
+export const DcaPriceToken = memo(function DcaPriceToken({ token }: { token?: Token }): ReactNode {
   if (!token?.symbol) return null
 
   return (
@@ -16,4 +16,4 @@ export function DcaPriceToken({ token }: { token?: Token }): ReactNode {
       {token.symbol}
     </styledEl.PriceToken>
   )
-}
+})

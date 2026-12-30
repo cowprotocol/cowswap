@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 
 import { type Token } from '@cowprotocol/currency'
 import { TokenLogo } from '@cowprotocol/tokens'
@@ -8,7 +8,7 @@ import { useLingui } from '@lingui/react/macro'
 
 import { DcaPriceToken } from './DcaPriceToken.pure'
 
-export function DcaPriceUnit({
+export const DcaPriceUnit = memo(function DcaPriceUnit({
   token,
   unit,
   canSwitch,
@@ -35,4 +35,4 @@ export function DcaPriceUnit({
       onChange={onChange}
     />
   )
-}
+})

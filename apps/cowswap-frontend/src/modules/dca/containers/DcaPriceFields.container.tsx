@@ -1,8 +1,8 @@
 import { useAtomValue, useSetAtom } from 'jotai'
-import { type ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 
 import { formatInputAmount } from '@cowprotocol/common-utils'
-import { type Fraction, type Token } from '@cowprotocol/currency'
+import { type Fraction } from '@cowprotocol/currency'
 import { SegmentedRadioGroup } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -13,35 +13,29 @@ import * as layoutStyles from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import { DcaPriceSlider } from '../pure/DcaPrice/DcaPriceSlider.pure'
 import { DcaPriceWarning } from '../pure/DcaPrice/DcaPriceWarning.pure'
 import * as styledEl from '../pure/DcaPrice/styles'
-import { dcaLimitAtom, setDcaLimitAtom, type DcaDraft } from '../state/dcaDraft.atoms'
+import { setDcaLimitAtom, type DcaDraft } from '../state/dcaDraft.atoms'
+import { dcaPairAtom, dcaPairLimitAtom } from '../state/dcaOrder.atoms'
 import { getPriceDelta, getPriceWarning } from '../utils/dcaPriceDetails.utils'
 
 import type { PriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
 
 interface DcaPriceFieldsProps {
   unitWarning?: PriceUnitWarning
-  pair: string
   side: 'cap' | 'floor'
-  sellToken?: Token
-  buyToken?: Token
-  tokenValue: string
   pricePreset: number | 'custom'
   price: Fraction | undefined
   marketPrice: Fraction | undefined
 }
 
-export function DcaPriceFields({
+export const DcaPriceFields = memo(function DcaPriceFields({
   unitWarning,
-  pair,
   side,
-  sellToken,
-  buyToken,
-  tokenValue,
   pricePreset: selected,
   price: limitPrice,
   marketPrice,
 }: DcaPriceFieldsProps): ReactNode {
-  const limit = useAtomValue(dcaLimitAtom)
+  const { pair, sellToken, buyToken } = useAtomValue(dcaPairAtom)
+  const limit = useAtomValue(dcaPairLimitAtom)
   const setLimit = useSetAtom(setDcaLimitAtom)
   const isCap = side === 'cap'
   const baseToken = isCap ? buyToken : sellToken
@@ -87,7 +81,7 @@ export function DcaPriceFields({
             base={baseToken}
             quote={quoteToken}
             price={limitPrice}
-            tokenValue={limit?.isTypedValue ? tokenValue : formatInputAmount(limitPrice)}
+            tokenValue={limit?.isTypedValue ? limit.value : formatInputAmount(limitPrice)}
             isCap={isCap}
             unitWarning={unitWarning}
             delta={delta}
@@ -129,7 +123,7 @@ export function DcaPriceFields({
       )}
     </styledEl.Price>
   )
-}
+})
 
 function formatPrice(price: Fraction | undefined, grouped = true): string {
   return price?.toSignificant(6, { groupSeparator: grouped ? ',' : '' }) ?? ''

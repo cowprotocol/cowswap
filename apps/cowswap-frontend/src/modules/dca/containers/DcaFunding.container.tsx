@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 
 import { formatTokenAmount } from '@cowprotocol/common-utils'
 import { CurrencyAmount, type Currency } from '@cowprotocol/currency'
@@ -20,7 +20,7 @@ interface DcaFundingProps {
   funded: bigint
 }
 
-export function DcaFunding({ balance, schedule, funded }: DcaFundingProps): ReactNode {
+export const DcaFunding = memo(function DcaFunding({ balance, schedule, funded }: DcaFundingProps): ReactNode {
   const { onUserInput } = useAdvancedOrdersActions()
   const { numOfParts } = schedule.orderFields
   const split =
@@ -45,4 +45,4 @@ export function DcaFunding({ balance, schedule, funded }: DcaFundingProps): Reac
       )}
     </styledEl.FundingStrip>
   )
-}
+})

@@ -1,6 +1,14 @@
+import { maxUint32 } from 'viem'
+
 import type { CurrencyAmount, Token } from '@cowprotocol/currency'
 
-import { buildDcaSchedule, DCA_CADENCES, getDcaTradeCount, type DcaScheduleInput } from './dcaSchedule.utils'
+import {
+  buildDcaSchedule,
+  DCA_CADENCES,
+  getDcaTradeCount,
+  type DcaScheduleInput,
+  DcaSchedule,
+} from './dcaSchedule.utils'
 
 import type { DcaDraft } from '../state/dcaDraft.atoms'
 
@@ -14,7 +22,7 @@ export interface DcaTiming {
 }
 
 export function getDcaTiming(
-  draft: DcaDraft,
+  draft: Omit<DcaDraft, 'limit'>,
   sellPerTrade: CurrencyAmount<Token> | undefined,
   nowSeconds: number,
   widgetDeadline: number | undefined,
@@ -39,6 +47,12 @@ export function getDcaTiming(
     schedule,
     startInPast,
   }
+}
+
+export function isDcaScheduleCurrent(schedule: DcaSchedule): boolean {
+  const now = Math.floor(Date.now() / 1000)
+  if (schedule.orderFields.startTime) return schedule.orderFields.startTime > now
+  return schedule.validTo + (now - schedule.firstWindowStart) <= Number(maxUint32)
 }
 
 function getPreviewStart(startsAt: string, nowSeconds: number): DcaScheduleInput['start'] {

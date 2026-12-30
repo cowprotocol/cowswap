@@ -12,14 +12,15 @@ import { FallbackHandlerWarning, TwapConfirmModal, useIsFallbackHandlerRequired 
 
 import { DcaConfirmDetails } from './DcaConfirmDetails.container'
 
-import { useDcaSetup } from '../hooks/useDcaSetup'
+import { useLiveReview } from '../hooks/useDcaLiveReview'
 import { dcaReviewAtom } from '../state/dcaDraft.atoms'
 import { isSameOrder } from '../utils/dcaReview.utils'
+import { isDcaScheduleCurrent } from '../utils/dcaTiming.utils'
 
 export function DcaConfirmModal(): ReactNode {
   const snapshot = useAtomValue(dcaReviewAtom)
   const { account, chainId } = useWalletInfo()
-  const { review: latest, validation } = useDcaSetup()
+  const { review: latest, validation } = useLiveReview()
   const { feeWarningAccepted } = useHighFeeWarning()
   const handlerRequired = useIsFallbackHandlerRequired()
   const [handlerConsent, setHandlerConsent] = useState<typeof snapshot>(null)
@@ -28,6 +29,7 @@ export function DcaConfirmModal(): ReactNode {
   const { plan, owner } = snapshot
   const isCurrent =
     !!latest &&
+    isDcaScheduleCurrent(plan.schedule) &&
     !!account &&
     areAddressesEqual(account, owner) &&
     chainId === plan.order.sellAmount.currency.chainId &&

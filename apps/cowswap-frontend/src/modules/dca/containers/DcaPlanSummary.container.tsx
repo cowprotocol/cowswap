@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import { type ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 
 import type { MessageDescriptor } from '@lingui/core'
 
@@ -8,7 +8,6 @@ import { InlineBanner } from '@cowprotocol/ui'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 
-import * as styledEl from '../pure/DcaSummary/DcaSummary.styled'
 import { DcaSummaryText } from '../pure/DcaSummary/DcaSummaryText.pure'
 import { dcaCadenceAtom } from '../state/dcaDraft.atoms'
 
@@ -29,24 +28,22 @@ interface DcaPlanSummaryProps {
   side: 'cap' | 'floor'
   sellSymbol?: string
   buySymbol?: string
-  children: ReactNode
 }
 
-export function DcaPlanSummary({
+export const DcaPlanSummary = memo(function DcaPlanSummary({
   schedule: result,
   hideSummary,
   startInPast,
   side,
   sellSymbol,
   buySymbol,
-  children,
 }: DcaPlanSummaryProps): ReactNode {
   const { i18n } = useLingui()
   const cadence = useAtomValue(dcaCadenceAtom)
   const schedule = result && !('error' in result) ? result : undefined
   const scheduleError = result && 'error' in result ? result.error : undefined
   return (
-    <styledEl.Summary>
+    <>
       {schedule && !hideSummary && !startInPast && (
         <DcaSummaryText
           cadenceKey={cadence}
@@ -59,7 +56,6 @@ export function DcaPlanSummary({
       {scheduleError && scheduleError !== 'tradeCount' && (
         <InlineBanner>{i18n._(SCHEDULE_ERRORS[scheduleError])}</InlineBanner>
       )}
-      {children}
-    </styledEl.Summary>
+    </>
   )
-}
+})

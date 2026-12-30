@@ -1,3 +1,4 @@
+import { useAtomValue } from 'jotai'
 import { type ReactNode, useEffect } from 'react'
 
 import { Rounding } from '@cowprotocol/currency'
@@ -6,7 +7,7 @@ import { useLingui } from '@lingui/react/macro'
 
 import { Field } from 'legacy/state/types'
 
-import { AdvancedOrdersWidget, useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
+import { AdvancedOrdersWidget } from 'modules/advancedOrders'
 import { useHighFeeWarning } from 'modules/tradeWidgetAddons'
 import { TwapUpdaters } from 'modules/twap'
 
@@ -15,24 +16,39 @@ import { DcaFeeWarning } from './DcaFeeWarning.container'
 import { DcaForm } from './DcaForm.container'
 import { DcaFunding } from './DcaFunding.container'
 import { DcaNativeActions } from './DcaNativeActions.container'
+import { DcaReviewProvider } from './DcaReviewProvider.container'
 
-import { useDcaSetup } from '../hooks/useDcaSetup'
+import { useDcaQuote } from '../hooks/useDcaQuote'
+import { useDcaTiming } from '../hooks/useDcaTiming'
 import { DcaFeeConsent } from '../pure/DcaSummary/DcaFeeConsent.pure'
+import {
+  dcaBalanceAtom,
+  dcaAmountAtom,
+  dcaFiatAtom,
+  dcaFundedTradesAtom,
+  dcaPairAtom,
+  dcaSellPerTradeAtom,
+} from '../state/dcaOrder.atoms'
 
 export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boolean }): ReactNode {
   const { t } = useLingui()
-  const setup = useDcaSetup()
-  const { dca, inputCurrencyBalance } = useAdvancedOrdersDerivedState()
-  const { schedule, funded, startInPast } = setup
+  const timing = useDcaTiming()
+  const { schedule, startInPast } = timing
+  const { sellToken, buyToken, pair, nativeSell } = useAtomValue(dcaPairAtom)
+  const prices = useDcaQuote(useAtomValue(dcaSellPerTradeAtom), sellToken, buyToken)
+  const amount = useAtomValue(dcaAmountAtom)
+  const fiatAmount = useAtomValue(dcaFiatAtom)
+  const inputCurrencyBalance = useAtomValue(dcaBalanceAtom)
+  const funded = useAtomValue(dcaFundedTradesAtom)
   const { isHighFee, feePercentage, feeWarningAccepted, setFeeWarningAccepted } = useHighFeeWarning()
-  const sellAmount = dca?.sellAmountPerTrade?.quotient
+  const sellAmount = amount?.quotient
   useEffect(() => {
     setFeeWarningAccepted(false)
-  }, [sellAmount, setup.pair, setup.interval, setup.tradeCount, setFeeWarningAccepted])
-  const highFee = setup.quote && isHighFee && feePercentage
+  }, [sellAmount, pair, timing.interval, timing.tradeCount, setFeeWarningAccepted])
+  const highFee = prices.quote && isHighFee && feePercentage
   const percent = highFee ? highFee.toFixed(0, undefined, Rounding.ROUND_DOWN) : undefined
   const feeConsent =
-    percent && !setup.nativeSell ? (
+    percent && !nativeSell ? (
       <DcaFeeConsent percent={percent} accepted={feeWarningAccepted} onAccept={setFeeWarningAccepted} />
     ) : null
   const funding =
@@ -45,13 +61,13 @@ export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boo
       <DcaFunding balance={inputCurrencyBalance} schedule={schedule} funded={funded} />
     ) : undefined
 
-  const bottomContent = setup.nativeSell ? (
+  const bottomContent = nativeSell ? (
     <DcaNativeActions />
   ) : percent ? (
     <>
       <DcaFeeWarning
         percent={percent}
-        schedule={schedule && !('error' in schedule) && setup.widgetDeadline === undefined ? schedule : undefined}
+        schedule={schedule && !('error' in schedule) && timing.widgetDeadline === undefined ? schedule : undefined}
       />
       {funding}
     </>
@@ -60,25 +76,33 @@ export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boo
   )
 
   return (
-    <AdvancedOrdersWidget
-      updaters={<TwapUpdaters />}
-      confirmContent={<DcaConfirmModal />}
-      params={{ disablePriceImpact, tokenSelectorLayout: 'inline' }}
-      mapCurrencyInfo={(info) =>
-        info.field === Field.INPUT
-          ? {
-              ...info,
-              amount: dca?.sellAmountPerTrade ?? null,
-              fiatAmount: dca?.sellFiatAmountPerTrade ?? null,
-              label: t`Sell each time`,
-              bottomContent,
-            }
-          : info
-      }
-    >
-      {(_, captcha) => (
-        <DcaForm feeConsent={feeConsent} feeWarningAccepted={feeWarningAccepted} setup={setup} captcha={captcha} />
-      )}
-    </AdvancedOrdersWidget>
+    <DcaReviewProvider timing={timing} prices={prices}>
+      <AdvancedOrdersWidget
+        updaters={<TwapUpdaters />}
+        confirmContent={<DcaConfirmModal />}
+        params={{ disablePriceImpact, tokenSelectorLayout: 'inline' }}
+        mapCurrencyInfo={(info) =>
+          info.field === Field.INPUT
+            ? {
+                ...info,
+                amount,
+                fiatAmount,
+                label: t`Sell each time`,
+                bottomContent,
+              }
+            : info
+        }
+      >
+        {(_, captcha) => (
+          <DcaForm
+            feeConsent={feeConsent}
+            feeWarningAccepted={feeWarningAccepted}
+            timing={timing}
+            quote={prices.quote}
+            captcha={captcha}
+          />
+        )}
+      </AdvancedOrdersWidget>
+    </DcaReviewProvider>
   )
 }
