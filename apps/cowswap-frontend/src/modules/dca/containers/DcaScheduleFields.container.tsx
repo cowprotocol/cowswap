@@ -13,7 +13,7 @@ import { isValidTwapPartCount } from 'common/utils/twapOrderAmounts'
 import * as styledEl from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import { DcaCustomDuration } from '../pure/DcaSchedule/DcaCustomDuration.pure'
 import { DcaDurationFields } from '../pure/DcaSchedule/DcaDurationFields.pure'
-import { dcaScheduleDraftAtom, setDcaCadenceAtom, setDcaDurationAtom } from '../state/dcaDraft.atoms'
+import { dcaScheduleDraftAtom, dcaDispatchAtom } from '../state/dcaDraft.atoms'
 import { DCA_START_FORMAT, type DcaCadenceKey } from '../utils/dcaSchedule.utils'
 
 const CADENCE_LABELS: Record<DcaCadenceKey, MessageDescriptor> = {
@@ -39,11 +39,10 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
   widgetDeadline,
 }: DcaScheduleFieldsProps): ReactNode {
   const draft = useAtomValue(dcaScheduleDraftAtom)
-  const setCadence = useSetAtom(setDcaCadenceAtom)
-  const setDuration = useSetAtom(setDcaDurationAtom)
+  const dispatch = useSetAtom(dcaDispatchAtom)
   const { t, i18n } = useLingui()
   const { startsAt } = draft
-  const changeStart = useCallback((startsAt: string) => setDuration({ startsAt }), [setDuration])
+  const changeStart = useCallback((startsAt: string) => dispatch({ type: 'startChanged', startsAt }), [dispatch])
   const batchTime =
     batchStart && batchStart !== Date.parse(startsAt) / 1000
       ? new Date(batchStart * 1000).toLocaleString(i18n.locale, DCA_START_FORMAT)
@@ -53,8 +52,8 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
   useEffect(() => {
     if (!startInPast || Date.parse(startsAt) > Date.now()) return
 
-    setDuration({ expiredStart: startsAt })
-  }, [setDuration, startInPast, startsAt])
+    dispatch({ type: 'startExpired', startsAt })
+  }, [dispatch, startInPast, startsAt])
 
   return (
     <>
@@ -67,7 +66,7 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
           variant="fullWidth"
           options={Object.entries(CADENCE_LABELS).map(([value, label]) => ({ value, label: i18n._(label) }))}
           value={draft.cadence}
-          onChange={(value) => setCadence(value as DcaCadenceKey)}
+          onChange={(value) => dispatch({ type: 'cadenceChanged', cadence: value as DcaCadenceKey })}
         />
       </styledEl.ScheduleRow>
       <DcaDurationFields
@@ -77,7 +76,7 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
         tradePresets={tradePresets}
         widgetDeadline={widgetDeadline}
         valid={valid}
-        onTermChange={(term) => setDuration({ term, tradeCount })}
+        onTermChange={(term) => dispatch({ type: 'termChanged', term, tradeCount })}
       >
         <DcaCustomDuration
           cadence={draft.cadence}
@@ -85,7 +84,7 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
           customUnits={draft.customUnits}
           valid={valid}
           onStartChange={changeStart}
-          onLengthChange={(units) => setDuration({ customUnits: units?.toString() ?? '' })}
+          onLengthChange={(units) => dispatch({ type: 'lengthChanged', customUnits: units?.toString() ?? '' })}
         />
       </DcaDurationFields>
       {draft.term === 'custom' && widgetDeadline === undefined && batchTime && (

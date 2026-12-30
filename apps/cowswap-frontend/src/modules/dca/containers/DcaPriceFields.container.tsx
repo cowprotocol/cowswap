@@ -13,7 +13,7 @@ import * as layoutStyles from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import { DcaPriceSlider } from '../pure/DcaPrice/DcaPriceSlider.pure'
 import { DcaPriceWarning } from '../pure/DcaPrice/DcaPriceWarning.pure'
 import * as styledEl from '../pure/DcaPrice/styles'
-import { setDcaLimitAtom, type DcaDraft } from '../state/dcaDraft.atoms'
+import { dcaDispatchAtom, type DcaDraft } from '../state/dcaDraft.atoms'
 import { dcaPairAtom, dcaPairLimitAtom } from '../state/dcaOrder.atoms'
 import { getPriceDelta, getPriceWarning } from '../utils/dcaPriceDetails.utils'
 
@@ -36,7 +36,7 @@ export const DcaPriceFields = memo(function DcaPriceFields({
 }: DcaPriceFieldsProps): ReactNode {
   const { pair, sellToken, buyToken } = useAtomValue(dcaPairAtom)
   const limit = useAtomValue(dcaPairLimitAtom)
-  const setLimit = useSetAtom(setDcaLimitAtom)
+  const dispatch = useSetAtom(dcaDispatchAtom)
   const isCap = side === 'cap'
   const baseToken = isCap ? buyToken : sellToken
   const quoteToken = isCap ? sellToken : buyToken
@@ -45,7 +45,7 @@ export const DcaPriceFields = memo(function DcaPriceFields({
   const priceLabel = isCap ? t`Max price vs market` : t`Min price vs market`
   const presets = isCap ? [25, 50, 100] : [20, 30, 50]
   const updateLimit = (change: Omit<NonNullable<DcaDraft['limit']>, 'pair' | 'side'>): void =>
-    setLimit({ pair, side, ...change })
+    dispatch({ type: 'limitChanged', limit: { pair, side, ...change } })
   const price = formatPrice(limitPrice)
   const priceLabelValue = (
     <strong>

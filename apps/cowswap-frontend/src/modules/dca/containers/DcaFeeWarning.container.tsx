@@ -10,7 +10,7 @@ import { Field } from 'legacy/state/types'
 import { useAdvancedOrdersActions } from 'modules/advancedOrders'
 
 import * as styledEl from '../pure/DcaSummary/DcaSummary.styled'
-import { dcaCadenceAtom, setDcaWeeklyScheduleAtom } from '../state/dcaDraft.atoms'
+import { dcaCadenceAtom, dcaDispatchAtom } from '../state/dcaDraft.atoms'
 
 import type { DcaSchedule } from '../utils/dcaSchedule.utils'
 
@@ -21,7 +21,7 @@ interface DcaFeeWarningProps {
 
 export const DcaFeeWarning = memo(function DcaFeeWarning({ percent, schedule }: DcaFeeWarningProps): ReactNode {
   const cadence = useAtomValue(dcaCadenceAtom)
-  const setWeeklySchedule = useSetAtom(setDcaWeeklyScheduleAtom)
+  const dispatch = useSetAtom(dcaDispatchAtom)
   const { onUserInput } = useAdvancedOrdersActions()
   const total = schedule?.orderFields.sellAmount
   const weeks = Math.max(2, Math.round((schedule?.orderFields.numOfParts ?? 0) / 7))
@@ -34,7 +34,7 @@ export const DcaFeeWarning = memo(function DcaFeeWarning({ percent, schedule }: 
 
   function switchToWeekly(): void {
     if (!amount) return
-    setWeeklySchedule(weeks)
+    dispatch({ type: 'weeklyScheduleSelected', weeks })
     onUserInput(Field.INPUT, amount)
   }
 

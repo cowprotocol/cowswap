@@ -10,7 +10,7 @@ import type { ReceiveAmountInfo } from 'modules/trade'
 
 import { useDcaLiveReview } from './useDcaLiveReview'
 
-import { dcaDraftAtom, setDcaLimitAtom } from '../state/dcaDraft.atoms'
+import { dcaScheduleDraftAtom, dcaDispatchAtom } from '../state/dcaDraft.atoms'
 import { dcaPairAtom } from '../state/dcaOrder.atoms'
 import { isSameOrder } from '../utils/dcaReview.utils'
 import { getDcaTiming } from '../utils/dcaTiming.utils'
@@ -36,7 +36,7 @@ it('updates funding independently and detects a changed minimum after a refresh'
     inputCurrencyBalance: sell.multiply(0),
     dca: { sellAmountPerTrade: sell, sellFiatAmountPerTrade: null, tradeCount: 30 },
   }))
-  const timing = getDcaTiming(store.get(dcaDraftAtom), sell, 1800000000, undefined)
+  const timing = getDcaTiming(store.get(dcaScheduleDraftAtom), sell, 1800000000, undefined)
   const quote = {} as ReceiveAmountInfo
   const { result, rerender } = renderHook(
     (rate: Fraction) => useDcaLiveReview(timing, { quote, marketRate: rate, hasMatchingQuote: true }),
@@ -58,7 +58,10 @@ it('updates funding independently and detects a changed minimum after a refresh'
   if (!refreshed) throw new Error('Expected an updated review')
   expect(isSameOrder(review.order, refreshed.order)).toBe(false)
   act(() => {
-    store.set(setDcaLimitAtom, { pair: store.get(dcaPairAtom).pair, side: 'cap', value: '2100' })
+    store.set(dcaDispatchAtom, {
+      type: 'limitChanged',
+      limit: { pair: store.get(dcaPairAtom).pair, side: 'cap', value: '2100' },
+    })
   })
   expect(result.current.pricing.price?.equalTo(2100)).toBe(true)
   act(() => {
