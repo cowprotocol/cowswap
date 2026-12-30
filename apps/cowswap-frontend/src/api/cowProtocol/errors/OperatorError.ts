@@ -100,7 +100,12 @@ export class OperatorError extends Error {
 
     this.type = apiError.errorType
     this.description = apiError.description
-    const message = API_ERROR_MESSAGES[apiError.errorType]
-    this.message = message ? i18n._(message) : this.description
+    this.message = getApiErrorTypeMessage(apiError.errorType) ?? this.description
   }
+}
+
+export function getApiErrorTypeMessage(errorType: ApiErrorCodes): string | undefined {
+  const message = API_ERROR_MESSAGES[errorType]
+
+  return message ? i18n._(message) : undefined
 }
