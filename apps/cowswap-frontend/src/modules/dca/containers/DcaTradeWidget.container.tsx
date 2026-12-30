@@ -11,6 +11,8 @@ import { AdvancedOrdersWidget } from 'modules/advancedOrders'
 import { useHighFeeWarning } from 'modules/tradeWidgetAddons'
 import { TwapUpdaters } from 'modules/twap'
 
+import { TradeType } from 'common/modules/tradeNavigation'
+
 import { DcaConfirmModal } from './DcaConfirmModal.container'
 import { DcaFeeWarning } from './DcaFeeWarning.container'
 import { DcaForm } from './DcaForm.container'
@@ -30,7 +32,13 @@ import {
   dcaSellPerTradeAtom,
 } from '../state/dcaOrder.atoms'
 
-export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boolean }): ReactNode {
+export function DcaTradeWidget({
+  disablePriceImpact,
+  isUnlocked,
+}: {
+  disablePriceImpact: boolean
+  isUnlocked: boolean
+}): ReactNode {
   const { t } = useLingui()
   const timing = useDcaTiming()
   const { schedule, startInPast } = timing
@@ -78,6 +86,8 @@ export function DcaTradeWidget({ disablePriceImpact }: { disablePriceImpact: boo
   return (
     <DcaReviewProvider timing={timing} prices={prices}>
       <AdvancedOrdersWidget
+        tradeType={TradeType.DCA}
+        isUnlocked={isUnlocked}
         updaters={<TwapUpdaters />}
         confirmContent={<DcaConfirmModal />}
         params={{ disablePriceImpact, tokenSelectorLayout: 'inline' }}

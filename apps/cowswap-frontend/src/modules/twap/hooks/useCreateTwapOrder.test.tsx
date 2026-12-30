@@ -456,6 +456,7 @@ describe('useCreateTwapOrder', () => {
     ['TWAP after a slow approval', undefined, 1797868900_000, 1797869100],
     ['DCA starting now', 0, 1797868900_000, 1797869100],
     ['DCA with a scheduled start', 1797955320, 1797868900_000, 1797955320],
+    ['DCA approved after its scheduled start', 1797868800, 1797868900_000, 1797868800],
   ] as const)('encodes and hashes an EOA %s', async (_, startTime, approvedNowMs, expectedStartTime) => {
     if (startTime !== undefined) {
       mockedUseAdvancedOrdersDerivedState.mockReturnValue({

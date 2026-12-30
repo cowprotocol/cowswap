@@ -26,11 +26,12 @@ export function DcaTopUp({ schedule, funded, balance }: DcaTopUpProps): ReactNod
   }
 
   const { start } = getTwapPartWindow(schedule.firstWindowStart, fundedTrades, { t: timeInterval, span })
+  const showTime = !!startTime || schedule.startsNextBatch
   const date = new Date(start * 1000).toLocaleString(
     i18n.locale,
-    startTime ? DCA_START_FORMAT : { month: 'short', day: 'numeric' },
+    showTime ? DCA_START_FORMAT : { month: 'short', day: 'numeric' },
   )
-  return startTime ? (
+  return showTime ? (
     <Trans>
       Your {balance} {token} covers {fundedTrades} of {numOfParts} buys. Add {token} before {date}.
     </Trans>

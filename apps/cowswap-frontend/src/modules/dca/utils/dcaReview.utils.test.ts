@@ -37,3 +37,44 @@ it('expires at the scheduled second and ignores a custom start for a forced dead
     schedule: { orderFields: { startTime: 0, numOfParts: 2 } },
   })
 })
+
+describe('DCA batch timing', () => {
+  const draft = { cadence: 'every1day', term: 7, customUnits: '', startsAt: '2030-01-01T09:03' } as const
+  const requested = Date.parse(draft.startsAt) / 1000
+  const batch = { nextBatch: requested - 180, intervalSeconds: 300 }
+  const now = batch.nextBatch - 60
+  const aligned = requested + 120
+
+  it('uses the first eligible batch for the whole plan', () => {
+    const { schedule } = getDcaTiming(draft, order.sellAmount, now, undefined, batch)
+    expect(schedule).toMatchObject({
+      orderFields: { startTime: aligned },
+      firstWindowStart: aligned,
+      lastWindowStart: aligned + 6 * 86400,
+      validTo: aligned + 7 * 86400 - 1,
+    })
+  })
+  it('keeps an exact boundary and respects the chain interval', () => {
+    const exact = { nextBatch: requested - 120, intervalSeconds: 60 }
+    expect(getDcaTiming(draft, order.sellAmount, now, undefined, exact).batchStart).toBe(requested)
+  })
+  it('expires at the aligned start without rolling the plan forward', () => {
+    expect(
+      getDcaTiming(draft, order.sellAmount, requested, undefined, { ...batch, nextBatch: aligned }).startInPast,
+    ).toBe(false)
+    expect(
+      getDcaTiming(draft, order.sellAmount, aligned, undefined, { ...batch, nextBatch: aligned + 300 }).startInPast,
+    ).toBe(true)
+  })
+  it('previews the next batch for Now but leaves placement free to advance after approval', () => {
+    expect(getDcaTiming({ ...draft, startsAt: '' }, order.sellAmount, now, undefined, batch).schedule).toMatchObject({
+      orderFields: { startTime: 0 },
+      firstWindowStart: batch.nextBatch,
+    })
+  })
+  it('keeps the requested time without an EOA batch schedule', () => {
+    expect(getDcaTiming(draft, order.sellAmount, now, undefined).schedule).toMatchObject({
+      orderFields: { startTime: requested },
+    })
+  })
+})

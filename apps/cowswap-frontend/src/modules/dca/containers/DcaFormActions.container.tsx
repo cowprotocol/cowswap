@@ -1,9 +1,7 @@
 import { useAtomValue } from 'jotai'
 import { type ReactNode } from 'react'
 
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { ButtonPrimary, ButtonSize } from '@cowprotocol/ui'
-import { isSafeWalletAtom, isSafeViaWcAtom } from '@cowprotocol/wallet'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 
@@ -17,6 +15,7 @@ import { PrimaryActionButton, useTwapFormState } from 'modules/twap'
 
 import { useLiveReview } from '../hooks/useDcaLiveReview'
 import { useDcaReviewAction } from '../hooks/useDcaReviewAction'
+import { isDcaEoaAtom } from '../state/dcaBatch.atoms'
 import { dcaIntervalAtom } from '../state/dcaDraft.atoms'
 import { dcaFiatAtom } from '../state/dcaOrder.atoms'
 
@@ -31,10 +30,7 @@ export function DcaFormActions({
 }): ReactNode {
   const { review, validation: formValidation } = useLiveReview()
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
-  const isSafe = useAtomValue(isSafeWalletAtom)
-  const isSafeViaWc = useAtomValue(isSafeViaWcAtom)
-  const { isTwapEoaEnabled } = useFeatureFlags()
-  const isEoaTwap = !!isTwapEoaEnabled && !isSafe && !isSafeViaWc
+  const isEoaTwap = useAtomValue(isDcaEoaAtom)
   const fiat = useAtomValue(dcaFiatAtom)
   const interval = useAtomValue(dcaIntervalAtom)
   const validation = useTwapFormState({

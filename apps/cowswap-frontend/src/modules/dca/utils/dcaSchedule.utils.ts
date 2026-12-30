@@ -53,6 +53,7 @@ export const DCA_CADENCES: Record<DcaCadenceKey, DcaCadence> = {
 
 export interface DcaSchedule {
   orderFields: Pick<TWAPOrder, 'sellAmount' | 'numOfParts' | 'timeInterval' | 'startTime' | 'span'>
+  startsNextBatch: boolean
   firstWindowStart: number
   lastWindowStart: number
   validTo: number
@@ -70,8 +71,8 @@ export interface DcaScheduleInput {
   sellPerTrade: CurrencyAmount<Token>
   tradeCount: number
   intervalMs: number
-  /** For Now, use the local clock for the preview. The signed start remains zero. */
-  start: { kind: 'now' | 'scheduled'; timestampSeconds: number }
+  /** Only scheduled starts are fixed before approval. */
+  start: { kind: 'now' | 'nextBatch' | 'scheduled'; timestampSeconds: number }
 }
 
 export function buildDcaSchedule({
@@ -85,7 +86,7 @@ export function buildDcaSchedule({
   if (!isValidIntervalSeconds(intervalSeconds)) return { error: 'intervalMs' }
 
   const firstWindowStart = start.timestampSeconds
-  const startsNow = start.kind === 'now'
+  const startsNow = start.kind !== 'scheduled'
   const isValidStartTime = isValidIntegerFactory(startsNow ? 0 : 1, MAX_UINT32 - 1)
   if (!isValidStartTime(firstWindowStart)) return { error: 'startTime' }
 
@@ -106,6 +107,7 @@ export function buildDcaSchedule({
       startTime: startsNow ? 0 : firstWindowStart,
       span: timing.span,
     },
+    startsNextBatch: start.kind === 'nextBatch',
     firstWindowStart,
     lastWindowStart,
     validTo,

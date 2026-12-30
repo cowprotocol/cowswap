@@ -14,7 +14,7 @@ import * as styledEl from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import { DcaCustomDuration } from '../pure/DcaSchedule/DcaCustomDuration.pure'
 import { DcaDurationFields } from '../pure/DcaSchedule/DcaDurationFields.pure'
 import { dcaScheduleDraftAtom, setDcaCadenceAtom, setDcaDurationAtom } from '../state/dcaDraft.atoms'
-import { type DcaCadenceKey } from '../utils/dcaSchedule.utils'
+import { DCA_START_FORMAT, type DcaCadenceKey } from '../utils/dcaSchedule.utils'
 
 const CADENCE_LABELS: Record<DcaCadenceKey, MessageDescriptor> = {
   every1day: msg`Day`,
@@ -24,6 +24,7 @@ const CADENCE_LABELS: Record<DcaCadenceKey, MessageDescriptor> = {
 }
 
 interface DcaScheduleFieldsProps {
+  batchStart?: number
   startInPast: boolean
   tradeCount: number
   tradePresets: number[]
@@ -31,6 +32,7 @@ interface DcaScheduleFieldsProps {
 }
 
 export const DcaScheduleFields = memo(function DcaScheduleFields({
+  batchStart,
   startInPast,
   tradeCount,
   tradePresets,
@@ -42,6 +44,10 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
   const { t, i18n } = useLingui()
   const { startsAt } = draft
   const changeStart = useCallback((startsAt: string) => setDuration({ startsAt }), [setDuration])
+  const batchTime =
+    batchStart && batchStart !== Date.parse(startsAt) / 1000
+      ? new Date(batchStart * 1000).toLocaleString(i18n.locale, DCA_START_FORMAT)
+      : undefined
   const valid = isValidTwapPartCount(tradeCount)
 
   useEffect(() => {
@@ -82,6 +88,13 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
           onLengthChange={(units) => setDuration({ customUnits: units?.toString() ?? '' })}
         />
       </DcaDurationFields>
+      {draft.term === 'custom' && widgetDeadline === undefined && batchTime && (
+        <styledEl.PriceNote>
+          <Trans>
+            First batch starts at <strong>{batchTime}</strong> (your time).
+          </Trans>
+        </styledEl.PriceNote>
+      )}
     </>
   )
 })

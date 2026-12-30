@@ -1054,6 +1054,10 @@ msgstr "h"
 #~ msgid "When selling {aNativeCurrency}, the minimum slippage tolerance is set to {minimumETHFlowSlippage}% or higher to ensure a high likelihood of order matching, even in volatile market conditions."
 #~ msgstr "When selling {aNativeCurrency}, the minimum slippage tolerance is set to {minimumETHFlowSlippage}% or higher to ensure a high likelihood of order matching, even in volatile market conditions."
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaScheduleFields.container.tsx
+msgid "First batch starts at <0>{batchTime}</0> (your time)."
+msgstr "First batch starts at <0>{batchTime}</0> (your time)."
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 #~ msgid "Sent to"
 #~ msgstr "Sent to"

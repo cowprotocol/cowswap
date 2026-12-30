@@ -15,6 +15,7 @@ import {
 import { TwapConfirmDetailsStyles as styledEl, type TwapApprovalPreview } from 'modules/twap'
 
 import { RateInfo, type RateInfoParams } from 'common/pure/RateInfo'
+import { getTwapPartWindow } from 'common/utils/getTwapPartStartTime.utils'
 
 import { DcaNetworkCosts } from './DcaNetworkCosts.container'
 import { DcaWalletActions } from './DcaWalletActions.container'
@@ -26,6 +27,7 @@ import { DcaScheduleDetails } from '../pure/DcaReview/DcaScheduleDetails.pure'
 import type { DcaReview } from '../state/dcaDraft.atoms'
 
 interface DcaConfirmDetailsProps {
+  startTime: number | undefined
   review: DcaReview
   account: string | undefined
   approval: TwapApprovalPreview
@@ -34,6 +36,7 @@ interface DcaConfirmDetailsProps {
 }
 
 export function DcaConfirmDetails({
+  startTime,
   review,
   account,
   approval,
@@ -65,8 +68,12 @@ export function DcaConfirmDetails({
       <DividerHorizontal />
       <DcaScheduleDetails
         numOfParts={order.numOfParts}
-        startTime={order.startTime}
-        lastWindowStart={review.schedule.lastWindowStart}
+        startTime={startTime ?? order.startTime}
+        lastWindowStart={
+          startTime
+            ? getTwapPartWindow(startTime, order.numOfParts - 1, { t: order.timeInterval, span: order.span }).start
+            : review.schedule.lastWindowStart
+        }
         cadenceKey={review.cadence}
       />
       <ReviewOrderModalAmountRow

@@ -24,7 +24,7 @@ export function DcaSummaryText({ schedule, cadenceKey, side, sellSymbol, buySymb
     month: 'short',
     day: 'numeric',
   })
-  const { startTime } = schedule.orderFields
+  const startTime = schedule.startsNextBatch ? schedule.firstWindowStart : schedule.orderFields.startTime
   const start = startTime ? new Date(startTime * 1000).toLocaleString(i18n.locale, DCA_START_FORMAT) : null
   const subject = start ? (
     <Trans>

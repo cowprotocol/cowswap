@@ -388,7 +388,7 @@ export function useCreateTwapOrder(reviewedOrder?: Parameters<typeof useTwapOrde
           }
 
           // Rolled forward after approvals: the TWAP contract skips any part whose window closed before the setup tx mined
-          if (batchSchedule) {
+          if (batchSchedule && updatedTwapOrder.startTime === 0) {
             const serverNowMs = getServerNowSec(localTimeOffset) * 1000
             const { nextBatch } = getOptimisticCanonicalBatchSchedule(batchSchedule, serverNowMs)
 

@@ -38,6 +38,7 @@ export function DcaForm({ captcha, timing, quote, feeConsent, feeWarningAccepted
       <style>{styledEl.dcaFieldRowStackCss}</style>
       <Schedule aria-label={t`Schedule`}>
         <DcaScheduleFields
+          batchStart={timing.batchStart}
           startInPast={timing.startInPast}
           tradeCount={timing.tradeCount}
           tradePresets={timing.tradePresets}
