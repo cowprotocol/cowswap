@@ -6,16 +6,18 @@ import * as styledEl from './DcaSummary.styled'
 
 import { CADENCE_SUMMARY, DCA_START_FORMAT, type DcaCadenceKey, DcaSchedule } from '../../utils/dcaSchedule.utils'
 
+import type { DcaPriceProtectionKind } from '../../dcaPrice.types'
+
 interface DcaSummaryTextProps {
   schedule: DcaSchedule
   cadenceKey: DcaCadenceKey
-  side: 'cap' | 'floor'
+  priceProtectionKind: DcaPriceProtectionKind
   sellSymbol?: string
   buySymbol?: string
 }
 
 export function DcaSummaryText(props: DcaSummaryTextProps): ReactNode {
-  const { schedule, cadenceKey, side, sellSymbol, buySymbol } = props
+  const { schedule, cadenceKey, priceProtectionKind, sellSymbol, buySymbol } = props
   const { i18n } = useLingui()
   const cadence = i18n._(CADENCE_SUMMARY[cadenceKey])
   const parts = schedule.orderFields.numOfParts
@@ -36,7 +38,7 @@ export function DcaSummaryText(props: DcaSummaryTextProps): ReactNode {
   )
   return (
     <styledEl.SummaryText>
-      {side === 'floor' ? (
+      {priceProtectionKind === 'floor' ? (
         <Trans>
           {subject} sell{' '}
           <strong>

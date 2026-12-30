@@ -2,7 +2,12 @@ import { USDC_MAINNET, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-con
 import { CurrencyAmount, Fraction, Token } from '@cowprotocol/currency'
 
 import { getPriceWarning } from './dcaPriceDetails.utils'
-import { getDcaDefaultLimit, getDcaMinPartLimit, getDcaPriceSide, looksLikeDollarPrice } from './dcaPriceLimit.utils'
+import {
+  getDefaultPriceProtectionPercent,
+  getDcaMinPartLimit,
+  getDefaultPriceProtectionKind,
+  looksLikeDollarPrice,
+} from './dcaPriceProtection.utils'
 import { buildDcaSchedule, DCA_CADENCES, getDcaNumberOfParts, getWeeklyAlternative } from './dcaSchedule.utils'
 
 import type { DcaDraft } from '../state/dcaDraft.atoms'
@@ -10,7 +15,13 @@ import type { DcaDraft } from '../state/dcaDraft.atoms'
 const weth = WRAPPED_NATIVE_CURRENCIES[1]
 const partSellAmount = CurrencyAmount.fromRawAmount(USDC_MAINNET, 100_000_000n)
 const start = { kind: 'now', timestampSeconds: 1_794_787_200 } as const
-const draft: DcaDraft = { cadence: 'every2weeks', term: 'custom', customUnits: '8', startsAt: '', limit: null }
+const draft: DcaDraft = {
+  cadence: 'every2weeks',
+  durationPreset: 'custom',
+  customDurationInput: '8',
+  startDateInput: '',
+  limit: null,
+}
 
 describe('DCA schedule and price', () => {
   it('distinguishes a near cap from a market move into the warning range', () => {
@@ -22,7 +33,10 @@ describe('DCA schedule and price', () => {
   })
 
   it('uses the full spend and rounds the minimum up per trade', () => {
-    const minimum = getDcaMinPartLimit(partSellAmount, weth, { side: 'cap', price: new Fraction(3000) })
+    const minimum = getDcaMinPartLimit(partSellAmount, weth, {
+      priceProtectionKind: 'cap',
+      worstAcceptedPrice: new Fraction(3000),
+    })
     expect(minimum?.quotient).toBe(33_333_333_333_333_334n)
     const schedule = buildDcaSchedule({
       partSellAmount,
@@ -43,7 +57,7 @@ describe('DCA schedule and price', () => {
     expect(getDcaNumberOfParts(draft, 12 * week)).toBe(6)
     for (const numOfParts of [
       getDcaNumberOfParts(draft, 5 * week),
-      getDcaNumberOfParts({ ...draft, customUnits: '5' }),
+      getDcaNumberOfParts({ ...draft, customDurationInput: '5' }),
       1,
     ]) {
       expect(
@@ -54,17 +68,17 @@ describe('DCA schedule and price', () => {
 
   it('prices the non-stable asset or the more expensive volatile asset', () => {
     const other = new Token(1, '0x0000000000000000000000000000000000000002', 18)
-    expect(getDcaPriceSide(USDC_MAINNET, weth)).toBe('cap')
-    expect(getDcaPriceSide(weth, USDC_MAINNET)).toBe('floor')
-    expect(getDcaPriceSide(weth, other, new Fraction(10))).toBe('floor')
-    expect(getDcaPriceSide(other, weth, new Fraction(1, 10))).toBe('cap')
+    expect(getDefaultPriceProtectionKind(USDC_MAINNET, weth)).toBe('cap')
+    expect(getDefaultPriceProtectionKind(weth, USDC_MAINNET)).toBe('floor')
+    expect(getDefaultPriceProtectionKind(weth, other, new Fraction(10))).toBe('floor')
+    expect(getDefaultPriceProtectionKind(other, weth, new Fraction(1, 10))).toBe('cap')
     const minimum = getDcaMinPartLimit(CurrencyAmount.fromRawAmount(weth, 10n ** 18n), USDC_MAINNET, {
-      side: 'floor',
-      price: new Fraction(2000),
+      priceProtectionKind: 'floor',
+      worstAcceptedPrice: new Fraction(2000),
     })
     expect(minimum?.quotient).toBe(2_000_000_000n)
-    expect(getDcaDefaultLimit('floor', 'every1day', 30)).toBe(30)
-    expect(getDcaDefaultLimit('cap', 'every30days', 3)).toBe(100)
+    expect(getDefaultPriceProtectionPercent('floor', 'every1day', 30)).toBe(30)
+    expect(getDefaultPriceProtectionPercent('cap', 'every30days', 3)).toBe(100)
   })
 })
 

@@ -67,7 +67,7 @@ import { placeEoaTwapOrder } from '../services/twap/eoa/placeEoaTwapOrder'
 import { placeSafeTwapOrder } from '../services/twap/safe/placeSafeTwapOrder'
 import { EoaTwapSigningPhase, EoaTwapSigningSteps } from '../state/eoaTwapSigningStepAtom'
 import { addTwapOrderToListAtom } from '../state/twapOrdersListAtom'
-import { TwapOrderItem, TwapOrderStatus } from '../types'
+import { TwapOrderItem, TwapOrderStatus, type TwapOrderTerms } from '../types'
 import { buildEoaTwapSigningStepPlan } from '../utils/buildEoaTwapSigningStepPlan'
 import {
   assertTwapOrderSalt,
@@ -103,7 +103,7 @@ const log = createCowLogger('CreateTwapOrder')
 // TODO: Break down this large function into smaller functions
 // TODO: Add proper return type annotation
 // eslint-disable-next-line max-lines-per-function, @typescript-eslint/explicit-function-return-type
-export function useCreateTwapOrder(reviewedOrder?: Parameters<typeof useTwapOrder>[0]) {
+export function useCreateTwapOrder(reviewedOrder?: TwapOrderTerms) {
   const { chainId, account } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
   const twapOrder = useTwapOrder(reviewedOrder)

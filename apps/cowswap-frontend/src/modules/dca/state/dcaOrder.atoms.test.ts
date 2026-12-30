@@ -17,7 +17,7 @@ import {
 
 import { getDcaDerivedState } from '../utils/dcaDerivedState.utils'
 import { getDcaPriceDetails } from '../utils/dcaPriceDetails.utils'
-import { getDcaReview, isSameOrder } from '../utils/dcaReview.utils'
+import { getDcaReview, hasSameOrderTerms } from '../utils/dcaReview.utils'
 import { getDcaTiming } from '../utils/dcaTiming.utils'
 
 jest.mock('modules/advancedOrders', () => {
@@ -82,12 +82,18 @@ it('updates funding independently and detects a changed minimum after a refresh'
   expect(store.get(dcaPricingInputsAtom)).toBe(pricing)
   const refreshed = readReview(new Fraction(1, 2200))
   if (!refreshed) throw new Error('Expected an updated review')
-  expect(isSameOrder(review.order, refreshed.order)).toBe(false)
+  expect(hasSameOrderTerms(review.order, refreshed.order)).toBe(false)
   store.set(dcaDispatchAtom, {
     type: 'limitChanged',
-    limit: { pair: pricing.pair.pair, side: 'cap', value: '2100' },
+    limit: {
+      pairKey: pricing.pair.pairKey,
+      kind: 'custom',
+      source: 'token',
+      priceProtectionKind: 'cap',
+      value: '2100',
+    },
   })
-  expect(readReview(rate)?.price.equalTo(2100)).toBe(true)
+  expect(readReview(rate)?.worstAcceptedPrice.equalTo(2100)).toBe(true)
   store.set(advancedOrdersDerivedStateAtom, (prev) => ({ ...prev, outputCurrency: null, outputCurrencyAmount: null }))
   expect(store.get(dcaHasOutputAtom)).toBe(false)
   expect(store.get(dcaPricingInputsAtom).limit).toBeNull()

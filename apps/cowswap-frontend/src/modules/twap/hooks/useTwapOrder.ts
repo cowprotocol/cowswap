@@ -14,9 +14,10 @@ import { useScaledReceiveAmountInfo } from './useScaledReceiveAmountInfo'
 
 import { twapTimeIntervalAtom } from '../state/twapOrderAtom'
 import { twapOrdersSettingsAtom } from '../state/twapOrdersSettingsAtom'
-import { TWAPOrder } from '../types'
 
-export function useTwapOrder(reviewedDcaOrder?: Omit<TWAPOrder, 'appData'>): TWAPOrder | null {
+import type { TWAPOrder, TwapOrderTerms } from '../types'
+
+export function useTwapOrder(reviewedDcaOrder?: TwapOrderTerms): TWAPOrder | null {
   const appDataHash = useAtomValue(appDataInfoAtom)?.appDataKeccak256
   const { account } = useAtomValue(walletInfoAtom)
   const { numberOfPartsValue } = useAtomValue(twapOrdersSettingsAtom)

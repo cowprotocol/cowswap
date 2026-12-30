@@ -13,16 +13,16 @@ import {
   dcaDestinationAtom,
 } from '../state/dcaOrder.atoms'
 import { getDcaPriceDetails, type DcaPriceDetails } from '../utils/dcaPriceDetails.utils'
-import { isUsdStablecoin } from '../utils/dcaPriceLimit.utils'
+import { isUsdStablecoin } from '../utils/dcaPriceProtection.utils'
 import { getDcaReview } from '../utils/dcaReview.utils'
 
 import type { DcaQuote } from './useDcaQuote'
-import type { DcaReview } from '../state/dcaDraft.atoms'
+import type { DcaReview } from '../state/dcaReview.atoms'
 import type { DcaTiming } from '../utils/dcaTiming.utils'
 
-type LivePricing = DcaPriceDetails & { usdRate?: Fraction }
+type LivePricing = DcaPriceDetails & { quoteTokenUsdPrice?: Fraction }
 interface LiveReview {
-  review?: DcaReview
+  review: DcaReview | undefined
   validation: TradeFormValidation | null
 }
 export const ReviewContext = createContext<LiveReview | null>(null)
@@ -30,7 +30,7 @@ export const PricingContext = createContext<LivePricing | null>(null)
 
 export function useDcaLiveReview(
   timing: DcaTiming,
-  { quote, marketRate, hasMatchingQuote, sellUsd, buyUsd }: DcaQuote,
+  { quote, buyPerSell, hasMatchingQuote, sellTokenUsdPrice, buyTokenUsdPrice }: DcaQuote,
 ): {
   live: LiveReview
   pricing: LivePricing
@@ -42,12 +42,16 @@ export function useDcaLiveReview(
   const { pair, sell, cadence, limit } = useAtomValue(dcaPricingInputsAtom)
   const { numOfParts } = timing
   const details = useMemo(
-    () => getDcaPriceDetails({ cadence, limit }, { ...pair, numOfParts }, sell, marketRate),
-    [cadence, limit, pair, numOfParts, sell, marketRate],
+    () => getDcaPriceDetails({ cadence, limit }, { ...pair, numOfParts }, sell, buyPerSell),
+    [cadence, limit, pair, numOfParts, sell, buyPerSell],
   )
-  const isCap = details.side === 'cap'
-  const usdRate = isUsdStablecoin(isCap ? pair.sellToken : pair.buyToken) ? undefined : isCap ? sellUsd : buyUsd
-  const pricing = useMemo(() => ({ ...details, usdRate }), [details, usdRate])
+  const isCap = details.priceProtectionKind === 'cap'
+  const quoteTokenUsdPrice = isUsdStablecoin(isCap ? pair.sellToken : pair.buyToken)
+    ? undefined
+    : isCap
+      ? sellTokenUsdPrice
+      : buyTokenUsdPrice
+  const pricing = useMemo(() => ({ ...details, quoteTokenUsdPrice }), [details, quoteTokenUsdPrice])
   const validation = useDcaValidation()
   const live = useMemo(() => {
     const review =

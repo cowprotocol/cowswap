@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 
 import { useLivePricing } from './useDcaLiveReview'
 
-import { looksLikeDollarPrice } from '../utils/dcaPriceLimit.utils'
+import { looksLikeDollarPrice } from '../utils/dcaPriceProtection.utils'
 
-import type { DcaDraft } from '../state/dcaDraft.atoms'
+import type { DcaPriceProtectionDraft } from '../dcaPrice.types'
 
 export interface PriceUnitWarning {
   accepted: boolean
@@ -12,12 +12,12 @@ export interface PriceUnitWarning {
 }
 
 export function useDcaPriceUnitWarning(): PriceUnitWarning | undefined {
-  const { limit, price, marketPrice, usdRate } = useLivePricing()
-  const [acceptedLimit, setAcceptedLimit] = useState<DcaDraft['limit']>(null)
+  const { limit, worstAcceptedPrice, marketPrice, quoteTokenUsdPrice } = useLivePricing()
+  const [acceptedLimit, setAcceptedLimit] = useState<DcaPriceProtectionDraft | null>(null)
   return useMemo(() => {
-    if (!limit?.isTypedValue || limit.enteredInUsd || !usdRate) return
-    if (!looksLikeDollarPrice(price, marketPrice, usdRate)) return
+    if (limit?.kind !== 'custom' || limit.source !== 'token' || !quoteTokenUsdPrice) return
+    if (!looksLikeDollarPrice(worstAcceptedPrice, marketPrice, quoteTokenUsdPrice)) return
 
     return { accepted: acceptedLimit === limit, onAccept: (value: boolean) => setAcceptedLimit(value ? limit : null) }
-  }, [acceptedLimit, limit, price, marketPrice, usdRate])
+  }, [acceptedLimit, limit, worstAcceptedPrice, marketPrice, quoteTokenUsdPrice])
 }

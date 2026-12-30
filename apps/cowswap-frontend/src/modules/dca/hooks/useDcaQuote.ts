@@ -1,18 +1,20 @@
 import { useMemo } from 'react'
 
 import { FractionUtils } from '@cowprotocol/common-utils'
-import { type CurrencyAmount, type Fraction, Price, type Token, type Currency } from '@cowprotocol/currency'
+import { type CurrencyAmount, type Fraction, Price, type Token } from '@cowprotocol/currency'
 
 import { useGetReceiveAmountInfo, type ReceiveAmountInfo } from 'modules/trade'
 import { useTradeQuote } from 'modules/tradeQuote'
 import { useUsdPrice } from 'modules/usdAmount'
 
+import { matchesPartQuote } from 'common/utils/twapOrderAmounts'
+
 export interface DcaQuote {
   quote: ReceiveAmountInfo | null
-  marketRate: Fraction | undefined
+  buyPerSell?: Fraction
   hasMatchingQuote: boolean
-  sellUsd?: Fraction
-  buyUsd?: Fraction
+  sellTokenUsdPrice?: Fraction
+  buyTokenUsdPrice?: Fraction
 }
 
 export function useDcaQuote(
@@ -27,30 +29,32 @@ export function useDcaQuote(
     () => getQuotedMarketRate(quote?.beforeAllFees, partSellAmount, buyToken),
     [quote, partSellAmount, buyToken],
   )
-  const sellUsd = useTokenUsdRate(sellToken)
-  const buyUsd = useTokenUsdRate(buyToken)
-  const marketRate = useMemo(() => (sellUsd && buyUsd ? sellUsd.divide(buyUsd) : undefined), [sellUsd, buyUsd])
+  const sellTokenUsdPrice = useTokenUsdRate(sellToken)
+  const buyTokenUsdPrice = useTokenUsdRate(buyToken)
+  const buyPerSell = useMemo(
+    () => (sellTokenUsdPrice && buyTokenUsdPrice ? sellTokenUsdPrice.divide(buyTokenUsdPrice) : undefined),
+    [sellTokenUsdPrice, buyTokenUsdPrice],
+  )
   return useMemo(
     () => ({
       quote,
-      sellUsd,
-      buyUsd,
-      marketRate: marketRate ?? quotedRate,
+      sellTokenUsdPrice,
+      buyTokenUsdPrice,
+      buyPerSell: buyPerSell ?? quotedRate,
       hasMatchingQuote: !!quotedRate && !!quote?.isSell,
     }),
-    [sellUsd, buyUsd, marketRate, quote, quotedRate],
+    [sellTokenUsdPrice, buyTokenUsdPrice, buyPerSell, quote, quotedRate],
   )
 }
 
 function getQuotedMarketRate(
-  amounts: { sellAmount: CurrencyAmount<Currency>; buyAmount: CurrencyAmount<Currency> } | undefined,
+  amounts: ReceiveAmountInfo['beforeAllFees'] | undefined,
   partSellAmount: CurrencyAmount<Token> | undefined,
   buyToken: Token | undefined,
 ): Fraction | undefined {
   if (!amounts || !partSellAmount || !buyToken) return undefined
   const { sellAmount, buyAmount } = amounts
-  if (!sellAmount.currency.equals(partSellAmount.currency) || !buyAmount.currency.equals(buyToken)) return undefined
-  if (!sellAmount.equalTo(partSellAmount) || !sellAmount.greaterThan(0n) || !buyAmount.greaterThan(0n)) return undefined
+  if (!sellAmount.greaterThan(0n) || !matchesPartQuote(amounts, partSellAmount, buyToken)) return undefined
   const price = new Price({ baseAmount: sellAmount, quoteAmount: buyAmount })
   return FractionUtils.fromPrice(price)
 }

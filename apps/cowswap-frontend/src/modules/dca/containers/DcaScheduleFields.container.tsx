@@ -27,17 +27,20 @@ interface DcaScheduleFieldsProps {
   batchStart?: number
   numOfParts: number
   partPresets: number[]
-  widgetDeadline: number | undefined
+  widgetDeadlineMinutes: number | undefined
 }
 
 export const DcaScheduleFields = memo(function DcaScheduleFields(props: DcaScheduleFieldsProps): ReactNode {
-  const { batchStart, numOfParts, partPresets, widgetDeadline } = props
+  const { batchStart, numOfParts, partPresets, widgetDeadlineMinutes } = props
   const draft = useAtomValue(dcaScheduleDraftAtom)
   const dispatch = useSetAtom(dcaDispatchAtom)
   const { t, i18n } = useLingui()
-  const changeStart = useCallback((startsAt: string) => dispatch({ type: 'startChanged', startsAt }), [dispatch])
+  const changeStart = useCallback(
+    (startDateInput: string) => dispatch({ type: 'startChanged', startDateInput }),
+    [dispatch],
+  )
   const batchTime =
-    batchStart && batchStart !== Date.parse(draft.startsAt) / 1000
+    batchStart && batchStart !== Date.parse(draft.startDateInput) / 1000
       ? new Date(batchStart * 1000).toLocaleString(i18n.locale, DCA_START_FORMAT)
       : undefined
   const valid = isValidTwapPartCount(numOfParts)
@@ -58,23 +61,27 @@ export const DcaScheduleFields = memo(function DcaScheduleFields(props: DcaSched
       </styledEl.ScheduleRow>
       <DcaDurationFields
         cadence={draft.cadence}
-        term={draft.term}
+        durationPreset={draft.durationPreset}
         numOfParts={numOfParts}
         partPresets={partPresets}
-        widgetDeadline={widgetDeadline}
+        widgetDeadlineMinutes={widgetDeadlineMinutes}
         valid={valid}
-        onTermChange={(term) => dispatch({ type: 'termChanged', term, numOfParts })}
+        onDurationPresetChange={(durationPreset) =>
+          dispatch({ type: 'durationPresetChanged', durationPreset, numOfParts })
+        }
       >
         <DcaCustomDuration
           cadence={draft.cadence}
-          startsAt={draft.startsAt}
-          customUnits={draft.customUnits}
+          startDateInput={draft.startDateInput}
+          customDurationInput={draft.customDurationInput}
           valid={valid}
           onStartChange={changeStart}
-          onLengthChange={(units) => dispatch({ type: 'lengthChanged', customUnits: units?.toString() ?? '' })}
+          onCustomDurationChange={(units) =>
+            dispatch({ type: 'customDurationChanged', customDurationInput: units?.toString() ?? '' })
+          }
         />
       </DcaDurationFields>
-      {draft.term === 'custom' && widgetDeadline === undefined && batchTime && (
+      {draft.durationPreset === 'custom' && widgetDeadlineMinutes === undefined && batchTime && (
         <styledEl.PriceNote>
           <Trans>
             First batch starts at <strong>{batchTime}</strong> (your time).

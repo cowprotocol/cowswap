@@ -1,57 +1,70 @@
 import type { CurrencyAmount, Fraction, Token } from '@cowprotocol/currency'
 
-import { getDcaDefaultLimit, getDcaMinPartLimit, getDcaPriceSide, parseDcaPrice } from './dcaPriceLimit.utils'
+import {
+  getDefaultPriceProtectionPercent,
+  getDcaMinPartLimit,
+  getDefaultPriceProtectionKind,
+  parseDcaPrice,
+} from './dcaPriceProtection.utils'
 
+import type { DcaPriceProtectionKind, DcaPriceProtectionDraft } from '../dcaPrice.types'
 import type { DcaDraft } from '../state/dcaDraft.atoms'
 
 export interface DcaPriceDetails {
-  side: 'cap' | 'floor'
-  pricePreset: number | 'custom'
-  limit: DcaDraft['limit']
-  price: Fraction | undefined
+  priceProtectionKind: DcaPriceProtectionKind
+  priceProtectionPreset: number | 'custom'
+  limit: DcaPriceProtectionDraft | null
+  worstAcceptedPrice?: Fraction
   minPartLimit: CurrencyAmount<Token> | undefined
-  marketPrice: Fraction | undefined
+  marketPrice?: Fraction
 }
 
 export function getDcaPriceDetails(
   draft: Pick<DcaDraft, 'limit' | 'cadence'>,
   { sellToken, buyToken, numOfParts }: { sellToken?: Token; buyToken?: Token; numOfParts: number },
   partSellAmount: CurrencyAmount<Token> | undefined,
-  rate: Fraction | undefined,
+  buyPerSell: Fraction | undefined,
 ): DcaPriceDetails {
   const { limit } = draft
-  const side = limit?.side ?? getDcaPriceSide(sellToken, buyToken, rate)
-  const marketPrice = side === 'cap' ? rate?.invert() : rate
-  const { pricePreset, price } = getLimitPrice(
+  const priceProtectionKind =
+    limit?.priceProtectionKind ?? getDefaultPriceProtectionKind(sellToken, buyToken, buyPerSell)
+  const marketPrice = priceProtectionKind === 'cap' ? buyPerSell?.invert() : buyPerSell
+  const { priceProtectionPreset, worstAcceptedPrice } = getWorstAcceptedPrice(
     limit,
     marketPrice,
-    side,
-    getDcaDefaultLimit(side, draft.cadence, numOfParts),
+    priceProtectionKind,
+    getDefaultPriceProtectionPercent(priceProtectionKind, draft.cadence, numOfParts),
   )
   const minPartLimit =
-    partSellAmount && buyToken && price ? getDcaMinPartLimit(partSellAmount, buyToken, { side, price }) : undefined
-  return { side, limit, pricePreset, price, minPartLimit, marketPrice }
+    partSellAmount && buyToken && worstAcceptedPrice
+      ? getDcaMinPartLimit(partSellAmount, buyToken, { priceProtectionKind, worstAcceptedPrice })
+      : undefined
+  return { priceProtectionKind, limit, priceProtectionPreset, worstAcceptedPrice, minPartLimit, marketPrice }
 }
 
-function getLimitPrice(
-  limit: DcaDraft['limit'],
+function getWorstAcceptedPrice(
+  limit: DcaPriceProtectionDraft | null,
   marketPrice: Fraction | undefined,
-  side: DcaPriceDetails['side'],
-  defaultLimit: number,
-): Pick<DcaPriceDetails, 'pricePreset' | 'price'> {
-  if (limit && limit.preset === undefined) return { pricePreset: 'custom', price: parseDcaPrice(limit.value) }
-  const pricePreset = limit?.preset ?? defaultLimit
-  const factor = side === 'floor' ? 100 - pricePreset : 100 + pricePreset
-  return { pricePreset, price: marketPrice?.multiply(factor).divide(100) }
+  priceProtectionKind: DcaPriceProtectionKind,
+  defaultProtectionPercent: number,
+): Pick<DcaPriceDetails, 'priceProtectionPreset' | 'worstAcceptedPrice'> {
+  if (limit?.kind === 'custom')
+    return { priceProtectionPreset: 'custom', worstAcceptedPrice: parseDcaPrice(limit.value) }
+  const priceProtectionPreset = limit?.percent ?? defaultProtectionPercent
+  const factor = priceProtectionKind === 'floor' ? 100 - priceProtectionPreset : 100 + priceProtectionPreset
+  return { priceProtectionPreset, worstAcceptedPrice: marketPrice?.multiply(factor).divide(100) }
 }
 
 const NEAR_MARKET_CAP_PERCENT = 10
 
-export function getPriceDelta(price: Fraction | undefined, market: Fraction | undefined): number | undefined {
-  if (!price?.greaterThan(0) || !market?.greaterThan(0)) return undefined
+export function getPriceDelta(
+  worstAcceptedPrice: Fraction | undefined,
+  market: Fraction | undefined,
+): number | undefined {
+  if (!worstAcceptedPrice?.greaterThan(0) || !market?.greaterThan(0)) return undefined
 
   // The slider stores 12 significant digits, so rounding can put a 0% limit on either side of market.
-  return Number(price.divide(market).subtract(1).multiply(100).toFixed(4))
+  return Number(worstAcceptedPrice.divide(market).subtract(1).multiply(100).toFixed(4))
 }
 
 export function getPriceWarning(

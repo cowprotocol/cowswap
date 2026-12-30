@@ -4,7 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import * as styledEl from './styles'
 
-import { formatSliderPercent } from '../../utils/dcaPriceLimit.utils'
+import { formatSliderPercent } from '../../utils/dcaPriceProtection.utils'
 
 import type { PriceUnitWarning } from '../../hooks/useDcaPriceUnitWarning'
 

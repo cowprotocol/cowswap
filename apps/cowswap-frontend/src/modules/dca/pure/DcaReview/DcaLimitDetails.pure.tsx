@@ -8,26 +8,28 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { ConfirmDetailsItem, ReviewOrderModalAmountRow } from 'modules/trade'
 import { TwapConfirmDetailsStyles as styledEl } from 'modules/twap'
 
+import type { DcaPriceProtectionKind } from '../../dcaPrice.types'
+
 interface DcaLimitDetailsProps {
   sellAmount: CurrencyAmount<Token>
   numOfParts: number
   minPartLimit: CurrencyAmount<Token>
-  side: 'cap' | 'floor'
-  price: Fraction
+  priceProtectionKind: DcaPriceProtectionKind
+  worstAcceptedPrice: Fraction
   marketPrice: Fraction
 }
 
 export const DcaLimitDetails = memo(function DcaLimitDetails(props: DcaLimitDetailsProps): ReactNode {
-  const { sellAmount, numOfParts, minPartLimit, side, price, marketPrice } = props
+  const { sellAmount, numOfParts, minPartLimit, priceProtectionKind, worstAcceptedPrice, marketPrice } = props
   const { t } = useLingui()
-  const isCap = side === 'cap'
+  const isCap = priceProtectionKind === 'cap'
   const sell = sellAmount.currency.symbol
   const buy = minPartLimit.currency.symbol
   const base = isCap ? buy : sell
   const unit = isCap ? sell : buy
-  const delta = price.divide(marketPrice).subtract(1).multiply(100)
+  const delta = worstAcceptedPrice.divide(marketPrice).subtract(1).multiply(100)
   const percent = (delta.greaterThan(0) ? '+' : '') + delta.toSignificant(4) + '%'
-  const limit = price.toSignificant(8, { groupSeparator: ',' })
+  const limit = worstAcceptedPrice.toSignificant(8, { groupSeparator: ',' })
   const sellEach = sellAmount.divide(numOfParts)
 
   return (
@@ -37,7 +39,7 @@ export const DcaLimitDetails = memo(function DcaLimitDetails(props: DcaLimitDeta
         tooltip={t`Your price limit includes trading costs and stays fixed once the plan is placed.`}
         withTimelineDot
       >
-        <span title={price.toSignificant(18)}>
+        <span title={worstAcceptedPrice.toSignificant(18)}>
           <Trans>
             {limit} {unit} per {base}
           </Trans>{' '}

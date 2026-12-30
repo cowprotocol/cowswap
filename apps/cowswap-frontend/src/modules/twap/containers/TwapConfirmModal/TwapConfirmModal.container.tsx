@@ -35,7 +35,7 @@ import { EoaTwapSuccessHeading } from '../EoaTwapSigningPendingContent/EoaTwapSu
 import { TwapFormWarnings } from '../TwapFormWarnings/TwapFormWarnings.container'
 
 import type { TwapApprovalPreview } from './useEoaTwapPlan'
-import type { TwapOrderReview } from './useTwapConfirmCurrencyPreview'
+import type { TwapOrderReview } from '../../types'
 
 // eslint-disable-next-line max-lines-per-function
 export function TwapConfirmModal({

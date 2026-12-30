@@ -1,7 +1,7 @@
 import { USDC_MAINNET, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { CurrencyAmount } from '@cowprotocol/currency'
 
-import { isSameOrder } from './dcaReview.utils'
+import { hasSameOrderTerms } from './dcaReview.utils'
 import { getDcaTiming } from './dcaTiming.utils'
 
 const order = {
@@ -15,7 +15,7 @@ const order = {
 }
 
 it('requires a new review if signed terms change, even by one unit', () => {
-  expect(isSameOrder(order, { ...order })).toBe(true)
+  expect(hasSameOrderTerms(order, { ...order })).toBe(true)
   for (const change of [
     { buyAmount: CurrencyAmount.fromRawAmount(order.buyAmount.currency, 9999n) },
     { receiver: order.buyAmount.currency.address },
@@ -23,24 +23,35 @@ it('requires a new review if signed terms change, even by one unit', () => {
     { timeInterval: 86401 },
     { numOfParts: 11 },
   ]) {
-    expect(isSameOrder(order, { ...order, ...change })).toBe(false)
+    expect(hasSameOrderTerms(order, { ...order, ...change })).toBe(false)
   }
 })
 
 it('expires at the scheduled second and ignores a custom start for a forced deadline', () => {
-  const draft = { cadence: 'every1day', term: 7, customUnits: '', startsAt: '2030-01-01T00:00', limit: null } as const
-  const start = Date.parse(draft.startsAt) / 1000
-  expect(getDcaTiming(draft, order.sellAmount, start - 1, undefined).startInPast).toBe(false)
-  expect(getDcaTiming(draft, order.sellAmount, start, undefined).startInPast).toBe(true)
+  const draft = {
+    cadence: 'every1day',
+    durationPreset: 7,
+    customDurationInput: '',
+    startDateInput: '2030-01-01T00:00',
+    limit: null,
+  } as const
+  const start = Date.parse(draft.startDateInput) / 1000
+  expect(getDcaTiming(draft, order.sellAmount, start - 1, undefined).isStartTooEarly).toBe(false)
+  expect(getDcaTiming(draft, order.sellAmount, start, undefined).isStartTooEarly).toBe(true)
   expect(getDcaTiming(draft, order.sellAmount, start, 2880)).toMatchObject({
-    startInPast: false,
+    isStartTooEarly: false,
     schedule: { orderFields: { startTime: 0, numOfParts: 2 } },
   })
 })
 
 describe('DCA batch timing', () => {
-  const draft = { cadence: 'every1day', term: 7, customUnits: '', startsAt: '2030-01-01T09:03' } as const
-  const requested = Date.parse(draft.startsAt) / 1000
+  const draft = {
+    cadence: 'every1day',
+    durationPreset: 7,
+    customDurationInput: '',
+    startDateInput: '2030-01-01T09:03',
+  } as const
+  const requested = Date.parse(draft.startDateInput) / 1000
   const batch = { nextBatch: requested - 180, intervalSeconds: 300 }
   const now = batch.nextBatch - 60
   const aligned = requested + 120
@@ -60,14 +71,16 @@ describe('DCA batch timing', () => {
   })
   it('expires at the aligned start without rolling the plan forward', () => {
     expect(
-      getDcaTiming(draft, order.sellAmount, requested, undefined, { ...batch, nextBatch: aligned }).startInPast,
+      getDcaTiming(draft, order.sellAmount, requested, undefined, { ...batch, nextBatch: aligned }).isStartTooEarly,
     ).toBe(false)
     expect(
-      getDcaTiming(draft, order.sellAmount, aligned, undefined, { ...batch, nextBatch: aligned + 300 }).startInPast,
+      getDcaTiming(draft, order.sellAmount, aligned, undefined, { ...batch, nextBatch: aligned + 300 }).isStartTooEarly,
     ).toBe(true)
   })
   it('previews the next batch for Now but leaves placement free to advance after approval', () => {
-    expect(getDcaTiming({ ...draft, startsAt: '' }, order.sellAmount, now, undefined, batch).schedule).toMatchObject({
+    expect(
+      getDcaTiming({ ...draft, startDateInput: '' }, order.sellAmount, now, undefined, batch).schedule,
+    ).toMatchObject({
       orderFields: { startTime: 0 },
       firstPartStartTime: batch.nextBatch,
     })

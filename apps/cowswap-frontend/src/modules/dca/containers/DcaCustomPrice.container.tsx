@@ -11,6 +11,7 @@ import { DcaPriceUnit } from '../pure/DcaPrice/DcaPriceUnit.pure'
 import { DcaPriceUnitWarning } from '../pure/DcaPrice/DcaPriceUnitWarning.pure'
 import * as styledEl from '../pure/DcaPrice/styles'
 
+import type { DcaPriceInputUnit } from '../dcaPrice.types'
 import type { PriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
 
 interface DcaCustomPriceProps {
@@ -18,14 +19,14 @@ interface DcaCustomPriceProps {
   unitWarning?: PriceUnitWarning
   base?: Token
   quote?: Token
-  price: Fraction | undefined
+  worstAcceptedPrice?: Fraction
   tokenValue: string
   isCap: boolean
-  onChange(value: string, enteredInUsd?: boolean): void
+  onChange(value: string, source: DcaPriceInputUnit): void
 }
 
 export function DcaCustomPrice(props: DcaCustomPriceProps): ReactNode {
-  const { unitWarning, delta, base, quote, price, tokenValue, isCap, onChange } = props
+  const { unitWarning, delta, base, quote, worstAcceptedPrice, tokenValue, isCap, onChange } = props
   const { t } = useLingui()
   const inputId = useId()
   const {
@@ -39,7 +40,7 @@ export function DcaCustomPrice(props: DcaCustomPriceProps): ReactNode {
     displayValue,
     enteredPrice,
     onInputChange,
-  } = useDcaPriceInput(quote, price, tokenValue, isCap, onChange)
+  } = useDcaPriceInput(quote, worstAcceptedPrice, tokenValue, isCap, onChange)
 
   return (
     <>
@@ -75,9 +76,9 @@ export function DcaCustomPrice(props: DcaCustomPriceProps): ReactNode {
         {(isUsd || usdValue) && (
           <styledEl.PriceEquivalent>
             {isUsd ? (
-              price && (
+              worstAcceptedPrice && (
                 <>
-                  ~{price.toSignificant(6, { groupSeparator: ',' })} {quote?.symbol}
+                  ~{worstAcceptedPrice.toSignificant(6, { groupSeparator: ',' })} {quote?.symbol}
                 </>
               )
             ) : (

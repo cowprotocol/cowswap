@@ -4,10 +4,8 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { useConfirmTradeWithRwaCheck } from 'modules/trade'
 
-import { dcaReviewAtom } from '../state/dcaDraft.atoms'
+import { dcaReviewSnapshotAtom, type DcaReview } from '../state/dcaReview.atoms'
 import { isDcaScheduleCurrent } from '../utils/dcaTiming.utils'
-
-import type { DcaReview } from '../state/dcaDraft.atoms'
 
 export function useDcaReviewAction(
   review: DcaReview | undefined,
@@ -18,13 +16,13 @@ export function useDcaReviewAction(
   openReview(): void
 } {
   const { account } = useWalletInfo()
-  const setReview = useSetAtom(dcaReviewAtom)
+  const setSnapshot = useSetAtom(dcaReviewSnapshotAtom)
   const { confirmTrade } = useConfirmTradeWithRwaCheck()
   const canReview = !!account && !!review && warningsAccepted
 
   function openReview(): void {
     if (!canReview || !isDcaScheduleCurrent(review.schedule)) return
-    setReview({ plan: review, owner: account })
+    setSnapshot({ review, owner: account })
     confirmTrade()
   }
   return { connected: !!account, canReview, openReview }

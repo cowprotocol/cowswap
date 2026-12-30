@@ -13,32 +13,32 @@ import { FallbackHandlerWarning, TwapConfirmModal, useIsFallbackHandlerRequired 
 import { DcaConfirmDetails } from './DcaConfirmDetails.container'
 
 import { useLiveReview } from '../hooks/useDcaLiveReview'
-import { dcaReviewAtom } from '../state/dcaDraft.atoms'
-import { isSameOrder } from '../utils/dcaReview.utils'
+import { dcaReviewSnapshotAtom } from '../state/dcaReview.atoms'
+import { hasSameOrderTerms } from '../utils/dcaReview.utils'
 import { isDcaScheduleCurrent } from '../utils/dcaTiming.utils'
 
 export function DcaConfirmModal(): ReactNode {
-  const snapshot = useAtomValue(dcaReviewAtom)
+  const snapshot = useAtomValue(dcaReviewSnapshotAtom)
   const { account, chainId } = useWalletInfo()
-  const { review: latest, validation } = useLiveReview()
+  const { review: liveReview, validation } = useLiveReview()
   const { feeWarningAccepted } = useHighFeeWarning()
   const handlerRequired = useIsFallbackHandlerRequired()
   const [handlerConsent, setHandlerConsent] = useState<typeof snapshot>(null)
   if (!snapshot) return null
 
-  const { plan, owner } = snapshot
+  const { review, owner } = snapshot
   const isCurrent =
-    !!latest &&
-    isDcaScheduleCurrent(plan.schedule) &&
+    !!liveReview &&
+    isDcaScheduleCurrent(review.schedule) &&
     !!account &&
     areAddressesEqual(account, owner) &&
-    chainId === plan.order.sellAmount.currency.chainId &&
-    isSameOrder(plan.order, latest.order)
+    chainId === review.order.sellAmount.currency.chainId &&
+    hasSameOrderTerms(review.order, liveReview.order)
   const handlerAccepted = handlerConsent === snapshot
 
   return (
     <TwapConfirmModal
-      dca={{ ...plan, renderDetails: (details) => <DcaConfirmDetails review={plan} {...details} /> }}
+      dca={{ ...review, renderDetails: (details) => <DcaConfirmDetails review={review} {...details} /> }}
       blockConfirm={!isCurrent || validation !== null || !feeWarningAccepted || (handlerRequired && !handlerAccepted)}
       warnings={
         <>

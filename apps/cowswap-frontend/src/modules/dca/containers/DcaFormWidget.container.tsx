@@ -41,8 +41,8 @@ export function DcaFormWidget(props: DcaFormWidgetProps): ReactNode {
   const { disablePriceImpact, isUnlocked } = props
   const { t } = useLingui()
   const timing = useAtomValue(dcaTimingAtom)
-  const { schedule, startInPast } = timing
-  const { sellToken, buyToken, pair, nativeSell } = useAtomValue(dcaPairAtom)
+  const { schedule, isStartTooEarly } = timing
+  const { sellToken, buyToken, pairKey, nativeSell } = useAtomValue(dcaPairAtom)
   const prices = useDcaQuote(useAtomValue(dcaPartSellTokenAmountAtom), sellToken, buyToken)
   const amount = useAtomValue(dcaPartSellAmountAtom)
   const fiatAmount = useAtomValue(dcaSellAmountPartFiatAtom)
@@ -52,7 +52,7 @@ export function DcaFormWidget(props: DcaFormWidgetProps): ReactNode {
   const sellAmount = amount?.quotient
   useEffect(() => {
     setFeeWarningAccepted(false)
-  }, [sellAmount, pair, timing.intervalMs, timing.numOfParts, setFeeWarningAccepted])
+  }, [sellAmount, pairKey, timing.intervalMs, timing.numOfParts, setFeeWarningAccepted])
   const highFee = prices.quote && isHighFee && feePercentage
   const percent = highFee ? highFee.toFixed(0, undefined, Rounding.ROUND_DOWN) : undefined
   const feeConsent =
@@ -63,7 +63,7 @@ export function DcaFormWidget(props: DcaFormWidgetProps): ReactNode {
     inputCurrencyBalance &&
     schedule &&
     !('error' in schedule) &&
-    !startInPast &&
+    !isStartTooEarly &&
     fundedParts !== undefined &&
     fundedParts < BigInt(schedule.orderFields.numOfParts) ? (
       <DcaFunding balance={inputCurrencyBalance} schedule={schedule} fundedParts={fundedParts} />
@@ -75,7 +75,9 @@ export function DcaFormWidget(props: DcaFormWidgetProps): ReactNode {
     <>
       <DcaFeeWarning
         percent={percent}
-        schedule={schedule && !('error' in schedule) && timing.widgetDeadline === undefined ? schedule : undefined}
+        schedule={
+          schedule && !('error' in schedule) && timing.widgetDeadlineMinutes === undefined ? schedule : undefined
+        }
       />
       {funding}
     </>

@@ -11,11 +11,10 @@ import { AffiliateTraderRewardsRow, useIsRewardsRowEnabled } from 'modules/affil
 import { TradeApproveWithAffectedOrderList } from 'modules/erc20Approve'
 import { TradeRows } from 'modules/trade'
 import { TradeFormButtons, useTradeFormButtonContext } from 'modules/tradeFormValidation'
-import { PrimaryActionButton, useTwapFormState } from 'modules/twap'
+import { isEoaTwapAtom, PrimaryActionButton, useTwapFormState } from 'modules/twap'
 
 import { useLiveReview } from '../hooks/useDcaLiveReview'
 import { useDcaReviewAction } from '../hooks/useDcaReviewAction'
-import { isEoaTwapAtom } from '../state/dcaBatch.atoms'
 import { dcaTimeIntervalMsAtom } from '../state/dcaDraft.atoms'
 import { dcaSellAmountPartFiatAtom } from '../state/dcaOrder.atoms'
 

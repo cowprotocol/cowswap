@@ -1,16 +1,24 @@
 import { isAddress, zeroAddress } from 'viem'
 
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
-import { safeFromRawAmount, type CurrencyAmount, type Token } from '@cowprotocol/currency'
+
+import type { TwapOrderTerms } from 'modules/twap'
+
+import { getTwapTotalAmount } from 'common/utils/twapOrderAmounts'
 
 import type { DcaPriceDetails } from './dcaPriceDetails.utils'
 import type { DcaTiming } from './dcaTiming.utils'
-import type { DcaDraft, DcaReview } from '../state/dcaDraft.atoms'
+import type { DcaReview } from '../state/dcaReview.atoms'
+
+interface DcaDestination {
+  recipient: string
+  receiver: string
+}
 
 export function getDcaDestination(
   recipient: string | null | undefined,
   resolved: string | null | undefined,
-): { recipient: string; receiver: string } | undefined {
+): DcaDestination | undefined {
   if (!recipient) return undefined
   const receiver = isAddress(recipient) ? recipient : resolved
   if (!receiver || !isAddress(receiver) || areAddressesEqual(receiver, zeroAddress)) return undefined
@@ -19,27 +27,22 @@ export function getDcaDestination(
 
 export function getDcaReview(
   timing: DcaTiming,
-  { price, marketPrice, minPartLimit, side }: DcaPriceDetails,
-  destination: ReturnType<typeof getDcaDestination>,
-  details: {
-    quote: DcaReview['quote']
-    cadence: DcaDraft['cadence']
-    balance: CurrencyAmount<Token> | undefined
-    fundedParts: bigint | undefined
-  },
+  { worstAcceptedPrice, marketPrice, minPartLimit, priceProtectionKind }: DcaPriceDetails,
+  destination: DcaDestination | undefined,
+  details: Pick<DcaReview, 'quote' | 'cadence' | 'balance' | 'fundedParts'>,
 ): DcaReview | undefined {
-  const { schedule, startInPast } = timing
-  if (!schedule || 'error' in schedule || startInPast || !destination) return undefined
-  if (!minPartLimit || !price || !marketPrice) return undefined
+  const { schedule, isStartTooEarly } = timing
+  if (!schedule || 'error' in schedule || isStartTooEarly || !destination) return undefined
+  if (!minPartLimit || !worstAcceptedPrice || !marketPrice) return undefined
   const { orderFields } = schedule
-  const buyAmount = safeFromRawAmount(minPartLimit.currency, minPartLimit.quotient * BigInt(orderFields.numOfParts))
+  const buyAmount = getTwapTotalAmount(minPartLimit, orderFields.numOfParts)
   if (!buyAmount) return undefined
 
   return {
     ...details,
     marketPrice,
-    price,
-    side,
+    worstAcceptedPrice,
+    priceProtectionKind,
     recipient: destination.recipient,
     schedule,
     minPartLimit,
@@ -47,7 +50,7 @@ export function getDcaReview(
   }
 }
 
-export function isSameOrder(order: DcaReview['order'], latest: DcaReview['order']): boolean {
+export function hasSameOrderTerms(order: TwapOrderTerms, latest: TwapOrderTerms): boolean {
   return (
     areAddressesEqual(order.receiver, latest.receiver) &&
     order.startTime === latest.startTime &&

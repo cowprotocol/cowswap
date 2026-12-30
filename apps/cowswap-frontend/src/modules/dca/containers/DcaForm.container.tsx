@@ -3,6 +3,8 @@ import { type ReactNode } from 'react'
 
 import { useLingui } from '@lingui/react/macro'
 
+import type { ReceiveAmountInfo } from 'modules/trade'
+
 import { DcaActionButtons } from './DcaActionButtons.container'
 import { DcaPlanSummary } from './DcaPlanSummary.container'
 import { DcaPriceFields } from './DcaPriceFields.container'
@@ -16,7 +18,6 @@ import { Schedule } from '../pure/DcaSchedule/DcaSchedule.styled'
 import { Summary } from '../pure/DcaSummary/DcaSummary.styled'
 import { dcaPairAtom } from '../state/dcaOrder.atoms'
 
-import type { DcaQuote } from '../hooks/useDcaQuote'
 import type { DcaTiming } from '../utils/dcaTiming.utils'
 
 interface DcaFormProps {
@@ -24,7 +25,7 @@ interface DcaFormProps {
   feeWarningAccepted: boolean
   captcha: ReactNode
   timing: DcaTiming
-  quote: DcaQuote['quote']
+  quote: ReceiveAmountInfo | null
 }
 
 export function DcaForm(props: DcaFormProps): ReactNode {
@@ -42,13 +43,13 @@ export function DcaForm(props: DcaFormProps): ReactNode {
           batchStart={timing.batchStart}
           numOfParts={timing.numOfParts}
           partPresets={timing.partPresets}
-          widgetDeadline={timing.widgetDeadline}
+          widgetDeadlineMinutes={timing.widgetDeadlineMinutes}
         />
         <DcaPriceFields
           unitWarning={unitWarning}
-          side={pricing.side}
-          pricePreset={pricing.pricePreset}
-          price={pricing.price}
+          priceProtectionKind={pricing.priceProtectionKind}
+          priceProtectionPreset={pricing.priceProtectionPreset}
+          worstAcceptedPrice={pricing.worstAcceptedPrice}
           marketPrice={pricing.marketPrice}
         />
       </Schedule>
@@ -56,8 +57,8 @@ export function DcaForm(props: DcaFormProps): ReactNode {
         <DcaPlanSummary
           schedule={timing.schedule}
           hideSummary={blocked}
-          startInPast={timing.startInPast}
-          side={pricing.side}
+          isStartTooEarly={timing.isStartTooEarly}
+          priceProtectionKind={pricing.priceProtectionKind}
           sellSymbol={sellToken?.symbol}
           buySymbol={buyToken?.symbol}
         />

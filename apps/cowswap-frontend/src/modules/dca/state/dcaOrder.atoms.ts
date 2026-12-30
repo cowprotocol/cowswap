@@ -32,13 +32,13 @@ export const dcaPairAtom = atom((get) => {
   const output = get(outputAtom)
   const sellToken = input instanceof Token ? input : undefined
   const buyToken = output instanceof Token ? output : undefined
-  const pair = sellToken && buyToken ? [sellToken.chainId, sellToken.address, buyToken.address].join(':') : ''
-  return { sellToken, buyToken, pair, nativeSell: input ? getIsNativeToken(input) : false }
+  const pairKey = sellToken && buyToken ? [sellToken.chainId, sellToken.address, buyToken.address].join(':') : ''
+  return { sellToken, buyToken, pairKey, nativeSell: input ? getIsNativeToken(input) : false }
 })
 
 export const dcaPairLimitAtom = atom((get) => {
   const limit = get(dcaLimitAtom)
-  return limit?.pair === get(dcaPairAtom).pair ? limit : null
+  return limit?.pairKey === get(dcaPairAtom).pairKey ? limit : null
 })
 
 export const dcaPartSellTokenAmountAtom = atom((get) => {

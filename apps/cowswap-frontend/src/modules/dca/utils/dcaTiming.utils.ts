@@ -7,6 +7,7 @@ import {
   DCA_CADENCES,
   getDcaNumberOfParts,
   type DcaScheduleInput,
+  type DcaScheduleResult,
   DcaSchedule,
 } from './dcaSchedule.utils'
 
@@ -16,9 +17,9 @@ export interface DcaTiming {
   intervalMs: number
   partPresets: number[]
   numOfParts: number
-  widgetDeadline: number | undefined
-  schedule: ReturnType<typeof buildDcaSchedule> | undefined
-  startInPast: boolean
+  widgetDeadlineMinutes: number | undefined
+  schedule: DcaScheduleResult | undefined
+  isStartTooEarly: boolean
   batchStart?: number
 }
 
@@ -28,13 +29,13 @@ export function getDcaTiming(
   draft: Omit<DcaDraft, 'limit'>,
   partSellAmount: CurrencyAmount<Token> | undefined,
   nowSeconds: number,
-  widgetDeadline: number | undefined,
+  widgetDeadlineMinutes: number | undefined,
   batch?: BatchSchedule,
-  numOfParts = getDcaNumberOfParts(draft, widgetDeadline),
+  numOfParts = getDcaNumberOfParts(draft, widgetDeadlineMinutes),
 ): DcaTiming {
   const { intervalMs, partPresets } = DCA_CADENCES[draft.cadence]
-  const start = getPreviewStart(widgetDeadline === undefined ? draft.startsAt : '', nowSeconds, batch)
-  const startInPast =
+  const start = getPreviewStart(widgetDeadlineMinutes === undefined ? draft.startDateInput : '', nowSeconds, batch)
+  const isStartTooEarly =
     start.kind === 'scheduled' &&
     (start.timestampSeconds <= nowSeconds || (!!batch && start.timestampSeconds < batch.nextBatch))
   const schedule = partSellAmount
@@ -49,10 +50,10 @@ export function getDcaTiming(
     intervalMs,
     partPresets,
     numOfParts,
-    widgetDeadline,
+    widgetDeadlineMinutes,
     schedule,
-    startInPast,
-    batchStart: batch && !startInPast ? start.timestampSeconds : undefined,
+    isStartTooEarly,
+    batchStart: batch && !isStartTooEarly ? start.timestampSeconds : undefined,
   }
 }
 
@@ -62,13 +63,13 @@ export function isDcaScheduleCurrent(schedule: DcaSchedule): boolean {
   return schedule.validTo + Math.max(0, now - schedule.firstPartStartTime) <= Number(maxUint32)
 }
 
-function getPreviewStart(startsAt: string, nowSeconds: number, batch?: BatchSchedule): DcaScheduleInput['start'] {
-  if (!startsAt)
+function getPreviewStart(startDateInput: string, nowSeconds: number, batch?: BatchSchedule): DcaScheduleInput['start'] {
+  if (!startDateInput)
     return batch
       ? { kind: 'nextBatch', timestampSeconds: batch.nextBatch }
       : { kind: 'now', timestampSeconds: nowSeconds }
 
-  const requested = Date.parse(startsAt) / 1000
+  const requested = Date.parse(startDateInput) / 1000
   if (!batch) return { kind: 'scheduled', timestampSeconds: requested }
 
   // Keep the selected batch fixed even when nextBatch advances past it.

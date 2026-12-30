@@ -8,14 +8,14 @@ import { ChevronLeft, ChevronRight } from 'react-feather'
 
 import * as styledEl from './styles'
 
-import { formatSliderPercent } from '../../utils/dcaPriceLimit.utils'
+import { formatSliderPercent } from '../../utils/dcaPriceProtection.utils'
 
 const MIN_LABEL_FRACTION = 0.15
 
 interface DcaPriceSliderProps {
   blocked: boolean
-  market: Fraction | undefined
-  price: Fraction | undefined
+  market?: Fraction
+  worstAcceptedPrice?: Fraction
   priceDelta: number | undefined
   showNearMarketWarning: boolean
   isCap: boolean
@@ -23,7 +23,7 @@ interface DcaPriceSliderProps {
 }
 
 export function DcaPriceSlider(props: DcaPriceSliderProps): ReactNode {
-  const { blocked, market, price, priceDelta, showNearMarketWarning, isCap, onChange } = props
+  const { blocked, market, worstAcceptedPrice, priceDelta, showNearMarketWarning, isCap, onChange } = props
   const { t } = useLingui()
   const direction = isCap ? 1 : -1
   const max = isCap ? 100 : 50
@@ -33,7 +33,7 @@ export function DcaPriceSlider(props: DcaPriceSliderProps): ReactNode {
   const aboveRange = isCap && pricePercent > 100
   const valueLabel = formatSliderPercent(pricePercent)
   const position = market ? sliderPercent / max : 0.5
-  const showInvalidPrice = market && !price?.greaterThan(0)
+  const showInvalidPrice = market && !worstAcceptedPrice?.greaterThan(0)
 
   return (
     <>

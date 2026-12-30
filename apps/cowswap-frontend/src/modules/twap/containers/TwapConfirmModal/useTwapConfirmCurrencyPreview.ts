@@ -1,8 +1,5 @@
 import { useAtomValue } from 'jotai'
 
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
-import { isSafeViaWcAtom, isSafeWalletAtom } from '@cowprotocol/wallet'
-
 import { t } from '@lingui/core/macro'
 
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
@@ -16,15 +13,9 @@ import type { CurrencyPreviewInfo, CurrencyPreviewSecondaryAmount } from 'common
 import { useEoaTwapSigningStep } from '../../hooks/useEoaTwapSigningStep'
 import { useScaledReceiveAmountInfo } from '../../hooks/useScaledReceiveAmountInfo'
 import { useTwapFormState } from '../../hooks/useTwapFormState'
+import { isEoaTwapAtom } from '../../state/twapOrderAtom'
 
-import type { TWAPOrder } from '../../types'
-
-export interface TwapOrderReview {
-  order: Omit<TWAPOrder, 'appData'>
-  quote: NonNullable<ReturnType<typeof useScaledReceiveAmountInfo>>
-  recipient: string
-  minPartLimit: CurrencyPreviewSecondaryAmount['amount']
-}
+import type { TwapOrderReview } from '../../types'
 
 interface UseTwapConfirmCurrencyPreviewReturn {
   inputCurrencyInfo: CurrencyPreviewInfo
@@ -53,9 +44,6 @@ export function useTwapConfirmCurrencyPreview(dca?: TwapOrderReview): UseTwapCon
   const localFormValidation = useTwapFormState()
   const { isConfirming, pendingTrade } = useTradeConfirmState()
   const eoaTwapSigningStep = useEoaTwapSigningStep()
-  const isSafeWallet = useAtomValue(isSafeWalletAtom)
-  const isSafeViaWc = useAtomValue(isSafeViaWcAtom) === true
-  const { isTwapEoaEnabled } = useFeatureFlags()
   const isInsufficientBalance = !useHasEnoughBalanceForAmount(inputCurrencyAmount) && !dca
   const dcaAmounts = useDcaCurrencyAmounts(dca)
   const { amountAfterFees, amountAfterSlippage } = receiveAmountInfo
@@ -64,7 +52,7 @@ export function useTwapConfirmCurrencyPreview(dca?: TwapOrderReview): UseTwapCon
   const amountAfterFeesUsd = useUsdAmount(amountAfterFees).value
 
   const inputSymbolLabel = inputCurrencyAmount?.currency?.symbol || t`token`
-  const isEoaTwap = !!isTwapEoaEnabled && !isSafeWallet && !isSafeViaWc
+  const isEoaTwap = useAtomValue(isEoaTwapAtom)
   const showExpectedToReceive = isEoaTwap && (isConfirming || !!pendingTrade || !!eoaTwapSigningStep)
 
   const inputCurrencyInfo = {

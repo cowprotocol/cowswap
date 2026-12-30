@@ -39,16 +39,17 @@ export const CADENCE_SUMMARY: Record<DcaCadenceKey, MessageDescriptor> = {
 interface DcaCadence {
   intervalMs: number
   /**
-   * Part counts for the “For” options, shortest term first. Each term lasts `count * intervalMs` milliseconds.
+   * Part counts for the “For” options, shortest duration first. Each duration lasts `count * intervalMs` milliseconds.
    */
   partPresets: number[]
+  unitsPerPart: number
 }
 
 export const DCA_CADENCES: Record<DcaCadenceKey, DcaCadence> = {
-  every1day: { intervalMs: ms`1d`, partPresets: [7, 14, 30] },
-  every1week: { intervalMs: ms`1w`, partPresets: [4, 13, 26] },
-  every2weeks: { intervalMs: ms`2w`, partPresets: [2, 6, 13] },
-  every30days: { intervalMs: ms`30d`, partPresets: [3, 6, 12] },
+  every1day: { intervalMs: ms`1d`, unitsPerPart: 1, partPresets: [7, 14, 30] },
+  every1week: { intervalMs: ms`1w`, unitsPerPart: 1, partPresets: [4, 13, 26] },
+  every2weeks: { intervalMs: ms`2w`, unitsPerPart: 2, partPresets: [2, 6, 13] },
+  every30days: { intervalMs: ms`30d`, unitsPerPart: 1, partPresets: [3, 6, 12] },
 }
 
 export interface DcaSchedule {
@@ -75,27 +76,29 @@ export interface DcaScheduleInput {
   start: { kind: 'now' | 'nextBatch' | 'scheduled'; timestampSeconds: number }
 }
 
+export type DcaScheduleResult = DcaSchedule | { error: DcaScheduleError }
+
 export function buildDcaSchedule({
   partSellAmount,
   numOfParts,
   intervalMs,
   start,
-}: DcaScheduleInput): DcaSchedule | { error: DcaScheduleError } {
+}: DcaScheduleInput): DcaScheduleResult {
   const intervalSeconds = intervalMs / 1000
   if (!isValidTwapPartCount(numOfParts)) return { error: 'numOfParts' }
   if (!isValidIntervalSeconds(intervalSeconds)) return { error: 'intervalMs' }
 
   const firstPartStartTime = start.timestampSeconds
-  const startsNow = start.kind !== 'scheduled'
-  const isValidStartTime = isValidIntegerFactory(startsNow ? 0 : 1, MAX_UINT32 - 1)
+  const hasFixedStart = start.kind === 'scheduled'
+  const isValidStartTime = isValidIntegerFactory(hasFixedStart ? 1 : 0, MAX_UINT32 - 1)
   if (!isValidStartTime(firstPartStartTime)) return { error: 'startTime' }
 
   const timing = { t: intervalSeconds, span: 0 }
   const { start: lastPartStartTime, validTo } = getTwapPartWindow(firstPartStartTime, numOfParts - 1, timing)
   if (validTo > MAX_UINT32) return { error: 'validTo' }
 
-  const unitsPerPart = partSellAmount.quotient
-  if (unitsPerPart <= 0n || !partSellAmount.equalTo(unitsPerPart)) return { error: 'partSellAmount' }
+  const rawPartSellAmount = partSellAmount.quotient
+  if (rawPartSellAmount <= 0n || !partSellAmount.equalTo(rawPartSellAmount)) return { error: 'partSellAmount' }
   const sellAmount = getTwapTotalAmount(partSellAmount, numOfParts)
   if (!sellAmount) return { error: 'totalSellAmount' }
 
@@ -104,7 +107,7 @@ export function buildDcaSchedule({
       sellAmount,
       numOfParts,
       timeInterval: timing.t,
-      startTime: startsNow ? 0 : firstPartStartTime,
+      startTime: hasFixedStart ? firstPartStartTime : 0,
       span: timing.span,
     },
     startsNextBatch: start.kind === 'nextBatch',
@@ -115,13 +118,13 @@ export function buildDcaSchedule({
 }
 
 export function getDcaNumberOfParts(
-  draft: Pick<DcaDraft, 'cadence' | 'term' | 'customUnits'>,
+  draft: Pick<DcaDraft, 'cadence' | 'durationPreset' | 'customDurationInput'>,
   deadlineMinutes?: number,
 ): number {
-  const { intervalMs, partPresets } = DCA_CADENCES[draft.cadence]
+  const { intervalMs, partPresets, unitsPerPart } = DCA_CADENCES[draft.cadence]
   if (deadlineMinutes !== undefined) return (deadlineMinutes * ms`1m`) / intervalMs
-  if (draft.term === 'custom') return Number(draft.customUnits) / (draft.cadence === 'every2weeks' ? 2 : 1)
-  return draft.term ?? partPresets[draft.cadence === 'every1day' ? 2 : 0]
+  if (draft.durationPreset === 'custom') return Number(draft.customDurationInput) / unitsPerPart
+  return draft.durationPreset ?? partPresets[draft.cadence === 'every1day' ? 2 : 0]
 }
 
 export function getWeeklyAlternative(

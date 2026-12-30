@@ -8,7 +8,7 @@ import { Field } from 'legacy/state/types'
 import { useGetReceiveAmountInfo, useUpdateCurrencyAmount } from 'modules/trade'
 import { useTradeQuote } from 'modules/tradeQuote'
 
-import { getTwapTotalAmount } from 'common/utils/twapOrderAmounts'
+import { getTwapTotalAmount, matchesPartQuote } from 'common/utils/twapOrderAmounts'
 
 import { useAdvancedOrdersDerivedState } from '../../advancedOrders'
 import { twapOrdersSettingsAtom } from '../state/twapOrdersSettingsAtom'
@@ -28,11 +28,9 @@ export function QuoteObserverUpdater(): null {
   const dcaQuoteMatches = !!(
     dca?.partSellAmount &&
     inputCurrencyAmount &&
-    amounts?.sellAmount.currency.equals(dca.partSellAmount.currency) &&
-    amounts.sellAmount.equalTo(dca.partSellAmount) &&
+    amounts &&
     outputCurrency &&
-    buyAmount?.currency.equals(outputCurrency) &&
-    buyAmount.greaterThan(0n) &&
+    matchesPartQuote(amounts, dca.partSellAmount, outputCurrency) &&
     !hasParamsChanged &&
     !isQuoteOutdated
   )

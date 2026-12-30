@@ -2,10 +2,9 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { ReactNode, useEffect, useMemo } from 'react'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
 import { getAddress } from '@cowprotocol/common-utils'
 import { renderTooltip } from '@cowprotocol/ui'
-import { isSafeViaWcAtom, isSafeWalletAtom, useWalletInfo } from '@cowprotocol/wallet'
+import { useWalletInfo } from '@cowprotocol/wallet'
 import { TradeType as WidgetTradeType } from '@cowprotocol/widget-lib'
 
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
@@ -43,7 +42,7 @@ import { useTwapFormState } from '../../hooks/useTwapFormState'
 import { useTwapSlippage } from '../../hooks/useTwapSlippage'
 import { DeadlineSelector } from '../../pure/DeadlineSelector/DeadlineSelector.pure'
 import { TotalDurationTooltip } from '../../pure/TotalDurationTooltip/TotalDurationTooltip.pure'
-import { twapRateInvertedAtom, twapTimeIntervalAtom } from '../../state/twapOrderAtom'
+import { isEoaTwapAtom, twapRateInvertedAtom, twapTimeIntervalAtom } from '../../state/twapOrderAtom'
 import { twapOrdersSettingsAtom, updateTwapOrdersSettingsAtom } from '../../state/twapOrdersSettingsAtom'
 import { deadlinePartsDisplay } from '../../utils/deadlinePartsDisplay'
 import { ActionButtons } from '../ActionButtons'
@@ -64,10 +63,7 @@ interface TwapFormWidget {
 // eslint-disable-next-line max-lines-per-function
 export function TwapFormWidget({ tradeWarnings, captcha }: TwapFormWidget): ReactNode {
   const { account } = useWalletInfo()
-  const isSafeWallet = useAtomValue(isSafeWalletAtom)
-  const isSafeViaWc = useAtomValue(isSafeViaWcAtom) === true
-  const { isTwapEoaEnabled } = useFeatureFlags()
-  const isEoaTwap = !!isTwapEoaEnabled && !isSafeWallet && !isSafeViaWc
+  const isEoaTwap = useAtomValue(isEoaTwapAtom)
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
 
   const { numberOfPartsValue, deadline, customDeadline, isCustomDeadline } = useAtomValue(twapOrdersSettingsAtom)

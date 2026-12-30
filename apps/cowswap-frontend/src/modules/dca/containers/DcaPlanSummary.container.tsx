@@ -11,7 +11,8 @@ import { useLingui } from '@lingui/react/macro'
 import { DcaSummaryText } from '../pure/DcaSummary/DcaSummaryText.pure'
 import { dcaCadenceAtom } from '../state/dcaDraft.atoms'
 
-import type { DcaSchedule, DcaScheduleError } from '../utils/dcaSchedule.utils'
+import type { DcaPriceProtectionKind } from '../dcaPrice.types'
+import type { DcaScheduleResult, DcaScheduleError } from '../utils/dcaSchedule.utils'
 
 const SCHEDULE_ERRORS: Record<Exclude<DcaScheduleError, 'numOfParts'>, MessageDescriptor> = {
   intervalMs: msg`Choose a different trading interval.`,
@@ -22,26 +23,26 @@ const SCHEDULE_ERRORS: Record<Exclude<DcaScheduleError, 'numOfParts'>, MessageDe
 }
 
 interface DcaPlanSummaryProps {
-  schedule: DcaSchedule | { error: DcaScheduleError } | undefined
+  schedule: DcaScheduleResult | undefined
   hideSummary: boolean
-  startInPast: boolean
-  side: 'cap' | 'floor'
+  isStartTooEarly: boolean
+  priceProtectionKind: DcaPriceProtectionKind
   sellSymbol?: string
   buySymbol?: string
 }
 
 export const DcaPlanSummary = memo(function DcaPlanSummary(props: DcaPlanSummaryProps): ReactNode {
-  const { schedule: result, hideSummary, startInPast, side, sellSymbol, buySymbol } = props
+  const { schedule: result, hideSummary, isStartTooEarly, priceProtectionKind, sellSymbol, buySymbol } = props
   const { i18n } = useLingui()
   const cadence = useAtomValue(dcaCadenceAtom)
   const schedule = result && !('error' in result) ? result : undefined
   const scheduleError = result && 'error' in result ? result.error : undefined
   return (
     <>
-      {schedule && !hideSummary && !startInPast && (
+      {schedule && !hideSummary && !isStartTooEarly && (
         <DcaSummaryText
           cadenceKey={cadence}
-          side={side}
+          priceProtectionKind={priceProtectionKind}
           sellSymbol={sellSymbol}
           buySymbol={buySymbol}
           schedule={schedule}

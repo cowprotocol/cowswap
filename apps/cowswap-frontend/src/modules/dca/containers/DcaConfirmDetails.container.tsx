@@ -24,7 +24,7 @@ import { DcaBalance } from '../pure/DcaReview/DcaBalance.pure'
 import { DcaLimitDetails } from '../pure/DcaReview/DcaLimitDetails.pure'
 import { DcaScheduleDetails } from '../pure/DcaReview/DcaScheduleDetails.pure'
 
-import type { DcaReview } from '../state/dcaDraft.atoms'
+import type { DcaReview } from '../state/dcaReview.atoms'
 
 interface DcaConfirmDetailsProps {
   startTime: number | undefined
@@ -55,8 +55,8 @@ export function DcaConfirmDetails(props: DcaConfirmDetailsProps): ReactNode {
         sellAmount={order.sellAmount}
         numOfParts={order.numOfParts}
         minPartLimit={review.minPartLimit}
-        side={review.side}
-        price={review.price}
+        priceProtectionKind={review.priceProtectionKind}
+        worstAcceptedPrice={review.worstAcceptedPrice}
         marketPrice={review.marketPrice}
       />
       <DividerHorizontal />

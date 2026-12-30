@@ -14,26 +14,27 @@ import { DcaMarketLabel } from '../pure/DcaPrice/DcaMarketLabel.pure'
 import { DcaPriceSlider } from '../pure/DcaPrice/DcaPriceSlider.pure'
 import { DcaPriceWarning } from '../pure/DcaPrice/DcaPriceWarning.pure'
 import * as styledEl from '../pure/DcaPrice/styles'
-import { dcaDispatchAtom, type DcaDraft } from '../state/dcaDraft.atoms'
+import { dcaDispatchAtom } from '../state/dcaDraft.atoms'
 import { dcaPairAtom, dcaPairLimitAtom } from '../state/dcaOrder.atoms'
 import { getPriceDelta, getPriceWarning } from '../utils/dcaPriceDetails.utils'
 
+import type { DcaPriceProtectionKind, DcaPriceProtectionInput, DcaPriceSource } from '../dcaPrice.types'
 import type { PriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
 
 interface DcaPriceFieldsProps {
   unitWarning?: PriceUnitWarning
-  side: 'cap' | 'floor'
-  pricePreset: number | 'custom'
-  price: Fraction | undefined
-  marketPrice: Fraction | undefined
+  priceProtectionKind: DcaPriceProtectionKind
+  priceProtectionPreset: number | 'custom'
+  worstAcceptedPrice?: Fraction
+  marketPrice?: Fraction
 }
 
 export const DcaPriceFields = memo(function DcaPriceFields(props: DcaPriceFieldsProps): ReactNode {
-  const { unitWarning, side, pricePreset: selected, price: limitPrice, marketPrice } = props
-  const { pair, sellToken, buyToken } = useAtomValue(dcaPairAtom)
+  const { unitWarning, priceProtectionKind, priceProtectionPreset: selected, worstAcceptedPrice, marketPrice } = props
+  const { pairKey, sellToken, buyToken } = useAtomValue(dcaPairAtom)
   const limit = useAtomValue(dcaPairLimitAtom)
   const dispatch = useSetAtom(dcaDispatchAtom)
-  const isCap = side === 'cap'
+  const isCap = priceProtectionKind === 'cap'
   const baseToken = isCap ? buyToken : sellToken
   const quoteToken = isCap ? sellToken : buyToken
   const quote = quoteToken?.symbol
@@ -41,17 +42,22 @@ export const DcaPriceFields = memo(function DcaPriceFields(props: DcaPriceFields
   const { t } = useLingui()
   const priceLabel = isCap ? t`Max price vs market` : t`Min price vs market`
   const presets = isCap ? [25, 50, 100] : [20, 30, 50]
-  const updateLimit = (change: Omit<NonNullable<DcaDraft['limit']>, 'pair' | 'side'>): void =>
-    dispatch({ type: 'limitChanged', limit: { pair, side, marketAtEdit: marketPrice, ...change } })
-  const price = formatPrice(limitPrice)
+  const updateLimit = (change: DcaPriceProtectionInput): void =>
+    dispatch({ type: 'limitChanged', limit: { pairKey, priceProtectionKind, ...change } })
+  const updateCustom = (value: string, source: DcaPriceSource): void =>
+    updateLimit({ kind: 'custom', value, source, marketAtEdit: marketPrice })
+  const custom = limit?.kind === 'custom' ? limit : undefined
+  const price = formatPrice(worstAcceptedPrice)
   const priceLabelValue = (
     <strong>
       {price} {quote}
     </strong>
   )
-  const delta = getPriceDelta(limitPrice, marketPrice)
+  const delta = getPriceDelta(worstAcceptedPrice, marketPrice)
   const warning =
-    selected === 'custom' ? getPriceWarning(delta, isCap, getPriceDelta(limitPrice, limit?.marketAtEdit)) : undefined
+    selected === 'custom'
+      ? getPriceWarning(delta, isCap, getPriceDelta(worstAcceptedPrice, custom?.marketAtEdit))
+      : undefined
 
   return (
     <styledEl.Price>
@@ -67,8 +73,8 @@ export const DcaPriceFields = memo(function DcaPriceFields(props: DcaPriceFields
           ]}
           onChange={(next) =>
             next === 'custom'
-              ? updateLimit({ value: formatPrice(limitPrice, false) })
-              : updateLimit({ value: '', preset: next })
+              ? updateCustom(formatPrice(worstAcceptedPrice, false), 'initial')
+              : updateLimit({ kind: 'preset', percent: next })
           }
         />
       </layoutStyles.ScheduleRow>
@@ -76,15 +82,15 @@ export const DcaPriceFields = memo(function DcaPriceFields(props: DcaPriceFields
         <>
           <styledEl.CustomPriceCard>
             <DcaCustomPrice
-              key={pair + ':' + side}
+              key={pairKey + ':' + priceProtectionKind}
               base={baseToken}
               quote={quoteToken}
-              price={limitPrice}
-              tokenValue={limit?.isTypedValue ? limit.value : formatInputAmount(limitPrice)}
+              worstAcceptedPrice={worstAcceptedPrice}
+              tokenValue={getTokenValue(limit, worstAcceptedPrice)}
               isCap={isCap}
               unitWarning={unitWarning}
               delta={delta}
-              onChange={(value, enteredInUsd) => updateLimit({ value, isTypedValue: true, enteredInUsd })}
+              onChange={updateCustom}
             />
             {warning && !unitWarning && (
               <DcaPriceWarning
@@ -96,18 +102,18 @@ export const DcaPriceFields = memo(function DcaPriceFields(props: DcaPriceFields
                 marketPrice={formatPrice(marketPrice)}
                 marketMoved={warning.marketMoved}
                 buySymbol={base}
-                onUsePreset={() => updateLimit({ value: '', preset: presets[0] })}
+                onUsePreset={() => updateLimit({ kind: 'preset', percent: presets[0] })}
               />
             )}
           </styledEl.CustomPriceCard>
           <DcaPriceSlider
             blocked={unitWarning?.accepted === false}
             market={marketPrice}
-            price={limitPrice}
+            worstAcceptedPrice={worstAcceptedPrice}
             priceDelta={delta}
             isCap={isCap}
             showNearMarketWarning={warning?.kind === 'near'}
-            onChange={(value) => updateLimit({ value })}
+            onChange={(value) => updateCustom(value, 'slider')}
           />
         </>
       )}
@@ -124,6 +130,11 @@ export const DcaPriceFields = memo(function DcaPriceFields(props: DcaPriceFields
   )
 })
 
-function formatPrice(price: Fraction | undefined, grouped = true): string {
-  return price?.toSignificant(6, { groupSeparator: grouped ? ',' : '' }) ?? ''
+function formatPrice(worstAcceptedPrice: Fraction | undefined, grouped = true): string {
+  return worstAcceptedPrice?.toSignificant(6, { groupSeparator: grouped ? ',' : '' }) ?? ''
+}
+
+function getTokenValue(limit: DcaPriceProtectionInput | null, worstAcceptedPrice: Fraction | undefined): string {
+  if (limit?.kind === 'custom' && (limit.source === 'token' || limit.source === 'usd')) return limit.value
+  return formatInputAmount(worstAcceptedPrice)
 }

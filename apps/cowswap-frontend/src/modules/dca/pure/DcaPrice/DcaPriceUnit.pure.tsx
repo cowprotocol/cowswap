@@ -8,11 +8,13 @@ import { useLingui } from '@lingui/react/macro'
 
 import { DcaPriceToken } from './DcaPriceToken.pure'
 
+import type { DcaPriceInputUnit } from '../../dcaPrice.types'
+
 interface DcaPriceUnitProps {
   token?: Token
-  unit: 'token' | 'usd'
+  unit: DcaPriceInputUnit
   canSwitch: boolean
-  onChange(unit: 'token' | 'usd'): void
+  onChange(unit: DcaPriceInputUnit): void
 }
 
 export const DcaPriceUnit = memo(function DcaPriceUnit(props: DcaPriceUnitProps): ReactNode {
@@ -22,7 +24,7 @@ export const DcaPriceUnit = memo(function DcaPriceUnit(props: DcaPriceUnitProps)
   if (!canSwitch) return <DcaPriceToken token={token} />
 
   return (
-    <SegmentedRadioGroup<'token' | 'usd'>
+    <SegmentedRadioGroup<DcaPriceInputUnit>
       label={t`Price unit`}
       variant="fullWidth"
       value={unit}
