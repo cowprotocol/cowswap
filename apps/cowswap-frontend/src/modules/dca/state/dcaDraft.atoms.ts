@@ -33,7 +33,7 @@ const dcaDraftAtom = atom<DcaDraft>({
 })
 
 export const dcaCadenceAtom = atom((get) => get(dcaDraftAtom).cadence)
-export const dcaIntervalAtom = atom((get) => DCA_CADENCES[get(dcaCadenceAtom)].interval)
+export const dcaTimeIntervalMsAtom = atom((get) => DCA_CADENCES[get(dcaCadenceAtom)].intervalMs)
 export const dcaLimitAtom = atom((get) => get(dcaDraftAtom).limit)
 export const dcaScheduleDraftAtom = selectAtom(
   dcaDraftAtom,
@@ -44,19 +44,19 @@ export const dcaScheduleDraftAtom = selectAtom(
 
 type DcaDraftEvent =
   | { type: 'cadenceChanged'; cadence: DcaCadenceKey }
-  | { type: 'termChanged'; term: number | 'custom'; tradeCount: number }
+  | { type: 'termChanged'; term: number | 'custom'; numOfParts: number }
   | { type: 'startChanged'; startsAt: string }
   | { type: 'startExpired'; startsAt: string }
   | { type: 'lengthChanged'; customUnits: string }
   | { type: 'limitChanged'; limit: DcaDraft['limit'] }
   | { type: 'weeklyScheduleSelected'; weeks: number }
 
-function changeTerm(draft: DcaDraft, term: number | 'custom', tradeCount: number): DcaDraft {
+function changeTerm(draft: DcaDraft, term: number | 'custom', numOfParts: number): DcaDraft {
   return {
     ...draft,
     term,
     startsAt: term === 'custom' ? draft.startsAt : '',
-    customUnits: String(tradeCount * (draft.cadence === 'every2weeks' ? 2 : 1)),
+    customUnits: String(numOfParts * (draft.cadence === 'every2weeks' ? 2 : 1)),
   }
 }
 
@@ -65,7 +65,7 @@ function dcaDraftReducer(draft: DcaDraft, event: DcaDraftEvent): DcaDraft {
     case 'cadenceChanged':
       return { ...draft, cadence: event.cadence, term: null, customUnits: '', startsAt: '' }
     case 'termChanged':
-      return changeTerm(draft, event.term, event.tradeCount)
+      return changeTerm(draft, event.term, event.numOfParts)
     case 'startChanged':
       return { ...draft, startsAt: event.startsAt }
     case 'startExpired':
@@ -80,7 +80,7 @@ function dcaDraftReducer(draft: DcaDraft, event: DcaDraftEvent): DcaDraft {
 }
 
 function selectWeeklySchedule(draft: DcaDraft, weeks: number): DcaDraft {
-  const term = !draft.startsAt && DCA_CADENCES.every1week.tradePresets.includes(weeks) ? weeks : 'custom'
+  const term = !draft.startsAt && DCA_CADENCES.every1week.partPresets.includes(weeks) ? weeks : 'custom'
   return { ...draft, cadence: 'every1week', term, customUnits: String(weeks) }
 }
 
@@ -90,7 +90,7 @@ export const dcaDispatchAtom = atom(null, (get, set, event: DcaDraftEvent) => {
 
 export interface DcaReview {
   schedule: DcaSchedule
-  minimumPerTrade: CurrencyAmount<Token>
+  minPartLimit: CurrencyAmount<Token>
   order: Omit<TWAPOrder, 'appData'>
   quote: ReceiveAmountInfo
   marketPrice: Fraction
@@ -99,7 +99,7 @@ export interface DcaReview {
   cadence: DcaCadenceKey
   recipient: string
   balance: CurrencyAmount<Token> | undefined
-  funded: bigint | undefined
+  fundedParts: bigint | undefined
 }
 
 export const dcaReviewAtom = atom<{ plan: DcaReview; owner: string } | null>(null)

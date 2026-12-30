@@ -7,7 +7,7 @@ import { TradeFormValidation, useGetTradeFormValidations } from 'modules/tradeFo
 
 import {
   dcaPricingInputsAtom,
-  dcaFundedTradesAtom,
+  dcaFundedPartsAtom,
   dcaTokenBalanceAtom,
   dcaHasOutputAtom,
   dcaDestinationAtom,
@@ -38,12 +38,12 @@ export function useDcaLiveReview(
   const destination = useAtomValue(dcaDestinationAtom)
   const hasOutput = useAtomValue(dcaHasOutputAtom)
   const balance = useAtomValue(dcaTokenBalanceAtom)
-  const funded = useAtomValue(dcaFundedTradesAtom)
+  const fundedParts = useAtomValue(dcaFundedPartsAtom)
   const { pair, sell, cadence, limit } = useAtomValue(dcaPricingInputsAtom)
-  const { tradeCount } = timing
+  const { numOfParts } = timing
   const details = useMemo(
-    () => getDcaPriceDetails({ cadence, limit }, { ...pair, tradeCount }, sell, marketRate),
-    [cadence, limit, pair, tradeCount, sell, marketRate],
+    () => getDcaPriceDetails({ cadence, limit }, { ...pair, numOfParts }, sell, marketRate),
+    [cadence, limit, pair, numOfParts, sell, marketRate],
   )
   const isCap = details.side === 'cap'
   const usdRate = isUsdStablecoin(isCap ? pair.sellToken : pair.buyToken) ? undefined : isCap ? sellUsd : buyUsd
@@ -56,11 +56,11 @@ export function useDcaLiveReview(
             quote,
             cadence,
             balance,
-            funded,
+            fundedParts,
           })
         : undefined
     return { review, validation }
-  }, [destination, hasOutput, quote, hasMatchingQuote, timing, details, cadence, balance, funded, validation])
+  }, [destination, hasOutput, quote, hasMatchingQuote, timing, details, cadence, balance, fundedParts, validation])
   return { live, pricing }
 }
 

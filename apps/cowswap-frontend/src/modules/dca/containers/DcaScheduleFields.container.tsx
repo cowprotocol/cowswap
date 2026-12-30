@@ -25,15 +25,15 @@ const CADENCE_LABELS: Record<DcaCadenceKey, MessageDescriptor> = {
 
 interface DcaScheduleFieldsProps {
   batchStart?: number
-  tradeCount: number
-  tradePresets: number[]
+  numOfParts: number
+  partPresets: number[]
   widgetDeadline: number | undefined
 }
 
 export const DcaScheduleFields = memo(function DcaScheduleFields({
   batchStart,
-  tradeCount,
-  tradePresets,
+  numOfParts,
+  partPresets,
   widgetDeadline,
 }: DcaScheduleFieldsProps): ReactNode {
   const draft = useAtomValue(dcaScheduleDraftAtom)
@@ -44,7 +44,7 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
     batchStart && batchStart !== Date.parse(draft.startsAt) / 1000
       ? new Date(batchStart * 1000).toLocaleString(i18n.locale, DCA_START_FORMAT)
       : undefined
-  const valid = isValidTwapPartCount(tradeCount)
+  const valid = isValidTwapPartCount(numOfParts)
 
   return (
     <>
@@ -63,11 +63,11 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
       <DcaDurationFields
         cadence={draft.cadence}
         term={draft.term}
-        tradeCount={tradeCount}
-        tradePresets={tradePresets}
+        numOfParts={numOfParts}
+        partPresets={partPresets}
         widgetDeadline={widgetDeadline}
         valid={valid}
-        onTermChange={(term) => dispatch({ type: 'termChanged', term, tradeCount })}
+        onTermChange={(term) => dispatch({ type: 'termChanged', term, numOfParts })}
       >
         <DcaCustomDuration
           cadence={draft.cadence}

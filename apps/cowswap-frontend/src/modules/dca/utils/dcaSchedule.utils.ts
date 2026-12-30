@@ -37,91 +37,91 @@ export const CADENCE_SUMMARY: Record<DcaCadenceKey, MessageDescriptor> = {
 
 /** A DCA “Every” option. The interval is the time in milliseconds between consecutive TWAP window starts. */
 interface DcaCadence {
-  interval: number
+  intervalMs: number
   /**
-   * Trade counts for the “For” options, shortest term first. Each term lasts `count * interval` milliseconds.
+   * Part counts for the “For” options, shortest term first. Each term lasts `count * intervalMs` milliseconds.
    */
-  tradePresets: number[]
+  partPresets: number[]
 }
 
 export const DCA_CADENCES: Record<DcaCadenceKey, DcaCadence> = {
-  every1day: { interval: ms`1d`, tradePresets: [7, 14, 30] },
-  every1week: { interval: ms`1w`, tradePresets: [4, 13, 26] },
-  every2weeks: { interval: ms`2w`, tradePresets: [2, 6, 13] },
-  every30days: { interval: ms`30d`, tradePresets: [3, 6, 12] },
+  every1day: { intervalMs: ms`1d`, partPresets: [7, 14, 30] },
+  every1week: { intervalMs: ms`1w`, partPresets: [4, 13, 26] },
+  every2weeks: { intervalMs: ms`2w`, partPresets: [2, 6, 13] },
+  every30days: { intervalMs: ms`30d`, partPresets: [3, 6, 12] },
 }
 
 export interface DcaSchedule {
   orderFields: Pick<TWAPOrder, 'sellAmount' | 'numOfParts' | 'timeInterval' | 'startTime' | 'span'>
   startsNextBatch: boolean
-  firstWindowStart: number
-  lastWindowStart: number
+  firstPartStartTime: number
+  lastPartStartTime: number
   validTo: number
 }
 
 export type DcaScheduleError =
-  | 'tradeCount'
+  | 'numOfParts'
   | 'intervalMs'
   | 'startTime'
   | 'validTo'
-  | 'sellPerTrade'
+  | 'partSellAmount'
   | 'totalSellAmount'
 
 export interface DcaScheduleInput {
-  sellPerTrade: CurrencyAmount<Token>
-  tradeCount: number
+  partSellAmount: CurrencyAmount<Token>
+  numOfParts: number
   intervalMs: number
   /** Only scheduled starts are fixed before approval. */
   start: { kind: 'now' | 'nextBatch' | 'scheduled'; timestampSeconds: number }
 }
 
 export function buildDcaSchedule({
-  sellPerTrade,
-  tradeCount,
+  partSellAmount,
+  numOfParts,
   intervalMs,
   start,
 }: DcaScheduleInput): DcaSchedule | { error: DcaScheduleError } {
   const intervalSeconds = intervalMs / 1000
-  if (!isValidTwapPartCount(tradeCount)) return { error: 'tradeCount' }
+  if (!isValidTwapPartCount(numOfParts)) return { error: 'numOfParts' }
   if (!isValidIntervalSeconds(intervalSeconds)) return { error: 'intervalMs' }
 
-  const firstWindowStart = start.timestampSeconds
+  const firstPartStartTime = start.timestampSeconds
   const startsNow = start.kind !== 'scheduled'
   const isValidStartTime = isValidIntegerFactory(startsNow ? 0 : 1, MAX_UINT32 - 1)
-  if (!isValidStartTime(firstWindowStart)) return { error: 'startTime' }
+  if (!isValidStartTime(firstPartStartTime)) return { error: 'startTime' }
 
   const timing = { t: intervalSeconds, span: 0 }
-  const { start: lastWindowStart, validTo } = getTwapPartWindow(firstWindowStart, tradeCount - 1, timing)
+  const { start: lastPartStartTime, validTo } = getTwapPartWindow(firstPartStartTime, numOfParts - 1, timing)
   if (validTo > MAX_UINT32) return { error: 'validTo' }
 
-  const unitsPerTrade = sellPerTrade.quotient
-  if (unitsPerTrade <= 0n || !sellPerTrade.equalTo(unitsPerTrade)) return { error: 'sellPerTrade' }
-  const sellAmount = getTwapTotalAmount(sellPerTrade, tradeCount)
+  const unitsPerPart = partSellAmount.quotient
+  if (unitsPerPart <= 0n || !partSellAmount.equalTo(unitsPerPart)) return { error: 'partSellAmount' }
+  const sellAmount = getTwapTotalAmount(partSellAmount, numOfParts)
   if (!sellAmount) return { error: 'totalSellAmount' }
 
   return {
     orderFields: {
       sellAmount,
-      numOfParts: tradeCount,
+      numOfParts,
       timeInterval: timing.t,
-      startTime: startsNow ? 0 : firstWindowStart,
+      startTime: startsNow ? 0 : firstPartStartTime,
       span: timing.span,
     },
     startsNextBatch: start.kind === 'nextBatch',
-    firstWindowStart,
-    lastWindowStart,
+    firstPartStartTime,
+    lastPartStartTime,
     validTo,
   }
 }
 
-export function getDcaTradeCount(
+export function getDcaNumberOfParts(
   draft: Pick<DcaDraft, 'cadence' | 'term' | 'customUnits'>,
   deadlineMinutes?: number,
 ): number {
-  const { interval, tradePresets } = DCA_CADENCES[draft.cadence]
-  if (deadlineMinutes !== undefined) return (deadlineMinutes * ms`1m`) / interval
+  const { intervalMs, partPresets } = DCA_CADENCES[draft.cadence]
+  if (deadlineMinutes !== undefined) return (deadlineMinutes * ms`1m`) / intervalMs
   if (draft.term === 'custom') return Number(draft.customUnits) / (draft.cadence === 'every2weeks' ? 2 : 1)
-  return draft.term ?? tradePresets[draft.cadence === 'every1day' ? 2 : 0]
+  return draft.term ?? partPresets[draft.cadence === 'every1day' ? 2 : 0]
 }
 
 export function getWeeklyAlternative(

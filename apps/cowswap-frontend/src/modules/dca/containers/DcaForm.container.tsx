@@ -3,7 +3,7 @@ import { type ReactNode } from 'react'
 
 import { useLingui } from '@lingui/react/macro'
 
-import { DcaFormActions } from './DcaFormActions.container'
+import { DcaActionButtons } from './DcaActionButtons.container'
 import { DcaPlanSummary } from './DcaPlanSummary.container'
 import { DcaPriceFields } from './DcaPriceFields.container'
 import { DcaRateSummary } from './DcaRateSummary.container'
@@ -39,8 +39,8 @@ export function DcaForm({ captcha, timing, quote, feeConsent, feeWarningAccepted
       <Schedule aria-label={t`Schedule`}>
         <DcaScheduleFields
           batchStart={timing.batchStart}
-          tradeCount={timing.tradeCount}
-          tradePresets={timing.tradePresets}
+          numOfParts={timing.numOfParts}
+          partPresets={timing.partPresets}
           widgetDeadline={timing.widgetDeadline}
         />
         <DcaPriceFields
@@ -60,12 +60,12 @@ export function DcaForm({ captcha, timing, quote, feeConsent, feeWarningAccepted
           sellSymbol={sellToken?.symbol}
           buySymbol={buyToken?.symbol}
         />
-        <DcaRateSummary minimum={pricing.minimum} quote={quote} tradeCount={timing.tradeCount} />
+        <DcaRateSummary minPartLimit={pricing.minPartLimit} quote={quote} numOfParts={timing.numOfParts} />
       </Summary>
-      <DcaFormActions tradeCount={timing.tradeCount} warningsAccepted={feeWarningAccepted && !blocked}>
+      <DcaActionButtons numOfParts={timing.numOfParts} warningsAccepted={feeWarningAccepted && !blocked}>
         {captcha}
         {feeConsent}
-      </DcaFormActions>
+      </DcaActionButtons>
     </styledEl.Setup>
   )
 }

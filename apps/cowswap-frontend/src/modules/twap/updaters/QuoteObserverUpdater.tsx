@@ -17,7 +17,7 @@ export function QuoteObserverUpdater(): null {
   const { outputCurrency, inputCurrencyAmount, dca } = useAdvancedOrdersDerivedState()
   const { quote, isLoading, hasParamsChanged, isQuoteOutdated } = useTradeQuote()
   const { numberOfPartsValue: twapParts } = useAtomValue(twapOrdersSettingsAtom)
-  const numberOfPartsValue = dca?.tradeCount ?? twapParts
+  const numberOfPartsValue = dca?.numOfParts ?? twapParts
   const prevNumberOfParts = usePrevious(numberOfPartsValue)
 
   const updateCurrencyAmount = useUpdateCurrencyAmount()
@@ -26,10 +26,10 @@ export function QuoteObserverUpdater(): null {
   const amounts = receiveAmountInfo?.beforeAllFees
   const buyAmount = amounts?.buyAmount
   const dcaQuoteMatches = !!(
-    dca?.sellAmountPerTrade &&
+    dca?.partSellAmount &&
     inputCurrencyAmount &&
-    amounts?.sellAmount.currency.equals(dca.sellAmountPerTrade.currency) &&
-    amounts.sellAmount.equalTo(dca.sellAmountPerTrade) &&
+    amounts?.sellAmount.currency.equals(dca.partSellAmount.currency) &&
+    amounts.sellAmount.equalTo(dca.partSellAmount) &&
     outputCurrency &&
     buyAmount?.currency.equals(outputCurrency) &&
     buyAmount.greaterThan(0n) &&

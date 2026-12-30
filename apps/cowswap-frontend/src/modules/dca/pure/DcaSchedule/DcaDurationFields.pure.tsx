@@ -20,8 +20,8 @@ const TERM_LABELS: Record<DcaCadenceKey, Record<number, MessageDescriptor>> = {
 interface DcaDurationFieldsProps {
   cadence: DcaCadenceKey
   term: number | 'custom' | null
-  tradeCount: number
-  tradePresets: number[]
+  numOfParts: number
+  partPresets: number[]
   widgetDeadline: number | undefined
   valid: boolean
   onTermChange(term: number | 'custom'): void
@@ -29,7 +29,7 @@ interface DcaDurationFieldsProps {
 }
 
 export function DcaDurationFields(props: DcaDurationFieldsProps): ReactNode {
-  const { cadence, term, tradePresets, widgetDeadline, valid, onTermChange, children } = props
+  const { cadence, term, partPresets, widgetDeadline, valid, onTermChange, children } = props
   const { t, i18n } = useLingui()
   if (widgetDeadline !== undefined) {
     return valid ? (
@@ -38,7 +38,7 @@ export function DcaDurationFields(props: DcaDurationFieldsProps): ReactNode {
           <Trans>For</Trans>
         </span>
         <span>
-          <Plural value={props.tradeCount} one="# trade (set by widget)" other="# trades (set by widget)" />
+          <Plural value={props.numOfParts} one="# trade (set by widget)" other="# trades (set by widget)" />
         </span>
       </styledEl.ScheduleRow>
     ) : (
@@ -58,10 +58,10 @@ export function DcaDurationFields(props: DcaDurationFieldsProps): ReactNode {
           label={t`For`}
           variant="fullWidth"
           options={[
-            ...tradePresets.map((value) => ({ value, label: i18n._(TERM_LABELS[cadence][value]) })),
+            ...partPresets.map((value) => ({ value, label: i18n._(TERM_LABELS[cadence][value]) })),
             { value: 'custom', label: t`Custom` },
           ]}
-          value={term ?? props.tradeCount}
+          value={term ?? props.numOfParts}
           onChange={onTermChange}
         />
       </styledEl.ScheduleRow>

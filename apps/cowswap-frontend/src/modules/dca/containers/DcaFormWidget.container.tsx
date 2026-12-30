@@ -24,15 +24,15 @@ import { useDcaQuote } from '../hooks/useDcaQuote'
 import { DcaFeeConsent } from '../pure/DcaSummary/DcaFeeConsent.pure'
 import {
   dcaBalanceAtom,
-  dcaAmountAtom,
-  dcaFiatAtom,
-  dcaFundedTradesAtom,
+  dcaPartSellAmountAtom,
+  dcaSellAmountPartFiatAtom,
+  dcaFundedPartsAtom,
   dcaPairAtom,
-  dcaSellPerTradeAtom,
+  dcaPartSellTokenAmountAtom,
 } from '../state/dcaOrder.atoms'
 import { dcaTimingAtom } from '../state/dcaTiming.atoms'
 
-export function DcaTradeWidget({
+export function DcaFormWidget({
   disablePriceImpact,
   isUnlocked,
 }: {
@@ -43,16 +43,16 @@ export function DcaTradeWidget({
   const timing = useAtomValue(dcaTimingAtom)
   const { schedule, startInPast } = timing
   const { sellToken, buyToken, pair, nativeSell } = useAtomValue(dcaPairAtom)
-  const prices = useDcaQuote(useAtomValue(dcaSellPerTradeAtom), sellToken, buyToken)
-  const amount = useAtomValue(dcaAmountAtom)
-  const fiatAmount = useAtomValue(dcaFiatAtom)
+  const prices = useDcaQuote(useAtomValue(dcaPartSellTokenAmountAtom), sellToken, buyToken)
+  const amount = useAtomValue(dcaPartSellAmountAtom)
+  const fiatAmount = useAtomValue(dcaSellAmountPartFiatAtom)
   const inputCurrencyBalance = useAtomValue(dcaBalanceAtom)
-  const funded = useAtomValue(dcaFundedTradesAtom)
+  const fundedParts = useAtomValue(dcaFundedPartsAtom)
   const { isHighFee, feePercentage, feeWarningAccepted, setFeeWarningAccepted } = useHighFeeWarning()
   const sellAmount = amount?.quotient
   useEffect(() => {
     setFeeWarningAccepted(false)
-  }, [sellAmount, pair, timing.interval, timing.tradeCount, setFeeWarningAccepted])
+  }, [sellAmount, pair, timing.intervalMs, timing.numOfParts, setFeeWarningAccepted])
   const highFee = prices.quote && isHighFee && feePercentage
   const percent = highFee ? highFee.toFixed(0, undefined, Rounding.ROUND_DOWN) : undefined
   const feeConsent =
@@ -64,9 +64,9 @@ export function DcaTradeWidget({
     schedule &&
     !('error' in schedule) &&
     !startInPast &&
-    funded !== undefined &&
-    funded < BigInt(schedule.orderFields.numOfParts) ? (
-      <DcaFunding balance={inputCurrencyBalance} schedule={schedule} funded={funded} />
+    fundedParts !== undefined &&
+    fundedParts < BigInt(schedule.orderFields.numOfParts) ? (
+      <DcaFunding balance={inputCurrencyBalance} schedule={schedule} fundedParts={fundedParts} />
     ) : undefined
 
   const bottomContent = nativeSell ? (

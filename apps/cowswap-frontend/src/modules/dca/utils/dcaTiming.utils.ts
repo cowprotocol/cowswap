@@ -5,7 +5,7 @@ import type { CurrencyAmount, Token } from '@cowprotocol/currency'
 import {
   buildDcaSchedule,
   DCA_CADENCES,
-  getDcaTradeCount,
+  getDcaNumberOfParts,
   type DcaScheduleInput,
   DcaSchedule,
 } from './dcaSchedule.utils'
@@ -13,9 +13,9 @@ import {
 import type { DcaDraft } from '../state/dcaDraft.atoms'
 
 export interface DcaTiming {
-  interval: number
-  tradePresets: number[]
-  tradeCount: number
+  intervalMs: number
+  partPresets: number[]
+  numOfParts: number
   widgetDeadline: number | undefined
   schedule: ReturnType<typeof buildDcaSchedule> | undefined
   startInPast: boolean
@@ -26,29 +26,29 @@ type BatchSchedule = { nextBatch: number; intervalSeconds: number }
 
 export function getDcaTiming(
   draft: Omit<DcaDraft, 'limit'>,
-  sellPerTrade: CurrencyAmount<Token> | undefined,
+  partSellAmount: CurrencyAmount<Token> | undefined,
   nowSeconds: number,
   widgetDeadline: number | undefined,
   batch?: BatchSchedule,
-  tradeCount = getDcaTradeCount(draft, widgetDeadline),
+  numOfParts = getDcaNumberOfParts(draft, widgetDeadline),
 ): DcaTiming {
-  const { interval, tradePresets } = DCA_CADENCES[draft.cadence]
+  const { intervalMs, partPresets } = DCA_CADENCES[draft.cadence]
   const start = getPreviewStart(widgetDeadline === undefined ? draft.startsAt : '', nowSeconds, batch)
   const startInPast =
     start.kind === 'scheduled' &&
     (start.timestampSeconds <= nowSeconds || (!!batch && start.timestampSeconds < batch.nextBatch))
-  const schedule = sellPerTrade
+  const schedule = partSellAmount
     ? buildDcaSchedule({
-        sellPerTrade,
-        tradeCount,
-        intervalMs: interval,
+        partSellAmount,
+        numOfParts,
+        intervalMs,
         start,
       })
     : undefined
   return {
-    interval,
-    tradePresets,
-    tradeCount,
+    intervalMs,
+    partPresets,
+    numOfParts,
     widgetDeadline,
     schedule,
     startInPast,
@@ -59,7 +59,7 @@ export function getDcaTiming(
 export function isDcaScheduleCurrent(schedule: DcaSchedule): boolean {
   const now = Math.floor(Date.now() / 1000)
   if (schedule.orderFields.startTime) return schedule.orderFields.startTime > now
-  return schedule.validTo + Math.max(0, now - schedule.firstWindowStart) <= Number(maxUint32)
+  return schedule.validTo + Math.max(0, now - schedule.firstPartStartTime) <= Number(maxUint32)
 }
 
 function getPreviewStart(startsAt: string, nowSeconds: number, batch?: BatchSchedule): DcaScheduleInput['start'] {

@@ -12,8 +12,10 @@ import { getDcaDestination } from '../utils/dcaReview.utils'
 
 export const dcaInputAtom = atom((get) => get(advancedOrdersDerivedStateAtom).inputCurrency)
 const outputAtom = atom((get) => get(advancedOrdersDerivedStateAtom).outputCurrency)
-export const dcaAmountAtom = atom((get) => get(advancedOrdersDerivedStateAtom).dca?.sellAmountPerTrade ?? null)
-export const dcaFiatAtom = atom((get) => get(advancedOrdersDerivedStateAtom).dca?.sellFiatAmountPerTrade ?? null)
+export const dcaPartSellAmountAtom = atom((get) => get(advancedOrdersDerivedStateAtom).dca?.partSellAmount ?? null)
+export const dcaSellAmountPartFiatAtom = atom(
+  (get) => get(advancedOrdersDerivedStateAtom).dca?.sellAmountPartFiat ?? null,
+)
 export const dcaBalanceAtom = atom((get) => get(advancedOrdersDerivedStateAtom).inputCurrencyBalance)
 export const dcaHasOutputAtom = atom((get) => !!get(advancedOrdersDerivedStateAtom).outputCurrencyAmount)
 const dcaRecipientAtom = atom((get) => get(advancedOrdersDerivedStateAtom).recipient)
@@ -39,9 +41,9 @@ export const dcaPairLimitAtom = atom((get) => {
   return limit?.pair === get(dcaPairAtom).pair ? limit : null
 })
 
-export const dcaSellPerTradeAtom = atom((get) => {
+export const dcaPartSellTokenAmountAtom = atom((get) => {
   const { sellToken } = get(dcaPairAtom)
-  return getTokenAmount(sellToken, get(dcaAmountAtom))
+  return getTokenAmount(sellToken, get(dcaPartSellAmountAtom))
 })
 
 export const dcaTokenBalanceAtom = atom((get) => getTokenAmount(get(dcaPairAtom).sellToken, get(dcaBalanceAtom)))
@@ -50,14 +52,15 @@ export const dcaPricingInputsAtom = atom((get) => ({
   cadence: get(dcaCadenceAtom),
   limit: get(dcaPairLimitAtom),
   pair: get(dcaPairAtom),
-  sell: get(dcaSellPerTradeAtom),
+  sell: get(dcaPartSellTokenAmountAtom),
 }))
 
-export const dcaFundedTradesAtom = atom((get) => {
+export const dcaFundedPartsAtom = atom((get) => {
   const balance = get(dcaBalanceAtom)
-  const sellPerTrade = get(dcaSellPerTradeAtom)
-  if (!balance || !sellPerTrade?.greaterThan(0n) || !balance.currency.equals(sellPerTrade.currency)) return undefined
-  return balance.divide(sellPerTrade).quotient
+  const partSellAmount = get(dcaPartSellTokenAmountAtom)
+  if (!balance || !partSellAmount?.greaterThan(0n) || !balance.currency.equals(partSellAmount.currency))
+    return undefined
+  return balance.divide(partSellAmount).quotient
 })
 
 function getTokenAmount(

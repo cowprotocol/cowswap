@@ -19,20 +19,20 @@ export function getDcaDestination(
 
 export function getDcaReview(
   timing: DcaTiming,
-  { price, marketPrice, minimum, side }: DcaPriceDetails,
+  { price, marketPrice, minPartLimit, side }: DcaPriceDetails,
   destination: ReturnType<typeof getDcaDestination>,
   details: {
     quote: DcaReview['quote']
     cadence: DcaDraft['cadence']
     balance: CurrencyAmount<Token> | undefined
-    funded: bigint | undefined
+    fundedParts: bigint | undefined
   },
 ): DcaReview | undefined {
   const { schedule, startInPast } = timing
   if (!schedule || 'error' in schedule || startInPast || !destination) return undefined
-  if (!minimum || !price || !marketPrice) return undefined
+  if (!minPartLimit || !price || !marketPrice) return undefined
   const { orderFields } = schedule
-  const buyAmount = safeFromRawAmount(minimum.currency, minimum.quotient * BigInt(orderFields.numOfParts))
+  const buyAmount = safeFromRawAmount(minPartLimit.currency, minPartLimit.quotient * BigInt(orderFields.numOfParts))
   if (!buyAmount) return undefined
 
   return {
@@ -42,7 +42,7 @@ export function getDcaReview(
     side,
     recipient: destination.recipient,
     schedule,
-    minimumPerTrade: minimum,
+    minPartLimit,
     order: { ...orderFields, buyAmount, receiver: destination.receiver },
   }
 }

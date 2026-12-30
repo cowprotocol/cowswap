@@ -13,9 +13,9 @@ export interface AdvancedOrdersDerivedState extends TradeDerivedState {
   readonly tradeType: TradeType.TWAP | TradeType.DCA | null
   readonly isUnlocked: boolean
   readonly dca?: {
-    tradeCount: number
-    sellAmountPerTrade: TradeDerivedState['inputCurrencyAmount']
-    sellFiatAmountPerTrade: TradeDerivedState['inputCurrencyFiatAmount']
+    numOfParts: number
+    partSellAmount: TradeDerivedState['inputCurrencyAmount']
+    sellAmountPartFiat: TradeDerivedState['inputCurrencyFiatAmount']
   }
 }
 

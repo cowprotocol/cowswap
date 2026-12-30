@@ -13,15 +13,15 @@ import type { DcaCadenceKey } from '../../utils/dcaSchedule.utils'
 interface DcaScheduleDetailsProps {
   numOfParts: number
   startTime: number
-  lastWindowStart: number
+  lastPartStartTime: number
   cadenceKey: DcaCadenceKey
 }
 
 export const DcaScheduleDetails = memo(function DcaScheduleDetails(props: DcaScheduleDetailsProps): ReactNode {
-  const { startTime, lastWindowStart, cadenceKey } = props
+  const { startTime, lastPartStartTime, cadenceKey } = props
   const { i18n } = useLingui()
   const cadence = i18n._(CADENCE_SUMMARY[cadenceKey])
-  const ends = new Date(lastWindowStart * 1000).toLocaleDateString(i18n.locale, { dateStyle: 'medium' })
+  const ends = new Date(lastPartStartTime * 1000).toLocaleDateString(i18n.locale, { dateStyle: 'medium' })
 
   return (
     <>

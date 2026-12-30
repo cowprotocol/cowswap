@@ -9,22 +9,22 @@ export function formatSliderPercent(percent: number): string {
   return `${percent < 0 ? '-' : '+'}${Math.round(Math.abs(percent))}%`
 }
 
-export function getDcaDefaultLimit(side: 'cap' | 'floor', cadence: DcaCadenceKey, tradeCount: number): number {
-  if (side === 'cap' && cadence === 'every30days' && tradeCount === 3) return 100
+export function getDcaDefaultLimit(side: 'cap' | 'floor', cadence: DcaCadenceKey, numOfParts: number): number {
+  if (side === 'cap' && cadence === 'every30days' && numOfParts === 3) return 100
   if (side === 'floor' && cadence === 'every1day') return 30
   return 50
 }
 
 /** Price is expressed in whole tokens. A cap is sell/buy, and a floor is buy/sell. */
-export function getDcaMinimumPerTrade(
-  sellPerTrade: CurrencyAmount<Token>,
+export function getDcaMinPartLimit(
+  partSellAmount: CurrencyAmount<Token>,
   buyToken: Token,
   limit: { side: 'cap' | 'floor'; price: Fraction },
 ): CurrencyAmount<Token> | undefined {
   const { price, side } = limit
-  if (price.numerator <= 0n || price.denominator <= 0n || !sellPerTrade.greaterThan(0n)) return undefined
+  if (price.numerator <= 0n || price.denominator <= 0n || !partSellAmount.greaterThan(0n)) return undefined
 
-  const sell = new Fraction(sellPerTrade.numerator, sellPerTrade.denominator * sellPerTrade.decimalScale)
+  const sell = new Fraction(partSellAmount.numerator, partSellAmount.denominator * partSellAmount.decimalScale)
   const buy = side === 'cap' ? sell.divide(price) : sell.multiply(price)
   const atoms = buy.multiply(10n ** BigInt(buyToken.decimals))
   const minimum = (atoms.numerator + atoms.denominator - 1n) / atoms.denominator

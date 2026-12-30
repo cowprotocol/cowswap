@@ -49,8 +49,8 @@ describe('DCA batch timing', () => {
     const { schedule } = getDcaTiming(draft, order.sellAmount, now, undefined, batch)
     expect(schedule).toMatchObject({
       orderFields: { startTime: aligned },
-      firstWindowStart: aligned,
-      lastWindowStart: aligned + 6 * 86400,
+      firstPartStartTime: aligned,
+      lastPartStartTime: aligned + 6 * 86400,
       validTo: aligned + 7 * 86400 - 1,
     })
   })
@@ -69,7 +69,7 @@ describe('DCA batch timing', () => {
   it('previews the next batch for Now but leaves placement free to advance after approval', () => {
     expect(getDcaTiming({ ...draft, startsAt: '' }, order.sellAmount, now, undefined, batch).schedule).toMatchObject({
       orderFields: { startTime: 0 },
-      firstWindowStart: batch.nextBatch,
+      firstPartStartTime: batch.nextBatch,
     })
   })
   it('keeps the requested time without an EOA batch schedule', () => {

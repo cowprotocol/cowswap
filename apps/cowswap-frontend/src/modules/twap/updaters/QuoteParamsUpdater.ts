@@ -17,7 +17,7 @@ export function QuoteParamsUpdater() {
   const { inputCurrencyAmount, dca } = useAdvancedOrdersDerivedState()
   const { numberOfPartsValue } = useAtomValue(twapOrdersSettingsAtom)
 
-  const inputPartAmount = dca ? dca.sellAmountPerTrade : inputCurrencyAmount?.divide(numberOfPartsValue)
+  const inputPartAmount = dca ? dca.partSellAmount : inputCurrencyAmount?.divide(numberOfPartsValue)
 
   useSetTradeQuoteParams({ amount: inputPartAmount ?? undefined })
 

@@ -17,16 +17,18 @@ import type { DcaSchedule } from '../utils/dcaSchedule.utils'
 interface DcaFundingProps {
   balance: CurrencyAmount<Currency>
   schedule: DcaSchedule
-  funded: bigint
+  fundedParts: bigint
 }
 
-export const DcaFunding = memo(function DcaFunding({ balance, schedule, funded }: DcaFundingProps): ReactNode {
+export const DcaFunding = memo(function DcaFunding({ balance, schedule, fundedParts }: DcaFundingProps): ReactNode {
   const { onUserInput } = useAdvancedOrdersActions()
   const { numOfParts } = schedule.orderFields
   const split =
-    funded === 1n ? CurrencyAmount.fromRawAmount(balance.currency, balance.quotient / BigInt(numOfParts)) : undefined
+    fundedParts === 1n
+      ? CurrencyAmount.fromRawAmount(balance.currency, balance.quotient / BigInt(numOfParts))
+      : undefined
 
-  const warning = (funded === 0n && !schedule.orderFields.startTime) || !!split
+  const warning = (fundedParts === 0n && !schedule.orderFields.startTime) || !!split
   const symbol = balance.currency.symbol
   const amount =
     split && split.quotient >= split.decimalScale && split.currency.decimals > 2 ? split.toFixed(2) : split?.toExact()
@@ -41,7 +43,7 @@ export const DcaFunding = memo(function DcaFunding({ balance, schedule, funded }
           </styledEl.StripAction>
         </Trans>
       ) : (
-        <DcaTopUp balance={available} schedule={schedule} funded={funded} />
+        <DcaTopUp balance={available} schedule={schedule} fundedParts={fundedParts} />
       )}
     </styledEl.FundingStrip>
   )

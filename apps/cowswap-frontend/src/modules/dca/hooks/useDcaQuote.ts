@@ -16,7 +16,7 @@ export interface DcaQuote {
 }
 
 export function useDcaQuote(
-  sellPerTrade: CurrencyAmount<Token> | undefined,
+  partSellAmount: CurrencyAmount<Token> | undefined,
   sellToken: Token | undefined,
   buyToken: Token | undefined,
 ): DcaQuote {
@@ -24,8 +24,8 @@ export function useDcaQuote(
   const amounts = useGetReceiveAmountInfo()
   const quote = hasParamsChanged || isQuoteOutdated || error ? null : amounts
   const quotedRate = useMemo(
-    () => getQuotedMarketRate(quote?.beforeAllFees, sellPerTrade, buyToken),
-    [quote, sellPerTrade, buyToken],
+    () => getQuotedMarketRate(quote?.beforeAllFees, partSellAmount, buyToken),
+    [quote, partSellAmount, buyToken],
   )
   const sellUsd = useTokenUsdRate(sellToken)
   const buyUsd = useTokenUsdRate(buyToken)
@@ -44,13 +44,13 @@ export function useDcaQuote(
 
 function getQuotedMarketRate(
   amounts: { sellAmount: CurrencyAmount<Currency>; buyAmount: CurrencyAmount<Currency> } | undefined,
-  sellPerTrade: CurrencyAmount<Token> | undefined,
+  partSellAmount: CurrencyAmount<Token> | undefined,
   buyToken: Token | undefined,
 ): Fraction | undefined {
-  if (!amounts || !sellPerTrade || !buyToken) return undefined
+  if (!amounts || !partSellAmount || !buyToken) return undefined
   const { sellAmount, buyAmount } = amounts
-  if (!sellAmount.currency.equals(sellPerTrade.currency) || !buyAmount.currency.equals(buyToken)) return undefined
-  if (!sellAmount.equalTo(sellPerTrade) || !sellAmount.greaterThan(0n) || !buyAmount.greaterThan(0n)) return undefined
+  if (!sellAmount.currency.equals(partSellAmount.currency) || !buyAmount.currency.equals(buyToken)) return undefined
+  if (!sellAmount.equalTo(partSellAmount) || !sellAmount.greaterThan(0n) || !buyAmount.greaterThan(0n)) return undefined
   const price = new Price({ baseAmount: sellAmount, quoteAmount: buyAmount })
   return FractionUtils.fromPrice(price)
 }

@@ -12,7 +12,7 @@ it('keeps schedule and price edits independent', () => {
   store.set(dcaDispatchAtom, { type: 'limitChanged', limit })
   expect(onSchedule).not.toHaveBeenCalled()
   store.set(dcaDispatchAtom, { type: 'cadenceChanged', cadence: 'every2weeks' })
-  store.set(dcaDispatchAtom, { type: 'termChanged', term: 'custom', tradeCount: 6 })
+  store.set(dcaDispatchAtom, { type: 'termChanged', term: 'custom', numOfParts: 6 })
   expect(store.get(dcaScheduleDraftAtom).customUnits).toBe('12')
   expect(onLimit).toHaveBeenCalledTimes(1)
   expect(store.get(dcaLimitAtom)).toBe(limit)
@@ -30,7 +30,7 @@ it('only clears the scheduled start that expired', () => {
 
 it('resets custom length and start when changing cadence', () => {
   const store = createStore()
-  store.set(dcaDispatchAtom, { type: 'termChanged', term: 'custom', tradeCount: 7 })
+  store.set(dcaDispatchAtom, { type: 'termChanged', term: 'custom', numOfParts: 7 })
   store.set(dcaDispatchAtom, { type: 'lengthChanged', customUnits: '9' })
   store.set(dcaDispatchAtom, { type: 'startChanged', startsAt: '2030-01-02T10:00' })
   expect(store.get(dcaScheduleDraftAtom).customUnits).toBe('9')

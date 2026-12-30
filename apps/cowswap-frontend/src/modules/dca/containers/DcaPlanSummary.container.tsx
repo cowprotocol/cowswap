@@ -13,11 +13,11 @@ import { dcaCadenceAtom } from '../state/dcaDraft.atoms'
 
 import type { DcaSchedule, DcaScheduleError } from '../utils/dcaSchedule.utils'
 
-const SCHEDULE_ERRORS: Record<Exclude<DcaScheduleError, 'tradeCount'>, MessageDescriptor> = {
+const SCHEDULE_ERRORS: Record<Exclude<DcaScheduleError, 'numOfParts'>, MessageDescriptor> = {
   intervalMs: msg`Choose a different trading interval.`,
   startTime: msg`Choose a valid start date and time.`,
   validTo: msg`The plan ends too far in the future. Shorten it or start earlier.`,
-  sellPerTrade: msg`Enter a positive amount to sell each time.`,
+  partSellAmount: msg`Enter a positive amount to sell each time.`,
   totalSellAmount: msg`The total is too large. Reduce the amount or shorten the plan.`,
 }
 
@@ -53,7 +53,7 @@ export const DcaPlanSummary = memo(function DcaPlanSummary({
           schedule={schedule}
         />
       )}
-      {scheduleError && scheduleError !== 'tradeCount' && (
+      {scheduleError && scheduleError !== 'numOfParts' && (
         <InlineBanner>{i18n._(SCHEDULE_ERRORS[scheduleError])}</InlineBanner>
       )}
     </>

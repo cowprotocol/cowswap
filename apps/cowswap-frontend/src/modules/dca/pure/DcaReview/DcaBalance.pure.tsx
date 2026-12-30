@@ -7,20 +7,20 @@ import { Plural, Trans } from '@lingui/react/macro'
 
 interface DcaBalanceProps {
   balance: CurrencyAmount<Token> | undefined
-  funded: bigint | undefined
+  fundedParts: bigint | undefined
   numOfParts: number
 }
 
-export function DcaBalance({ balance, funded, numOfParts }: DcaBalanceProps): ReactNode {
-  if (!balance || funded === undefined) return '—'
+export function DcaBalance({ balance, fundedParts, numOfParts }: DcaBalanceProps): ReactNode {
+  if (!balance || fundedParts === undefined) return '—'
 
   return (
     <span>
       <TokenAmount amount={balance} tokenSymbol={balance.currency} />,{' '}
-      {funded >= BigInt(numOfParts) ? (
+      {fundedParts >= BigInt(numOfParts) ? (
         <Trans>covers all {numOfParts} buys</Trans>
       ) : (
-        <Plural value={Number(funded)} one="covers # buy" other="covers # buys" />
+        <Plural value={Number(fundedParts)} one="covers # buy" other="covers # buys" />
       )}
     </span>
   )

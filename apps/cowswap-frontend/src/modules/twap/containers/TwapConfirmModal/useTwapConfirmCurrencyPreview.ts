@@ -23,7 +23,7 @@ export interface TwapOrderReview {
   order: Omit<TWAPOrder, 'appData'>
   quote: NonNullable<ReturnType<typeof useScaledReceiveAmountInfo>>
   recipient: string
-  minimumPerTrade: CurrencyPreviewSecondaryAmount['amount']
+  minPartLimit: CurrencyPreviewSecondaryAmount['amount']
 }
 
 interface UseTwapConfirmCurrencyPreviewReturn {
@@ -82,7 +82,7 @@ export function useTwapConfirmCurrencyPreview(dca?: TwapOrderReview): UseTwapCon
           balance: outputCurrencyBalance,
           label: t`Expected per buy`,
           prefix: '≈',
-          secondaryAmount: eoaTwapSigningStep ? getDcaMinimumPreview(dca.minimumPerTrade) : undefined,
+          secondaryAmount: eoaTwapSigningStep ? getDcaMinimumPreview(dca.minPartLimit) : undefined,
         }
       : showExpectedToReceive
         ? {
@@ -125,7 +125,7 @@ export function useTwapConfirmCurrencyPreview(dca?: TwapOrderReview): UseTwapCon
   }
 }
 
-function getDcaMinimumPreview(amount: TwapOrderReview['minimumPerTrade']): CurrencyPreviewSecondaryAmount {
+function getDcaMinimumPreview(amount: TwapOrderReview['minPartLimit']): CurrencyPreviewSecondaryAmount {
   return {
     amount,
     prefix: `${t`Min.`} `,

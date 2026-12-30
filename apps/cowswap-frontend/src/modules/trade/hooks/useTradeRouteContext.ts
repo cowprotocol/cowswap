@@ -66,8 +66,8 @@ function getRouteAmounts(
   if (!derivedState) return [undefined, undefined]
 
   if (derivedState.tradeType === TradeType.DCA) {
-    const sellAmountPerTrade = tryParseFractionalAmount(derivedState.inputCurrency, state?.inputCurrencyAmount ?? null)
-    return [sellAmountPerTrade?.toExact(), undefined]
+    const partSellAmount = tryParseFractionalAmount(derivedState.inputCurrency, state?.inputCurrencyAmount ?? null)
+    return [partSellAmount?.toExact(), undefined]
   }
 
   return [derivedState.inputCurrencyAmount?.toExact(), derivedState.outputCurrencyAmount?.toExact()]

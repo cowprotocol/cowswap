@@ -9,7 +9,7 @@ import type { ReceiveAmountInfo } from 'modules/trade'
 import { dcaScheduleDraftAtom, dcaDispatchAtom } from './dcaDraft.atoms'
 import {
   dcaPricingInputsAtom,
-  dcaFundedTradesAtom,
+  dcaFundedPartsAtom,
   dcaHasOutputAtom,
   dcaTokenBalanceAtom,
   dcaDestinationAtom,
@@ -55,30 +55,30 @@ it('updates funding independently and detects a changed minimum after a refresh'
       outputCurrencyAmount: buy,
       inputCurrencyBalance: sell.multiply(0),
     },
-    timing.tradeCount,
+    timing.numOfParts,
   )
   expect(state.inputCurrencyAmount?.quotient).toBe(3_000_000_000n)
-  expect(state.dca?.sellAmountPerTrade).toBe(sell)
+  expect(state.dca?.partSellAmount).toBe(sell)
   store.set(advancedOrdersDerivedStateAtom, state)
   const quote = {} as ReceiveAmountInfo
   const destination = store.get(dcaDestinationAtom)
   function readReview(rate: Fraction): ReturnType<typeof getDcaReview> {
     const inputs = store.get(dcaPricingInputsAtom)
-    const details = getDcaPriceDetails(inputs, { ...inputs.pair, tradeCount: timing.tradeCount }, inputs.sell, rate)
+    const details = getDcaPriceDetails(inputs, { ...inputs.pair, numOfParts: timing.numOfParts }, inputs.sell, rate)
     return getDcaReview(timing, details, destination, {
       quote,
       cadence: inputs.cadence,
       balance: store.get(dcaTokenBalanceAtom),
-      funded: store.get(dcaFundedTradesAtom),
+      fundedParts: store.get(dcaFundedPartsAtom),
     })
   }
   const pricing = store.get(dcaPricingInputsAtom)
   const rate = new Fraction(1, 2000)
   const review = readReview(rate)
   if (!review) throw new Error('Expected a review with a zero balance')
-  expect(review.funded).toBe(0n)
+  expect(review.fundedParts).toBe(0n)
   store.set(advancedOrdersDerivedStateAtom, (prev) => ({ ...prev, inputCurrencyBalance: sell.multiply(3) }))
-  expect(readReview(rate)?.funded).toBe(3n)
+  expect(readReview(rate)?.fundedParts).toBe(3n)
   expect(store.get(dcaPricingInputsAtom)).toBe(pricing)
   const refreshed = readReview(new Fraction(1, 2200))
   if (!refreshed) throw new Error('Expected an updated review')

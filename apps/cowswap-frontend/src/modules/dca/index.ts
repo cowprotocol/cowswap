@@ -1,2 +1,2 @@
-export { DcaTradeWidget } from './containers/DcaTradeWidget.container'
+export { DcaFormWidget } from './containers/DcaFormWidget.container'
 export { useDcaDerivedState } from './hooks/useDcaDerivedState'

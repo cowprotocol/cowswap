@@ -2,11 +2,11 @@ import { atom, createStore, type Getter } from 'jotai'
 
 import { dcaDispatchAtom, dcaScheduleDraftAtom } from './dcaDraft.atoms'
 import { dcaStartExpiryEffectAtom } from './dcaStartExpiry.atoms'
-import { dcaTimingAtom, dcaTradeCountAtom } from './dcaTiming.atoms'
+import { dcaTimingAtom, dcaNumOfPartsAtom } from './dcaTiming.atoms'
 
 const mockDeadlineAtom = atom<number | undefined>(undefined)
 jest.mock('modules/injectedWidget', () => ({ getInjectedWidgetDeadline: (get: Getter) => get(mockDeadlineAtom) }))
-jest.mock('./dcaOrder.atoms', () => ({ dcaSellPerTradeAtom: jest.requireActual('jotai').atom(undefined) }))
+jest.mock('./dcaOrder.atoms', () => ({ dcaPartSellTokenAmountAtom: jest.requireActual('jotai').atom(undefined) }))
 
 jest.mock('./dcaBatch.atoms', () => ({
   dcaBatchScheduleAtom: jest
@@ -16,11 +16,11 @@ jest.mock('./dcaBatch.atoms', () => ({
 
 it('uses the forced duration for both order sizing and timing', () => {
   const store = createStore()
-  store.set(dcaDispatchAtom, { type: 'termChanged', term: 7, tradeCount: 7 })
-  expect(store.get(dcaTradeCountAtom)).toBe(7)
+  store.set(dcaDispatchAtom, { type: 'termChanged', term: 7, numOfParts: 7 })
+  expect(store.get(dcaNumOfPartsAtom)).toBe(7)
   store.set(mockDeadlineAtom, 2880)
-  expect(store.get(dcaTradeCountAtom)).toBe(2)
-  expect(store.get(dcaTimingAtom).tradeCount).toBe(2)
+  expect(store.get(dcaNumOfPartsAtom)).toBe(2)
+  expect(store.get(dcaTimingAtom).numOfParts).toBe(2)
 })
 
 it('resets to Now at the aligned batch only while the custom start field is mounted', () => {

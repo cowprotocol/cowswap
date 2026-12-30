@@ -489,6 +489,10 @@ msgstr "If the balance remains insufficient at creation time, this order portion
 msgid "Provide liquidity"
 msgstr "Provide liquidity"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+msgid "Your {balance} {token} covers {fundedPartCount} of {numOfParts} buys, so add {token} before {date}."
+msgstr "Your {balance} {token} covers {fundedPartCount} of {numOfParts} buys, so add {token} before {date}."
+
 #: apps/cowswap-frontend/src/modules/hooksStore/containers/PostHookButton/index.tsx
 msgid "Add Post-Hook Action"
 msgstr "Add Post-Hook Action"
@@ -509,7 +513,7 @@ msgstr "Start boooosting your yield!"
 #~ msgid "replaced"
 #~ msgstr "replaced"
 
-#. placeholder {0}: Number(funded)
+#. placeholder {0}: Number(fundedParts)
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaBalance.pure.tsx
 msgid "{0, plural, one {covers # buy} other {covers # buys}}"
 msgstr "{0, plural, one {covers # buy} other {covers # buys}}"
@@ -707,7 +711,7 @@ msgstr "Enter slippage percentage between {0}% and {1}%."
 msgid "Dismiss"
 msgstr "Dismiss"
 
-#: apps/cowswap-frontend/src/modules/dca/containers/DcaTradeWidget.container.tsx
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaFormWidget.container.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/useTwapConfirmCurrencyPreview.ts
 msgid "Sell each time"
 msgstr "Sell each time"
@@ -3968,8 +3972,8 @@ msgstr "Recipient"
 msgid "Limit Settings"
 msgstr "Limit Settings"
 
-#: apps/cowswap-frontend/src/modules/dca/containers/DcaFormActions.container.tsx
-#: apps/cowswap-frontend/src/modules/dca/containers/DcaFormActions.container.tsx
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaActionButtons.container.tsx
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaActionButtons.container.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmModal.container.tsx
 msgid "Review DCA plan"
 msgstr "Review DCA plan"
@@ -4321,8 +4325,8 @@ msgstr "{0, plural, one {yield over average {providersList} pool} few {yield ove
 #~ msgid "View your private {ACCOUNT_PROXY_LABEL}"
 #~ msgstr "View your private {ACCOUNT_PROXY_LABEL}"
 
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaActionButtons.container.tsx
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaForm.container.tsx
-#: apps/cowswap-frontend/src/modules/dca/containers/DcaFormActions.container.tsx
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmModal.container.tsx
 msgid "DCA plan"
 msgstr "DCA plan"
@@ -5717,8 +5721,8 @@ msgid "Invalid URL: No manifest.json file found. Please check the URL and try ag
 msgstr "Invalid URL: No manifest.json file found. Please check the URL and try again."
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
-msgid "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys. Add {token} before {date}."
-msgstr "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys. Add {token} before {date}."
+#~ msgid "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys. Add {token} before {date}."
+#~ msgstr "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys. Add {token} before {date}."
 
 #: apps/cowswap-frontend/src/modules/affiliate/pure/ReferralCodeModal/controller.helpers.tsx
 #~ msgid "Your wallet is eligible for rewards. After your first trade, the referral code will bind and stay active for the program window."
@@ -6524,7 +6528,7 @@ msgstr "Only the {limit} most recent orders were searched."
 #: apps/cowswap-frontend/src/modules/accountProxy/pure/WalletNotConnected/WalletNotConnected.pure.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliatePartnerOnboard.tsx
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderOnboard.tsx
-#: apps/cowswap-frontend/src/modules/dca/containers/DcaFormActions.container.tsx
+#: apps/cowswap-frontend/src/modules/dca/containers/DcaActionButtons.container.tsx
 #: apps/cowswap-frontend/src/modules/hooksStore/dapps/PermitHookApp/index.tsx
 #: apps/cowswap-frontend/src/modules/wallet/containers/ConnectWalletModal/index.tsx
 #: apps/cowswap-frontend/src/modules/wallet/containers/WalletStatusButton/WalletStatusButton.container.tsx
@@ -7837,6 +7841,10 @@ msgstr "The winner of the competition is now executing your order on-chain."
 #: apps/cowswap-frontend/src/common/pure/ReceiveAmountInfo/NetworkFeeItem.tsx
 msgid "Network costs"
 msgstr "Network costs"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
+msgid "Your {balance} {token} covers {fundedPartCount} of {numOfParts} buys. Add {token} before {date}."
+msgstr "Your {balance} {token} covers {fundedPartCount} of {numOfParts} buys. Add {token} before {date}."
 
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 msgid "Approve token (unlimited)"
@@ -10737,7 +10745,7 @@ msgstr "Order fills"
 msgid "Must be after {minDateStr} {timeZone}"
 msgstr "Must be after {minDateStr} {timeZone}"
 
-#. placeholder {0}: props.tradeCount
+#. placeholder {0}: props.numOfParts
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSchedule/DcaDurationFields.pure.tsx
 msgid "{0, plural, one {# trade (set by widget)} other {# trades (set by widget)}}"
 msgstr "{0, plural, one {# trade (set by widget)} other {# trades (set by widget)}}"
@@ -11925,8 +11933,8 @@ msgid "Ends"
 msgstr "Ends"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaTopUp.pure.tsx
-msgid "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys, so add {token} before {date}."
-msgstr "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys, so add {token} before {date}."
+#~ msgid "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys, so add {token} before {date}."
+#~ msgstr "Your {balance} {token} covers {fundedTrades} of {numOfParts} buys, so add {token} before {date}."
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSchedule/DcaDurationFields.pure.tsx
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSchedule/DcaDurationFields.pure.tsx

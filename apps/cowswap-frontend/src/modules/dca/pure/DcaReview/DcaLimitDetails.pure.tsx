@@ -11,7 +11,7 @@ import { TwapConfirmDetailsStyles as styledEl } from 'modules/twap'
 interface DcaLimitDetailsProps {
   sellAmount: CurrencyAmount<Token>
   numOfParts: number
-  minimumPerTrade: CurrencyAmount<Token>
+  minPartLimit: CurrencyAmount<Token>
   side: 'cap' | 'floor'
   price: Fraction
   marketPrice: Fraction
@@ -20,7 +20,7 @@ interface DcaLimitDetailsProps {
 export const DcaLimitDetails = memo(function DcaLimitDetails({
   sellAmount,
   numOfParts,
-  minimumPerTrade,
+  minPartLimit,
   side,
   price,
   marketPrice,
@@ -28,7 +28,7 @@ export const DcaLimitDetails = memo(function DcaLimitDetails({
   const { t } = useLingui()
   const isCap = side === 'cap'
   const sell = sellAmount.currency.symbol
-  const buy = minimumPerTrade.currency.symbol
+  const buy = minPartLimit.currency.symbol
   const base = isCap ? buy : sell
   const unit = isCap ? sell : buy
   const delta = price.divide(marketPrice).subtract(1).multiply(100)
@@ -52,7 +52,7 @@ export const DcaLimitDetails = memo(function DcaLimitDetails({
       </ConfirmDetailsItem>
       <ReviewOrderModalAmountRow
         highlighted
-        amount={minimumPerTrade}
+        amount={minPartLimit}
         label={t`Minimum per buy`}
         tooltip={t`The least you will receive after costs for each completed buy.`}
       />

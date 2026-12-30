@@ -19,7 +19,7 @@ import {
   useAdvancedOrdersDerivedStateToFill,
 } from 'modules/advancedOrders'
 import { PageTitle } from 'modules/application'
-import { DcaTradeWidget, useDcaDerivedState } from 'modules/dca'
+import { DcaFormWidget, useDcaDerivedState } from 'modules/dca'
 import { limitOrdersSettingsAtom } from 'modules/limitOrders'
 import { OrdersTableWidget, ordersTableStateAtom, useOrdersTable } from 'modules/ordersTable'
 import { PriceChart } from 'modules/priceChart'
@@ -177,7 +177,7 @@ function AdvancedOrderForm({
 }): ReactNode {
   const mapTwapCurrencyInfo = useMapTwapCurrencyInfo()
 
-  if (isDca) return <DcaTradeWidget isUnlocked={isUnlocked} disablePriceImpact={disablePriceImpact} />
+  if (isDca) return <DcaFormWidget isUnlocked={isUnlocked} disablePriceImpact={disablePriceImpact} />
 
   return (
     <AdvancedOrdersWidget

@@ -16,15 +16,15 @@ import {
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
 
 interface DcaRateSummaryProps {
-  minimum: CurrencyAmount<Token> | undefined
+  minPartLimit: CurrencyAmount<Token> | undefined
   quote: ReceiveAmountInfo | null
-  tradeCount: number
+  numOfParts: number
 }
 
 export const DcaRateSummary = memo(function DcaRateSummary({
-  minimum,
+  minPartLimit,
   quote,
-  tradeCount: count,
+  numOfParts: count,
 }: DcaRateSummaryProps): ReactNode {
   const { t } = useLingui()
   const amounts = quote?.beforeAllFees
@@ -47,9 +47,9 @@ export const DcaRateSummary = memo(function DcaRateSummary({
           networkFeeAmountUsd={null}
           amountSuffix={<span>&nbsp;{t`per buy`}</span>}
         />
-        {minimum && (
+        {minPartLimit && (
           <ReviewOrderModalAmountRow
-            amount={minimum}
+            amount={minPartLimit}
             label={t`Minimum per buy`}
             tooltip={t`The least you will receive after costs for each completed buy.`}
           />

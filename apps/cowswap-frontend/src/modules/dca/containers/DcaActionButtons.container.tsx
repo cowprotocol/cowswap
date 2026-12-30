@@ -15,27 +15,27 @@ import { PrimaryActionButton, useTwapFormState } from 'modules/twap'
 
 import { useLiveReview } from '../hooks/useDcaLiveReview'
 import { useDcaReviewAction } from '../hooks/useDcaReviewAction'
-import { isDcaEoaAtom } from '../state/dcaBatch.atoms'
-import { dcaIntervalAtom } from '../state/dcaDraft.atoms'
-import { dcaFiatAtom } from '../state/dcaOrder.atoms'
+import { isEoaTwapAtom } from '../state/dcaBatch.atoms'
+import { dcaTimeIntervalMsAtom } from '../state/dcaDraft.atoms'
+import { dcaSellAmountPartFiatAtom } from '../state/dcaOrder.atoms'
 
-export function DcaFormActions({
-  tradeCount,
+export function DcaActionButtons({
+  numOfParts,
   warningsAccepted,
   children,
 }: {
-  tradeCount: number
+  numOfParts: number
   warningsAccepted: boolean
   children: ReactNode
 }): ReactNode {
   const { review, validation: formValidation } = useLiveReview()
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
-  const isEoaTwap = useAtomValue(isDcaEoaAtom)
-  const fiat = useAtomValue(dcaFiatAtom)
-  const interval = useAtomValue(dcaIntervalAtom)
+  const isEoaTwap = useAtomValue(isEoaTwapAtom)
+  const fiat = useAtomValue(dcaSellAmountPartFiatAtom)
+  const intervalMs = useAtomValue(dcaTimeIntervalMsAtom)
   const validation = useTwapFormState({
-    partTime: interval / 1000,
-    numberOfParts: tradeCount,
+    partTime: intervalMs / 1000,
+    numberOfParts: numOfParts,
     sellAmountPartFiat: fiat,
   })
   const connect = useToggleWalletModal()

@@ -60,7 +60,7 @@ export function DcaConfirmDetails({
       <DcaLimitDetails
         sellAmount={order.sellAmount}
         numOfParts={order.numOfParts}
-        minimumPerTrade={review.minimumPerTrade}
+        minPartLimit={review.minPartLimit}
         side={review.side}
         price={review.price}
         marketPrice={review.marketPrice}
@@ -69,10 +69,10 @@ export function DcaConfirmDetails({
       <DcaScheduleDetails
         numOfParts={order.numOfParts}
         startTime={startTime ?? order.startTime}
-        lastWindowStart={
+        lastPartStartTime={
           startTime
             ? getTwapPartWindow(startTime, order.numOfParts - 1, { t: order.timeInterval, span: order.span }).start
-            : review.schedule.lastWindowStart
+            : review.schedule.lastPartStartTime
         }
         cadenceKey={review.cadence}
       />
@@ -82,9 +82,9 @@ export function DcaConfirmDetails({
         tooltip={t`The total if every trade fills. Skipped trades do not increase later trades.`}
       />
       <ConfirmDetailsItem label={t`Your balance`} tooltip={t`You can top up your balance while the plan is active.`}>
-        <DcaBalance balance={review.balance} funded={review.funded} numOfParts={order.numOfParts} />
+        <DcaBalance balance={review.balance} fundedParts={review.fundedParts} numOfParts={order.numOfParts} />
       </ConfirmDetailsItem>
-      {review.funded === 0n && !order.startTime && (
+      {review.fundedParts === 0n && !order.startTime && (
         <styledEl.LimitNote>
           <Trans>Top up now for the first buy. You can still set up this plan.</Trans>
         </styledEl.LimitNote>

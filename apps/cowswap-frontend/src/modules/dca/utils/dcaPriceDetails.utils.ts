@@ -1,6 +1,6 @@
 import type { CurrencyAmount, Fraction, Token } from '@cowprotocol/currency'
 
-import { getDcaDefaultLimit, getDcaMinimumPerTrade, getDcaPriceSide, parseDcaPrice } from './dcaPriceLimit.utils'
+import { getDcaDefaultLimit, getDcaMinPartLimit, getDcaPriceSide, parseDcaPrice } from './dcaPriceLimit.utils'
 
 import type { DcaDraft } from '../state/dcaDraft.atoms'
 
@@ -9,14 +9,14 @@ export interface DcaPriceDetails {
   pricePreset: number | 'custom'
   limit: DcaDraft['limit']
   price: Fraction | undefined
-  minimum: CurrencyAmount<Token> | undefined
+  minPartLimit: CurrencyAmount<Token> | undefined
   marketPrice: Fraction | undefined
 }
 
 export function getDcaPriceDetails(
   draft: Pick<DcaDraft, 'limit' | 'cadence'>,
-  { sellToken, buyToken, tradeCount }: { sellToken?: Token; buyToken?: Token; tradeCount: number },
-  sellPerTrade: CurrencyAmount<Token> | undefined,
+  { sellToken, buyToken, numOfParts }: { sellToken?: Token; buyToken?: Token; numOfParts: number },
+  partSellAmount: CurrencyAmount<Token> | undefined,
   rate: Fraction | undefined,
 ): DcaPriceDetails {
   const { limit } = draft
@@ -26,11 +26,11 @@ export function getDcaPriceDetails(
     limit,
     marketPrice,
     side,
-    getDcaDefaultLimit(side, draft.cadence, tradeCount),
+    getDcaDefaultLimit(side, draft.cadence, numOfParts),
   )
-  const minimum =
-    sellPerTrade && buyToken && price ? getDcaMinimumPerTrade(sellPerTrade, buyToken, { side, price }) : undefined
-  return { side, limit, pricePreset, price, minimum, marketPrice }
+  const minPartLimit =
+    partSellAmount && buyToken && price ? getDcaMinPartLimit(partSellAmount, buyToken, { side, price }) : undefined
+  return { side, limit, pricePreset, price, minPartLimit, marketPrice }
 }
 
 function getLimitPrice(
