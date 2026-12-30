@@ -1,4 +1,4 @@
-import { Media } from '@cowprotocol/ui'
+import { Media, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
@@ -28,4 +28,15 @@ export const TwapSplitTitle = styled.div`
   ${Media.upToSmall()} {
     margin: 0 0 10px;
   }
+`
+
+export const Muted = styled.span`
+  white-space: nowrap;
+  color: var(${UI.COLOR_TEXT_SECONDARY});
+  font-weight: 400;
+`
+
+export const LimitNote = styled(Muted)`
+  white-space: normal;
+  padding-left: 20px;
 `

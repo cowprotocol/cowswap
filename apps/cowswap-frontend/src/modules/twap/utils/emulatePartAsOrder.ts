@@ -1,6 +1,6 @@
 import { EnrichedOrder, getAddressKey, OrderClass, OrderStatus, SigningScheme } from '@cowprotocol/cow-sdk'
 
-import { getTwapPartStartTime } from './getTwapPartStartTime.utils'
+import { getTwapPartStartTime } from 'common/utils/getTwapPartStartTime.utils'
 
 import { TwapPartOrderItem } from '../state/twapPartOrdersAtom'
 import { TwapOrderItem, TwapOrderStatus } from '../types'

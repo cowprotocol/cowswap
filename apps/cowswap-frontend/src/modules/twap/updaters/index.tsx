@@ -6,9 +6,16 @@ import { percentToBps, COW_PROTOCOL_VAULT_RELAYER_ADDRESS_PROD } from '@cowproto
 import { isEvmChain } from '@cowprotocol/cow-sdk'
 import { isSafeViaWcAtom, isSafeWalletAtom, useWalletInfo } from '@cowprotocol/wallet'
 
-import { advancedOrdersSettingsAtom, useComposableCowContractData } from 'modules/advancedOrders'
+import {
+  advancedOrdersSettingsAtom,
+  dcaPartialApprovalEnabledAtom,
+  useAdvancedOrdersDerivedState,
+  useComposableCowContractData,
+} from 'modules/advancedOrders'
 import { AppDataUpdater } from 'modules/appData'
 import { Erc20ApproveWidget } from 'modules/erc20Approve'
+
+import { TradeType } from 'common/modules/tradeNavigation'
 
 import { CreatedInOrderBookOrdersUpdater } from './CreatedInOrderBookOrdersUpdater'
 import { FallbackHandlerVerificationUpdater } from './FallbackHandlerVerificationUpdater'
@@ -22,11 +29,13 @@ import { useTwapSlippage } from '../hooks/useTwapSlippage'
 
 export function TwapUpdaters(): ReactNode {
   const { chainId, account } = useWalletInfo()
+  const isDca = useAdvancedOrdersDerivedState().tradeType === TradeType.DCA
   const isSafeWallet = useAtomValue(isSafeWalletAtom)
   const isSafeViaWc = useAtomValue(isSafeViaWcAtom) === true
   const composableCowContract = useComposableCowContractData()
   const twapOrderSlippage = useTwapSlippage()
   const { enablePartialApprovalBySettings } = useAtomValue(advancedOrdersSettingsAtom)
+  const dcaPartialApprovalEnabled = useAtomValue(dcaPartialApprovalEnabledAtom)
 
   const isSafe = isSafeWallet || isSafeViaWc
   const hasSafeContext = !!(isSafe && account && composableCowContract.address)
@@ -41,16 +50,18 @@ export function TwapUpdaters(): ReactNode {
 
   return (
     <>
-      <TriggerAppziTwapSurveyUpdater />
+      {!isDca && <TriggerAppziTwapSurveyUpdater />}
       <TradeSpenderOverrideUpdater spenderAddress={spenderAddress} />
       {!isSafe && <CreatedInOrderBookOrdersUpdater />}
       <QuoteParamsUpdater />
       <AppDataUpdater orderClass="twap" slippageBips={percentToBps(twapOrderSlippage)} />
       <QuoteObserverUpdater />
-      <Erc20ApproveWidget isPartialApprovalEnabled={enablePartialApprovalBySettings} />
+      <Erc20ApproveWidget
+        isPartialApprovalEnabled={isDca ? dcaPartialApprovalEnabled : enablePartialApprovalBySettings}
+      />
       {hasSafeContext && (
         <>
-          <FullAmountQuoteUpdater />
+          {!isDca && <FullAmountQuoteUpdater />}
           <FallbackHandlerVerificationUpdater />
         </>
       )}

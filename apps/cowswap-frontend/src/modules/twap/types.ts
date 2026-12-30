@@ -1,6 +1,8 @@
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 
+import type { ReceiveAmountInfo } from 'modules/trade'
+
 import { SafeTransactionParams } from 'common/types'
 
 export interface ConditionalOrderParams {
@@ -57,6 +59,13 @@ export interface TwapOrderItem {
   executionInfo: TwapOrdersExecution
 }
 
+export interface TwapOrderReview {
+  order: TwapOrderTerms
+  quote: ReceiveAmountInfo
+  recipient: string
+  minPartLimit: CurrencyAmount<Token>
+}
+
 export type TwapOrdersAuthResult = { [key: string]: boolean | undefined }
 
 export type TwapOrdersExecution = { info: TwapOrderExecutionInfo; confirmedPartsCount: number }
@@ -81,6 +90,8 @@ export interface TWAPOrderStruct {
   span: number
   appData: string
 }
+
+export type TwapOrderTerms = Omit<TWAPOrder, 'appData'>
 
 export enum TwapOrderStatus {
   WaitSigning = 'WaitSigning',

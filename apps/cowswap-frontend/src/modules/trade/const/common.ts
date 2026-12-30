@@ -10,7 +10,7 @@ export const TradeTypeToUiOrderType: Record<TradeType, UiOrderType> = {
   [TradeType.SWAP]: UiOrderType.SWAP,
   [TradeType.LIMIT_ORDER]: UiOrderType.LIMIT,
   [TradeType.TWAP]: UiOrderType.TWAP,
-  [TradeType.DCA]: UiOrderType.TWAP,
+  [TradeType.DCA]: UiOrderType.DCA,
   [TradeType.YIELD]: UiOrderType.YIELD,
 }
 

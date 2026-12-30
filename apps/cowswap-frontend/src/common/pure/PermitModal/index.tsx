@@ -115,6 +115,8 @@ function getPermitOrderTypeLabel(orderType: UiOrderType): string {
       return t`Limit Order`
     case UiOrderType.TWAP:
       return t`TWAP`
+    case UiOrderType.DCA:
+      return t`DCA`
     case UiOrderType.HOOKS:
       return t`Hooks`
     case UiOrderType.YIELD:

@@ -25,6 +25,13 @@ export const advancedOrdersSettingsAtom = atomWithStorage<AdvancedOrdersSettings
   getJotaiIsolatedStorage(),
 )
 
+export const dcaPartialApprovalEnabledAtom = atomWithStorage(
+  'dca-partial-approval-enabled:v1',
+  true,
+  getJotaiIsolatedStorage<boolean>(),
+  { getOnInit: true },
+)
+
 export const updateAdvancedOrdersSettingsAtom = atom(
   null,
   (get, set, nextState: Partial<AdvancedOrdersSettingsState>) => {

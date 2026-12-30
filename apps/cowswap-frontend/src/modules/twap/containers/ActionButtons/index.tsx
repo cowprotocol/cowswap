@@ -2,8 +2,6 @@ import { useAtomValue } from 'jotai'
 import { ReactNode, useCallback, useMemo } from 'react'
 
 import { useCowAnalytics } from '@cowprotocol/analytics'
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
-import { isSafeViaWcAtom, isSafeWalletAtom } from '@cowprotocol/wallet'
 
 import { t } from '@lingui/core/macro'
 
@@ -16,6 +14,7 @@ import { useAreWarningsAccepted } from '../../hooks/useAreWarningsAccepted'
 import { useTwapWarningsContext } from '../../hooks/useTwapWarningsContext'
 import { TwapFormState } from '../../pure/PrimaryActionButton/getTwapFormState'
 import { PrimaryActionButton } from '../../pure/PrimaryActionButton/PrimaryActionButton.pure'
+import { isEoaTwapAtom } from '../../state/twapOrderAtom'
 
 interface ActionButtonsProps {
   analyticsCategory: TradeType.TWAP | TradeType.DCA
@@ -32,10 +31,7 @@ export function ActionButtons({
 }: ActionButtonsProps): ReactNode {
   const { walletIsNotConnected } = useTwapWarningsContext()
   const cowAnalytics = useCowAnalytics()
-  const isSafeWallet = useAtomValue(isSafeWalletAtom)
-  const isSafeViaWc = useAtomValue(isSafeViaWcAtom) === true
-  const { isTwapEoaEnabled } = useFeatureFlags()
-  const isEoaTwap = !!isTwapEoaEnabled && !isSafeWallet && !isSafeViaWc
+  const isEoaTwap = useAtomValue(isEoaTwapAtom)
 
   // Analytics callback that fires only when trade confirmation is actually opened
   const onConfirmOpen = useCallback(() => {

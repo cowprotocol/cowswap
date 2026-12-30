@@ -1,8 +1,5 @@
 import { useAtomValue } from 'jotai'
 
-import { useFeatureFlags } from '@cowprotocol/common-hooks'
-import { isSafeViaWcAtom, isSafeWalletAtom } from '@cowprotocol/wallet'
-
 import { t } from '@lingui/core/macro'
 
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
@@ -11,11 +8,14 @@ import { getOrderTypeReceiveAmounts, useFreezeWhileConfirming, useTradeConfirmSt
 import { useUsdAmount } from 'modules/usdAmount'
 
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
-import { CurrencyPreviewInfo } from 'common/pure/CurrencyAmountPreview'
+import type { CurrencyPreviewInfo, CurrencyPreviewSecondaryAmount } from 'common/pure/CurrencyAmountPreview'
 
 import { useEoaTwapSigningStep } from '../../hooks/useEoaTwapSigningStep'
 import { useScaledReceiveAmountInfo } from '../../hooks/useScaledReceiveAmountInfo'
 import { useTwapFormState } from '../../hooks/useTwapFormState'
+import { isEoaTwapAtom } from '../../state/twapOrderAtom'
+
+import type { TwapOrderReview } from '../../types'
 
 interface UseTwapConfirmCurrencyPreviewReturn {
   inputCurrencyInfo: CurrencyPreviewInfo
@@ -30,7 +30,7 @@ interface UseTwapConfirmCurrencyPreviewReturn {
 }
 
 // eslint-disable-next-line complexity
-export function useTwapConfirmCurrencyPreview(): UseTwapConfirmCurrencyPreviewReturn {
+export function useTwapConfirmCurrencyPreview(dca?: TwapOrderReview): UseTwapConfirmCurrencyPreviewReturn {
   const {
     inputCurrencyAmount,
     inputCurrencyFiatAmount,
@@ -39,62 +39,71 @@ export function useTwapConfirmCurrencyPreview(): UseTwapConfirmCurrencyPreviewRe
     outputCurrencyFiatAmount,
     outputCurrencyBalance,
   } = useAdvancedOrdersDerivedState()
-  const liveReceiveAmountInfo = useScaledReceiveAmountInfo()
-  const receiveAmountInfo = useFreezeWhileConfirming(liveReceiveAmountInfo)
+  const scaledQuote = useScaledReceiveAmountInfo(dca && { quote: dca.quote, numOfParts: dca.order.numOfParts })
+  const receiveAmountInfo = useFreezeWhileConfirming(scaledQuote)
   const localFormValidation = useTwapFormState()
   const { isConfirming, pendingTrade } = useTradeConfirmState()
   const eoaTwapSigningStep = useEoaTwapSigningStep()
-  const isSafeWallet = useAtomValue(isSafeWalletAtom)
-  const isSafeViaWc = useAtomValue(isSafeViaWcAtom) === true
-  const { isTwapEoaEnabled } = useFeatureFlags()
-  const isInsufficientBalance = !useHasEnoughBalanceForAmount(inputCurrencyAmount)
+  const isInsufficientBalance = !useHasEnoughBalanceForAmount(inputCurrencyAmount) && !dca
+  const dcaAmounts = useDcaCurrencyAmounts(dca)
   const { amountAfterFees, amountAfterSlippage } = receiveAmountInfo
     ? getOrderTypeReceiveAmounts(receiveAmountInfo)
     : { amountAfterFees: null, amountAfterSlippage: null }
   const amountAfterFeesUsd = useUsdAmount(amountAfterFees).value
 
   const inputSymbolLabel = inputCurrencyAmount?.currency?.symbol || t`token`
-  const isConfirmDisabled = !!localFormValidation || isInsufficientBalance
-  const isEoaTwap = !!isTwapEoaEnabled && !isSafeWallet && !isSafeViaWc
+  const isEoaTwap = useAtomValue(isEoaTwapAtom)
   const showExpectedToReceive = isEoaTwap && (isConfirming || !!pendingTrade || !!eoaTwapSigningStep)
 
   const inputCurrencyInfo = {
-    amount: inputCurrencyAmount,
-    fiatAmount: inputCurrencyFiatAmount,
+    amount: dcaAmounts.sell ?? inputCurrencyAmount,
+    fiatAmount: dca ? dcaAmounts.sellFiat : inputCurrencyFiatAmount,
     balance: inputCurrencyBalance,
-    label: t`Sell amount`,
+    label: dca ? t`Sell each time` : t`Sell amount`,
   } satisfies CurrencyPreviewInfo
 
   const outputCurrencyInfo = (
-    showExpectedToReceive
+    dca
       ? {
-          amount: amountAfterFees,
-          fiatAmount: amountAfterFeesUsd,
+          amount: dcaAmounts.buy,
+          fiatAmount: dcaAmounts.buyFiat,
           balance: outputCurrencyBalance,
-          label: t`Expected to receive`,
+          label: t`Expected per buy`,
           prefix: '≈',
-          secondaryAmount: amountAfterSlippage
-            ? {
-                amount: amountAfterSlippage,
-                prefix: `${t`Min.`} `,
-                tooltip: t`Minimum total if all parts fill. Parts that can't meet your price limit are skipped, so you may receive less overall and keep the unsold tokens.`,
-              }
-            : undefined,
+          secondaryAmount: eoaTwapSigningStep ? getDcaMinimumPreview(dca.minPartLimit) : undefined,
         }
-      : {
-          amount: outputCurrencyAmount,
-          fiatAmount: outputCurrencyFiatAmount,
-          balance: outputCurrencyBalance,
-          label: t`Receive (before fees)`,
-        }
+      : showExpectedToReceive
+        ? {
+            amount: amountAfterFees,
+            fiatAmount: amountAfterFeesUsd,
+            balance: outputCurrencyBalance,
+            label: t`Expected to receive`,
+            prefix: '≈',
+            secondaryAmount: amountAfterSlippage
+              ? {
+                  amount: amountAfterSlippage,
+                  prefix: `${t`Min.`} `,
+                  tooltip: t`Minimum total if all parts fill. Parts that can't meet your price limit are skipped, so you may receive less overall and keep the unsold tokens.`,
+                }
+              : undefined,
+          }
+        : {
+            amount: outputCurrencyAmount,
+            fiatAmount: outputCurrencyFiatAmount,
+            balance: outputCurrencyBalance,
+            label: t`Receive (before fees)`,
+          }
   ) satisfies CurrencyPreviewInfo
 
-  const rateInfoParams = useRateInfoParams(inputCurrencyInfo.amount, outputCurrencyInfo.amount)
+  const rateInfoParams = useRateInfoParams(
+    inputCurrencyInfo.amount,
+    dca?.quote.beforeAllFees.buyAmount ?? outputCurrencyInfo.amount,
+  )
 
   return {
     inputCurrencyInfo,
     inputSymbolLabel,
-    isConfirmDisabled,
+    isConfirmDisabled: (!dca && !!localFormValidation) || isInsufficientBalance,
     isEoaTwap,
     isInsufficientBalance,
     localFormValidation,
@@ -102,4 +111,25 @@ export function useTwapConfirmCurrencyPreview(): UseTwapConfirmCurrencyPreviewRe
     rateInfoParams,
     receiveAmountInfo,
   }
+}
+
+function getDcaMinimumPreview(amount: TwapOrderReview['minPartLimit']): CurrencyPreviewSecondaryAmount {
+  return {
+    amount,
+    prefix: `${t`Min.`} `,
+    tooltip: t`The least you will receive after costs for each completed buy.`,
+  }
+}
+
+function useDcaCurrencyAmounts(dca?: TwapOrderReview): {
+  sell: CurrencyPreviewInfo['amount']
+  buy: CurrencyPreviewInfo['amount']
+  sellFiat: CurrencyPreviewInfo['fiatAmount']
+  buyFiat: CurrencyPreviewInfo['fiatAmount']
+} {
+  const sell = dca?.order.sellAmount.divide(dca.order.numOfParts)
+  const buy = dca && getOrderTypeReceiveAmounts(dca.quote).amountAfterFees
+  const sellFiat = useUsdAmount(sell).value
+  const buyFiat = useUsdAmount(buy).value
+  return { sell, buy, sellFiat, buyFiat }
 }

@@ -20,12 +20,12 @@ import { OrderStatus, type Order } from 'legacy/state/orders/actions'
 
 import { ORDERS_TABLE_PAGE_SIZE } from 'modules/ordersTable'
 
+import { getTwapPartStartTime } from 'common/utils/getTwapPartStartTime.utils'
 import { parseOrder, type ParsedOrder } from 'utils/orderUtils/parseOrder'
 
 import { programmaticOrdersApi } from '../services/programmaticOrdersApi'
 import { TwapOrderStatus, type TwapOrderItem } from '../types'
 import { getPartOrderStatus } from '../utils/getPartOrderStatus'
-import { getTwapPartStartTime } from '../utils/getTwapPartStartTime.utils'
 
 interface EoaTwapPartOrdersResult {
   orders: ParsedOrder[]

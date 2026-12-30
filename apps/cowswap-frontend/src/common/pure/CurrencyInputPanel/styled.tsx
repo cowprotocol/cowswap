@@ -10,7 +10,7 @@ export const OuterWrapper = styled.div`
   flex-flow: column wrap;
 `
 
-export const Wrapper = styled.label<{ withReceiveAmountInfo: boolean; readOnly: boolean; pointerDisabled: boolean }>`
+export const Wrapper = styled.label<{ $hasBottomContent: boolean; readOnly: boolean; pointerDisabled: boolean }>`
   position: relative;
   display: flex;
   flex-flow: row wrap;
@@ -19,9 +19,14 @@ export const Wrapper = styled.label<{ withReceiveAmountInfo: boolean; readOnly: 
   padding: 16px;
   background: ${({ readOnly }) => (readOnly ? 'transparent' : `var(${UI.COLOR_PAPER_DARKER})`)};
   border: ${({ readOnly }) => (readOnly ? `1px solid var(${UI.COLOR_PAPER_DARKER})` : 'none')};
-  border-radius: ${({ withReceiveAmountInfo }) => (withReceiveAmountInfo ? '16px 16px 0 0' : '16px')};
+  border-radius: ${({ $hasBottomContent }) => ($hasBottomContent ? '16px 16px 0 0' : '16px')};
   color: inherit;
   min-height: 106px;
+
+  &:has(+ div > [data-tone='error']) {
+    box-shadow: inset 0 0 0 1px var(${UI.COLOR_DANGER_TEXT});
+  }
+
   pointer-events: ${({ pointerDisabled }) => (pointerDisabled ? 'none' : '')};
   max-width: 100%;
 
@@ -41,6 +46,11 @@ export const Wrapper = styled.label<{ withReceiveAmountInfo: boolean; readOnly: 
   ${Media.upToSmall()} {
     padding: 16px 12px;
   }
+`
+
+export const BottomContent = styled.div`
+  border-radius: 0 0 16px 16px;
+  overflow: hidden;
 `
 
 export const CurrencyInputBox = styled.div<{ isInvalid?: boolean }>`

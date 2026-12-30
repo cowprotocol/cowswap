@@ -24,6 +24,7 @@ import { ExtendedTradeRawState } from '../types'
 interface SetupTradeAmountsParams {
   onSetup?: (params: URLSearchParams) => void
   onlySell?: boolean
+  defaultSellAmount?: string | null
   onAmountsUpdate?: (amounts: TradeAmounts) => void
 }
 
@@ -34,7 +35,12 @@ interface SetupTradeAmountsParams {
  *
  * In case when both sellAmount and buyAmount specified, the price will be automatically calculated
  */
-export function useSetupTradeAmountsFromUrl({ onAmountsUpdate, onSetup, onlySell }: SetupTradeAmountsParams): void {
+export function useSetupTradeAmountsFromUrl({
+  onAmountsUpdate,
+  onSetup,
+  onlySell,
+  defaultSellAmount = '1',
+}: SetupTradeAmountsParams): void {
   const navigate = useNavigate()
   const { search } = useLocation()
   const params = useMemo(() => new URLSearchParams(search), [search])
@@ -122,10 +128,10 @@ export function useSetupTradeAmountsFromUrl({ onAmountsUpdate, onSetup, onlySell
       }
     }
 
-    // When both sell and buy amount are not set
-    // Then set 1 unit to sell by default
-    if (!isAtLeastOneAmountIsSetRef.current && !update.inputCurrencyAmount && inputCurrency) {
-      update.inputCurrencyAmount = FractionUtils.serializeFractionToJSON(tryParseCurrencyAmount('1', inputCurrency))
+    if (defaultSellAmount && !isAtLeastOneAmountIsSetRef.current && !update.inputCurrencyAmount && inputCurrency) {
+      update.inputCurrencyAmount = FractionUtils.serializeFractionToJSON(
+        tryParseCurrencyAmount(defaultSellAmount, inputCurrency),
+      )
     }
 
     const hasUpdates = Object.keys(update).length > 0 || params.has(TRADE_URL_PRICE_PERCENTAGE_KEY)
@@ -144,5 +150,5 @@ export function useSetupTradeAmountsFromUrl({ onAmountsUpdate, onSetup, onlySell
       onSetup?.(params)
     }
     // Trigger only when URL or assets are changed
-  }, [params, inputCurrency, outputCurrency, cleanParams, onlySell])
+  }, [params, inputCurrency, outputCurrency, cleanParams, onlySell, defaultSellAmount])
 }

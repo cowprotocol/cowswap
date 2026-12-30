@@ -15,6 +15,7 @@ import { getOrderTypeReceiveAmounts } from '../../utils/getOrderTypeReceiveAmoun
 
 interface TradeFeesAndCostsProps {
   receiveAmountInfo: ReceiveAmountInfo | null
+  networkCostsRow?: ReactNode
   networkCostsSuffix?: ReactNode
   networkCostsTooltipSuffix?: ReactNode
   withTimelineDot?: boolean
@@ -93,17 +94,19 @@ export function TradeFeesAndCosts(props: TradeFeesAndCostsProps): ReactNode {
         />
       )}
 
-      {hasNetworkCosts && networkFeeAmount && (
-        <NetworkCostsRow
-          networkFeeAmount={networkFeeAmount}
-          networkFeeAmountUsd={networkFeeAmountUsd}
-          withTimelineDot={withTimelineDot}
-          amountSuffix={networkCostsSuffix}
-          tooltipSuffix={networkCostsTooltipSuffix}
-          isLast
-          testId={networkCostsTestId}
-        />
-      )}
+      {hasNetworkCosts &&
+        networkFeeAmount &&
+        (props.networkCostsRow ?? (
+          <NetworkCostsRow
+            networkFeeAmount={networkFeeAmount}
+            networkFeeAmountUsd={networkFeeAmountUsd}
+            withTimelineDot={withTimelineDot}
+            amountSuffix={networkCostsSuffix}
+            tooltipSuffix={networkCostsTooltipSuffix}
+            isLast
+            testId={networkCostsTestId}
+          />
+        ))}
     </>
   )
 }

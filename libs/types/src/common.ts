@@ -58,6 +58,7 @@ export enum UiOrderType {
   SWAP = 'SWAP',
   LIMIT = 'LIMIT',
   TWAP = 'TWAP',
+  DCA = 'DCA',
   HOOKS = 'HOOKS',
   YIELD = 'YIELD',
 }

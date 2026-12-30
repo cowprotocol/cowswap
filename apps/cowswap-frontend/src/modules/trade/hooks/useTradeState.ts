@@ -21,18 +21,20 @@ const EMPTY_TRADE_STATE = {}
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useGetTradeStateByRoute() {
   const limitOrdersState = useLimitOrdersRawState()
-  const advancedOrdersState = useAdvancedOrdersRawState()
+  const twapState = useAdvancedOrdersRawState(TradeType.TWAP)
+  const dcaState = useAdvancedOrdersRawState(TradeType.DCA)
   const swapTradeState = useSwapRawState()
   const yieldRawState = useYieldRawState()
 
   return useCallback(
     (route: RoutesValues) => {
       if (route === Routes.SWAP || route === Routes.HOOKS) return swapTradeState
-      if (route === Routes.TWAP || route === Routes.DCA) return advancedOrdersState
+      if (route === Routes.TWAP) return twapState
+      if (route === Routes.DCA) return dcaState
       if (route === Routes.YIELD) return yieldRawState
       return limitOrdersState
     },
-    [swapTradeState, advancedOrdersState, yieldRawState, limitOrdersState],
+    [swapTradeState, twapState, dcaState, yieldRawState, limitOrdersState],
   )
 }
 
@@ -95,6 +97,7 @@ export function useTradeState(): {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     JSON.stringify(yieldRawState),
     updateSwapState,
+    updateAdvancedOrdersState,
     updateLimitOrdersState,
     updateYieldRawState,
   ])

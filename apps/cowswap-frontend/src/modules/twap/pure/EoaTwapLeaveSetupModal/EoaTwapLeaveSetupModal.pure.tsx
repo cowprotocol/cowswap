@@ -8,6 +8,7 @@ import * as styledEl from './EoaTwapLeaveSetupModal.styled'
 import { EoaTwapLeaveConfirmationVariant, getEoaTwapLeaveSetupModalContent } from './EoaTwapLeaveSetupModal.utils'
 
 export interface EoaTwapLeaveSetupModalProps {
+  isDca?: boolean
   isOpen: boolean
   variant: EoaTwapLeaveConfirmationVariant
   symbol: string
@@ -16,6 +17,7 @@ export interface EoaTwapLeaveSetupModalProps {
 }
 
 export function EoaTwapLeaveSetupModal({
+  isDca,
   isOpen,
   variant,
   symbol,
@@ -25,6 +27,7 @@ export function EoaTwapLeaveSetupModal({
   const { title, description, infoBannerTitle, infoBannerDescription } = getEoaTwapLeaveSetupModalContent(
     variant,
     symbol,
+    isDca,
   )
 
   const content = (

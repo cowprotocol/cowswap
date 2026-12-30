@@ -1,4 +1,4 @@
-import { UI } from '@cowprotocol/ui'
+import { font, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 import { WIDGET_MAX_WIDTH } from 'theme'
@@ -77,6 +77,52 @@ export const HeaderRight = styled.div`
   gap: 5px;
   align-items: center;
   font-size: 0;
+`
+
+export const InlineTokenSelectors = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 0px;
+
+  #currency-arrow-separator {
+    margin: 0;
+
+    [data-currency-switch-arrow] {
+      rotate: -90deg;
+    }
+  }
+`
+
+export const InlineTokenSelector = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 12px;
+  background: var(${UI.COLOR_PAPER_DARKER});
+  border-radius: 16px;
+
+  > span {
+    ${font('FONT_SMALL')};
+    color: var(${UI.COLOR_TEXT_OPACITY_70});
+  }
+
+  .open-currency-select-button {
+    min-width: 0;
+    width: 100%;
+    justify-content: flex-start;
+    border-radius: 10px;
+    box-shadow: none;
+
+    &:not(:hover) {
+      background: transparent;
+    }
+
+    > svg:last-child {
+      margin-left: auto;
+    }
+  }
 `
 
 export const CurrencySeparatorBox = styled.div<{ compactView: boolean }>`

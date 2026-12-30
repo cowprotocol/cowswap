@@ -9,7 +9,7 @@ import { useLocation, useParams } from 'react-router'
 
 import { Routes } from 'common/constants/routes'
 import { useNavigate } from 'common/hooks/useNavigate'
-import { getAdvancedOrderPath } from 'common/modules/tradeNavigation'
+import { getAdvancedOrderPath, TRADE_URL_SELL_AMOUNT_KEY } from 'common/modules/tradeNavigation'
 
 import * as Styled from './AdvancedOrderSelector.styled'
 import { TwapTabMoment } from './TwapTabMoment/TwapTabMoment.container'
@@ -32,9 +32,11 @@ const ADVANCED_ORDER_VARIANTS = {
 export function AdvancedOrderSelector({
   anchor,
   isDca,
+  sellAmount,
 }: {
   anchor: RefObject<HTMLDivElement | null>
   isDca: boolean
+  sellAmount?: string
 }): ReactNode {
   const params = useParams()
   const { search } = useLocation()
@@ -46,9 +48,11 @@ export function AdvancedOrderSelector({
     (next: AdvancedOrderVariant): void => {
       if (next === variant) return
       const route = next === 'dca' ? Routes.DCA : Routes.TWAP
-      navigate({ pathname: getAdvancedOrderPath(route, params), search })
+      const nextSearch = new URLSearchParams(search)
+      if (sellAmount) nextSearch.set(TRADE_URL_SELL_AMOUNT_KEY, sellAmount)
+      navigate({ pathname: getAdvancedOrderPath(route, params), search: nextSearch.toString() })
     },
-    [navigate, params, search, variant],
+    [navigate, params, search, sellAmount, variant],
   )
 
   return (

@@ -7,9 +7,7 @@ import { formatDateTime } from '@cowprotocol/common-utils'
 import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 
-import { useGetReceiveAmountInfo } from 'modules/trade'
-import { ConfirmDetailsItem } from 'modules/trade/pure/ConfirmDetailsItem'
-import { ReviewOrderModalAmountRow } from 'modules/trade/pure/ReviewOrderModalAmountRow'
+import { ConfirmDetailsItem, ReviewOrderModalAmountRow, useGetReceiveAmountInfo } from 'modules/trade'
 import { useUsdAmount } from 'modules/usdAmount'
 
 import * as styledEl from './TwapConfirmDetails.styled'

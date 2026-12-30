@@ -47,7 +47,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   const switchNetwork = useSwitchNetwork()
   const onSelectNetwork = useOnSelectNetwork()
   const { state, updateState } = useTradeState()
-  const tradeTypeInfo = useTradeTypeInfoFromUrl()
+  const tradeType = useTradeTypeInfoFromUrl()?.tradeType
   const { lockChainId } = useInjectedWidgetParams()
   const lockChainIdRef = useLatestRef(lockChainId)
   const isWidgetParamsPending = useIsWidgetParamsPending()
@@ -70,7 +70,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
   const currentChainId = !urlChainId ? prevProviderChainId || providerChainId || SupportedChainId.MAINNET : urlChainId
 
   const isAlternativeModalVisible = useIsAlternativeOrderModalVisible()
-  const isLimitOrderTrade = tradeTypeInfo?.tradeType === TradeType.LIMIT_ORDER
+  const isLimitOrderTrade = tradeType === TradeType.LIMIT_ORDER
 
   /** Resolves to whether the wallet ended up on `targetChainId`. */
   const switchNetworkInWallet = useCallback(
@@ -271,7 +271,7 @@ export function useSetupTradeState(enableSellEqBuy = false): void {
 
     // Triggering only on changes from URL
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tradeStateFromUrl, isAlternativeModalVisible, isLimitOrderTrade, isUrlChainUnavailable])
+  }, [tradeStateFromUrl, tradeType, isAlternativeModalVisible, isLimitOrderTrade, isUrlChainUnavailable])
 
   /**
    * On:

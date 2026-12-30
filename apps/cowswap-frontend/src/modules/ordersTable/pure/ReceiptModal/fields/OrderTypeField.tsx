@@ -30,6 +30,10 @@ const ORDER_TYPE_LABELS: Record<UiOrderType, Record<OrderKind, MessageDescriptor
     [OrderKind.BUY]: msg`TWAP buy order`,
     [OrderKind.SELL]: msg`TWAP sell order`,
   },
+  [UiOrderType.DCA]: {
+    [OrderKind.BUY]: msg`DCA buy order`,
+    [OrderKind.SELL]: msg`DCA sell order`,
+  },
   [UiOrderType.HOOKS]: {
     [OrderKind.BUY]: msg`Hooks buy order`,
     [OrderKind.SELL]: msg`Hooks sell order`,

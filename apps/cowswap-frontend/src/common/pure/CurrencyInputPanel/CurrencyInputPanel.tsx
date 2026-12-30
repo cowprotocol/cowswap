@@ -40,6 +40,9 @@ export interface CurrencyInputPanelProps extends Partial<BuiltItProps> {
   isBridging?: boolean
   disabled?: boolean
   inputDisabled?: boolean
+  inputLabel?: string
+  showOnlyCurrencySymbol?: boolean
+  showBalanceLabel?: boolean
   tokenSelectorDisabled?: boolean
   displayTokenName?: boolean
   displayChainName?: boolean
@@ -84,6 +87,9 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
     maxBalance,
     isBridging = false,
     inputDisabled = false,
+    inputLabel,
+    showOnlyCurrencySymbol = false,
+    showBalanceLabel = false,
     tokenSelectorDisabled = false,
     displayTokenName = false,
     displayChainName = false,
@@ -115,6 +121,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
     amount,
     isIndependent,
     receiveAmountInfo,
+    bottomContent,
     isUsdValuesMode = false,
   } = currencyInfo
   const disabled = !!props.disabled || isProviderNetworkUnsupported || isProviderNetworkDeprecated
@@ -202,6 +209,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
   const numericalInput = (
     <styledEl.NumericalInput
       data-testid={TEST_IDS.tokenAmountInput}
+      aria-label={inputLabel}
       prependSymbol={isUsdValuesMode ? '$' : ''}
       value={isProviderNetworkUnsupported || isProviderNetworkDeprecated ? '' : typedValue}
       readOnly={inputDisabled || disabled}
@@ -216,6 +224,10 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
         <styledEl.BalanceText data-testid={TEST_IDS.currencyBalanceText}>
           {isUsdValuesMode ? (
             <FiatValue fiatValue={balanceUsdAmount} isBridging={isBridging} />
+          ) : showBalanceLabel ? (
+            <Trans>
+              Balance <TokenAmount amount={balance} />
+            </Trans>
           ) : (
             <TokenAmount amount={balance} defaultValue="0" tokenSymbol={currency} />
           )}
@@ -257,7 +269,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
         id={id}
         className={className}
         data-address={selectedTokenAddress}
-        withReceiveAmountInfo={!!receiveAmountInfo}
+        $hasBottomContent={!!receiveAmountInfo || (!!bottomContent && !disabled)}
         pointerDisabled={disabled}
         readOnly={inputDisabled}
       >
@@ -284,15 +296,19 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
             )}
           </div>
           <div>
-            <CurrencySelectButton
-              onClick={onTokenSelectClick}
-              currency={hideCurrency ? undefined : currency || undefined}
-              loading={areCurrenciesLoading || hideCurrency}
-              readonlyMode={tokenSelectorDisabled}
-              displayTokenName={displayTokenName}
-              displayChainName={displayChainName}
-              customSelectTokenButton={customSelectTokenButton}
-            />
+            {showOnlyCurrencySymbol ? (
+              currency?.symbol
+            ) : (
+              <CurrencySelectButton
+                onClick={onTokenSelectClick}
+                currency={hideCurrency ? undefined : currency || undefined}
+                loading={areCurrenciesLoading || hideCurrency}
+                readonlyMode={tokenSelectorDisabled}
+                displayTokenName={displayTokenName}
+                displayChainName={displayChainName}
+                customSelectTokenButton={customSelectTokenButton}
+              />
+            )}
           </div>
         </styledEl.CurrencyInputBox>
 
@@ -308,6 +324,7 @@ export function CurrencyInputPanel(props: CurrencyInputPanelProps): ReactNode {
         </styledEl.CurrencyInputBox>
       </styledEl.Wrapper>
 
+      {bottomContent && !disabled && <styledEl.BottomContent>{bottomContent}</styledEl.BottomContent>}
       {receiveAmountInfo && currency && (
         <ReceiveAmount
           allowsOffchainSigning={allowsOffchainSigning}
