@@ -2,7 +2,7 @@ import { USDC_MAINNET, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-con
 import { CurrencyAmount, Fraction, Token } from '@cowprotocol/currency'
 
 import { getDcaDefaultLimit, getDcaMinimumPerTrade, getDcaPriceSide, looksLikeDollarPrice } from './dcaPriceLimit.utils'
-import { buildDcaSchedule, DCA_CADENCES, getDcaTradeCount } from './dcaSchedule.utils'
+import { buildDcaSchedule, DCA_CADENCES, getDcaTradeCount, getWeeklyAlternative } from './dcaSchedule.utils'
 
 import type { DcaDraft } from '../state/dcaDraft.atoms'
 
@@ -74,4 +74,22 @@ describe('DCA dollar price detection', () => {
     expect(looksLikeDollarPrice(new Fraction(300), market, new Fraction(10))).toBe(false)
     expect(looksLikeDollarPrice(new Fraction(0), market, new Fraction(2))).toBe(false)
   })
+})
+
+it('rounds weekly buys down to stay within the daily budget', () => {
+  const schedule = buildDcaSchedule({
+    sellPerTrade: CurrencyAmount.fromRawAmount(USDC_MAINNET, 1_000_001n),
+    tradeCount: 30,
+    intervalMs: DCA_CADENCES.every1day.interval,
+    start,
+  })
+  if ('error' in schedule) throw new Error(schedule.error)
+  expect(getWeeklyAlternative('every1day', schedule)).toEqual({
+    weeks: 4,
+    amount: '7.500007',
+    budget: '30.000028',
+    symbol: 'USDC',
+  })
+  expect(getWeeklyAlternative('every1week', schedule)).toBeUndefined()
+  expect(getWeeklyAlternative('every1day')).toBeUndefined()
 })

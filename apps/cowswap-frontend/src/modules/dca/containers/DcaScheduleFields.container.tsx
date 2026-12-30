@@ -1,5 +1,5 @@
 import { useAtomValue, useSetAtom } from 'jotai'
-import { type ReactNode, useEffect, memo, useCallback } from 'react'
+import { type ReactNode, memo, useCallback } from 'react'
 
 import type { MessageDescriptor } from '@lingui/core'
 
@@ -25,7 +25,6 @@ const CADENCE_LABELS: Record<DcaCadenceKey, MessageDescriptor> = {
 
 interface DcaScheduleFieldsProps {
   batchStart?: number
-  startInPast: boolean
   tradeCount: number
   tradePresets: number[]
   widgetDeadline: number | undefined
@@ -33,7 +32,6 @@ interface DcaScheduleFieldsProps {
 
 export const DcaScheduleFields = memo(function DcaScheduleFields({
   batchStart,
-  startInPast,
   tradeCount,
   tradePresets,
   widgetDeadline,
@@ -41,19 +39,12 @@ export const DcaScheduleFields = memo(function DcaScheduleFields({
   const draft = useAtomValue(dcaScheduleDraftAtom)
   const dispatch = useSetAtom(dcaDispatchAtom)
   const { t, i18n } = useLingui()
-  const { startsAt } = draft
   const changeStart = useCallback((startsAt: string) => dispatch({ type: 'startChanged', startsAt }), [dispatch])
   const batchTime =
-    batchStart && batchStart !== Date.parse(startsAt) / 1000
+    batchStart && batchStart !== Date.parse(draft.startsAt) / 1000
       ? new Date(batchStart * 1000).toLocaleString(i18n.locale, DCA_START_FORMAT)
       : undefined
   const valid = isValidTwapPartCount(tradeCount)
-
-  useEffect(() => {
-    if (!startInPast || Date.parse(startsAt) > Date.now()) return
-
-    dispatch({ type: 'startExpired', startsAt })
-  }, [dispatch, startInPast, startsAt])
 
   return (
     <>

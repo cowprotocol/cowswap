@@ -5,7 +5,7 @@ import { CurrencyAmount, Token, type Currency } from '@cowprotocol/currency'
 
 import { advancedOrdersDerivedStateAtom } from 'modules/advancedOrders'
 
-import { dcaLimitAtom } from './dcaDraft.atoms'
+import { dcaCadenceAtom, dcaLimitAtom } from './dcaDraft.atoms'
 
 export const dcaInputAtom = atom((get) => get(advancedOrdersDerivedStateAtom).inputCurrency)
 const outputAtom = atom((get) => get(advancedOrdersDerivedStateAtom).outputCurrency)
@@ -34,6 +34,13 @@ export const dcaSellPerTradeAtom = atom((get) => {
   const { sellToken } = get(dcaPairAtom)
   return getTokenAmount(sellToken, get(dcaAmountAtom))
 })
+
+export const dcaPricingInputsAtom = atom((get) => ({
+  cadence: get(dcaCadenceAtom),
+  limit: get(dcaPairLimitAtom),
+  pair: get(dcaPairAtom),
+  sell: get(dcaSellPerTradeAtom),
+}))
 
 export const dcaFundedTradesAtom = atom((get) => {
   const balance = get(dcaBalanceAtom)

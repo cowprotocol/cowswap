@@ -7,11 +7,8 @@ import { useWalletInfo } from '@cowprotocol/wallet'
 import { advancedOrdersSettingsAtom } from 'modules/advancedOrders'
 import { TradeFormValidation, useGetTradeFormValidations } from 'modules/tradeFormValidation'
 
-import { dcaCadenceAtom, type DcaReview } from '../state/dcaDraft.atoms'
 import {
-  dcaPairAtom,
-  dcaPairLimitAtom,
-  dcaSellPerTradeAtom,
+  dcaPricingInputsAtom,
   dcaFundedTradesAtom,
   dcaBalanceAtom,
   dcaHasOutputAtom,
@@ -24,6 +21,7 @@ import { isUsdStablecoin } from '../utils/dcaPriceLimit.utils'
 import { getDcaDestination, getDcaReview } from '../utils/dcaReview.utils'
 
 import type { DcaQuote } from './useDcaQuote'
+import type { DcaReview } from '../state/dcaDraft.atoms'
 import type { DcaTiming } from '../utils/dcaTiming.utils'
 
 type LivePricing = DcaPriceDetails & { usdRate?: Fraction }
@@ -48,10 +46,7 @@ export function useDcaLiveReview(
   const hasOutput = useAtomValue(dcaHasOutputAtom)
   const balance = useAtomValue(dcaBalanceAtom)
   const funded = useAtomValue(dcaFundedTradesAtom)
-  const pair = useAtomValue(dcaPairAtom)
-  const sell = useAtomValue(dcaSellPerTradeAtom)
-  const cadence = useAtomValue(dcaCadenceAtom)
-  const limit = useAtomValue(dcaPairLimitAtom)
+  const { pair, sell, cadence, limit } = useAtomValue(dcaPricingInputsAtom)
   const { tradeCount } = timing
   const details = useMemo(
     () => getDcaPriceDetails({ cadence, limit }, { ...pair, tradeCount }, sell, marketRate),

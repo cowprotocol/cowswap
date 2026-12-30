@@ -2,7 +2,7 @@ import type { MessageDescriptor } from '@lingui/core'
 import { maxUint32 } from 'viem'
 
 import { isValidIntegerFactory } from '@cowprotocol/common-utils'
-import { type CurrencyAmount, type Token } from '@cowprotocol/currency'
+import { CurrencyAmount, type Token } from '@cowprotocol/currency'
 import { MAX_FREQUENCY } from '@cowprotocol/sdk-composable'
 
 import { msg } from '@lingui/core/macro'
@@ -122,4 +122,16 @@ export function getDcaTradeCount(
   if (deadlineMinutes !== undefined) return (deadlineMinutes * ms`1m`) / interval
   if (draft.term === 'custom') return Number(draft.customUnits) / (draft.cadence === 'every2weeks' ? 2 : 1)
   return draft.term ?? tradePresets[draft.cadence === 'every1day' ? 2 : 0]
+}
+
+export function getWeeklyAlternative(
+  cadence: DcaCadenceKey,
+  schedule?: DcaSchedule,
+): { weeks: number; amount: string; budget: string; symbol: string | undefined } | undefined {
+  if (!schedule || cadence !== 'every1day') return undefined
+  const { sellAmount, numOfParts } = schedule.orderFields
+  const weeks = Math.max(2, Math.round(numOfParts / 7))
+  const weekly = CurrencyAmount.fromRawAmount(sellAmount.currency, sellAmount.quotient / BigInt(weeks))
+  if (!weekly.greaterThan(0n)) return undefined
+  return { weeks, amount: weekly.toExact(), budget: weekly.multiply(weeks).toExact(), symbol: weekly.currency.symbol }
 }

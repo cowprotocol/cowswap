@@ -6,6 +6,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import * as styledEl from './DcaSchedule.styled'
 
 import { dcaMinuteAtom } from '../../state/dcaClock.atom'
+import { dcaStartExpiryEffectAtom } from '../../state/dcaStartExpiry.atoms'
 import { DCA_START_FORMAT } from '../../utils/dcaSchedule.utils'
 
 export const DcaStartField = memo(function DcaStartField({
@@ -18,6 +19,7 @@ export const DcaStartField = memo(function DcaStartField({
   const { i18n } = useLingui()
   const inputId = useId()
   const dateInput = useRef<HTMLInputElement>(null)
+  useAtomValue(dcaStartExpiryEffectAtom)
   const localTimeMs = useAtomValue(dcaMinuteAtom)
   const start = new Date(value ? Date.parse(value) : localTimeMs)
   const formatted = Number.isNaN(start.getTime()) ? '—' : start.toLocaleString(i18n.locale, DCA_START_FORMAT)
