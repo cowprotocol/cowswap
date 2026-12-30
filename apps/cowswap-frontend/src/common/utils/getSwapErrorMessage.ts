@@ -9,12 +9,14 @@ import { OrderBookApiError, type SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { t } from '@lingui/core/macro'
 
-import { OperatorError } from 'api/cowProtocol/errors/OperatorError'
+import { ApiErrorCodes, getApiErrorTypeMessage, OperatorError } from 'api/cowProtocol/errors/OperatorError'
 import { getIsOrderBookTypedError } from 'api/cowProtocol/getIsOrderBookTypedError'
 
 // Not translated: compared against directly for Sentry/analytics de-duping (see
 // cow-react/sentry/index.ts and tradeFlowAnalytics.ts), which needs a stable literal value.
 export const USER_SWAP_REJECTED_ERROR = 'User rejected signing the order'
+
+const TYPED_ERRORS_WITH_OWN_COPY: ReadonlySet<ApiErrorCodes> = new Set([ApiErrorCodes.InsufficientAllowance])
 
 export function getSwapErrorMessage(error: Error, chainId: SupportedChainId): string {
   if (isRejectRequestProviderError(error)) {
@@ -46,7 +48,10 @@ function getApiErrorMessage(error: unknown): string | undefined {
     return capitalizeFirstLetter(error.message)
   }
   if (getIsOrderBookTypedError(error)) {
-    return capitalizeFirstLetter(error.body.description)
+    const { errorType, description } = error.body
+    const ownCopy = TYPED_ERRORS_WITH_OWN_COPY.has(errorType) ? getApiErrorTypeMessage(errorType) : undefined
+
+    return capitalizeFirstLetter(ownCopy ?? description)
   }
 
   return undefined

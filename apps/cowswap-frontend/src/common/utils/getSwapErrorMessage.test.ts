@@ -88,6 +88,29 @@ describe('getSwapErrorMessage', () => {
     )
   })
 
+  it('shows readable copy for an InsufficientAllowance order book error', () => {
+    const error = new OrderBookApiError({ statusText: 'Bad Request' } as Response, {
+      errorType: 'InsufficientAllowance',
+      description:
+        'the sell token account delegates too little of the sell token to the settlement state PDA once the creation runs',
+    })
+
+    expect(getSwapErrorMessage(error, SupportedChainId.MAINNET)).toBe(
+      'The account needs to approve the selling token in order to trade.',
+    )
+  })
+
+  it('keeps the backend description for an InsufficientBalance order book error', () => {
+    const error = new OrderBookApiError({ statusText: 'Bad Request' } as Response, {
+      errorType: 'InsufficientBalance',
+      description: 'the sell token account holds too little of the sell token',
+    })
+
+    expect(getSwapErrorMessage(error, SupportedChainId.MAINNET)).toBe(
+      'The sell token account holds too little of the sell token',
+    )
+  })
+
   // Browsers report an empty statusText over HTTP/2, which leaves the raw error stringifying
   // to a bare "Error" — the description is the only thing left to show.
   it('shows the backend description even when the response carries no status text', () => {
