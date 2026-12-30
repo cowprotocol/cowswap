@@ -1,8 +1,7 @@
 import { useAtomValue } from 'jotai'
 
 import { useMachineTimeMs } from '@cowprotocol/common-hooks'
-import { getIsNativeToken } from '@cowprotocol/common-utils'
-import { CurrencyAmount, Token, type Currency } from '@cowprotocol/currency'
+import type { Token } from '@cowprotocol/currency'
 import { useWalletInfo } from '@cowprotocol/wallet'
 import { TradeType } from '@cowprotocol/widget-lib'
 
@@ -14,6 +13,7 @@ import { TradeFormValidation, useGetTradeFormValidations } from 'modules/tradeFo
 import { useDcaQuote } from './useDcaQuote'
 
 import { dcaDraftAtom, type DcaReview } from '../state/dcaDraft.atoms'
+import { dcaPairAtom, dcaSellPerTradeAtom, dcaFundedTradesAtom, getTokenAmount } from '../state/dcaOrder.atoms'
 import { getDcaPriceDetails, type DcaPriceDetails } from '../utils/dcaPriceDetails.utils'
 import { getDcaDestination, getDcaReview } from '../utils/dcaReview.utils'
 import { getDcaTiming, type DcaTiming } from '../utils/dcaTiming.utils'
@@ -34,17 +34,10 @@ export function useDcaSetup(): DcaSetup {
   const { account } = useWalletInfo()
   const nowSeconds = Math.floor(useMachineTimeMs(1000) / 1000)
   const { showRecipient } = useAtomValue(advancedOrdersSettingsAtom)
-  const {
-    inputCurrency,
-    outputCurrency,
-    outputCurrencyAmount,
-    inputCurrencyBalance,
-    recipient,
-    recipientAddress,
-    dca,
-  } = useAdvancedOrdersDerivedState()
-  const { sellToken, buyToken, pair, nativeSell } = getDcaPair(inputCurrency, outputCurrency)
-  const sellPerTrade = getTokenAmount(sellToken, dca?.sellAmountPerTrade)
+  const { outputCurrencyAmount, inputCurrencyBalance, recipient, recipientAddress } = useAdvancedOrdersDerivedState()
+  const { sellToken, buyToken, pair, nativeSell } = useAtomValue(dcaPairAtom)
+  const sellPerTrade = useAtomValue(dcaSellPerTradeAtom)
+  const funded = useAtomValue(dcaFundedTradesAtom)
   const { quote, marketRate, hasMatchingQuote } = useDcaQuote(sellPerTrade, sellToken, buyToken)
   const deadline = useInjectedWidgetDeadline(TradeType.ADVANCED)
   const timing = getDcaTiming(draft, sellPerTrade, nowSeconds, deadline)
@@ -57,7 +50,6 @@ export function useDcaSetup(): DcaSetup {
     marketRate,
   )
 
-  const funded = getFundedTrades(inputCurrencyBalance, sellPerTrade)
   const review =
     outputCurrencyAmount && quote && hasMatchingQuote
       ? getDcaReview(timing, priceDetails, destination, {
@@ -80,32 +72,6 @@ export function useDcaSetup(): DcaSetup {
     validation,
     quote,
   }
-}
-
-function getDcaPair(
-  input: Currency | null | undefined,
-  output: Currency | null | undefined,
-): Pick<DcaSetup, 'sellToken' | 'buyToken' | 'pair' | 'nativeSell'> {
-  const sellToken = input instanceof Token ? input : undefined
-  const buyToken = output instanceof Token ? output : undefined
-  const pair = sellToken && buyToken ? [sellToken.chainId, sellToken.address, buyToken.address].join(':') : ''
-  return { sellToken, buyToken, pair, nativeSell: input ? getIsNativeToken(input) : false }
-}
-
-function getFundedTrades(
-  balance: CurrencyAmount<Currency> | null | undefined,
-  sellPerTrade: CurrencyAmount<Token> | undefined,
-): bigint | undefined {
-  if (!balance || !sellPerTrade?.greaterThan(0n) || !balance.currency.equals(sellPerTrade.currency)) return undefined
-  return balance.divide(sellPerTrade).quotient
-}
-
-function getTokenAmount(
-  token: Token | undefined,
-  amount: CurrencyAmount<Currency> | null | undefined,
-): CurrencyAmount<Token> | undefined {
-  if (!token || !amount?.currency.equals(token)) return undefined
-  return CurrencyAmount.fromFractionalAmount(token, amount.numerator, amount.denominator)
 }
 
 function useDcaValidation(): TradeFormValidation | null {

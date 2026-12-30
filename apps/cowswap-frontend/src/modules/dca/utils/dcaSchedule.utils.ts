@@ -112,7 +112,10 @@ export function buildDcaSchedule({
   }
 }
 
-export function getDcaTradeCount(draft: DcaDraft, deadlineMinutes?: number): number {
+export function getDcaTradeCount(
+  draft: Pick<DcaDraft, 'cadence' | 'term' | 'customUnits'>,
+  deadlineMinutes?: number,
+): number {
   const { interval, tradePresets } = DCA_CADENCES[draft.cadence]
   if (deadlineMinutes !== undefined) return (deadlineMinutes * ms`1m`) / interval
   if (draft.term === 'custom') return Number(draft.customUnits) / (draft.cadence === 'every2weeks' ? 2 : 1)

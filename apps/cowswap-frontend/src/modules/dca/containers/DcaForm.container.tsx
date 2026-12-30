@@ -24,6 +24,7 @@ import { DcaScheduleFields } from './DcaScheduleFields.container'
 import { useDcaPriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
 import { useDcaReviewAction } from '../hooks/useDcaReviewAction'
 import * as styledEl from '../pure/DcaFormLayout/DcaFormLayout.styled'
+import { dcaIntervalAtom } from '../state/dcaDraft.atoms'
 
 import type { DcaSetup } from '../hooks/useDcaSetup'
 
@@ -41,8 +42,9 @@ export function DcaForm({ captcha, setup, feeConsent, feeWarningAccepted }: DcaF
   const { isTwapEoaEnabled } = useFeatureFlags()
   const isEoaTwap = !!isTwapEoaEnabled && !isSafe && !isSafeViaWc
   const { dca } = useAdvancedOrdersDerivedState()
+  const interval = useAtomValue(dcaIntervalAtom)
   const validation = useTwapFormState({
-    partTime: setup.interval / 1000,
+    partTime: interval / 1000,
     numberOfParts: setup.tradeCount,
     sellAmountPartFiat: dca?.sellFiatAmountPerTrade ?? null,
   })

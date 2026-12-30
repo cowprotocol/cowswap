@@ -1,4 +1,4 @@
-import { useAtom } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { type ReactNode, useEffect } from 'react'
 
 import type { MessageDescriptor } from '@lingui/core'
@@ -14,7 +14,7 @@ import * as styledEl from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import { DcaCustomDuration } from '../pure/DcaSchedule/DcaCustomDuration.pure'
 import { DcaDurationFields } from '../pure/DcaSchedule/DcaDurationFields.pure'
 import * as scheduleStyles from '../pure/DcaSchedule/DcaSchedule.styled'
-import { dcaDraftAtom } from '../state/dcaDraft.atoms'
+import { dcaScheduleDraftAtom, setDcaCadenceAtom, setDcaDurationAtom } from '../state/dcaDraft.atoms'
 import { type DcaCadenceKey } from '../utils/dcaSchedule.utils'
 
 const CADENCE_LABELS: Record<DcaCadenceKey, MessageDescriptor> = {
@@ -39,7 +39,9 @@ export function DcaScheduleFields({
   widgetDeadline,
   children,
 }: DcaScheduleFieldsProps): ReactNode {
-  const [draft, setDraft] = useAtom(dcaDraftAtom)
+  const draft = useAtomValue(dcaScheduleDraftAtom)
+  const setCadence = useSetAtom(setDcaCadenceAtom)
+  const setDuration = useSetAtom(setDcaDurationAtom)
   const { t, i18n } = useLingui()
   const { startsAt } = draft
   const valid = isValidTwapPartCount(tradeCount)
@@ -47,8 +49,8 @@ export function DcaScheduleFields({
   useEffect(() => {
     if (!startInPast) return
 
-    setDraft((current) => (current.startsAt === startsAt ? { ...current, startsAt: '' } : current))
-  }, [setDraft, startInPast, startsAt])
+    setDuration({ expiredStart: startsAt })
+  }, [setDuration, startInPast, startsAt])
 
   return (
     <scheduleStyles.Schedule aria-label={t`Schedule`}>
@@ -61,9 +63,7 @@ export function DcaScheduleFields({
           variant="fullWidth"
           options={Object.entries(CADENCE_LABELS).map(([value, label]) => ({ value, label: i18n._(label) }))}
           value={draft.cadence}
-          onChange={(value) =>
-            setDraft({ ...draft, cadence: value as DcaCadenceKey, term: null, customUnits: '', startsAt: '' })
-          }
+          onChange={(value) => setCadence(value as DcaCadenceKey)}
         />
       </styledEl.ScheduleRow>
       <DcaDurationFields
@@ -73,22 +73,15 @@ export function DcaScheduleFields({
         tradePresets={tradePresets}
         widgetDeadline={widgetDeadline}
         valid={valid}
-        onTermChange={(term) =>
-          setDraft({
-            ...draft,
-            term,
-            startsAt: term === 'custom' ? draft.startsAt : '',
-            customUnits: String(tradeCount * (draft.cadence === 'every2weeks' ? 2 : 1)),
-          })
-        }
+        onTermChange={(term) => setDuration({ term, tradeCount })}
       >
         <DcaCustomDuration
           cadence={draft.cadence}
           startsAt={draft.startsAt}
           customUnits={draft.customUnits}
           valid={valid}
-          onStartChange={(startsAt) => setDraft((current) => ({ ...current, startsAt }))}
-          onLengthChange={(units) => setDraft((current) => ({ ...current, customUnits: units?.toString() ?? '' }))}
+          onStartChange={(startsAt) => setDuration({ startsAt })}
+          onLengthChange={(units) => setDuration({ customUnits: units?.toString() ?? '' })}
         />
       </DcaDurationFields>
       {children}

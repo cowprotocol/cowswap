@@ -9,11 +9,11 @@ import { useInjectedWidgetDeadline } from 'modules/injectedWidget'
 
 import { getTwapTotalAmount } from 'common/utils/twapOrderAmounts'
 
-import { dcaDraftAtom } from '../state/dcaDraft.atoms'
+import { dcaScheduleDraftAtom } from '../state/dcaDraft.atoms'
 import { getDcaTradeCount } from '../utils/dcaSchedule.utils'
 
 export function useDcaDerivedState(state: AdvancedOrdersDerivedState, isDca: boolean): AdvancedOrdersDerivedState {
-  const draft = useAtomValue(dcaDraftAtom)
+  const draft = useAtomValue(dcaScheduleDraftAtom)
   const deadline = useInjectedWidgetDeadline(TradeType.ADVANCED)
   const tradeCount = getDcaTradeCount(draft, deadline)
   return useMemo(() => {

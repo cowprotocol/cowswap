@@ -10,7 +10,7 @@ import { useLingui } from '@lingui/react/macro'
 
 import * as styledEl from '../pure/DcaSummary/DcaSummary.styled'
 import { DcaSummaryText } from '../pure/DcaSummary/DcaSummaryText.pure'
-import { dcaDraftAtom } from '../state/dcaDraft.atoms'
+import { dcaCadenceAtom } from '../state/dcaDraft.atoms'
 
 import type { DcaSchedule, DcaScheduleError } from '../utils/dcaSchedule.utils'
 
@@ -42,7 +42,7 @@ export function DcaPlanSummary({
   children,
 }: DcaPlanSummaryProps): ReactNode {
   const { i18n } = useLingui()
-  const cadence = useAtomValue(dcaDraftAtom).cadence
+  const cadence = useAtomValue(dcaCadenceAtom)
   const schedule = result && !('error' in result) ? result : undefined
   const scheduleError = result && 'error' in result ? result.error : undefined
   return (

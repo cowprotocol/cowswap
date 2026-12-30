@@ -1,4 +1,4 @@
-import { useAtom } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { type ReactNode } from 'react'
 
 import { formatInputAmount } from '@cowprotocol/common-utils'
@@ -13,7 +13,7 @@ import * as layoutStyles from '../pure/DcaFormLayout/DcaFormLayout.styled'
 import { DcaPriceSlider } from '../pure/DcaPrice/DcaPriceSlider.pure'
 import { DcaPriceWarning } from '../pure/DcaPrice/DcaPriceWarning.pure'
 import * as styledEl from '../pure/DcaPrice/styles'
-import { dcaDraftAtom, type DcaDraft } from '../state/dcaDraft.atoms'
+import { dcaLimitAtom, setDcaLimitAtom, type DcaDraft } from '../state/dcaDraft.atoms'
 import { getPriceDelta, getPriceWarning } from '../utils/dcaPriceDetails.utils'
 
 import type { PriceUnitWarning } from '../hooks/useDcaPriceUnitWarning'
@@ -41,7 +41,8 @@ export function DcaPriceFields({
   price: limitPrice,
   marketPrice,
 }: DcaPriceFieldsProps): ReactNode {
-  const [draft, setDraft] = useAtom(dcaDraftAtom)
+  const limit = useAtomValue(dcaLimitAtom)
+  const setLimit = useSetAtom(setDcaLimitAtom)
   const isCap = side === 'cap'
   const baseToken = isCap ? buyToken : sellToken
   const quoteToken = isCap ? sellToken : buyToken
@@ -49,8 +50,8 @@ export function DcaPriceFields({
   const { t } = useLingui()
   const priceLabel = isCap ? t`Max price vs market` : t`Min price vs market`
   const presets = isCap ? [25, 50, 100] : [20, 30, 50]
-  const updateLimit = (limit: Omit<NonNullable<DcaDraft['limit']>, 'pair' | 'side'>): void =>
-    setDraft({ ...draft, limit: { pair, side, ...limit } })
+  const updateLimit = (change: Omit<NonNullable<DcaDraft['limit']>, 'pair' | 'side'>): void =>
+    setLimit({ pair, side, ...change })
   const price = formatPrice(limitPrice)
   const priceLabelValue = (
     <strong>
@@ -86,7 +87,7 @@ export function DcaPriceFields({
             base={baseToken}
             quote={quoteToken}
             price={limitPrice}
-            tokenValue={draft.limit?.isTypedValue ? tokenValue : formatInputAmount(limitPrice)}
+            tokenValue={limit?.isTypedValue ? tokenValue : formatInputAmount(limitPrice)}
             isCap={isCap}
             unitWarning={unitWarning}
             delta={delta}
