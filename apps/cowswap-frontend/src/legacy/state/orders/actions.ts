@@ -1,23 +1,17 @@
-import { EnrichedOrder, OrderClass, OrderCreation, SupportedChainId as ChainId, UID } from '@cowprotocol/cow-sdk'
+import { EnrichedOrder, OrderCreation, SupportedChainId as ChainId, UID } from '@cowprotocol/cow-sdk'
 import { Currency, CurrencyAmount, type SerializedFraction, Token } from '@cowprotocol/currency'
+import { OrderClass } from '@cowprotocol/types'
 import type { SafeMultisigTransactionResponse } from '@safe-global/types-kit'
 
 import { createAction } from '@reduxjs/toolkit'
+import { OrderStatus } from 'entities/orders/orderStatus'
 
 import { ComposableCowInfo } from 'common/types'
 
 import { SerializedToken } from '../user/types'
 
-export enum OrderStatus {
-  PENDING = 'pending',
-  PRESIGNATURE_PENDING = 'presignaturePending',
-  FULFILLED = 'fulfilled',
-  EXPIRED = 'expired',
-  CANCELLED = 'cancelled',
-  CREATING = 'creating',
-  FAILED = 'failed',
-  SCHEDULED = 'scheduled',
-}
+/** Order lifecycle status. Import from `entities/orders`. Re-exported so existing `legacy/state` imports keep compiling. */
+export { OrderStatus }
 
 // Common states groups
 export const PENDING_STATES = [

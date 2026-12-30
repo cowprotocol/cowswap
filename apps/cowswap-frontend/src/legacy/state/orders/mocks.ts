@@ -1,6 +1,7 @@
 import { RADIX_DECIMAL } from '@cowprotocol/common-const'
-import { OrderClass, OrderKind, SigningScheme } from '@cowprotocol/cow-sdk'
+import { OrderKind, SigningScheme } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
+import { OrderClass } from '@cowprotocol/types'
 
 import { Order, OrderStatus } from './actions'
 

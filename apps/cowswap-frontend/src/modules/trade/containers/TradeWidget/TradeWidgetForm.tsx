@@ -77,7 +77,7 @@ const inlineTokenSelectorsCss = `
 // eslint-disable-next-line max-lines-per-function, complexity
 export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
   const isInjectedWidgetMode = isInjectedWidget()
-  const { standaloneMode, hideOrdersTable, cardStyle, disableSwitchingTokens } = useInjectedWidgetParams()
+  const { standaloneMode, hideOrdersTable, cardStyle, disableSwitchingTokens, lockChainId } = useInjectedWidgetParams()
 
   const tradeTypeInfo = useTradeTypeInfoFromUrl()
   const isAlternativeOrderModalVisible = useIsAlternativeOrderModalVisible()
@@ -204,6 +204,7 @@ export function TradeWidgetForm(props: TradeWidgetProps): ReactNode {
   const currencyInputCommonProps = {
     isProviderNetworkUnsupported,
     isProviderNetworkDeprecated,
+    showCurrencyOnUnsupportedNetwork: lockChainId === true,
     chainId,
     areCurrenciesLoading,
     bothCurrenciesSet,

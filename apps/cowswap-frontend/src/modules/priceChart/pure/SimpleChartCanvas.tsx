@@ -46,6 +46,7 @@ export interface SimpleChartCanvasProps {
   referenceLines: PriceChartReferenceLine<number>[]
   chartType: ChartType
   metric: ChartMetric
+  quoteSymbol?: string
   showTooltip: boolean
   locale: string
 }
@@ -67,6 +68,7 @@ export function SimpleChartCanvas({
   referenceLines,
   chartType,
   metric,
+  quoteSymbol,
   showTooltip,
   locale,
 }: SimpleChartCanvasProps): ReactNode {
@@ -210,7 +212,7 @@ export function SimpleChartCanvas({
         locale,
         timeFormatter,
         priceFormatter: (value: number) =>
-          formatPriceChartValue(Math.abs(value) < priceFormat.minMove / 2 ? 0 : value, locale),
+          formatPriceChartValue(Math.abs(value) < priceFormat.minMove / 2 ? 0 : value, locale, quoteSymbol),
       },
     })
     priceSeries.applyOptions({ priceFormat })
@@ -230,7 +232,7 @@ export function SimpleChartCanvas({
     )
     chart.timeScale().fitContent()
     setTooltip(undefined)
-  }, [chartType, data, locale])
+  }, [chartType, data, locale, quoteSymbol])
 
   useEffect(() => {
     const instance = chartRef.current
@@ -262,7 +264,7 @@ export function SimpleChartCanvas({
       <styledEl.Canvas ref={containerRef} $canSelectPrice={!!onSelectPrice} />
       {onSelectPrice ? <styledEl.SelectionHint>{t`Click chart to set limit price`}</styledEl.SelectionHint> : null}
       {tooltip && showTooltip && !onSelectPrice ? (
-        <PriceChartTooltip data={tooltip} metric={metric} locale={locale} />
+        <PriceChartTooltip data={tooltip} metric={metric} locale={locale} quoteSymbol={quoteSymbol} />
       ) : null}
     </>
   )

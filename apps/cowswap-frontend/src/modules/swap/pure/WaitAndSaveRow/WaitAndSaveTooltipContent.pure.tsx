@@ -33,8 +33,8 @@ export function WaitAndSaveTooltipContent({
       <p>
         {saveAmount ? (
           <Trans>
-            <strong>What do I save?</strong> {saveAmount}, because CoW Swap doesn’t take a protocol fee on Wait & save
-            trades. Batching may get you an even better price.
+            <strong>What do I save?</strong> At least {saveAmount}, because CoW Swap doesn’t take a protocol fee on Wait
+            & save trades. Batching may get you an even better price.
           </Trans>
         ) : (
           <Trans>

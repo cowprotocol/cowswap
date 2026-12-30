@@ -3,10 +3,10 @@ import {
   CompetitionOrderStatus,
   CowEnv,
   EnrichedOrder,
+  EnrichedOrderByUidResult,
   GetOrdersRequest,
   GetTradesRequest,
   NativePriceResponse,
-  OrderByUidResult,
   PartialApiContext,
   SolverCompetitionResponse,
   SupportedChainId as ChainId,
@@ -60,7 +60,7 @@ export async function getOrders(params: GetOrdersRequest, context: PartialApiCon
 export async function getOrdersByUids(chainId: ChainId, uids: string[], env?: CowEnv): Promise<EnrichedOrder[]> {
   // `env: undefined` would switch the SDK to barn
   const contextOverride = { chainId, ...(env ? { env } : undefined) }
-  const results = await orderBookApi.getOrdersByUids(uids, contextOverride).catch((): OrderByUidResult[] => [])
+  const results = await orderBookApi.getOrdersByUids(uids, contextOverride).catch((): EnrichedOrderByUidResult[] => [])
 
   return results.flatMap((result) => ('order' in result ? [result.order] : []))
 }

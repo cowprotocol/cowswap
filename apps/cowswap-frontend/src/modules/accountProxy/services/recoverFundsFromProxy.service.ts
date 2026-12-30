@@ -1,10 +1,15 @@
-import type { WalletClient } from 'viem'
+import type { Hex, SendTransactionParameters, WalletClient } from 'viem'
 import { stringToHex } from 'viem'
 import { type Config } from 'wagmi'
 
-import { delay, isProdLike } from '@cowprotocol/common-utils'
+import { calculateGasMargin, delay, isProdLike } from '@cowprotocol/common-utils'
+import { isStateGasChain } from '@cowprotocol/cow-sdk'
 import { ContractsSigningScheme } from '@cowprotocol/sdk-contracts-ts'
 import type { CowShedHooks } from '@cowprotocol/sdk-cow-shed'
+
+import { estimateGas } from 'viem/actions'
+
+import { estimateGasWithFallback } from 'common/utils/estimateGasWithFallback'
 
 import { getRecoverFundsCalls } from './getRecoverFundsCalls'
 
@@ -12,6 +17,7 @@ import { assertFactoryDeployed } from '../utils/assertFactoryDeployed'
 
 const INFINITE_DEADLINE = 99999999999
 const DEFAULT_GAS_LIMIT = 1_200_000n
+const STATE_GAS_DEFAULT_GAS_LIMIT = 2_800_000n
 
 export interface RecoverFundsFromProxyParams {
   config: Config
@@ -74,11 +80,16 @@ export async function recoverFundsFromProxy({
   // Use the SDK's own encoder to build the calldata, matching how CowShedSdk.signCalls works internally:
   const callData = cowShedHooks.encodeExecuteHooksForFactory(calls, nonce, BigInt(validTo), account, encodedSignature)
 
-  return walletClient.sendTransaction({
-    to: factoryAddress as `0x${string}`,
-    data: callData as `0x${string}`,
+  const transaction = {
+    to: factoryAddress as Hex,
+    data: callData as Hex,
     account: walletClient.account,
     chain: walletClient.chain,
-    gas: DEFAULT_GAS_LIMIT,
-  })
+  } satisfies SendTransactionParameters
+  const gas = await estimateGasWithFallback(
+    () => estimateGas(walletClient, transaction).then(calculateGasMargin),
+    isStateGasChain(walletClient.chain.id) ? STATE_GAS_DEFAULT_GAS_LIMIT : DEFAULT_GAS_LIMIT,
+  )
+
+  return walletClient.sendTransaction({ ...transaction, gas })
 }

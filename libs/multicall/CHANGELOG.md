@@ -1,5 +1,36 @@
 # Changelog
 
+## [4.1.4](https://github.com/cowprotocol/cowswap/compare/multicall-v4.1.3...multicall-v4.1.4) (2026-12-25)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/types@5.1.3
+  - @cowprotocol/wallet@4.3.0
+
+## [4.1.3](https://github.com/cowprotocol/cowswap/compare/multicall-v4.1.2...multicall-v4.1.3) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/types@5.1.2
+  - @cowprotocol/wallet@4.2.2
+
+## [4.1.2](https://github.com/cowprotocol/cowswap/compare/multicall-v4.1.1...multicall-v4.1.2) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/wallet@4.2.1
+
 ## [4.1.1](https://github.com/cowprotocol/cowswap/compare/multicall-v4.1.0...multicall-v4.1.1) (2026-12-15)
 
 ### Patch Changes

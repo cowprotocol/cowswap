@@ -2,12 +2,18 @@ import { getChainInfo } from '@cowprotocol/common-const'
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
 
 import { renderHook } from '@testing-library/react'
+import { useInjectedWidgetParams, useIsWidgetParamsPending } from 'entities/injectedWidget'
 
 import { useNavigate } from 'common/hooks/useNavigate'
 
 import { useLegacySetChainIdToUrl } from './useLegacySetChainIdToUrl'
 
 import { getDefaultTradeCurrenciesIds, useTradeNavigate, useTradeTypeInfoFromUrl } from '../modules/tradeNavigation'
+
+jest.mock('entities/injectedWidget', () => ({
+  useInjectedWidgetParams: jest.fn(),
+  useIsWidgetParamsPending: jest.fn(),
+}))
 
 jest.mock('common/hooks/useNavigate', () => ({
   useNavigate: jest.fn(),
@@ -20,6 +26,8 @@ jest.mock('../modules/tradeNavigation', () => ({
 }))
 
 const mockedUseNavigate = useNavigate as jest.MockedFunction<typeof useNavigate>
+const mockedUseInjectedWidgetParams = useInjectedWidgetParams as jest.MockedFunction<typeof useInjectedWidgetParams>
+const mockedUseIsWidgetParamsPending = useIsWidgetParamsPending as jest.MockedFunction<typeof useIsWidgetParamsPending>
 const mockedUseTradeNavigate = useTradeNavigate as jest.MockedFunction<typeof useTradeNavigate>
 const mockedUseTradeTypeInfoFromUrl = useTradeTypeInfoFromUrl as jest.MockedFunction<typeof useTradeTypeInfoFromUrl>
 const mockedGetDefaultTradeCurrenciesIds = getDefaultTradeCurrenciesIds as jest.MockedFunction<
@@ -46,6 +54,8 @@ describe('useLegacySetChainIdToUrl', () => {
     mockedUseTradeNavigate.mockReturnValue(tradeNavigate)
     mockedUseTradeTypeInfoFromUrl.mockReturnValue(null)
     mockedGetDefaultTradeCurrenciesIds.mockReturnValue(defaultCurrenciesIds)
+    mockedUseInjectedWidgetParams.mockReturnValue({})
+    mockedUseIsWidgetParamsPending.mockReturnValue(false)
   })
 
   afterEach(() => {
@@ -71,6 +81,30 @@ describe('useLegacySetChainIdToUrl', () => {
 
     expect(getDefaultTradeCurrenciesIds).toHaveBeenCalledWith(SupportedChainId.GNOSIS_CHAIN)
     expect(tradeNavigate).toHaveBeenCalledWith(SupportedChainId.GNOSIS_CHAIN, defaultCurrenciesIds)
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('keeps the URL of a widget locked to its chain', () => {
+    mockedUseInjectedWidgetParams.mockReturnValue({ lockChainId: true })
+    mockedUseTradeTypeInfoFromUrl.mockReturnValue({ tradeType: 'swap', route: '/swap' } as never)
+    setUrl('#/1/swap')
+
+    const { result } = renderHook(() => useLegacySetChainIdToUrl())
+    result.current(SupportedChainId.GNOSIS_CHAIN)
+
+    expect(tradeNavigate).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('keeps the URL while the widget params are pending', () => {
+    mockedUseIsWidgetParamsPending.mockReturnValue(true)
+    mockedUseTradeTypeInfoFromUrl.mockReturnValue({ tradeType: 'swap', route: '/swap' } as never)
+    setUrl('#/1/swap')
+
+    const { result } = renderHook(() => useLegacySetChainIdToUrl())
+    result.current(SupportedChainId.GNOSIS_CHAIN)
+
+    expect(tradeNavigate).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })
 

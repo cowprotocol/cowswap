@@ -21,6 +21,8 @@ type QuoteOrderParams = Pick<
  * raises `feeAmount`, and reduces after-fee sell/buy so the user's total sell stays the
  * same and the presented receive is worse by the missing fee.
  *
+ * An unverified quote has no simulation, so the orderbook already charged the full `gasLimit`.
+ *
  * Sell and buy may be zero or negative when that fee consumes the part. `sellAmount + feeAmount`
  * is still the user's part sell, and `gasAmount` still includes the hook gas. Callers must not
  * pass those non-positive amounts into `getQuoteAmountsAndCosts`.
@@ -28,10 +30,11 @@ type QuoteOrderParams = Pick<
 export function applyUnpricedHookGasToOrderParams<T extends QuoteOrderParams>(
   orderParams: T,
   preHooks: readonly CowHook[] | undefined,
+  isQuoteVerified: boolean,
 ): T {
   const hookGas = sumHookGasLimit(preHooks)
 
-  if (hookGas <= 0n || orderParams.kind !== OrderKind.SELL) {
+  if (!isQuoteVerified || hookGas <= 0n || orderParams.kind !== OrderKind.SELL) {
     return orderParams
   }
 

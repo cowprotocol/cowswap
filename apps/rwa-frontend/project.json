@@ -5,6 +5,12 @@
   "projectType": "application",
   "tags": [],
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun check --no-script -p apps/rwa-frontend/tsconfig.app.json"
+      }
+    },
     "test": {
       "executor": "@nx/jest:jest",
       "outputs": [
@@ -15,18 +21,8 @@
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": [
-        "{options.outputFile}"
-      ],
-      "options": {
-        "lintFilePatterns": [
-          "apps/rwa-frontend/**/*.{ts,tsx,js,jsx}"
-        ]
-      },
-      "dependsOn": [
-        "lint-fsd"
-      ]
+      "executor": "nx:run-commands",
+      "dependsOn": ["lint-fsd"]
     },
     "lint-fsd": {
       "executor": "nx:run-commands",

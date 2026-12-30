@@ -18,6 +18,7 @@ type OrderSummaryProps = {
   dstChainData?: ChainInfo
   children?: ReactElement | string
   customTemplate?: React.ComponentType<OrderSummaryTemplateProps>
+  as?: 'div' | 'p'
 } & (TradeAmounts | TokensAndAmounts)
 
 interface TokensAndAmounts {
@@ -28,7 +29,15 @@ interface TokensAndAmounts {
 }
 
 export function OrderSummary(props: OrderSummaryProps): ReactNode {
-  const { kind, children, customTemplate: CustomTemplateComponent, actionTitle, srcChainData, dstChainData } = props
+  const {
+    kind,
+    children,
+    customTemplate: CustomTemplateComponent,
+    actionTitle,
+    srcChainData,
+    dstChainData,
+    as: Root = 'div',
+  } = props
   const isSell = isSellOrder(kind)
   const isBridgeOrder = srcChainData && dstChainData && srcChainData.id !== dstChainData.id
 
@@ -64,9 +73,9 @@ export function OrderSummary(props: OrderSummaryProps): ReactNode {
   const Template = CustomTemplateComponent ?? (isSell ? SellForAtLeastTemplate : BuyForAtMostTemplate)
 
   return (
-    <div>
+    <Root>
       <Template {...templateProps} />
       {children}
-    </div>
+    </Root>
   )
 }

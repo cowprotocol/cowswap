@@ -72,16 +72,12 @@
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["apps/cowswap-frontend/**/*.{ts,tsx,js,jsx}"]
-      }
+      "executor": "nx:run-commands"
     },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsc --noEmit -p apps/cowswap-frontend/tsconfig.app.json"
+        "command": "bun check --no-script -p apps/cowswap-frontend/tsconfig.app.json"
       }
     },
     "serve-static": {

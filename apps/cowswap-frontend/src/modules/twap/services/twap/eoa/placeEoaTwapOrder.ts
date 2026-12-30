@@ -16,7 +16,7 @@ import {
   normalizeError,
   slowPromiseHandler,
 } from '@cowprotocol/common-utils'
-import { AccountAddress, isEvmChain, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { AccountAddress, isEvmChain, isStateGasChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { PermitHookData } from '@cowprotocol/permit-utils'
 import { ComposableCowPoller } from '@cowprotocol/sdk-composable'
@@ -50,6 +50,7 @@ import type { ComposableCowPollerSchedule } from '../../../composable-cow-poller
 import type { EoaTwapFlowUpdater } from '../../../hooks/useEoaTwapSigningStep'
 
 const DEFAULT_GAS_LIMIT = 2_000_000n
+const STATE_GAS_DEFAULT_GAS_LIMIT = 4_500_000n
 
 /** After this delay, swap the SubmitTwap UI step to SubmitTwapSlow if the receipt is still pending. */
 const SUBMIT_TWAP_SLOW_MS = 10_000
@@ -357,7 +358,7 @@ export async function placeEoaTwapOrder({
 
   eoaTwapDebugLog('Setup transaction', setupTx)
 
-  onSigningStep({ step: EoaTwapSigningSteps.TwapSign, phase: EoaTwapSigningPhase.Sign })
+  onSigningStep({ step: EoaTwapSigningSteps.TwapSign, phase: EoaTwapSigningPhase.Sign, startTime: twapOrder.startTime })
 
   const transaction = {
     to: setupTx.to as Hex,
@@ -368,7 +369,7 @@ export async function placeEoaTwapOrder({
   } satisfies SendTransactionParameters
   const gas = await estimateGasWithFallback(
     () => estimateGas(walletClient, transaction).then(calculateGasMargin),
-    DEFAULT_GAS_LIMIT,
+    isStateGasChain(chainId) ? STATE_GAS_DEFAULT_GAS_LIMIT : DEFAULT_GAS_LIMIT,
   )
   const setupTxHash = await walletClient.sendTransaction({ ...transaction, gas })
 

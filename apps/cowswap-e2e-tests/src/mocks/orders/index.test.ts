@@ -5,10 +5,10 @@ import { installCowProtocolApi } from '../cowProtocolApi'
 
 import { generateOrderId, installOrdersMock } from './index'
 
+import type { MockEthFlowTransactionHandle } from '../../support/mockEthFlowTransaction'
 import type { BalancesMock } from '../balances'
 import type { CowProtocolApiMock } from '../cowProtocolApi'
 import type { OrdersMock } from './index'
-import type { MockEthFlowTransactionHandle } from '../../support/mockEthFlowTransaction'
 import type { BrowserContext, Route } from '@playwright/test'
 
 const OWNER = `0x${'1'.repeat(40)}`

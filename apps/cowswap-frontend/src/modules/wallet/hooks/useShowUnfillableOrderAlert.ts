@@ -1,4 +1,4 @@
-import { OrderClass } from '@cowprotocol/cow-sdk'
+import { OrderClass } from '@cowprotocol/types'
 
 import { useGetPendingOrdersPermitValidityState, usePendingOrdersFillability } from 'modules/ordersTable'
 

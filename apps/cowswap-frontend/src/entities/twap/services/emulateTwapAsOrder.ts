@@ -21,8 +21,7 @@ export function emulateTwapAsOrder(item: TwapOrderItem): Omit<EnrichedOrder, 'se
 
   const sellAmount = sellAmountValue.toString()
 
-  const creationTime = new Date(item.executedDate || item.submissionDate)
-  const startTime = item.order.t0 ? item.order.t0 * 1000 : creationTime.getTime()
+  const startTime = item.order.t0 ? item.order.t0 * 1000 : Date.parse(item.executedDate || item.submissionDate)
   const expirationTime = new Date(startTime + t * n * 1000)
   const { executedSellAmount = '0', executedBuyAmount = '0', executedFee = '0' } = executionInfo?.info || {}
 
@@ -37,7 +36,7 @@ export function emulateTwapAsOrder(item: TwapOrderItem): Omit<EnrichedOrder, 'se
     buyAmount: buyAmount.toString(),
     kind: OrderKind.SELL,
     partiallyFillable: true,
-    creationDate: creationTime.toISOString(),
+    creationDate: new Date(startTime).toISOString(),
     class: OrderClass.LIMIT,
     owner: safeAddress,
     signature: '',

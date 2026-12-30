@@ -1,5 +1,6 @@
-import { OrderClass, OrderKind } from '@cowprotocol/cow-sdk'
+import { OrderKind } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
+import { OrderClass } from '@cowprotocol/types'
 
 import { Order } from 'legacy/state/orders/actions'
 

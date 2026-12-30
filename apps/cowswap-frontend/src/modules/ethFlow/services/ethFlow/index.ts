@@ -6,9 +6,9 @@ import {
   normalizeError,
   reportPlaceOrderWithExpiredQuote,
 } from '@cowprotocol/common-utils'
-import { areAddressesEqual, OrderClass, SigningScheme, SigningStepManager } from '@cowprotocol/cow-sdk'
+import { areAddressesEqual, SigningScheme, SigningStepManager } from '@cowprotocol/cow-sdk'
 import { Percent } from '@cowprotocol/currency'
-import { UiOrderType } from '@cowprotocol/types'
+import { OrderClass, UiOrderType } from '@cowprotocol/types'
 
 import { t } from '@lingui/core/macro'
 import { SigningSteps } from 'entities/trade'

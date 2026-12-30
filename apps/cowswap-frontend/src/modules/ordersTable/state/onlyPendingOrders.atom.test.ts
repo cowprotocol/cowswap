@@ -1,6 +1,7 @@
 import { createStore } from 'jotai'
 
-import { OrderClass, OrderKind, SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderKind, SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderClass } from '@cowprotocol/types'
 import { walletInfoAtom } from '@cowprotocol/wallet'
 
 import { OrderStatus } from 'legacy/state/orders/actions'

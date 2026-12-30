@@ -104,6 +104,25 @@ export function getOverviewTab(
   }
 }
 
+export function getUnavailableBridgeTab(): OrderTab {
+  return {
+    id: TabView.BRIDGE,
+    tab: (
+      <TabContent>
+        2. Bridge <StatusLabel status={BridgeStatus.UNKNOWN} />
+      </TabContent>
+    ),
+    content: (
+      <Notification
+        type="warn"
+        message="Bridge details for this order are not available from the bridge provider. The Swap tab shows its destination."
+        appendMessage={false}
+        closable={false}
+      />
+    ),
+  }
+}
+
 function isBridgingFromOrToMissing(crossChainOrder: Nullish<CrossChainOrder>): boolean {
   if (!crossChainOrder) {
     return false

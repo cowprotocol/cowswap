@@ -1,16 +1,14 @@
 import { encodeBase58 } from './base58'
 
 export interface SolanaStandardShimConfig {
-  /**
-   * AppKit groups a wallet's per-namespace connectors by name (`mergeMultiChainConnectors`), so
-   * passing the EVM shim's name here is what makes the two look like one dual-namespace wallet,
-   * and passing a different one is what makes them look like two single-family wallets.
-   */
+  /** AppKit groups connectors by name, so sharing the EVM shim's makes one dual-namespace wallet. */
   name: string
   icon: string
   address: string
   /** The 32 raw bytes behind `address` — `addInitScript` JSON-serializes its argument, so a `Uint8Array` would arrive as `{}`. */
   publicKey: number[]
+  /** Registering inside the iframe too would let the widget connect directly, past the host. */
+  topWindowOnly?: boolean
 }
 
 /** Bytes chosen only for determinism; nothing signs with them. */
@@ -28,16 +26,22 @@ export const E2E_SOLANA_WALLET_INFO = {
 } satisfies SolanaStandardShimConfig
 
 /**
- * Installed via `context.addInitScript(solanaStandardShim, cfg)` — the function is SERIALIZED into
- * the page, so it must not reference any imports or captured identifiers.
+ * SERIALIZED into the page by `addInitScript`, so it must reference no imports or captured
+ * identifiers.
  *
- * Registers a Wallet Standard wallet, which is how AppKit's Solana adapter discovers wallets
- * (`watchStandard` -> `@wallet-standard/app`), the way `injectedShim` registers an EIP-6963 one for
- * the EVM adapter. The feature set is the minimum `isWalletAdapterCompatibleStandardWallet`
- * accepts: `standard:connect`, `standard:events` and one of the two Solana signing features —
- * anything less and the wallet is filtered out before AppKit ever sees it.
+ * Registers the Wallet Standard wallet AppKit's Solana adapter discovers, as `injectedShim` does
+ * over EIP-6963 for the EVM one. The feature set is the minimum
+ * `isWalletAdapterCompatibleStandardWallet` accepts; anything less is filtered out before AppKit
+ * sees it. Signing goes to the `__e2eSolanaWalletSign` binding, and is refused loudly without one.
  */
+// eslint-disable-next-line max-lines-per-function
 export function solanaStandardShim(cfg: SolanaStandardShimConfig): void {
+  if (cfg.topWindowOnly && window.top !== window.self) return
+
+  interface SignTransactionInput {
+    transaction: Uint8Array
+  }
+
   const listeners = new Set<(properties: { accounts?: unknown[] }) => void>()
   const account = {
     address: cfg.address,
@@ -48,10 +52,40 @@ export function solanaStandardShim(cfg: SolanaStandardShimConfig): void {
     icon: cfg.icon,
   }
 
+  // Wallet Standard wallets expose no accounts until `connect()` resolves, and AppKit reads
+  // `wallet.accounts[0]` straight afterwards — starting populated would mask a broken connect.
   let accounts: (typeof account)[] = []
 
   function notify(): void {
     listeners.forEach((listener) => listener({ accounts }))
+  }
+
+  function toBase64(bytes: Uint8Array): string {
+    let binary = ''
+    bytes.forEach((byte) => {
+      binary += String.fromCharCode(byte)
+    })
+
+    return btoa(binary)
+  }
+
+  function requireSigningBridge(): (transactionsBase64: string[]) => Promise<string[]> {
+    const bridge = (window as never as { __e2eSolanaWalletSign?(transactionsBase64: string[]): Promise<string[]> })
+      .__e2eSolanaWalletSign
+
+    if (!bridge) throw new Error('E2E Solana wallet cannot sign: no secret key was configured for it')
+
+    return bridge
+  }
+
+  async function signTransaction(
+    ...inputs: readonly SignTransactionInput[]
+  ): Promise<readonly { signedTransaction: Uint8Array }[]> {
+    const signed = await requireSigningBridge()(inputs.map((input) => toBase64(input.transaction)))
+
+    return signed.map((signedBase64) => ({
+      signedTransaction: Uint8Array.from(atob(signedBase64), (character) => character.charCodeAt(0)),
+    }))
   }
 
   const wallet = {
@@ -68,6 +102,7 @@ export function solanaStandardShim(cfg: SolanaStandardShimConfig): void {
         connect: async () => {
           accounts = [account]
           notify()
+
           return { accounts }
         },
       },
@@ -88,22 +123,26 @@ export function solanaStandardShim(cfg: SolanaStandardShimConfig): void {
           return () => listeners.delete(listener)
         },
       },
-      // Never exercised by the switching tests — present because the compatibility check above
-      // rejects a wallet without it, and because a test that did sign should fail loudly.
       'solana:signTransaction': {
         version: '1.0.0',
         supportedTransactionVersions: ['legacy', 0],
-        signTransaction: async () => {
-          throw new Error('E2E Solana wallet cannot sign')
-        },
+        signTransaction,
       },
+      // Nothing drives this yet; it exists because the compatibility check above rejects a wallet
+      // without one of the two signing features, and signTransaction is the one tests use.
       'solana:signMessage': {
         version: '1.0.0',
         signMessage: async () => {
-          throw new Error('E2E Solana wallet cannot sign')
+          throw new Error('E2E Solana wallet cannot sign messages')
         },
       },
     },
+  }
+
+  // Lets a spec drop the wallet mid-test, the way a user disconnecting in their extension would.
+  ;(window as never as { __e2eSolanaWalletDisconnect(): void }).__e2eSolanaWalletDisconnect = () => {
+    accounts = []
+    notify()
   }
 
   // The two halves of the Wallet Standard handshake: the event covers an app that is already

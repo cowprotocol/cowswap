@@ -9,6 +9,7 @@ import { useAreThereTokensWithSameSymbol, useDoesSymbolResolveToToken } from '@c
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { isBridgeSourceChainSupported, useBridgeSupportedNetworks } from 'entities/bridgeProvider'
+import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { Field } from 'legacy/state/types'
 
@@ -42,6 +43,7 @@ export type StateUpdateCallback = (nextState: Partial<ExtendedTradeRawState>) =>
 // eslint-disable-next-line max-lines-per-function,complexity
 export function useNavigateOnCurrencySelection(enableSellEqBuy = false): CurrencySelectionCallback {
   const { chainId } = useWalletInfo()
+  const { lockChainId, chainId: lockedChainId } = useInjectedWidgetParams()
   const { inputCurrency, outputCurrency, orderKind } = useDerivedTradeState() || {}
   const { state: tradeRawState } = useTradeState()
   const navigate = useTradeNavigate()
@@ -78,7 +80,7 @@ export function useNavigateOnCurrencySelection(enableSellEqBuy = false): Currenc
 
   return useCallback(
     // TODO: Reduce function complexity by extracting logic
-    // eslint-disable-next-line complexity
+    /* eslint-disable complexity */
     (
       field: Field,
       currency: Currency | null,
@@ -94,6 +96,10 @@ export function useNavigateOnCurrencySelection(enableSellEqBuy = false): Currenc
       const targetChainId = currency?.chainId || chainId
       const targetChainMismatch = targetChainId !== chainId
       const isInputField = field === Field.INPUT
+
+      if (lockChainId && isInputField && currency && lockedChainId !== null && currency.chainId !== lockedChainId) {
+        return
+      }
 
       const targetInputCurrency = isInputField ? currency : (inputCurrency ?? lastKnownInputCurrencyRef.current)
       const targetOutputCurrency = isInputField ? outputCurrency : currency
@@ -174,10 +180,13 @@ export function useNavigateOnCurrencySelection(enableSellEqBuy = false): Currenc
       })
 
       navigate(nextChainId, currencyIds, searchParams)
+      /* eslint-enable complexity */
     },
     [
       navigate,
       chainId,
+      lockChainId,
+      lockedChainId,
       orderKind,
       inputCurrency,
       lastKnownInputCurrencyRef,

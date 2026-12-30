@@ -3,6 +3,8 @@ import { SupportedChainId } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount, Token } from '@cowprotocol/currency'
 import { UiOrderType } from '@cowprotocol/types'
 
+import { emitPostedOrderEvent } from 'modules/orders'
+
 import { safeBundleEthFlow } from './safeBundleEthFlow'
 
 import { SafeBundleFlowContext, TradeFlowContext } from '../../types/TradeFlowContext'
@@ -59,7 +61,11 @@ describe('safeBundleEthFlow - Send analytics payload', () => {
     orderToSign: {},
   })
 
-  function buildTradeContext(quoteId: number | undefined, allowsOffchainSigning: boolean): TradeFlowContext {
+  function buildTradeContext(
+    quoteId: number | undefined,
+    allowsOffchainSigning: boolean,
+    isSafeWallet: boolean,
+  ): TradeFlowContext {
     return {
       context: { chainId: SupportedChainId.MAINNET, inputAmount, outputAmount },
       callbacks: { closeModals: jest.fn(), dispatch: jest.fn(), addBridgeOrder: jest.fn() },
@@ -79,7 +85,7 @@ describe('safeBundleEthFlow - Send analytics payload', () => {
         kind: 'sell',
         appData: { fullAppData: '{}', doc: {} },
         validTo: 1700000000,
-        isSafeWallet: true,
+        isSafeWallet,
         allowsOffchainSigning,
         quoteId,
       },
@@ -96,9 +102,13 @@ describe('safeBundleEthFlow - Send analytics payload', () => {
     maximumSendSellAmount: inputAmount,
   } as unknown as SafeBundleFlowContext
 
-  function run(quoteId: number | undefined, allowsOffchainSigning: boolean): Promise<void | boolean> {
+  function run(
+    quoteId: number | undefined,
+    allowsOffchainSigning: boolean,
+    isSafeWallet = true,
+  ): Promise<void | boolean> {
     return safeBundleEthFlow(
-      buildTradeContext(quoteId, allowsOffchainSigning),
+      buildTradeContext(quoteId, allowsOffchainSigning, isSafeWallet),
       safeBundleContext,
       { priceImpact: undefined } as never,
       jest.fn().mockResolvedValue(true),
@@ -122,5 +132,11 @@ describe('safeBundleEthFlow - Send analytics payload', () => {
     expect(analytics.wrapApproveAndPresign).toHaveBeenCalledWith(
       expect.objectContaining({ quoteId: 123, allowsOffchainSigning: false }),
     )
+  })
+
+  it.each([true, false])('reports whether a Safe placed the order: %s', async (isSafeWallet) => {
+    await run(123, false, isSafeWallet)
+
+    expect(emitPostedOrderEvent).toHaveBeenCalledWith(expect.objectContaining({ isSafeWallet }))
   })
 })

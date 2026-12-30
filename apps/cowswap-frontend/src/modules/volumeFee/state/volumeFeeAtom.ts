@@ -1,7 +1,7 @@
 import { atom } from 'jotai'
 
 import { getCurrencyAddress } from '@cowprotocol/common-utils'
-import { getAddressKey, isSolanaChain } from '@cowprotocol/cow-sdk'
+import { getAddressKey } from '@cowprotocol/cow-sdk'
 import { walletInfoAtom } from '@cowprotocol/wallet'
 import { resolveFlexibleConfig } from '@cowprotocol/widget-lib'
 
@@ -12,6 +12,7 @@ import { derivedTradeStateAtom, tradeTypeAtom } from 'modules/trade'
 import { tradeQuotesAtom } from 'modules/tradeQuote'
 
 import { TradeTypeToWidgetTradeTypeMap } from 'common/modules/tradeNavigation'
+import { getAddressValidationStrategy } from 'common/utils/addressValidation/addressValidationStrategy'
 import { getBridgeIntermediateTokenAddress } from 'common/utils/getBridgeIntermediateTokenAddress'
 
 import { isCorrelatedTrade } from './isCorrelatedTrade'
@@ -63,16 +64,13 @@ const widgetPartnerFeeAtom = atom<VolumeFee | undefined>((get) => {
     return undefined
   }
 
-  // `getSolanaQuote` never forwards a partner fee to the SDK, so nothing collects one on Solana.
-  // Resolving it here anyway would put a fee row in front of the user that no order charges.
-  if (isSolanaChain(chainId)) {
-    return undefined
-  }
-
   const bps = resolveFlexibleConfig(partnerFee.bps, chainId, TradeTypeToWidgetTradeTypeMap[tradeType])
   const recipient = resolveFlexibleConfig(partnerFee.recipient, chainId, TradeTypeToWidgetTradeTypeMap[tradeType])
 
   if (!bps || !recipient) return undefined
+
+  // A recipient from the other address family can't be paid, and the Solana order book rejects it.
+  if (!getAddressValidationStrategy(chainId).isValidAddress(recipient)) return undefined
 
   return {
     volumeBps: bps,

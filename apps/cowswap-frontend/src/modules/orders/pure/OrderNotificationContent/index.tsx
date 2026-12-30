@@ -4,6 +4,7 @@ import { shortenOrderId } from '@cowprotocol/common-utils'
 import { ChainInfo } from '@cowprotocol/cow-sdk'
 import { ToastMessageType } from '@cowprotocol/events'
 import { UiOrderType } from '@cowprotocol/types'
+import { SimpleStyledText } from '@cowprotocol/ui'
 
 import { Trans } from '@lingui/react/macro'
 
@@ -50,14 +51,16 @@ export function OrderNotificationContent({
   const ref = useToastRenderRef(orderInfo.orderUid, messageType, orderInfo.orderType)
 
   const content = (
-    <div ref={ref}>
-      <strong>{title}</strong>
-      <br />
+    <SimpleStyledText ref={ref} $spacing="tight">
+      <p>
+        <strong>{title}</strong>
+      </p>
       <p>
         <Trans>Order</Trans> <strong>{shortenOrderId(orderInfo.orderUid)}</strong>:
       </p>
       {children || (
         <OrderSummary
+          as="p"
           actionTitle={actionTitle}
           customTemplate={customTemplate}
           kind={orderInfo.kind}
@@ -67,9 +70,9 @@ export function OrderNotificationContent({
           dstChainData={dstChainData}
         />
       )}
-      {!hideReceiver && <ReceiverInfo receiver={orderInfo.receiver} owner={orderInfo.owner} />}
+      {!hideReceiver && <ReceiverInfo as="p" receiver={orderInfo.receiver} owner={orderInfo.owner} />}
       {bottomContent}
-    </div>
+    </SimpleStyledText>
   )
 
   if (skipExplorerLink) {

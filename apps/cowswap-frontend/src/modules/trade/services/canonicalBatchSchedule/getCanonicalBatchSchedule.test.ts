@@ -170,6 +170,10 @@ describe('mapCanonicalBatchSchedule', () => {
       { nextBatch: 1_700_000_240, nextBatchValidTo: 1_700_000_900 },
       { nextBatch: 1_700_000_240, nextBatchValidTo: 1_700_000_900, intervalSeconds: 0 },
       { nextBatch: 1_700_000_240, nextBatchValidTo: 1_700_000_900, intervalSeconds: -300 },
+      { nextBatch: 1_700_000_240.5, nextBatchValidTo: 1_700_000_900, intervalSeconds: 300 },
+      { nextBatch: 1_700_000_240, nextBatchValidTo: 1_700_000_900.5, intervalSeconds: 300 },
+      { nextBatch: 1_700_000_240, nextBatchValidTo: 1_700_000_900, intervalSeconds: 300.5 },
+      { nextBatch: Infinity, nextBatchValidTo: 1_700_000_900, intervalSeconds: 300 },
     ]
 
     for (const body of invalidBodies) {

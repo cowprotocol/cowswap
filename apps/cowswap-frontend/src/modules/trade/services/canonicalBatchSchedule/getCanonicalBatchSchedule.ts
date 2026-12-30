@@ -9,14 +9,14 @@ const CANONICAL_BATCH_SCHEDULE_PATH = '/api/v1/canonical_batch_schedule'
 /** Hung `fetch` never rejects, so this bounds the request. */
 export const CANONICAL_BATCH_SCHEDULE_REQUEST_TIMEOUT_MS = 10_000
 
-const unixSecondsSchema = z.number().finite()
+const unixSecondsSchema = z.number().int()
 
 /** Orderbook fields we keep; extra JSON keys such as `secondsUntilNextBatch` are stripped. */
 const canonicalBatchScheduleSchema = z.object({
   nextBatch: unixSecondsSchema,
   /** Earliest signed `validTo` that still clears the next canonical batch, including a skipped one and accounting for min validity. */
   nextBatchValidTo: unixSecondsSchema,
-  intervalSeconds: z.number().finite().positive(),
+  intervalSeconds: z.number().int().positive(),
 })
 
 /** Canonical batch used as the countdown and as the `validTo` anchor. */

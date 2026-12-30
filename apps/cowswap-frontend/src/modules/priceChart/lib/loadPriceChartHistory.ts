@@ -53,3 +53,18 @@ export async function toMarketCapBars(
     open: bar.open * supply,
   }))
 }
+
+export function toPriceRatioBars(baseBars: Candle[], quoteBars: Candle[]): Candle[] {
+  const quoteByTimestamp = new Map(quoteBars.map((bar) => [bar.timestamp, bar]))
+
+  return baseBars.flatMap((base) => {
+    const quote = quoteByTimestamp.get(base.timestamp)
+    if (!quote) return []
+
+    const close = base.close / quote.close
+
+    return Number.isFinite(close) && close > 0
+      ? [{ timestamp: base.timestamp, open: close, high: close, low: close, close }]
+      : []
+  })
+}

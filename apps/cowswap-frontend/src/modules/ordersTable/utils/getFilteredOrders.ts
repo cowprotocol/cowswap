@@ -1,6 +1,6 @@
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
 
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
 
 import { isOrderFilled } from 'utils/orderUtils/isOrderFilled'
 import { isPartiallyFilled } from 'utils/orderUtils/isPartiallyFilled'

@@ -1,5 +1,56 @@
 # Changelog
 
+## [4.3.0](https://github.com/cowprotocol/cowswap/compare/wallet-v4.2.2...wallet-v4.3.0) (2026-12-25)
+
+### Minor Changes
+
+- feat(widget): support Solana in dapp mode via a host-provided wallet (#8706)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- fix(wallet): restore a Solana wallet when the url has no chain (#8861)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/common-hooks@4.2.1
+  - @cowprotocol/common-utils@4.2.0
+  - @cowprotocol/core@4.1.3
+  - @cowprotocol/currency@2.2.2
+  - @cowprotocol/ens@4.1.3
+  - @cowprotocol/types@5.1.3
+  - @cowprotocol/ui@4.3.1
+  - @cowprotocol/iframe-transport@2.4.0
+  - @cowprotocol/reown-utils@3.13.3
+
+## [4.2.2](https://github.com/cowprotocol/cowswap/compare/wallet-v4.2.1...wallet-v4.2.2) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-hooks@4.2.0
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/core@4.1.2
+  - @cowprotocol/currency@2.2.1
+  - @cowprotocol/ens@4.1.2
+  - @cowprotocol/types@5.1.2
+  - @cowprotocol/ui@4.3.0
+  - @cowprotocol/iframe-transport@2.3.21
+
+## [4.2.1](https://github.com/cowprotocol/cowswap/compare/wallet-v4.2.0...wallet-v4.2.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.16.0
+  - @cowprotocol/ui@4.2.1
+
 ## [4.2.0](https://github.com/cowprotocol/cowswap/compare/wallet-v4.1.0...wallet-v4.2.0) (2026-12-15)
 
 ### Minor Changes

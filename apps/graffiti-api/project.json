@@ -22,14 +22,14 @@
       "executor": "nx:run-commands",
       "options": {
         "cwd": "apps/graffiti-api",
-        "command": "tsc -p tsconfig.json --noEmit"
+        "command": "bun check --no-script -p tsconfig.json"
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": [
-        "{options.outputFile}"
-      ]
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun lint --no-script --no-native-plugin-rules 'apps/graffiti-api'"
+      }
     },
     "test": {
       "executor": "nx:run-commands",

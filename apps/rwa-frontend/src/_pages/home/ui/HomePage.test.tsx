@@ -97,6 +97,10 @@ const ASSETS_PAGE: RwaAssetsPage = {
   issuers: ['Ondo', 'xStocks'],
   chainIds: [1],
   degraded: false,
+  marketsDegraded: false,
+  tokenMarketsDegraded: false,
+  marketsRetryAt: null,
+  tokenMarketsRetryAt: null,
 }
 
 const DEGRADED_ASSETS_PAGE: RwaAssetsPage = {
@@ -105,6 +109,8 @@ const DEGRADED_ASSETS_PAGE: RwaAssetsPage = {
   total: 0,
   totalPages: 0,
   degraded: true,
+  marketsDegraded: true,
+  tokenMarketsDegraded: true,
 }
 
 interface RenderHomePageOptions {
@@ -446,6 +452,33 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Losers' }))
 
     expect(screen.getByText('No losers in the last 24 hours')).toBeTruthy()
+  })
+
+  it('labels retained overview totals as outdated', async () => {
+    mockApi({ ...OVERVIEW, degraded: true })
+    renderHomePage()
+
+    const totals = await screen.findByRole('region', { name: 'Market overview' })
+
+    expect(await within(totals).findByText('Market data may be outdated')).toBeTruthy()
+    expect(within(totals).getByText('Last load')).toBeTruthy()
+    expect(within(totals).queryByText('Today')).toBeNull()
+  })
+
+  it('labels retained volume as outdated when market cap is missing', async () => {
+    mockApi({
+      ...OVERVIEW,
+      totals: { ...OVERVIEW.totals, marketCap: null },
+      degraded: true,
+    })
+    renderHomePage()
+
+    const totals = await screen.findByRole('region', { name: 'Market overview' })
+
+    expect(await within(totals).findByText('Market data may be outdated')).toBeTruthy()
+    expect(within(totals).getByText('Last load')).toBeTruthy()
+    expect(within(totals).queryByText('Today')).toBeNull()
+    expect(within(totals).getByText('$29M')).toBeTruthy()
   })
 
   it('shows dashes for null totals', async () => {

@@ -1,6 +1,8 @@
 import { COW_TOKEN_TO_CHAIN, NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 
-import { Order, OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
+
+import { Order } from 'legacy/state/orders/actions'
 
 import { isOrderCancellable } from './isOrderCancellable'
 

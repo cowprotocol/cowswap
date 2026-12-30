@@ -1,4 +1,4 @@
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
 
 /**
  * A still-open order (or open part) is effectively unfillable when the Safe's ComposableCoW

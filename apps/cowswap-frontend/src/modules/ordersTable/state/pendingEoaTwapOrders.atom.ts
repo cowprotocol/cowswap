@@ -1,6 +1,6 @@
 import { atom } from 'jotai'
 
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
 
 import { emulatedTwapOrdersAtom } from 'modules/twap/state/emulatedTwapOrdersAtom'
 

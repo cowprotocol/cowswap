@@ -23,7 +23,7 @@ export function MarketOverview(): ReactNode {
 
   return (
     <div className={styles.grid}>
-      <MarketTotalsCard overview={data} />
+      <MarketTotalsCard overview={data} degraded={degraded} />
       <MostTradedCard items={data?.mostTraded} degraded={degraded} />
       <TopMoversCard gainers={data?.gainers} losers={data?.losers} degraded={degraded} />
     </div>

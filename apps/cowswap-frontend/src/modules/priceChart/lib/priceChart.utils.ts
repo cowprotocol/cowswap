@@ -27,22 +27,23 @@ export function formatPercentageChange(change: number, locale: string): string {
   })
 }
 
-export function formatPriceChartValue(value: number, locale: string): string {
+export function formatPriceChartValue(value: number, locale: string, quoteSymbol?: string): string {
   const absoluteValue = Math.abs(value)
   const isCompact = absoluteValue >= 1_000_000
   const usesSignificantDigits = absoluteValue > 0 && absoluteValue < 1
 
-  return formatLocaleNumber({
+  const formatted = formatLocaleNumber({
     fixedDecimals: usesSignificantDigits ? undefined : FIAT_PRECISION,
     locale,
     number: value,
     options: {
-      currency: 'USD',
+      currency: quoteSymbol ? undefined : 'USD',
       notation: isCompact ? 'compact' : 'standard',
-      style: 'currency',
+      style: quoteSymbol ? 'decimal' : 'currency',
     },
     sigFigs: usesSignificantDigits ? 4 : undefined,
   })
+  return quoteSymbol ? `${formatted} ${quoteSymbol}` : formatted
 }
 
 export function getPriceChartPriceFormat(bars: Candle[]): PriceFormatBuiltIn {

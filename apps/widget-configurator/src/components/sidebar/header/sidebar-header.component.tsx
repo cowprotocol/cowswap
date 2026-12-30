@@ -16,9 +16,16 @@ export interface SidebarHeaderProps {
   widgetMode: WidgetMode
   baseUrl: string
   sdkVersion: WidgetSdkVersion
+  isSolanaSelectable: boolean
 }
 
-export function SidebarHeader({ themeMode, widgetMode, baseUrl, sdkVersion }: SidebarHeaderProps): ReactNode {
+export function SidebarHeader({
+  themeMode,
+  widgetMode,
+  baseUrl,
+  sdkVersion,
+  isSolanaSelectable,
+}: SidebarHeaderProps): ReactNode {
   const brandColor = BRAND_COLOR[themeMode]
 
   return (
@@ -68,9 +75,16 @@ export function SidebarHeader({ themeMode, widgetMode, baseUrl, sdkVersion }: Si
       </Box>
 
       {widgetMode !== 'standalone' && (
-        <Box sx={{ mt: '16px' }}>
+        // Keyed by the namespace: AppKit subscribes to the account state in `firstUpdated` for
+        // whichever one the element had then, and never re-subscribes, so toggling Solana on a
+        // mounted header would leave the button watching the family it no longer connects.
+        <Box key={isSolanaSelectable ? 'any-namespace' : 'eip155'} sx={{ mt: '16px' }}>
+          {/* AppKit filters its wallet list by this and skips the "Select Chain" step. Without it a
+              widget that does not offer Solana still lets the user connect a Solana wallet here, and
+              the host then carries that wallet into the EVM namespace to lend it to the widget — so
+              the choice is taken back a moment after it is made. */}
           {/* @ts-ignore */}
-          <appkit-button />
+          <appkit-button namespace={isSolanaSelectable ? undefined : 'eip155'} />
         </Box>
       )}
     </Box>

@@ -17,11 +17,14 @@ import { Tooltip } from '@/shared/ui/tooltip'
 interface MarketTotalsCardProps {
   /** `undefined` while loading */
   overview: RwaMarketOverview | undefined
+  degraded: boolean
 }
 
-export function MarketTotalsCard({ overview }: MarketTotalsCardProps): ReactNode {
+export function MarketTotalsCard({ overview, degraded }: MarketTotalsCardProps): ReactNode {
   const isHydrated = useIsHydrated()
   const refTime = isHydrated && overview?.updatedAt ? formatRefTime(overview.updatedAt) : null
+  const showRetainedTotals =
+    Boolean(overview) && degraded && (overview?.totals.marketCap !== null || overview?.totals.volume24h !== null)
 
   return (
     <section className={styles.card} aria-labelledby="market-totals-title">
@@ -66,10 +69,11 @@ export function MarketTotalsCard({ overview }: MarketTotalsCardProps): ReactNode
       </div>
       <div className={styles.axis}>
         <span>7 days ago</span>
-        <span>Today</span>
+        <span>{showRetainedTotals ? 'Last load' : 'Today'}</span>
       </div>
       <footer className={styles.cardFooter}>
         {overview?.tradingTime && isHydrated && <MarketStatus tradingTime={overview.tradingTime} />}
+        {showRetainedTotals && <span role="status">Market data may be outdated</span>}
         {refTime && <span>Ref. {refTime}</span>}
       </footer>
     </section>

@@ -190,6 +190,16 @@ describe('validateTradeForm - xStock logic', () => {
     expect(result).toEqual([TradeFormValidation.XstockMinimumTradeSize])
   })
 
+  test('returns WidgetParamsPending while widget params have not arrived', () => {
+    const context = {
+      ...baseContext,
+      isWidgetParamsPending: true,
+      isProviderNetworkUnsupported: false,
+    } as unknown as TradeFormValidationContext
+
+    expect(validateTradeForm(context)).toEqual([TradeFormValidation.WidgetParamsPending])
+  })
+
   test('prioritizes pending CAPTCHA over wallet connection', () => {
     const context = {
       ...baseContext,

@@ -1,5 +1,54 @@
 # Changelog
 
+## [5.3.0](https://github.com/cowprotocol/cowswap/compare/explorer-v5.2.2...explorer-v5.3.0) (2026-12-25)
+
+### Minor Changes
+
+- feat(twap): align start to cannonical batch (#8848)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- fix(explorer): drop ETH from the search address placeholder (#8857)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.3
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/common-hooks@4.2.1
+  - @cowprotocol/common-utils@4.2.0
+  - @cowprotocol/core@4.1.3
+  - @cowprotocol/types@5.1.3
+  - @cowprotocol/ui@4.3.1
+  - @cowprotocol/hook-dapp-lib@2.5.10
+
+## [5.2.2](https://github.com/cowprotocol/cowswap/compare/explorer-v5.2.1...explorer-v5.2.2) (2026-12-21)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: remove default p margin, initially left outside the CSS reset (#8083)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.2
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-hooks@4.2.0
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/core@4.1.2
+  - @cowprotocol/types@5.1.2
+  - @cowprotocol/ui@4.3.0
+  - @cowprotocol/hook-dapp-lib@2.5.9
+
+## [5.2.1](https://github.com/cowprotocol/cowswap/compare/explorer-v5.2.0...explorer-v5.2.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/ui@4.2.1
+
 ## [5.2.0](https://github.com/cowprotocol/cowswap/compare/explorer-v5.1.0...explorer-v5.2.0) (2026-12-15)
 
 ### Minor Changes

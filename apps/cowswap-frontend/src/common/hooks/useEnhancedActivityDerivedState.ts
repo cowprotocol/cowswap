@@ -22,11 +22,11 @@ export function useEnhancedActivityDerivedState(
   const isBridgeOrder = order && getIsBridgeOrder(order)
 
   // Only fetch bridge context for bridge orders
-  const { swapAndBridgeContext, isLoading: isBridgeDataLoading } = useSwapAndBridgeContext(
-    chainId,
-    isBridgeOrder ? order : undefined,
-    undefined,
-  )
+  const {
+    swapAndBridgeContext,
+    isLoading: isBridgeDataLoading,
+    isBridgeDataUnavailable,
+  } = useSwapAndBridgeContext(chainId, isBridgeOrder ? order : undefined, undefined)
 
   return useMemo(() => {
     // For non-bridge orders, return original state
@@ -44,6 +44,11 @@ export function useEnhancedActivityDerivedState(
         isPending: false,
         isLoading: true, // Custom flag to indicate loading state
       }
+    }
+
+    // The bridge provider has no data for this order (Bungee drops orders after a few months), so keep the swap status
+    if (isBridgeDataUnavailable) {
+      return activityDerivedState
     }
 
     // For bridge orders without bridge context, we need to be more careful:
@@ -78,5 +83,11 @@ export function useEnhancedActivityDerivedState(
       isPending,
       isLoading: false,
     }
-  }, [activityDerivedState, swapAndBridgeContext?.bridgingStatus, isBridgeDataLoading, isBridgeOrder])
+  }, [
+    activityDerivedState,
+    swapAndBridgeContext?.bridgingStatus,
+    isBridgeDataLoading,
+    isBridgeDataUnavailable,
+    isBridgeOrder,
+  ])
 }

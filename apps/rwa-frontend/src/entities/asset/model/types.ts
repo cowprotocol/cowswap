@@ -230,10 +230,17 @@ export interface RwaAssetResponse extends RwaAssetWithMarket, DegradableResponse
 /** Assets requested by ticker over as many `/assets` pages as needed */
 export interface RwaAssetsByTickers extends DegradableResponse {
   items: RwaAssetListItem[]
+  /** `/rwas/markets` failed, so asset prices are missing or from the last successful load */
+  marketsDegraded: boolean
+  /** `/coins/markets` failed, so token prices are missing or from the last successful load */
+  tokenMarketsDegraded: boolean
+  /** ISO 8601, when `/rwas/markets` can be retried. `null` when it can be retried now */
+  marketsRetryAt: string | null
+  /** ISO 8601, when `/coins/markets` can be retried. `null` when it can be retried now */
+  tokenMarketsRetryAt: string | null
 }
 
-export interface RwaAssetsPage extends DegradableResponse {
-  items: RwaAssetListItem[]
+export interface RwaAssetsPage extends RwaAssetsByTickers {
   page: number
   pageSize: number
   total: number

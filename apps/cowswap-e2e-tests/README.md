@@ -165,7 +165,7 @@ for the mechanics and gotchas behind each:
 | Token lists | `mocks.tokenLists` | Empty by default; `setListForChain(chainId, list)`. |
 | LaunchDarkly feature flags | `mocks.launchDarkly` | Can't be mocked over HTTP at all — routed through `window.__COWSWAP_E2E_FEATURE_FLAGS__` instead. Only relevant to cross-chain specs today. |
 | Safe iframe context | `mocks.safeSdk` | Simulates the app running embedded in a Safe iframe. |
-| Bungee / Near Intents bridge APIs | `mocks.bungee` / `mocks.nearIntents` | Cross-chain-swap specs only. |
+| Near Intents bridge API | `mocks.nearIntents` | Cross-chain-swap specs only. |
 | ERC-20 `approve()` preflight simulation, `eth_estimateGas`, `eth_getCode`, `eth_blockNumber`, `eth_getTransactionCount` | installed globally, no handle | Real, host-agnostic RPC calls the app fires regardless of what a test is checking — mocked unconditionally so nothing has to think about them. |
 
 `window.__COWSWAP_E2E__` is a separate, unrelated flag (a plain boolean, set by the `mocks`

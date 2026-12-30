@@ -16,6 +16,7 @@ import type { OrderTabId } from 'entities/routes/routes.atom'
 export type AlternativeOrderModalContext = { showAlternativeOrderModal: Command; isEdit: boolean } | null
 
 export interface OrderActions {
+  /** Null when the order can't be cancelled individually; see `useGetShowCancellationModal`. */
   getShowCancellationModal: (order: ParsedOrder) => UseCancelOrderReturn
   /** Null unless the order was cancelled before it expired and still holds rent the owner can take back. */
   getReclaimRent: (order: ParsedOrder) => Command | null

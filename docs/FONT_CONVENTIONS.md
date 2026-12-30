@@ -1,7 +1,7 @@
 ---
 author: agents
 status: normative
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-18
 source_of_truth_scope: typography tokens, font mixin usage, SimpleStyledText prose spacing, and Studio Feixen brand allowlist for CoW Swap + libs/ui
 ---
 
@@ -23,6 +23,7 @@ Global styles reset `p` margin to `0` (with headings). Do not rely on browser de
   </SimpleStyledText>
   ```
 - `$spacing`: omit or use `"tight"` (8px, default) for compact surfaces such as tooltips; use `"wide"` (16px) for body/help copy in cards, modals, and alerts.
+- Links (`a`) inside `SimpleStyledText` are underlined. The underline is removed on hover.
 - `SHOULD` extend `SimpleStyledText` (or nest it) when a surface needs local layout; `MUST NOT` reintroduce broad descendant `p { margin: … }` rules that fight `SimpleStyledText`'s reset, and prefer direct-child or local selectors when a one-off margin is required.
 - Single labels, amounts, and one-line captions do not need `SimpleStyledText`; use `font()` and explicit margins on those elements.
 - Do not drive-by-migrate existing bare `<p>` stacks unless the task already touches that markup or spacing.

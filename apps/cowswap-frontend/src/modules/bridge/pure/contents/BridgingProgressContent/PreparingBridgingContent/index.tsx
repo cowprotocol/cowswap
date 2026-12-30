@@ -15,10 +15,12 @@ const Wrapper = styled.div`
 
 interface PreparingBridgingContentProps {
   overview: SwapAndBridgeOverview
+  isUnavailable?: boolean
 }
 
 export function PreparingBridgingContent({
   overview: { targetRecipient, targetCurrency },
+  isUnavailable,
 }: PreparingBridgingContentProps): ReactNode {
   return (
     <>
@@ -27,9 +29,13 @@ export function PreparingBridgingContent({
         withTimelineDot
         label={
           <Wrapper>
-            <Trans>
-              Loading bridge data <AnimatedEllipsis isVisible />
-            </Trans>
+            {isUnavailable ? (
+              <Trans>Bridge status unavailable</Trans>
+            ) : (
+              <Trans>
+                Loading bridge data <AnimatedEllipsis isVisible />
+              </Trans>
+            )}
           </Wrapper>
         }
       >

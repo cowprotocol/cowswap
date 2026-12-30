@@ -2,7 +2,7 @@ import { useAtom, useAtomValue } from 'jotai'
 import { ReactNode, useCallback, useEffect, useRef } from 'react'
 
 import { useCountdown } from '@cowprotocol/common-hooks'
-import { formatApproximateBatchCountdown, formatBatchCountdown } from '@cowprotocol/common-utils'
+import { formatBatchCountdown } from '@cowprotocol/common-utils'
 
 import { plural } from '@lingui/core/macro'
 
@@ -42,7 +42,6 @@ export function WaitAndSaveRowContainer(): ReactNode {
   const { value: protocolFeeUsd, isLoading: isUsdLoading } = useUsdAmount(protocolFeeAmount)
   const saveAmount = formatWaitAndSaveAmount(protocolFeeUsd)
   const joinsBatchInRef = useRef<HTMLElement | null>(null)
-  const remainingSecRef = useRef<number | undefined>(undefined)
   const { isFetching: isProtocolFeeFetching } = useAtomValue(waitAndSaveProtocolFeeAtom)
   const isQuoteRefreshing = useIsProtocolFeeQuoteRefreshing(isWaitAndSaveAvailable, protocolFeeWaived)
   const { error: quoteError, isLoading: isQuoteLoading, pendingQuotes } = useTradeQuote()
@@ -72,8 +71,6 @@ export function WaitAndSaveRowContainer(): ReactNode {
           many: '# min',
           other: '# min',
         })
-  const format = isEnabled ? formatBatchCountdown : formatApproximateBatchCountdown
-
   useEffect(() => {
     if (hasError && isEnabled) {
       setEnabled(false)
@@ -83,22 +80,8 @@ export function WaitAndSaveRowContainer(): ReactNode {
   useCountdown({
     targetRef: joinsBatchInRef,
     targetEpochSec: hasError || isLoading ? undefined : countdownTargetEpochSec,
-    format,
-    onRemainingChange: (remainingSec) => {
-      remainingSecRef.current = remainingSec
-    },
+    format: formatBatchCountdown,
   })
-
-  useEffect(() => {
-    const element = joinsBatchInRef.current
-    const remainingSec = remainingSecRef.current
-
-    if (!element || remainingSec === undefined) {
-      return
-    }
-
-    element.textContent = format(remainingSec)
-  }, [format])
 
   const toggle = useCallback(() => {
     if (isAccountTypePending) return

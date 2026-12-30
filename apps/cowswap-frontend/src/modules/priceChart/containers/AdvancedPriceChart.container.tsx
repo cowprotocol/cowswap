@@ -25,6 +25,8 @@ export function AdvancedPriceChart({
   metric,
   onSelectMetric,
   onSelectCurrency,
+  showRatios,
+  quoteCurrency,
   onClose,
   sizeControl,
   currencies,
@@ -34,12 +36,13 @@ export function AdvancedPriceChart({
   executionMarkers,
 }: SimplePriceChartProps): ReactNode {
   const autoRefresh = useAtomValue(priceChartAutoRefreshAtom)
-  const symbols = useMemo(() => createChartSymbols(currencies), [currencies])
+  const symbols = useMemo(() => createChartSymbols(currencies, showRatios), [currencies, showRatios])
   const queryClient = useQueryClient()
   const activeSymbol = symbols.find(
     (symbol) =>
       activeCurrency?.equals(symbol.currency) &&
       symbol.metric === metric &&
+      symbol.quoteCurrency === quoteCurrency &&
       (metric === 'price' || symbol.supplyVariant === supplyVariant),
   )
   const { i18n } = useLingui()
@@ -87,6 +90,8 @@ export function AdvancedPriceChart({
         metric={metric}
         onSelectMetric={onSelectMetric}
         onSelectCurrency={onSelectCurrency}
+        showRatios={showRatios}
+        quoteCurrency={quoteCurrency}
         onClose={onClose}
         price={priceSummary?.price}
         sizeControl={sizeControl}

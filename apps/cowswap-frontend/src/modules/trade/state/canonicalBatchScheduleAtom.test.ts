@@ -11,6 +11,8 @@ import { walletInfoAtom } from '@cowprotocol/wallet'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { queryClientAtom } from 'jotai-tanstack-query'
 
+import { Routes } from 'common/constants/routes'
+import { TradeType } from 'common/modules/tradeNavigation'
 import { featureFlagsAtom } from 'common/state/featureFlagsState'
 
 import {
@@ -19,6 +21,7 @@ import {
   canonicalBatchScheduleQueryAtom,
   isCanonicalBatchScheduleErrorAtom,
 } from './canonicalBatchScheduleAtom'
+import { tradeTypeAtom } from './tradeTypeAtom'
 
 import * as scheduleService from '../services/canonicalBatchSchedule/getCanonicalBatchSchedule'
 
@@ -185,6 +188,30 @@ describe('canonicalBatchScheduleAtom', () => {
     expect(fetchCanonicalBatchSchedule).not.toHaveBeenCalled()
     expect(result.current.data).toBeUndefined()
 
+    unmount()
+  })
+
+  it('fetches on the TWAP form when isWaitForCowsEnabled is off', async () => {
+    fetchCanonicalBatchSchedule.mockResolvedValue({
+      nextBatch: 1_700_000_180,
+      nextBatchValidTo: 1_700_000_540,
+      intervalSeconds: 300,
+    })
+
+    await act(async () => {
+      jotaiStore.set(featureFlagsAtom, { isWaitForCowsEnabled: false })
+      jotaiStore.set(tradeTypeAtom, { tradeType: TradeType.TWAP, route: Routes.TWAP })
+    })
+
+    const { result, unmount } = renderHook(() => useAtomValue(canonicalBatchNextBatchAtom), { wrapper: Wrapper })
+
+    await waitFor(() => {
+      expect(result.current).toBe(1_700_000_180)
+    })
+
+    await act(async () => {
+      jotaiStore.set(tradeTypeAtom, null)
+    })
     unmount()
   })
 

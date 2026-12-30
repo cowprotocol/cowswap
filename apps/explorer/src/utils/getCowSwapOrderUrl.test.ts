@@ -55,8 +55,10 @@ describe('getCowSwapOrderUrl', () => {
       sellAmount: new BigNumber('1'),
       buyAmount: new BigNumber('1'),
       kind: OrderKind.SELL,
-      fullAppData: undefined,
-      class: OrderClass.MARKET,
+      fullAppData: JSON.stringify({
+        metadata: { orderClass: { orderClass: 'market' } },
+      }),
+      class: OrderClass.LIMIT,
     } as Order
 
     const url = getCowSwapOrderUrl(1, order)
@@ -90,7 +92,7 @@ describe('getCowSwapOrderUrl', () => {
       buyAmount: new BigNumber('1'),
       kind: OrderKind.SELL,
       fullAppData: undefined,
-      class: OrderClass.MARKET,
+      class: OrderClass.LIMIT,
     } as Order
 
     expect(getCowSwapOrderUrl(1, order)).toBeNull()

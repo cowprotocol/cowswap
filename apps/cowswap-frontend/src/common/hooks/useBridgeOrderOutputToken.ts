@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 
-import type { TokenWithLogo } from '@cowprotocol/common-const'
-import { areAddressesEqual } from '@cowprotocol/cow-sdk'
+import { TokenWithLogo } from '@cowprotocol/common-const'
+import { safeShortenAddress } from '@cowprotocol/common-utils'
+import { areAddressesEqual, getAddressKey } from '@cowprotocol/cow-sdk'
 import type { CrossChainOrder } from '@cowprotocol/sdk-bridging'
+import { useTokensByAddressMapForChain } from '@cowprotocol/tokens'
 import type { Nullish } from '@cowprotocol/types'
 
 import { useBridgeSupportedTokens } from 'entities/bridgeProvider'
@@ -32,21 +34,31 @@ export function useBridgeOrderOutputToken(
   const { data } = useBridgeSupportedTokens(
     isLocalOrderCached || !destinationChainId ? undefined : { buyChainId: destinationChainId },
   )
+  const listTokens = useTokensByAddressMapForChain(isLocalOrderCached ? undefined : destinationChainId)
 
   return useMemo(() => {
     if (isLocalOrderCached) return localOrderOutputToken as TokenWithLogo
 
-    if (data?.isRouteAvailable === false || !data?.tokens?.length || !outputTokenAddress) {
+    if (!outputTokenAddress || !destinationChainId) {
       // Fallback to localOrderOutputToken when crossChainOrder data is still loading
       // This prevents swapAndBridgeOverview from being undefined in fresh sessions
       return localOrderOutputToken as TokenWithLogo
     }
 
-    const token = data.tokens.find((token) => areAddressesEqual(token.address, outputTokenAddress))
+    const providerToken = data?.tokens?.find((token) => areAddressesEqual(token.address, outputTokenAddress))
 
-    // This is actually a hack
-    // For some reason Bungee replaces ETH with WETH, so we cannot find WETH in tokens
-    // Here we fallback to localOrderOutputToken to show at least something
-    return token ?? (localOrderOutputToken as TokenWithLogo)
-  }, [isLocalOrderCached, localOrderOutputToken, data, outputTokenAddress])
+    return (
+      providerToken ??
+      listTokens[getAddressKey(outputTokenAddress)] ??
+      getUnknownToken(destinationChainId, outputTokenAddress)
+    )
+  }, [isLocalOrderCached, localOrderOutputToken, data, listTokens, outputTokenAddress, destinationChainId])
+}
+
+/**
+ * A destination token neither the bridge providers nor the token lists know. Its decimals are unknown, so its
+ * amounts are shown in atoms.
+ */
+function getUnknownToken(chainId: number, address: string): TokenWithLogo {
+  return TokenWithLogo.fromToken({ chainId, address, decimals: 0, symbol: safeShortenAddress(address), name: address })
 }

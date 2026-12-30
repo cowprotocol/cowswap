@@ -1,12 +1,18 @@
 {
   "version": 1,
   "skills": {
+    "pr-qa": {
+      "source": "cowprotocol/skills",
+      "sourceType": "github",
+      "skillPath": "pr-qa/SKILL.md",
+      "computedHash": "8290c6957ccaf82aa6cb15ff12f0746a21e4b22908c53aba1681be65209d6467"
+    },
     "pr-review": {
       "source": "cowprotocol/skills",
       "ref": "main",
       "sourceType": "github",
       "skillPath": "pr-review/SKILL.md",
-      "computedHash": "b6133a29edc77104904d7fd82b688cffc48ce37f17efa42879f5a5dfc8cf76f0"
+      "computedHash": "53ca134f1959ae48d1a0a75a3bfa45d8dc608a5943de2bc8e27a39f8d81fda7e"
     }
   }
 }

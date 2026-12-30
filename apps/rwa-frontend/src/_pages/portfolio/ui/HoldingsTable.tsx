@@ -38,6 +38,7 @@ const tokenAmountFormatter = new Intl.NumberFormat('en-US', { minimumFractionDig
 interface HoldingRowsProps {
   holding: Holding
   getLogoUrl: Portfolio['getLogoUrl']
+  arePricesLoading: boolean
 }
 
 interface HoldingsTableProps {
@@ -46,6 +47,7 @@ interface HoldingsTableProps {
   /** The wallet holds no stock tokens, as opposed to none matching the filters */
   isWalletEmpty: boolean
   isFiltered: boolean
+  arePricesLoading: boolean
 }
 
 interface TokenRowProps {
@@ -53,15 +55,22 @@ interface TokenRowProps {
   tokenHolding: TokenHolding
   getLogoUrl: Portfolio['getLogoUrl']
   className: string
+  arePricesLoading: boolean
 }
 
-export function HoldingsTable({ holdings, getLogoUrl, isWalletEmpty, isFiltered }: HoldingsTableProps): ReactNode {
+export function HoldingsTable({
+  holdings,
+  getLogoUrl,
+  isWalletEmpty,
+  isFiltered,
+  arePricesLoading,
+}: HoldingsTableProps): ReactNode {
   const isEmpty = !holdings.length
 
   return (
     <>
       <div className={styles.scroll}>
-        <table className={styles.table}>
+        <table className={styles.table} aria-busy={arePricesLoading || undefined}>
           <thead>
             <tr>
               <th className={styles.assetColumn}>Asset / stock token</th>
@@ -79,7 +88,12 @@ export function HoldingsTable({ holdings, getLogoUrl, isWalletEmpty, isFiltered 
             </tr>
           </thead>
           {holdings.map((holding) => (
-            <HoldingRows key={holding.asset.ticker} holding={holding} getLogoUrl={getLogoUrl} />
+            <HoldingRows
+              key={holding.asset.ticker}
+              holding={holding}
+              getLogoUrl={getLogoUrl}
+              arePricesLoading={arePricesLoading}
+            />
           ))}
         </table>
       </div>
@@ -119,7 +133,7 @@ function getWellClassName(index: number, count: number): string {
     .join(' ')
 }
 
-function HoldingRows({ holding, getLogoUrl }: HoldingRowsProps): ReactNode {
+function HoldingRows({ holding, getLogoUrl, arePricesLoading }: HoldingRowsProps): ReactNode {
   const { asset, tokens, shares, value } = holding
   const router = useRouter()
   const [isExpanded, setIsExpanded] = useState(tokens.length > 1)
@@ -159,7 +173,7 @@ function HoldingRows({ holding, getLogoUrl }: HoldingRowsProps): ReactNode {
           <Shares shares={shares} />
         </td>
         <td className={`${styles.numeric} ${styles.strong}`}>
-          <Value value={value} />
+          <Value value={value} arePricesLoading={arePricesLoading} />
         </td>
         <td className={styles.menuColumn}>
           {assetPath && (
@@ -180,6 +194,7 @@ function HoldingRows({ holding, getLogoUrl }: HoldingRowsProps): ReactNode {
             tokenHolding={tokenHolding}
             getLogoUrl={getLogoUrl}
             className={getWellClassName(index, tokens.length)}
+            arePricesLoading={arePricesLoading}
           />
         ))}
     </tbody>
@@ -195,7 +210,13 @@ function Shares({ shares }: { shares: number }): ReactNode {
   )
 }
 
-function TokenRow({ holding: { asset }, tokenHolding, getLogoUrl, className }: TokenRowProps): ReactNode {
+function TokenRow({
+  holding: { asset },
+  tokenHolding,
+  getLogoUrl,
+  className,
+  arePricesLoading,
+}: TokenRowProps): ReactNode {
   const { token, balance, shares, value } = tokenHolding
   const router = useRouter()
   const explorerUrl = getExplorerAddressUrl(token.chainId, token.address)
@@ -231,7 +252,7 @@ function TokenRow({ holding: { asset }, tokenHolding, getLogoUrl, className }: T
         </span>
       </td>
       <td className={styles.numeric}>
-        <Value value={value} />
+        <Value value={value} arePricesLoading={arePricesLoading} />
       </td>
       <td className={styles.menuColumn}>
         <RowMenu
@@ -251,7 +272,7 @@ function TokenRow({ holding: { asset }, tokenHolding, getLogoUrl, className }: T
                   {
                     label: 'View token on explorer',
                     icon: <LinkIcon />,
-                    onSelect: () => window.open(explorerUrl, '_blank', 'noopener,noreferrer'),
+                    href: explorerUrl,
                   },
                 ]
               : []),
@@ -262,6 +283,10 @@ function TokenRow({ holding: { asset }, tokenHolding, getLogoUrl, className }: T
   )
 }
 
-function Value({ value }: { value: number | null }): ReactNode {
+function Value({ value, arePricesLoading }: { value: number | null; arePricesLoading: boolean }): ReactNode {
+  if (arePricesLoading) {
+    return <span className={styles.valueSkeleton} aria-hidden="true" />
+  }
+
   return <RoundedUsd value={value} approximate />
 }

@@ -168,7 +168,14 @@ export async function fetchAssetsByTickers(tickers: string[]): Promise<RwaAssets
     ),
   )
 
-  return { items: pages.flatMap((page) => page.items), degraded: pages.some((page) => page.degraded) }
+  return {
+    items: pages.flatMap((page) => page.items),
+    degraded: pages.some((page) => page.degraded),
+    marketsDegraded: pages.some((page) => page.marketsDegraded),
+    tokenMarketsDegraded: pages.some((page) => page.tokenMarketsDegraded),
+    marketsRetryAt: latestRetryAt(pages.map((page) => page.marketsRetryAt)),
+    tokenMarketsRetryAt: latestRetryAt(pages.map((page) => page.tokenMarketsRetryAt)),
+  }
 }
 
 /** `/api/v1/market-overview` caches the overview for the same interval */
@@ -206,4 +213,14 @@ function keepPreviousDataOfMarket<T>(
   market: RwaMarketKind,
 ): (previousData: T | undefined, previousQuery: { queryKey: QueryKey } | undefined) => T | undefined {
   return (previousData, previousQuery) => (previousQuery?.queryKey.at(-1) === market ? previousData : undefined)
+}
+
+function latestRetryAt(retryAts: (string | null | undefined)[]): string | null {
+  const timestamps = retryAts.flatMap((retryAt) => {
+    const timestamp = retryAt ? Date.parse(retryAt) : Number.NaN
+
+    return Number.isFinite(timestamp) ? [timestamp] : []
+  })
+
+  return timestamps.length ? new Date(Math.max(...timestamps)).toISOString() : null
 }

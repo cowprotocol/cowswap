@@ -80,7 +80,7 @@ const baseMockOrderData = {
   appData: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
   fullAppData: JSON.stringify({ metadata: { orderClass: { orderClass: 'market' } } }),
   signature: '0xsignature',
-  class: OrderClass.MARKET,
+  class: OrderClass.LIMIT,
   partiallyFillable: false,
   creationDate: sub(new Date(), { hours: 1 }),
   expirationDate: add(new Date(), { hours: 24 }),

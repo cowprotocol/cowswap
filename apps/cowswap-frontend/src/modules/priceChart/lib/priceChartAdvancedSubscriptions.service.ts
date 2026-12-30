@@ -6,7 +6,7 @@ import { toMarketCapBars } from './loadPriceChartHistory'
 import { logPriceChart } from './priceChart.utils'
 import { mapCandlesToTradingViewBars, mapResolutionToCandleInterval } from './priceChartAdvancedBars.utils'
 import { findChartSymbol } from './priceChartAdvancedSymbols.utils'
-import { priceHistoryQueryOptions } from './priceHistoryQuery.utils'
+import { fetchPriceChartBars } from './priceHistoryQuery.utils'
 
 import { CANDLE_INTERVAL_SECONDS, PRICE_CHART_REFRESH_INTERVAL } from '../config/priceChart.constants'
 
@@ -135,6 +135,6 @@ async function fetchMetricCandles(
   to: number,
   interval: CandleInterval,
 ): Promise<Candle[]> {
-  const prices = await queryClient.fetchQuery(priceHistoryQueryOptions(symbol.currency, from, to, interval))
+  const prices = await fetchPriceChartBars(queryClient, symbol, from, to, interval)
   return symbol.metric === 'price' ? prices : toMarketCapBars(symbol.currency, prices, symbol.supplyVariant)
 }

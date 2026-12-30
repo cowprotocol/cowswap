@@ -47,6 +47,7 @@ export function FulfilledOrderInfo({ chainId, orderUid }: ExecutedSummaryProps):
     <>
       {formattedFilledAmount?.currency && (
         <OrderSummary
+          as="p"
           kind={order.kind}
           inputToken={inputToken as TokenInfo}
           outputToken={outputToken as TokenInfo}

@@ -26,7 +26,7 @@ export function useIsWalletOffTradeNetwork(tradeChainId: number): boolean {
 }
 
 /**
- * Switches the widget to `side`, closes what covers its trade form (like the orders table), then scrolls to it and,
+ * Switches the widget to `side`, closes what covers its trade form, then scrolls to it and,
  * below the chart, focuses its side toggle
  */
 export function useJumpToTrade(): (side: RwaQuoteSide) => void {

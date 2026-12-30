@@ -7,6 +7,7 @@ const ERROR_LEAVE_MS = 320
 interface WidgetIframeLoadingContext {
   cancelWidgetLoading(): void
   onWidgetReady(): void
+  restartWidgetLoading(): void
 }
 
 export function widgetIframeLoading(
@@ -60,12 +61,7 @@ export function widgetIframeLoading(
     iframe.style.display = 'none'
     ensureLoadingErrorStyles()
 
-    const loadingContainer = document.createElement('div')
-    const reloadBtn = document.createElement('button')
-    const errorText = document.createElement('p')
-
-    reloadBtn.innerText = 'Reload'
-    reloadBtn.addEventListener('click', () => {
+    const loadingContainer = buildLoadingErrorPanel(() => {
       removeLoadingError(loadingContainer, true)
       destroy(true)
       iframe.src = 'about:blank'
@@ -78,12 +74,6 @@ export function widgetIframeLoading(
       }, 100)
     })
 
-    errorText.innerText = "Couldn't load the page. Please, try again later"
-
-    loadingContainer.classList.add(WIDGET_LOADING_ERROR_CLASS)
-    loadingContainer.appendChild(errorText)
-    loadingContainer.appendChild(reloadBtn)
-
     container.appendChild(loadingContainer)
   }
 
@@ -95,16 +85,52 @@ export function widgetIframeLoading(
     onLoadingError()
   })
 
-  timeout = window.setTimeout(() => {
-    if (cancelled) return
+  function armLoadingTimeout(): void {
+    clearLoadingTimeout()
 
-    onLoadingError()
-  }, LOADING_TIMEOUT)
+    timeout = window.setTimeout(() => {
+      if (cancelled) return
+
+      onLoadingError()
+    }, LOADING_TIMEOUT)
+  }
+
+  /**
+   * Puts the deadline back for a document that replaced the first one.
+   *
+   * The timer is cleared the moment the widget first says READY, so without this a replacement
+   * load — swapping the host's wallet reloads the iframe — runs unwatched: a document that never
+   * comes up and never fires an `error` event leaves the host with no `onLoadingError` and the user
+   * with no Reload button.
+   */
+  function restartWidgetLoading(): void {
+    cancelled = false
+    armLoadingTimeout()
+  }
+
+  armLoadingTimeout()
 
   return {
     cancelWidgetLoading,
     onWidgetReady,
+    restartWidgetLoading,
   }
+}
+
+function buildLoadingErrorPanel(onReload: () => void): HTMLDivElement {
+  const loadingContainer = document.createElement('div')
+  const reloadBtn = document.createElement('button')
+  const errorText = document.createElement('p')
+
+  reloadBtn.innerText = 'Reload'
+  reloadBtn.addEventListener('click', onReload)
+  errorText.innerText = "Couldn't load the page. Please, try again later"
+
+  loadingContainer.classList.add(WIDGET_LOADING_ERROR_CLASS)
+  loadingContainer.appendChild(errorText)
+  loadingContainer.appendChild(reloadBtn)
+
+  return loadingContainer
 }
 
 function prefersReducedMotion(): boolean {

@@ -1,6 +1,6 @@
 import type { PrimitiveAtom } from 'jotai'
 
-import { OrderClass } from '@cowprotocol/cow-sdk'
+import { OrderClass } from '@cowprotocol/types'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { render } from '@testing-library/react'

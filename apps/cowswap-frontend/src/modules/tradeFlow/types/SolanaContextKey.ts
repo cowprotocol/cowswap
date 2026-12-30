@@ -1,7 +1,7 @@
 import type { TokenWithLogo } from '@cowprotocol/common-const'
-import { OrderClass, OrderKind, QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderKind, QuoteAndPost, SupportedChainId } from '@cowprotocol/cow-sdk'
 import type { Currency, CurrencyAmount } from '@cowprotocol/currency'
-import { UiOrderType } from '@cowprotocol/types'
+import { OrderClass, UiOrderType } from '@cowprotocol/types'
 
 import type { AppDispatch } from 'legacy/state'
 import type { TransactionAdder } from 'legacy/state/enhancedTransactions/hooks'

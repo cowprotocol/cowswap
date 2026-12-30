@@ -5,10 +5,9 @@
   "projectType": "library",
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/abis/**/*.ts"]
+        "command": "bun lint --no-script --no-native-plugin-rules 'libs/abis/**/*.ts'"
       }
     }
   },

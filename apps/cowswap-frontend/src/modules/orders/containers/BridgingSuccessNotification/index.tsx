@@ -9,6 +9,7 @@ import { Trans } from '@lingui/react/macro'
 
 import type { OrderSummaryTemplateProps } from 'common/pure/OrderSummary/summaryTemplates'
 
+import { OrderLinkWrapper } from '../../pure/commonStyled'
 import { OrderNotification } from '../OrderNotification'
 
 interface BridgingSuccessNotificationProps {
@@ -30,12 +31,11 @@ export function BridgingSuccessNotification({ payload }: BridgingSuccessNotifica
       messageType={ToastMessageType.ORDER_FULFILLED}
       bottomContent={
         safeExplorerUrl ? (
-          <div>
-            <br />
+          <OrderLinkWrapper>
             <ExternalLink href={safeExplorerUrl}>
               <Trans>View on Bridge Explorer ↗</Trans>
             </ExternalLink>
-          </div>
+          </OrderLinkWrapper>
         ) : null
       }
     />

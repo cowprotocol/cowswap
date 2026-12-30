@@ -1,4 +1,4 @@
-/* eslint-env serviceworker */
+/* global caches, fetch, self, URL */
 
 // Registered as `<basePath>/sw.js?v=<build version>`, so every deploy installs a worker with fresh caches
 const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev'

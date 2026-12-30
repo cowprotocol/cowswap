@@ -42,6 +42,8 @@ export interface ConfiguratorFormValues {
   sellTokenAmount: number
   buyToken: string
   buyTokenAmount: number
+  /** Chain of `buyToken` when it is a bridge destination. Only ever adopted from the widget. */
+  targetChainId?: SupportedChainId
   tokenListUrls: TokenListItem[]
   customTokens: TokenInfo[]
   prioritizedTokensText: Partial<Record<SupportedChainId, string>>

@@ -1,5 +1,5 @@
-import { OrderClass, OrderKind, SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
-import { UiOrderType } from '@cowprotocol/types'
+import { OrderKind, SigningScheme, SupportedChainId } from '@cowprotocol/cow-sdk'
+import { OrderClass, UiOrderType } from '@cowprotocol/types'
 
 import { OrderStatus } from 'legacy/state/orders/actions'
 import { getDefaultNetworkState } from 'legacy/state/orders/reducer'

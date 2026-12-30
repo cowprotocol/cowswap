@@ -1,6 +1,6 @@
 import { OrderKind } from '@cowprotocol/cow-sdk'
 
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
 
 import { GenericOrder } from 'common/types'
 import { getOrderFeeAmount } from 'utils/orderUtils/getOrderFeeAmount'

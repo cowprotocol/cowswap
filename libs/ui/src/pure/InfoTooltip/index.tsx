@@ -42,7 +42,7 @@ const StyledTooltipContainer = styled(TooltipContainer)`
 `
 
 export interface InfoTooltipProps {
-  // @deprecated use children instead
+  /** @deprecated Use `children` instead. */
   content?: ReactNode
   children?: ReactNode
   size?: number
@@ -50,6 +50,9 @@ export interface InfoTooltipProps {
   preText?: string
 }
 
+/**
+ * @deprecated Use `NewTooltip` from `@cowprotocol/ui` instead.
+ */
 export function InfoTooltip({ content, children, className, size = 16, preText }: InfoTooltipProps): ReactNode {
   const tooltipContent = <StyledTooltipContainer>{children || content}</StyledTooltipContainer>
 

@@ -75,6 +75,7 @@
   font-weight: 500;
   line-height: 20px;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition: background 0.2s ease-in-out;
 }

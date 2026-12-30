@@ -9,23 +9,8 @@ import { ConfiguratorState } from '../configurator.types'
 import { CONFIGURATOR_DEFAULT_WIDGET_BASE_URL } from '../utils/base-url/baseUrl'
 import { getLegacyIframeDimensionParams } from '../utils/legacyIframeDimensions/legacyIframeDimensions.utils'
 
-export function useWidgetParams(configuratorState: ConfiguratorState | null): [CowSwapWidgetParams | null, boolean] {
-  const [isPending, startTransition] = useTransition()
-  const [debouncedConfiguratorState, setDebouncedConfiguratorState] = useState<CowSwapWidgetParams | null>(() =>
-    buildWidgetParams(configuratorState),
-  )
-
-  useEffect(() => {
-    startTransition(() => {
-      setDebouncedConfiguratorState(buildWidgetParams(configuratorState))
-    })
-  }, [configuratorState])
-
-  return [debouncedConfiguratorState, isPending]
-}
-
 // eslint-disable-next-line max-lines-per-function
-function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwapWidgetParams | null {
+export function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwapWidgetParams | null {
   if (!configuratorState) return null
 
   const {
@@ -40,6 +25,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     enabledTradeTypes,
     currentTradeType,
     chainId,
+    targetChainId,
     disableCrossChainSwap,
     enableSolana,
     slippage, // TODO: Defined but not in form.
@@ -128,6 +114,7 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
     enabledTradeTypes,
     tradeType: currentTradeType,
     chainId,
+    targetChainId: targetChainId !== chainId ? targetChainId : undefined,
     disableCrossChainSwap,
     enableSolana,
     slippage, // TODO: Defined but not in the form.
@@ -197,6 +184,20 @@ function buildWidgetParams(configuratorState: ConfiguratorState | null): CowSwap
   }
 }
 
+export function useWidgetParams(configuratorState: ConfiguratorState | null): [CowSwapWidgetParams | null, boolean] {
+  const [isPending, startTransition] = useTransition()
+  const [debouncedConfiguratorState, setDebouncedConfiguratorState] = useState<CowSwapWidgetParams | null>(() =>
+    buildWidgetParams(configuratorState),
+  )
+
+  useEffect(() => {
+    startTransition(() => {
+      setDebouncedConfiguratorState(buildWidgetParams(configuratorState))
+    })
+  }, [configuratorState])
+
+  return [debouncedConfiguratorState, isPending]
+}
 function confirmWidgetHookAction(message: string): boolean {
   return prompt(message) === 'ok'
 }

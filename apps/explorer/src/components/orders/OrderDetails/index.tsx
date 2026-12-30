@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 
 import { SupportedChainId } from '@cowprotocol/cow-sdk'
-import type { BridgeProviderType, CrossChainOrder } from '@cowprotocol/sdk-bridging'
+import { BridgeOrderParsingError, type BridgeProviderType, type CrossChainOrder } from '@cowprotocol/sdk-bridging'
 import { Command } from '@cowprotocol/types'
 import { TruncatedText } from '@cowprotocol/ui'
 
@@ -29,7 +29,7 @@ import { Order, ORDER_FINAL_FAILED_STATUSES, Trade } from 'api/operator'
 
 import { FillsTableContext } from './context/FillsTableContext'
 import { TitleUid, StyledExplorerTabs, TabContent } from './styled'
-import { getBridgeTab, getFillsTab, getOverviewTab, TabView } from './tabs'
+import { getBridgeTab, getFillsTab, getOverviewTab, getUnavailableBridgeTab, TabView } from './tabs'
 
 import { FlexContainerVar } from '../../../explorer/pages/styled'
 import { VerboseDetails } from '../DetailsTable/VerboseDetails'
@@ -64,7 +64,7 @@ function useQueryViewParams(): string {
 
 // TODO: Break down this large function into smaller functions
 // TODO: Reduce function complexity by extracting logic
-// eslint-disable-next-line complexity
+/* eslint-disable complexity */
 const tabItems = (
   chainId: SupportedChainId,
   _order: Order | null,
@@ -86,7 +86,11 @@ const tabItems = (
   const filledPercentage = order?.filledPercentage && formatPercentage(order.filledPercentage)
   const showFills = order?.partiallyFillable && !order.txHash && hasMultipleTrades
 
-  const { data: crossChainOrder, isLoading: crossChainOrderLoading } = crossChainOrderResponse
+  const {
+    data: crossChainOrder,
+    isLoading: crossChainOrderLoading,
+    error: crossChainOrderError,
+  } = crossChainOrderResponse
   const bridgeProvider =
     crossChainOrder?.provider ||
     knownBridgeProviders.find((provider) => provider.info.dappId === order?.bridgeProviderId)
@@ -133,7 +137,12 @@ const tabItems = (
 
   // Swap & Bridge
   if (isBridging && !isOrderInFinalStatus) {
-    return [overviewTab, getBridgeTab(order, crossChainOrder, crossChainOrderLoading)]
+    const bridgeTab =
+      crossChainOrderError instanceof BridgeOrderParsingError && !crossChainOrder
+        ? getUnavailableBridgeTab()
+        : getBridgeTab(order, crossChainOrder, crossChainOrderLoading)
+
+    return [overviewTab, bridgeTab]
   }
 
   if (!showFills) {
@@ -150,6 +159,7 @@ const tabItems = (
 
   return [overviewTab, fillsTab]
 }
+/* eslint-enable complexity */
 
 function enrichOrderFromTrades(order: Order | null, trades: Trade[], hasMultipleTrades: boolean): Order | null {
   if (order && trades.length === 1 && !hasMultipleTrades) {

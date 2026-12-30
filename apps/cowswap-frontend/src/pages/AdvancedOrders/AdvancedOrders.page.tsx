@@ -124,7 +124,7 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
       >
         <styledEl.PrimaryWrapper>
           {!isDca && isFallbackHandlerRequired && pendingOrders.length > 0 && <SetupFallbackHandlerWarning />}
-          <AdvancedOrderForm isDca={isDca} disablePriceImpact={disablePriceImpact} />
+          <AdvancedOrderForm isDca={isDca} isUnlocked={isUnlocked} disablePriceImpact={disablePriceImpact} />
         </styledEl.PrimaryWrapper>
 
         {isUnlocked && (
@@ -166,13 +166,23 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
   )
 }
 
-function AdvancedOrderForm({ isDca, disablePriceImpact }: { isDca: boolean; disablePriceImpact: boolean }): ReactNode {
+function AdvancedOrderForm({
+  isDca,
+  isUnlocked,
+  disablePriceImpact,
+}: {
+  isDca: boolean
+  isUnlocked: boolean
+  disablePriceImpact: boolean
+}): ReactNode {
   const mapTwapCurrencyInfo = useMapTwapCurrencyInfo()
 
-  if (isDca) return <DcaTradeWidget disablePriceImpact={disablePriceImpact} />
+  if (isDca) return <DcaTradeWidget isUnlocked={isUnlocked} disablePriceImpact={disablePriceImpact} />
 
   return (
     <AdvancedOrdersWidget
+      tradeType={TradeType.TWAP}
+      isUnlocked={isUnlocked}
       updaters={<TwapUpdaters />}
       confirmContent={<TwapConfirmModal />}
       params={{ disablePriceImpact }}

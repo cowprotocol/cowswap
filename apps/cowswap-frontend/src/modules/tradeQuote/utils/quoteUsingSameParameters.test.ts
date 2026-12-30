@@ -6,6 +6,7 @@ import { DEFAULT_TRADE_QUOTE_STATE, TradeQuoteState } from '../state/tradeQuoteA
 
 const SELL_TOKEN = 'So11111111111111111111111111111111111111112'
 const BUY_TOKEN = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+const PARTNER_FEE = { volumeBps: 50, recipient: '587C1h79Cht1q689DrUtWajBFPFLNh81azqYZCuB2GxD' }
 
 const baseTradeParameters = {
   owner: 'owner',
@@ -48,12 +49,40 @@ describe('quoteUsingSameParameters() slippage', () => {
       ).toBe(true)
     })
 
-    it('ignores appData, which a Solana quote never carries', () => {
-      const appData = { appCode: 'CoW Swap', metadata: {} } as unknown as Parameters<typeof quoteUsingSameParameters>[3]
-
+    it('ignores appData changes that leave the partner fee alone', () => {
       expect(
-        quoteUsingSameParameters(quoteState(undefined, true), nextParams(undefined), undefined, appData, true),
+        quoteUsingSameParameters(
+          quoteState(undefined, true),
+          nextParams(undefined),
+          appDataDoc('market', 10),
+          appDataDoc('limit', 50),
+          true,
+        ),
       ).toBe(true)
+    })
+
+    it.each([
+      ['a fee appears', undefined, PARTNER_FEE],
+      ['the fee is removed', PARTNER_FEE, undefined],
+      ['the fee bps change', PARTNER_FEE, { ...PARTNER_FEE, volumeBps: 100 }],
+    ])('requotes when %s, since the signed amounts include it', (_, currentFee, nextFee) => {
+      expect(
+        quoteUsingSameParameters(
+          quoteState(undefined, true),
+          nextParams(undefined),
+          withPartnerFee(appDataDoc('market', 10), currentFee),
+          withPartnerFee(appDataDoc('market', 10), nextFee),
+          true,
+        ),
+      ).toBe(false)
+    })
+
+    it('keeps the quote when the partner fee is the same', () => {
+      const appData = withPartnerFee(appDataDoc('market', 10), PARTNER_FEE)
+
+      expect(quoteUsingSameParameters(quoteState(undefined, true), nextParams(undefined), appData, appData, true)).toBe(
+        true,
+      )
     })
 
     it('requotes when the slippage switches from explicit to the quote suggestion', () => {
@@ -148,6 +177,12 @@ function evmQuoteState(partiallyFillable: boolean): TradeQuoteState {
       quoteResults: { tradeParameters: { ...baseTradeParameters, slippageBps: 0, partiallyFillable } },
     },
   } as unknown as TradeQuoteState
+}
+
+function withPartnerFee(doc: AppDataDoc, partnerFee: typeof PARTNER_FEE | undefined): AppDataDoc {
+  if (!doc || !partnerFee) return doc
+
+  return { ...doc, metadata: { ...doc.metadata, partnerFee } } as AppDataDoc
 }
 
 describe('quoteUsingSameParameters() order type', () => {

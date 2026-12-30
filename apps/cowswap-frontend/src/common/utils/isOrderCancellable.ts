@@ -1,7 +1,7 @@
 import { SigningScheme } from '@cowprotocol/cow-sdk'
 import { Token } from '@cowprotocol/currency'
 
-import { OrderStatus } from 'legacy/state/orders/actions'
+import { OrderStatus } from 'entities/orders'
 
 export interface CancellableOrder {
   id: string

@@ -76,6 +76,7 @@ describe('combineChainBalances', () => {
     )
 
     expect(balances.failedChainIds).toEqual([1])
+    expect(balances).toMatchObject({ updatedAt: 2000 })
     expect(balances.positions).toEqual([{ token: AAPLX_MAINNET, balance: '5' }])
   })
 })

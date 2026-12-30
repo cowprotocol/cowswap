@@ -1,3 +1,4 @@
+import { useAtomValue } from 'jotai'
 import { ReactElement, ReactNode } from 'react'
 
 import { UiOrderType } from '@cowprotocol/types'
@@ -8,6 +9,7 @@ import { t } from '@lingui/core/macro'
 import { useAdvancedOrdersDerivedState } from 'modules/advancedOrders'
 import { useViewPlacedOrder } from 'modules/ordersTable'
 import {
+  canonicalBatchNextBatchAtom,
   TradeConfirmation,
   TradeConfirmModal,
   useCommonTradeConfirmContext,
@@ -27,6 +29,7 @@ import { useIsFallbackHandlerRequired } from '../../hooks/useFallbackHandlerVeri
 import { useTwapOrder } from '../../hooks/useTwapOrder'
 import { useTwapSlippage } from '../../hooks/useTwapSlippage'
 import { EoaTwapLeaveSetupModal } from '../../pure/EoaTwapLeaveSetupModal/EoaTwapLeaveSetupModal.pure'
+import { eoaTwapSigningStepAtom } from '../../state/eoaTwapSigningStepAtom'
 import { EoaTwapSigningPendingContent } from '../EoaTwapSigningPendingContent/EoaTwapSigningPendingContent'
 import { EoaTwapSuccessHeading } from '../EoaTwapSigningPendingContent/EoaTwapSuccessContent.pure'
 import { TwapFormWarnings } from '../TwapFormWarnings/TwapFormWarnings.container'
@@ -42,6 +45,7 @@ export function TwapConfirmModal({
 }: {
   dca?: TwapOrderReview & {
     renderDetails: (details: {
+      startTime: number | undefined
       account: string | undefined
       approval: TwapApprovalPreview
       rateInfoParams: ReturnType<typeof useTwapConfirmCurrencyPreview>['rateInfoParams']
@@ -67,6 +71,7 @@ export function TwapConfirmModal({
     inputCurrencyInfo,
     inputSymbolLabel,
     isConfirmDisabled,
+    isEoaTwap,
     isInsufficientBalance,
     localFormValidation,
     outputCurrencyInfo,
@@ -82,6 +87,7 @@ export function TwapConfirmModal({
     slippage: frozenSlippage,
   } = useFreezeWhileConfirming({ receiveAmountInfo, rateInfoParams, slippage })
 
+  const startTime = useReviewStartTime(isEoaTwap, twapOrder?.startTime)
   const isDca = !!dca
   const { approval, badgeProps, buttonProps, hasSigningPlan, isEoaTwapSuccess, onDismiss, steps } = useEoaTwapPlan({
     isDca,
@@ -105,6 +111,7 @@ export function TwapConfirmModal({
   const tradeDetailsElement = dca ? (
     <TwapDetailsDisclosure isCollapsible={hasSigningPlan} label={t`Plan details`}>
       {dca.renderDetails({
+        startTime,
         account,
         approval,
         rateInfoParams: frozenRateInfoParams,
@@ -119,7 +126,7 @@ export function TwapConfirmModal({
       recipient={recipient}
       recipientAddress={recipientAddress}
       account={account}
-      startTime={twapOrder?.startTime}
+      startTime={startTime}
       numOfParts={numOfParts}
       partDuration={partDuration}
       totalDuration={totalDuration}
@@ -216,4 +223,11 @@ function useReviewedOrder(dca?: TwapOrderReview): {
     recipient: dca.recipient,
     recipientAddress: dca.order.receiver,
   }
+}
+
+function useReviewStartTime(isEoaTwap: boolean, scheduledStart?: number): number | undefined {
+  const nextBatch = useAtomValue(canonicalBatchNextBatchAtom)
+  const reviewedStartTime = useFreezeWhileConfirming(isEoaTwap ? nextBatch : undefined)
+  const placedStartTime = useAtomValue(eoaTwapSigningStepAtom)?.startTime
+  return scheduledStart || (placedStartTime ?? reviewedStartTime)
 }

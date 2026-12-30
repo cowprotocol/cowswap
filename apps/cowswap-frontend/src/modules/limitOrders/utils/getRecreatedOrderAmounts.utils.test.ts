@@ -1,8 +1,9 @@
 import { OrderKind, SupportedChainId } from '@cowprotocol/cow-sdk'
 
+import { OrderStatus } from 'entities/orders'
 import { getOrderMock } from 'mocks/orderMock'
 
-import { Order, OrderStatus } from 'legacy/state/orders/actions'
+import { Order } from 'legacy/state/orders/actions'
 
 import { parseOrder } from 'utils/orderUtils/parseOrder'
 

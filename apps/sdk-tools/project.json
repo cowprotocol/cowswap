@@ -4,6 +4,12 @@
   "sourceRoot": "apps/sdk-tooks/src",
   "projectType": "application",
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun check --no-script -p apps/sdk-tools/tsconfig.app.json"
+      }
+    },
     "build": {
       "executor": "@nx/vite:build",
       "outputs": ["{options.outputPath}"],
@@ -60,11 +66,7 @@
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["apps/sdk-tools/**/*.{ts,tsx,js,jsx}"]
-      }
+      "executor": "nx:run-commands"
     },
     "serve-static": {
       "executor": "@nx/web:file-server",

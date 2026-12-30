@@ -5,3 +5,7 @@ export const ProminentWrapper = styled.div`
   flex-direction: column;
   width: 100%;
 `
+
+export const Description = styled.p`
+  margin: 8px 0 0;
+`

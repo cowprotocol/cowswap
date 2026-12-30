@@ -31,6 +31,8 @@ export const DetailsTableTooltips = {
   technicalDetails: 'The solver, wrappers, hooks and AppData of this order. Expand to see the full details.',
   submission:
     'The date and time at which the order was submitted. The timezone is based on the browser locale settings.',
+  twapPartStart:
+    'The date and time at which this TWAP part opened and was submitted to the order book. The TWAP itself may have been created earlier. The timezone is based on the browser locale settings.',
   expiration:
     'The date and time at which an order will expire and effectively be cancelled. Depending on the type of order, it may have partial fills upon expiration.',
   execution:

@@ -9,7 +9,10 @@ import { walletInfoAtom } from '@cowprotocol/wallet'
 import { observe } from 'jotai-effect'
 import { atomWithQuery } from 'jotai-tanstack-query'
 
+import { isAdvancedTrade } from 'common/modules/tradeNavigation'
 import { featureFlagsAtom } from 'common/state/featureFlagsState'
+
+import { tradeTypeAtom } from './tradeTypeAtom'
 
 import {
   CanonicalBatchSchedule,
@@ -21,21 +24,22 @@ import {
 const SCHEDULE_ERROR_REFETCH_INTERVAL_MS = 30_000
 
 /**
- * Orderbook canonical batch schedule for Wait & Save.
+ * Orderbook canonical batch schedule for Wait & Save and for the TWAP/DCA start time.
  * Refetches when `nextBatch` is due, backs off while that refetch is failing, and refetches when chainId changes.
- * `enabled` also requires `isWaitForCowsEnabled`: subscribers such as AppDataUpdater must not fetch while the flag is off.
+ * `enabled` also requires `isWaitForCowsEnabled` or a TWAP/DCA form: subscribers such as AppDataUpdater must not fetch otherwise.
  */
 export const canonicalBatchScheduleQueryAtom = atomWithQuery<CanonicalBatchSchedule | null>(function batchTimes(get) {
   const { chainId } = get(walletInfoAtom)
   const timeOffsetSec = get(localTimeOffsetAtom)
-  const isWaitForCowsEnabled = get(featureFlagsAtom).isWaitForCowsEnabled === true
-  const enabled = isWaitForCowsEnabled && isSupportedScheduleChain(chainId)
+  const isScheduleNeeded =
+    get(featureFlagsAtom).isWaitForCowsEnabled === true || isAdvancedTrade(get(tradeTypeAtom)?.tradeType)
+  const enabled = isScheduleNeeded && isSupportedScheduleChain(chainId)
 
   return {
     queryKey: ['canonicalBatchSchedule', chainId] as const,
     enabled,
     queryFn: async ({ signal }): Promise<CanonicalBatchSchedule | null> => {
-      if (!isWaitForCowsEnabled || !isSupportedScheduleChain(chainId)) {
+      if (!isScheduleNeeded || !isSupportedScheduleChain(chainId)) {
         return null
       }
 

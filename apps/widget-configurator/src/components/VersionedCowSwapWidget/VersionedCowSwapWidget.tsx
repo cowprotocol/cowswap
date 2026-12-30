@@ -5,7 +5,10 @@ import type { CowSwapWidgetParams, CowSwapWidgetProps } from '@cowprotocol/widge
 import { CowSwapWidget } from '@cowprotocol/widget-react'
 
 import { LAZY_WIDGETS_BY_VERSION } from '../../utils/widget-sdk-versions/widget-sdk-versions.loaders'
-import { widgetSdkVersionSupportsReadyEvent } from '../../utils/widget-sdk-versions/widget-sdk-versions.utils'
+import {
+  widgetSdkVersionSupportsReadyEvent,
+  widgetSdkVersionSupportsSolanaProvider,
+} from '../../utils/widget-sdk-versions/widget-sdk-versions.utils'
 
 import type { WidgetSdkVersion } from '../../utils/widget-sdk-versions/widget-sdk-versions.constants'
 
@@ -13,6 +16,7 @@ export interface VersionedCowSwapWidgetProps {
   sdkVersion: WidgetSdkVersion
   params: CowSwapWidgetParams
   provider?: CowSwapWidgetProps['provider']
+  solanaProvider?: CowSwapWidgetProps['solanaProvider']
   listeners?: CowWidgetEventListeners
   onReady?: () => void
   onLoadingError?: () => void
@@ -24,11 +28,12 @@ export function VersionedCowSwapWidget({
   sdkVersion,
   params,
   provider,
+  solanaProvider,
   listeners,
   onReady,
   onLoadingError,
 }: VersionedCowSwapWidgetProps): ReactNode {
-  const widgetProps = { params, provider, listeners, onReady, onLoadingError }
+  const widgetProps = { params, provider, solanaProvider, listeners, onReady, onLoadingError }
 
   if (sdkVersion === 'local') {
     return <CowSwapWidget {...widgetProps} />
@@ -48,6 +53,7 @@ function LazyPinnedCowSwapWidget({
   sdkVersion,
   params,
   provider,
+  solanaProvider,
   listeners,
   onReady,
 }: VersionedCowSwapWidgetProps & { sdkVersion: PinnedWidgetSdkVersion }): ReactNode {
@@ -57,7 +63,13 @@ function LazyPinnedCowSwapWidget({
   return (
     <Suspense fallback={null}>
       <LegacyPinnedPreviewReveal onIframeLoad={legacyIframeLoadReveal}>
-        <LazyCowSwapWidget params={params} provider={provider} listeners={listeners} onReady={onReady} />
+        <LazyCowSwapWidget
+          params={params}
+          provider={provider}
+          solanaProvider={widgetSdkVersionSupportsSolanaProvider(sdkVersion) ? solanaProvider : undefined}
+          listeners={listeners}
+          onReady={onReady}
+        />
       </LegacyPinnedPreviewReveal>
     </Suspense>
   )

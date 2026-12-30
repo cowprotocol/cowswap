@@ -15,7 +15,7 @@ export type ChartMetric = 'marketCap' | 'price'
 
 export type ChartMode = 'simple' | 'advanced'
 
-export type ChartPair = 'sell-usd' | 'buy-usd'
+export type ChartPair = 'sell-usd' | 'buy-usd' | 'sell-buy' | 'buy-sell'
 
 export type ChartType = 'candles' | 'line'
 

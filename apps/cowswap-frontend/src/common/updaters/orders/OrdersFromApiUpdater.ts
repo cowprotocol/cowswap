@@ -3,9 +3,9 @@ import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { NATIVE_CURRENCIES } from '@cowprotocol/common-const'
-import { EnrichedOrder, EthflowData, OrderClass, SupportedChainId as ChainId } from '@cowprotocol/cow-sdk'
+import { EnrichedOrder, EthflowData, SupportedChainId as ChainId } from '@cowprotocol/cow-sdk'
 import { TokensByAddress, useAllActiveTokens } from '@cowprotocol/tokens'
-import { UiOrderType } from '@cowprotocol/types'
+import { OrderClass, UiOrderType } from '@cowprotocol/types'
 import { isSafeWalletAtom, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useAddOrderToSurplusQueue } from 'entities/surplusModal'
@@ -51,6 +51,11 @@ export function _getOrdersToQueueForSurplusModal(orders: Order[], allOrdersMap: 
 
     return getUiOrderType(order) === UiOrderType.SWAP && !getIsBridgeOrder(order)
   })
+}
+
+// The order book returns `class: limit` for every order, so a swap is only recognised by its appData
+export function _getStoreOrderClass(order: EnrichedOrder): OrderClass {
+  return getUiOrderType(order) === UiOrderType.SWAP ? OrderClass.MARKET : OrderClass.LIMIT
 }
 
 /**
@@ -217,11 +222,8 @@ function _transformOrderBookOrderToStoreOrder(
 
   const storeOrder: Order = {
     ...order,
-    // TODO: for some reason executedSellAmountBeforeFees is zero for limit-orders
-    sellAmountBeforeFee:
-      order.class === OrderClass.LIMIT
-        ? order.sellAmount
-        : (order.executedSellAmountBeforeFees ?? order.executedSellAmount),
+    class: _getStoreOrderClass(order),
+    sellAmountBeforeFee: order.sellAmount,
     inputToken,
     outputToken,
     id,

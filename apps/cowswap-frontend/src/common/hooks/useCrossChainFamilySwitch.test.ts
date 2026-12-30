@@ -7,6 +7,7 @@ import {
 } from '@cowprotocol/wallet'
 
 import { renderHook } from '@testing-library/react'
+import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { useConfirmationRequest } from './useConfirmationRequest'
 import { CrossChainFamilySwitchState, useCrossChainFamilySwitch } from './useCrossChainFamilySwitch'
@@ -19,10 +20,12 @@ jest.mock('@cowprotocol/wallet', () => ({
   useOpenWalletConnectionModal: jest.fn(),
   useWalletInfo: jest.fn(),
 }))
+jest.mock('entities/injectedWidget', () => ({ useInjectedWidgetParams: jest.fn() }))
 jest.mock('./useConfirmationRequest', () => ({ useConfirmationRequest: jest.fn() }))
 jest.mock('./useLegacySetChainIdToUrl', () => ({ useLegacySetChainIdToUrl: jest.fn() }))
 
 const canSameWalletCoverNamespaceMock = canSameWalletCoverNamespace as jest.Mock
+const useInjectedWidgetParamsMock = useInjectedWidgetParams as jest.Mock
 const useWalletInfoMock = useWalletInfo as jest.Mock
 const useDisconnectWalletMock = useDisconnectWallet as jest.Mock
 const useOpenWalletConnectionModalMock = useOpenWalletConnectionModal as jest.Mock
@@ -53,6 +56,7 @@ describe('useCrossChainFamilySwitch', () => {
 
     useWalletInfoMock.mockReturnValue({ chainId: SupportedChainId.MAINNET, account: EVM_ACCOUNT })
     canSameWalletCoverNamespaceMock.mockReturnValue(false)
+    useInjectedWidgetParamsMock.mockReturnValue({})
   })
 
   it('leaves a wallet that covers the target namespace to the seamless path', async () => {
@@ -99,6 +103,16 @@ describe('useCrossChainFamilySwitch', () => {
 
     await expect(result.current(SupportedChainId.ARBITRUM_ONE)).resolves.toBe(CrossChainFamilySwitchState.NOT_NEEDED)
     expect(triggerConfirmation).not.toHaveBeenCalled()
+  })
+
+  it('stays out of the way in dapp mode, where the host owns the wallet', async () => {
+    useInjectedWidgetParamsMock.mockReturnValue({ standaloneMode: false })
+
+    const { result } = renderHook(() => useCrossChainFamilySwitch())
+
+    await expect(result.current(SOLANA)).resolves.toBe(CrossChainFamilySwitchState.NOT_NEEDED)
+    expect(triggerConfirmation).not.toHaveBeenCalled()
+    expect(disconnectWallet).not.toHaveBeenCalled()
   })
 
   it('stays out of the way when no wallet is connected', async () => {

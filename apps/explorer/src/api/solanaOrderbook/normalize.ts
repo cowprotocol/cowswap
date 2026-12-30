@@ -93,8 +93,7 @@ export function toRawOrder(order: SolanaRawOrder): RawOrder {
     // Not carried by these endpoints.
     signature: '',
     settlementContract: '',
-    // No order classes on Solana; the UI order type is read from `fullAppData`.
-    class: OrderClass.MARKET,
+    class: OrderClass.LIMIT,
     // No EVM counterpart. Its presence is also what marks the order as Solana's.
     solana: { orderPda, sellTokenAccount, buyTokenAccount, receiverWallet: receiver ?? undefined },
   }

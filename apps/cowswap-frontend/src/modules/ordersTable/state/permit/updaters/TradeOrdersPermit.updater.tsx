@@ -1,6 +1,6 @@
 import { ReactNode } from 'react'
 
-import { OrderClass } from '@cowprotocol/cow-sdk'
+import { OrderClass } from '@cowprotocol/types'
 import { useWalletInfo } from '@cowprotocol/wallet'
 
 import { TradeType } from 'common/modules/tradeNavigation'

@@ -2,10 +2,10 @@ import { Address, BaseError, ExecutionRevertedError, Hex } from 'viem'
 import type { Config } from 'wagmi'
 import { estimateGas } from 'wagmi/actions'
 
-import { getAddressKey } from '@cowprotocol/cow-sdk'
+import { getAddressKey, isStateGasChain } from '@cowprotocol/cow-sdk'
 import { PERMIT_HOOK_DAPP_ID } from '@cowprotocol/hook-dapp-lib'
 
-import { DEFAULT_PERMIT_GAS_LIMIT, DEFAULT_PERMIT_VALUE, PERMIT_ACCOUNT } from '../const'
+import { DEFAULT_PERMIT_GAS_LIMIT, DEFAULT_PERMIT_VALUE, PERMIT_ACCOUNT, STATE_GAS_PERMIT_GAS_LIMIT } from '../const'
 import { PermitHookData, PermitHookParams } from '../types'
 import { buildDaiLikePermitCallData, buildEip2612PermitCallData } from '../utils/buildPermitCallData'
 import { getPermitDeadline } from '../utils/getPermitDeadline'
@@ -56,13 +56,17 @@ async function calculateGasLimit({
   to,
   config,
   isUserAccount,
+  chainId,
 }: {
   data: Hex
   from: Address
   to: Address
   config: Config
   isUserAccount: boolean
+  chainId: number
 }): Promise<bigint> {
+  const defaultGasLimit = getDefaultGasLimit(chainId)
+
   try {
     // Query the actual gas estimate
     const actual = await estimateGas(config, { account: from, to, data })
@@ -72,7 +76,7 @@ async function calculateGasLimit({
     const gasLimit = !isUserAccount ? actual + actual / 10n : actual
 
     // Pick the biggest between estimated and default
-    return gasLimit > DEFAULT_PERMIT_GAS_LIMIT ? gasLimit : DEFAULT_PERMIT_GAS_LIMIT
+    return gasLimit > defaultGasLimit ? gasLimit : defaultGasLimit
   } catch (err: unknown) {
     const error = normalizeError(err)
     const revertError = isUserAccount ? getExecutionRevertedError(error) : undefined
@@ -80,7 +84,7 @@ async function calculateGasLimit({
 
     console.debug(`[calculatePermitGasLimit] Failed to estimateGas, using default`, error)
 
-    return DEFAULT_PERMIT_GAS_LIMIT
+    return defaultGasLimit
   }
 }
 
@@ -150,6 +154,7 @@ async function generatePermitHookRaw(params: PermitHookParams): Promise<PermitHo
     to: tokenAddress,
     config,
     isUserAccount: !!account,
+    chainId,
   })
 
   return {
@@ -176,6 +181,10 @@ function getCacheKey(params: PermitHookParams): string {
     tokenName: tokenName ?? null,
     permitVersion: permitInfo.version ?? null,
   })
+}
+
+function getDefaultGasLimit(chainId: number): bigint {
+  return isStateGasChain(chainId) ? STATE_GAS_PERMIT_GAS_LIMIT : DEFAULT_PERMIT_GAS_LIMIT
 }
 
 function getExecutionRevertedError(error: unknown): ExecutionRevertedError | undefined {

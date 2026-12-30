@@ -1,5 +1,70 @@
 # Changelog
 
+## [4.4.1](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.4.0...widget-configurator-v4.4.1) (2026-12-28)
+
+### Patch Changes
+
+- fix(widget-configurator): pass the host Solana wallet to the latest SDK (#8875)
+
+## [4.4.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.3.0...widget-configurator-v4.4.0) (2026-12-25)
+
+### Minor Changes
+
+- feat(widget): support Solana in dapp mode via a host-provided wallet (#8706)
+
+- feat(solana): charge the widget partner fee on Solana (#8816)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- fix(widget-configurator): ignore a rebuilt widget's stale boot reports in dapp mode (#8854)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.3
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/common-hooks@4.2.1
+  - @cowprotocol/common-utils@4.2.0
+  - @cowprotocol/events@5.1.3
+  - @cowprotocol/types@5.1.3
+  - @cowprotocol/ui@4.3.1
+  - @cowprotocol/widget-lib@5.4.0
+  - @cowprotocol/widget-react@3.4.0
+  - @cowprotocol/reown-utils@3.13.3
+
+## [4.3.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.2.1...widget-configurator-v4.3.0) (2026-12-21)
+
+### Minor Changes
+
+- feat: Improve widget error recovery (#8808)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/analytics@4.1.2
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-hooks@4.2.0
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/events@5.1.2
+  - @cowprotocol/types@5.1.2
+  - @cowprotocol/ui@4.3.0
+  - @cowprotocol/widget-lib@5.3.0
+  - @cowprotocol/widget-react@3.3.13
+
+## [4.2.1](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.2.0...widget-configurator-v4.2.1) (2026-12-18)
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @cowprotocol/assets@2.16.0
+  - @cowprotocol/ui@4.2.1
+
 ## [4.2.0](https://github.com/cowprotocol/cowswap/compare/widget-configurator-v4.1.0...widget-configurator-v4.2.0) (2026-12-15)
 
 ### Minor Changes

@@ -4,22 +4,12 @@ import { isCowOrder } from '@cowprotocol/common-utils'
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import { useGnosisSafeInfo, useWalletInfo } from '@cowprotocol/wallet'
 
-import styled from 'styled-components/macro'
-
 import { EnhancedTransactionLink } from 'legacy/components/EnhancedTransactionLink'
 import { HashType } from 'legacy/state/enhancedTransactions/reducer'
 import { OrderStatus } from 'legacy/state/orders/actions'
 import { useOrder } from 'legacy/state/orders/hooks'
 
-const OrderLinkWrapper = styled.div`
-  margin-top: 15px;
-  text-decoration: underline;
-
-  &:hover,
-  &:hover a {
-    text-decoration: none !important;
-  }
-`
+import { OrderLinkWrapper } from '../../pure/commonStyled'
 
 interface TransactionContentWithLinkProps {
   transactionHash: string | undefined

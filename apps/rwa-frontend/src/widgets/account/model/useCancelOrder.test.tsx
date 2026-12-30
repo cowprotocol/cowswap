@@ -2,8 +2,8 @@ import { createStore, Provider } from 'jotai'
 import type { ReactNode } from 'react'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { UserRejectedRequestError } from 'viem'
-import { waitForTransactionReceipt } from 'wagmi/actions'
+import { TransactionNotFoundError, UserRejectedRequestError } from 'viem'
+import { getConnection } from 'wagmi/actions'
 
 import { act, renderHook } from '@testing-library/react'
 
@@ -11,18 +11,36 @@ import { useCancelOrder, useOrderCancellation } from './useCancelOrder'
 
 import { cancelCowShedTwap } from '../api/cancelCowShedTwap'
 import { cancelOrder } from '../api/cancelOrder'
+import { OWNER } from '../lib/fixtures'
 
 import type { OpenOrder } from '../api/openOrders'
 
+import { getPublicClient } from '@/shared/lib/chain'
+
 jest.mock('wagmi', () => ({ useConfig: () => ({}) }))
-jest.mock('wagmi/actions', () => ({ waitForTransactionReceipt: jest.fn() }))
+jest.mock('wagmi/actions', () => ({ getConnection: jest.fn() }))
+jest.mock('@/shared/lib/chain', () => ({ ...jest.requireActual('@/shared/lib/chain'), getPublicClient: jest.fn() }))
 jest.mock('../api/cancelOrder', () => ({ cancelOrder: jest.fn() }))
 jest.mock('../api/cancelCowShedTwap', () => ({ cancelCowShedTwap: jest.fn() }))
 
 const cancelOrderMock = cancelOrder as jest.Mock
-const waitForReceiptMock = waitForTransactionReceipt as jest.Mock
-const TX_HASH = `0x${'ab'.repeat(32)}`
+const getPublicClientMock = getPublicClient as jest.Mock
+const clientMock = {
+  watchBlockNumber: jest.fn(),
+  getTransactionReceipt: jest.fn(),
+  getTransaction: jest.fn(),
+  getTransactionCount: jest.fn(),
+  getCode: jest.fn(),
+}
+const unwatchMock = jest.fn()
+const TX_HASH = `0x${'ab'.repeat(32)}` as const
+const PENDING_TX = { blockNumber: null, from: OWNER, nonce: 7 }
+const PENDING = { status: 'pending', type: 'hard', chainId: 1, txHash: TX_HASH, owner: OWNER }
 const ORDER = { uid: '0xuid', chainId: 1 } as OpenOrder
+
+async function mineBlock(block: number): Promise<void> {
+  await act(() => clientMock.watchBlockNumber.mock.calls[0][0].onBlockNumber(BigInt(block)))
+}
 
 function renderCancelOrder(): {
   result: { current: { cancel: ReturnType<typeof useCancelOrder>; state: ReturnType<typeof useOrderCancellation> } }
@@ -43,10 +61,36 @@ function renderCancelOrder(): {
   return { result, invalidateQueries }
 }
 
-describe('useCancelOrder', () => {
-  afterEach(() => jest.resetAllMocks())
+async function startCancelling(
+  result: { current: { cancel: ReturnType<typeof useCancelOrder> } },
+  order: OpenOrder = ORDER,
+): Promise<void> {
+  cancelOrderMock.mockResolvedValue(TX_HASH)
 
-  it('marks a soft-cancelled order and refetches the open orders', async () => {
+  await act(async () => {
+    void result.current.cancel(order, 'hard')
+  })
+}
+
+describe('useCancelOrder', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    ;(getConnection as jest.Mock).mockReturnValue({ address: OWNER })
+    getPublicClientMock.mockReturnValue(clientMock)
+    clientMock.watchBlockNumber.mockReturnValue(unwatchMock)
+    clientMock.getTransactionReceipt.mockRejectedValue(new Error('No receipt'))
+    clientMock.getTransaction.mockResolvedValue(PENDING_TX)
+    clientMock.getTransactionCount.mockResolvedValue(7)
+    clientMock.getCode.mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+    jest.resetAllMocks()
+    localStorage.clear()
+  })
+
+  it('keeps a soft-cancelled order cancelling until the next refresh of the open orders', async () => {
     cancelOrderMock.mockResolvedValue(null)
     const { result, invalidateQueries } = renderCancelOrder()
 
@@ -55,51 +99,47 @@ describe('useCancelOrder', () => {
     expect(cancelOrderMock).toHaveBeenCalledWith(
       expect.objectContaining({ chainId: 1, orderUid: '0xuid', type: 'soft' }),
     )
-    expect(result.current.state).toEqual({ status: 'cancelled', type: 'soft' })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['rwa', 'open-orders'] })
+    expect(result.current.state).toEqual({ status: 'pending', type: 'soft' })
+    expect(invalidateQueries).not.toHaveBeenCalled()
   })
 
   it('cancels a TWAP placed by an EOA through its CoW Shed', async () => {
     const twap = { eventId: '0xuid', hash: `0x${'aa'.repeat(32)}`, cowShedAddress: '0xc0e' }
     ;(cancelCowShedTwap as jest.Mock).mockResolvedValue(TX_HASH)
-    waitForReceiptMock.mockResolvedValue({ status: 'success' })
     const { result } = renderCancelOrder()
 
-    await act(() => result.current.cancel({ ...ORDER, type: 'twap', cowShedTwap: twap }, 'hard'))
+    await startCancelling(result, { ...ORDER, type: 'twap', cowShedTwap: twap })
 
     expect(cancelCowShedTwap).toHaveBeenCalledWith(expect.objectContaining({ chainId: 1, twap }))
     expect(cancelOrderMock).not.toHaveBeenCalled()
-    expect(result.current.state).toEqual({ status: 'cancelled', type: 'hard' })
+    expect(result.current.state).toMatchObject(PENDING)
   })
 
-  it('waits for the hard cancellation transaction', async () => {
-    let confirm: (receipt: { status: string }) => void = () => undefined
-    cancelOrderMock.mockResolvedValue(TX_HASH)
-    waitForReceiptMock.mockReturnValue(new Promise((resolve) => (confirm = resolve)))
-    const { result } = renderCancelOrder()
+  it('keeps a hard-cancelled order cancelling after its transaction is mined and refreshes the open orders', async () => {
+    const { result, invalidateQueries } = renderCancelOrder()
 
-    let cancelling: Promise<void> = Promise.resolve()
-    await act(async () => {
-      cancelling = result.current.cancel(ORDER, 'hard')
-    })
+    await startCancelling(result)
+    await mineBlock(1)
 
-    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', txHash: TX_HASH })
+    expect(result.current.state).toMatchObject(PENDING)
+    expect(invalidateQueries).not.toHaveBeenCalled()
 
-    await act(async () => {
-      confirm({ status: 'success' })
-      await cancelling
-    })
+    clientMock.getTransactionReceipt.mockResolvedValue({ status: 'success' })
+    await mineBlock(2)
 
-    expect(waitForReceiptMock).toHaveBeenCalledWith({}, expect.objectContaining({ chainId: 1, hash: TX_HASH }))
-    expect(result.current.state).toEqual({ status: 'cancelled', type: 'hard' })
+    expect(getPublicClientMock).toHaveBeenCalledWith(1)
+    expect(clientMock.getTransactionReceipt).toHaveBeenCalledWith({ hash: TX_HASH })
+    expect(unwatchMock).toHaveBeenCalled()
+    expect(result.current.state).toMatchObject({ ...PENDING, isMined: true })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['rwa', 'open-orders'] })
   })
 
   it('reports a reverted cancellation transaction', async () => {
-    cancelOrderMock.mockResolvedValue(TX_HASH)
-    waitForReceiptMock.mockResolvedValue({ status: 'reverted' })
     const { result } = renderCancelOrder()
 
-    await act(() => result.current.cancel(ORDER, 'hard'))
+    await startCancelling(result)
+    clientMock.getTransactionReceipt.mockResolvedValue({ status: 'reverted' })
+    await mineBlock(1)
 
     expect(result.current.state).toEqual({
       status: 'failed',
@@ -108,66 +148,98 @@ describe('useCancelOrder', () => {
     })
   })
 
-  it('follows a sped-up cancellation transaction', async () => {
-    const REPRICED_HASH = `0x${'cd'.repeat(32)}`
-    let replace: () => void = () => undefined
-    let confirm: (receipt: { status: string }) => void = () => undefined
-    cancelOrderMock.mockResolvedValue(TX_HASH)
-    waitForReceiptMock.mockImplementation((_config, { onReplaced }) => {
-      replace = () => onReplaced({ reason: 'repriced', transaction: { hash: REPRICED_HASH } })
+  it('reports a replaced transaction once its nonce is still used in the next block', async () => {
+    const { result, invalidateQueries } = renderCancelOrder()
 
-      return new Promise((resolve) => (confirm = resolve))
-    })
+    await startCancelling(result)
+    clientMock.getTransactionCount.mockResolvedValue(8)
+    await mineBlock(1)
+
+    expect(result.current.state).toMatchObject(PENDING)
+
+    await mineBlock(2)
+
+    expect(clientMock.getTransactionCount).toHaveBeenCalledWith({ address: OWNER })
+    expect(result.current.state).toEqual({ status: 'replaced', type: 'hard' })
+    expect(invalidateQueries).not.toHaveBeenCalled()
+  })
+
+  it('does not report a mined cancellation as replaced when its receipt arrives after the nonce', async () => {
+    const { result, invalidateQueries } = renderCancelOrder()
+
+    await startCancelling(result)
+    clientMock.getTransactionCount.mockResolvedValue(8)
+    clientMock.getTransactionReceipt
+      .mockRejectedValueOnce(new Error('No receipt'))
+      .mockResolvedValue({ status: 'success' })
+    await mineBlock(1)
+
+    expect(result.current.state).toMatchObject(PENDING)
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['rwa', 'open-orders'] })
+  })
+
+  it.each([
+    ['Ethereum', 1, 60_000],
+    ['Gnosis Chain', 100, 30_000],
+    ['Arbitrum', 42161, 15_000],
+  ])('reports a transaction unknown to %s as replaced after the grace period', async (_label, chainId, gracePeriod) => {
     const { result } = renderCancelOrder()
 
-    let cancelling: Promise<void> = Promise.resolve()
-    await act(async () => {
-      cancelling = result.current.cancel(ORDER, 'hard')
-    })
-    act(() => replace())
+    clientMock.getTransaction.mockRejectedValue(new TransactionNotFoundError({ hash: TX_HASH }))
+    await startCancelling(result, { ...ORDER, chainId })
+    await act(() => jest.advanceTimersByTimeAsync(gracePeriod - 1))
+    await mineBlock(1)
+    await mineBlock(2)
 
-    expect(result.current.state).toEqual({ status: 'pending', type: 'hard', txHash: REPRICED_HASH })
+    expect(result.current.state).toMatchObject({ status: 'pending' })
 
-    await act(async () => {
-      confirm({ status: 'success' })
-      await cancelling
-    })
+    await act(() => jest.advanceTimersByTimeAsync(1))
+    await mineBlock(3)
+    await mineBlock(4)
 
-    expect(result.current.state).toEqual({ status: 'cancelled', type: 'hard' })
+    expect(result.current.state).toEqual({ status: 'replaced', type: 'hard' })
   })
 
-  it('keeps the order actionable when the user cancels the transaction in the wallet', async () => {
-    cancelOrderMock.mockResolvedValue(TX_HASH)
-    waitForReceiptMock.mockImplementation(async (_config, { onReplaced }) => {
-      onReplaced({ reason: 'cancelled', transaction: { hash: `0x${'cd'.repeat(32)}` } })
+  it.each([
+    ['an EOA with an EIP-7702 delegation', `0xef0100${'11'.repeat(20)}`, 'replaced'],
+    ['a Safe, which can return a hash that is not on-chain', '0x6080', 'pending'],
+  ])('reports an unknown transaction of %s', async (_label, code, status) => {
+    const { result } = renderCancelOrder()
 
-      return { status: 'success' }
-    })
-    const { result, invalidateQueries } = renderCancelOrder()
+    clientMock.getCode.mockResolvedValue(code)
+    clientMock.getTransaction.mockRejectedValue(new TransactionNotFoundError({ hash: TX_HASH }))
+    await startCancelling(result)
+    await act(() => jest.advanceTimersByTimeAsync(60_000))
+    await mineBlock(1)
+    await mineBlock(2)
 
-    await act(() => result.current.cancel(ORDER, 'hard'))
-
-    expect(result.current.state).toBe(undefined)
-    expect(invalidateQueries).not.toHaveBeenCalled()
+    expect(result.current.state).toMatchObject({ status })
   })
 
-  it('reports a cancellation transaction replaced by an unrelated one', async () => {
-    cancelOrderMock.mockResolvedValue(TX_HASH)
-    waitForReceiptMock.mockImplementation(async (_config, { onReplaced }) => {
-      onReplaced({ reason: 'replaced', transaction: { hash: `0x${'cd'.repeat(32)}` } })
+  it('keeps the order cancelling while the network fails', async () => {
+    const { result } = renderCancelOrder()
 
-      return { status: 'success' }
-    })
-    const { result, invalidateQueries } = renderCancelOrder()
+    clientMock.getTransaction.mockRejectedValue(new Error('Rate limited'))
+    await startCancelling(result)
+    await act(() => jest.advanceTimersByTimeAsync(60_000))
+    await mineBlock(1)
+    await mineBlock(2)
 
-    await act(() => result.current.cancel(ORDER, 'hard'))
+    expect(result.current.state).toMatchObject(PENDING)
+  })
 
-    expect(result.current.state).toEqual({
-      status: 'failed',
-      type: 'hard',
-      error: 'The cancellation transaction was replaced',
-    })
-    expect(invalidateQueries).not.toHaveBeenCalled()
+  it.each([
+    ['every block', 0, 4],
+    ['every 2 blocks after a minute', 61_000, 2],
+    ['every 3 blocks after 5 minutes', 301_000, 2],
+  ])('checks the transaction %s', async (_label, pendingFor, checksCount) => {
+    const { result } = renderCancelOrder()
+
+    await startCancelling(result)
+    await act(() => jest.advanceTimersByTimeAsync(pendingFor))
+    for (const block of [1, 2, 3, 4]) await mineBlock(block)
+
+    expect(clientMock.getTransactionReceipt).toHaveBeenCalledTimes(checksCount)
   })
 
   it('replaces a failed cancellation as soon as it is tried again', async () => {

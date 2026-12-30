@@ -336,6 +336,10 @@ export function ActivityDetails(props: {
                     return <CurrencyLogoPair sellToken={inputToken} buyToken={order.outputToken} tokenSize={32} />
                   }
 
+                  if (swapAndBridgeContext?.isBridgeDataUnavailable) {
+                    return <TokenLogo token={inputToken} size={32} />
+                  }
+
                   // For fresh sessions: only show CurrencyLogoPair when we have confirmed bridge data
                   if (hasConfirmedBridgeData && swapAndBridgeOverview?.targetCurrency) {
                     return (

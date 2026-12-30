@@ -1,6 +1,5 @@
 import { installAllowances, type AllowancesMock } from '../mocks/allowances'
 import { installBalances, type BalancesMock } from '../mocks/balances'
-import { installBungee, type BungeeMock } from '../mocks/bridge/bungee'
 import { installNearIntents, type NearIntentsMock } from '../mocks/bridge/nearIntents'
 import { installSocketVerifier } from '../mocks/bridge/socketVerifier'
 import { installCowProtocolApi, type CowProtocolApiMock } from '../mocks/cowProtocolApi'
@@ -47,7 +46,6 @@ export interface SharedFixtures {
     orders: OrdersMock
     ethGetCode: EthGetCodeMock
     safeSdk: SafeSdkMock
-    bungee: BungeeMock
     nearIntents: NearIntentsMock
     launchDarkly: LaunchDarklyMock
     usdPrices: UsdPricesMock
@@ -130,10 +128,6 @@ export const sharedFixtures: Fixtures<
       // allowance and never click Approve), so this is global rather than opt-in per test.
       mockApproveSimulation(context)
       const safeSdk = installSafeSdk(context)
-      // No test bridges through Bungee, but the app enables it by default at module load
-      // (`tradingSdk/bridgingSdk.ts`), before the LaunchDarkly overrides turn it off. Keep this and
-      // `installSocketVerifier` above so those early Bungee calls never reach the real API or RPC.
-      const bungee = installBungee(context)
       const nearIntents = installNearIntents(context)
       const launchDarkly = await installLaunchDarkly(context)
       const usdPrices = installUsdPrices(context)
@@ -146,7 +140,6 @@ export const sharedFixtures: Fixtures<
         orders,
         ethGetCode,
         safeSdk,
-        bungee,
         nearIntents,
         launchDarkly,
         usdPrices,
@@ -154,7 +147,6 @@ export const sharedFixtures: Fixtures<
       })
 
       ethGetCode.reset()
-      bungee.reset()
       nearIntents.reset()
       await launchDarkly.reset()
       usdPrices.reset()

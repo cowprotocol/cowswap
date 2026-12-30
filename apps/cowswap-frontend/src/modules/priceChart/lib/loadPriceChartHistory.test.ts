@@ -1,6 +1,6 @@
 import { USDC_MAINNET } from '@cowprotocol/common-const'
 
-import { loadMarketCapSupply, loadPriceChartHistory } from './loadPriceChartHistory'
+import { loadMarketCapSupply, loadPriceChartHistory, toPriceRatioBars } from './loadPriceChartHistory'
 
 import { fetchPriceHistory } from '../api/fetchPriceHistory'
 import { fetchTokenSupply } from '../api/fetchTokenSupply'
@@ -38,5 +38,21 @@ describe('loadPriceChartHistory', () => {
     await expect(loadPriceChartHistory(CURRENCY, 1, 2, '1h', 'marketCap', 'total')).resolves.toEqual([
       { close: 40, high: 60, low: 20, open: 30, timestamp: 1 },
     ])
+  })
+})
+
+describe('toPriceRatioBars', () => {
+  const base = { timestamp: 2, open: 8, high: 12, low: 6, close: 10, volume: 100 }
+  const quote = { timestamp: 2, open: 2, high: 4, low: 2, close: 4, volume: 25 }
+
+  it('joins matching timestamps and calculates both directions without USD volume', () => {
+    expect(toPriceRatioBars([{ ...base, timestamp: 1 }, base], [quote, { ...quote, timestamp: 3 }])).toEqual([
+      { timestamp: 2, open: 2.5, high: 2.5, low: 2.5, close: 2.5 },
+    ])
+    expect(toPriceRatioBars([quote], [base])).toEqual([{ timestamp: 2, open: 0.4, high: 0.4, low: 0.4, close: 0.4 }])
+  })
+
+  it('skips candles with a zero denominator', () => {
+    expect(toPriceRatioBars([base], [{ ...quote, close: 0 }])).toEqual([])
   })
 })

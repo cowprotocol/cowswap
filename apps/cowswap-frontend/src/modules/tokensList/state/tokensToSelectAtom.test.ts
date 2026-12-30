@@ -3,7 +3,7 @@ import { atom, createStore } from 'jotai'
 import { TokenWithLogo } from '@cowprotocol/common-const'
 import { ListState } from '@cowprotocol/tokens'
 
-import { Field } from 'legacy/state/types'
+import { Field } from 'entities/trade'
 
 // Controllable mock atoms – assigned inside jest.mock factories so they share
 // the same atom references as the module under test.

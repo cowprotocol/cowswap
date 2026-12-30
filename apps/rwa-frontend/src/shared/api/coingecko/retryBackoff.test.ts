@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { getRetryDelayMs, RetryBackoffError, withRetryBackoff } from './retryBackoff'
+import { getLatestRetryAt, getRetryAt, getRetryDelayMs, RetryBackoffError, withRetryBackoff } from './retryBackoff'
 
 const MINUTE_MS = 60_000
 
@@ -103,5 +103,17 @@ describe('withRetryBackoff', () => {
     await expect(withRetryBackoff('failing', () => Promise.reject(new Error('500')))).rejects.toThrow('500')
 
     await expect(withRetryBackoff('other', () => Promise.resolve('ok'))).resolves.toBe('ok')
+  })
+
+  it('reports when a failed key can be retried', async () => {
+    await expect(withRetryBackoff('retry-at', () => Promise.reject(new Error('429')))).rejects.toThrow('429')
+
+    expect(getRetryAt('retry-at')).toBe(now + MINUTE_MS)
+    expect(getLatestRetryAt(['retry-at', 'missing'])).toBe(now + MINUTE_MS)
+
+    now += MINUTE_MS
+
+    expect(getRetryAt('retry-at')).toBeNull()
+    expect(getLatestRetryAt(['retry-at'])).toBeNull()
   })
 })

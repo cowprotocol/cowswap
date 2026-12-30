@@ -16,6 +16,7 @@ export type CancellationModalContext = {
   txCost: bigint | null
   nativeCurrency: TokenWithLogo
   isPendingSignature: boolean
+  attemptId: number | null
   onDismiss: Command | null
   triggerCancellation: ((type: CancellationType) => Promise<void>) | null
   defaultType: CancellationType
@@ -29,6 +30,7 @@ const defaultCancellationModalContext: CancellationModalContext = {
   txCost: null,
   nativeCurrency: MAINNET_NATIVE_CURRENCY,
   isPendingSignature: false,
+  attemptId: null,
   onDismiss: null,
   triggerCancellation: null,
   defaultType: 'offChain',

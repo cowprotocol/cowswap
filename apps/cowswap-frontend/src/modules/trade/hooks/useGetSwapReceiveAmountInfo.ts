@@ -2,7 +2,12 @@ import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 
 import { useFeatureFlags } from '@cowprotocol/common-hooks'
-import { getAddressKey, type OrderParameters, type SolanaQuoteResponse } from '@cowprotocol/cow-sdk'
+import {
+  getAddressKey,
+  type OrderParameters,
+  type OrderQuoteResponse,
+  type SolanaQuoteResponse,
+} from '@cowprotocol/cow-sdk'
 import { Currency } from '@cowprotocol/currency'
 import { useTokenByAddress } from '@cowprotocol/tokens'
 import { Nullish } from '@cowprotocol/types'
@@ -46,7 +51,7 @@ export function useSwapReceiveAmountInfoParams(): ReceiveAmountInfoParams | null
   const quoteResults = tradeQuote?.quote?.quoteResults
   const quoteResponse = quoteResults?.quoteResponse
   const quotedOrderParams = quoteResponse?.quote
-  const orderParams = useOrderParamsWithEoaTwapHookGas(quotedOrderParams)
+  const orderParams = useOrderParamsWithEoaTwapHookGas(quoteResponse)
   const protocolFeeBps = useTradeQuoteProtocolFee()
   const solanaQuoteResponse = useMemo(() => getSolanaQuoteResponse(tradeQuote?.quote), [tradeQuote?.quote])
 
@@ -89,7 +94,7 @@ function getSolanaQuoteResponse(quote: TradeQuoteState['quote']): SolanaQuoteRes
   return { ...quoteResponse, quote: { ...quoteResponse.quote, costs: quote.solanaQuote.costs } }
 }
 
-function useOrderParamsWithEoaTwapHookGas(quotedOrderParams: OrderParameters | undefined): OrderParameters | undefined {
+function useOrderParamsWithEoaTwapHookGas(quoteResponse: OrderQuoteResponse | undefined): OrderParameters | undefined {
   const { isTwapEoaEnabled } = useFeatureFlags()
   const isEoa = useAtomValue(isEoaAtom)
   const { chainId } = useWalletInfo()
@@ -103,10 +108,10 @@ function useOrderParamsWithEoaTwapHookGas(quotedOrderParams: OrderParameters | u
       chainId,
     })
 
-    return quotedOrderParams
-      ? applyUnpricedHookGasToOrderParams(quotedOrderParams, additionalPreHooks)
-      : quotedOrderParams
-  }, [quotedOrderParams, appData?.doc?.metadata?.orderClass?.orderClass, isTwapEoaEnabled, isEoa, chainId])
+    return quoteResponse
+      ? applyUnpricedHookGasToOrderParams(quoteResponse.quote, additionalPreHooks, quoteResponse.verified)
+      : undefined
+  }, [quoteResponse, appData?.doc?.metadata?.orderClass?.orderClass, isTwapEoaEnabled, isEoa, chainId])
 }
 
 function useQuoteCurrencies(): ReceiveAmountCurrencies {

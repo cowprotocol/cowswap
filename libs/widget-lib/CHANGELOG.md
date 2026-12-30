@@ -1,5 +1,41 @@
 # Changelog
 
+## [5.4.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.3.0...widget-lib-v5.4.0) (2026-12-25)
+
+### Minor Changes
+
+- feat(widget): support Solana in dapp mode via a host-provided wallet (#8706)
+
+- feat(solana): charge the widget partner fee on Solana (#8816)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- fix(rwa): keep the trade widget visible and block trading off the asset's network (#8764)
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.1.3
+  - @cowprotocol/iframe-transport@2.4.0
+
+## [5.3.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.2.0...widget-lib-v5.3.0) (2026-12-21)
+
+### Minor Changes
+
+- feat: Improve widget error recovery (#8808)
+
+- feat: add a one-time New animation to the TWAP tab (#8777)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/events@5.1.2
+  - @cowprotocol/iframe-transport@2.3.21
+
 ## [5.2.0](https://github.com/cowprotocol/cowswap/compare/widget-lib-v5.1.0...widget-lib-v5.2.0) (2026-12-15)
 
 ### Minor Changes

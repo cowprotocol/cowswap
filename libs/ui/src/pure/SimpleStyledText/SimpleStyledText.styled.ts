@@ -21,6 +21,15 @@ export const SimpleStyledText = styled.div<{ $spacing?: SimpleStyledTextSpacing 
     font-weight: var(${UI.FONT_WEIGHT_SEMIBOLD});
   }
 
+  & a {
+    text-decoration: underline;
+  }
+
+  /* ExternalLink's hover rule is more specific and would put the underline back. */
+  & a:hover {
+    text-decoration: none !important;
+  }
+
   & ul,
   & ol {
     padding-left: 16px;

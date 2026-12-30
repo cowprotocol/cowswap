@@ -1,5 +1,35 @@
 # Changelog
 
+## [4.2.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v4.2.0...common-hooks-v4.2.1) (2026-12-25)
+
+### Patch Changes
+
+- fix(glamsterdam): update account proxy gas estimation (#8859)
+
+- fix(rwa): show cancelling and scheduled order statuses, drop stale cancellation errors (#8850)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.3.0
+  - @cowprotocol/common-utils@4.2.0
+  - @cowprotocol/types@5.1.3
+
+## [4.2.0](https://github.com/cowprotocol/cowswap/compare/common-hooks-v4.1.1...common-hooks-v4.2.0) (2026-12-21)
+
+### Minor Changes
+
+- feat: add DCA selector to advanced orders (#8813)
+
+### Patch Changes
+
+- fix: replace local getOrderByUids with SDK version (#8815)
+
+- fix: sdk upgrade - bungee read only, orderbook api returning always LIMIT (#8831)
+
+- Updated dependencies []:
+  - @cowprotocol/common-const@4.2.1
+  - @cowprotocol/common-utils@4.1.2
+  - @cowprotocol/types@5.1.2
+
 ## [4.1.1](https://github.com/cowprotocol/cowswap/compare/common-hooks-v4.1.0...common-hooks-v4.1.1) (2026-12-15)
 
 ### Patch Changes

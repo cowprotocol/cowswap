@@ -1,5 +1,3 @@
-import { OrderClass } from '@cowprotocol/cow-sdk'
-
 import { getOrderType } from './orderType'
 
 function appData(orderClass: string): string {
@@ -14,11 +12,7 @@ describe('getOrderType', () => {
     ['liquidity', 'limit'],
     ['twap', 'twap'],
   ])('maps the app data order class %s to %s', (orderClass, type) => {
-    expect(getOrderType({ class: OrderClass.LIMIT, fullAppData: appData(orderClass) })).toBe(type)
-  })
-
-  it('prefers the app data over the order book class, which marks zero-fee swaps as limit orders', () => {
-    expect(getOrderType({ class: OrderClass.LIMIT, fullAppData: appData('market') })).toBe('swap')
+    expect(getOrderType({ fullAppData: appData(orderClass) })).toBe(type)
   })
 
   it.each([
@@ -27,8 +21,7 @@ describe('getOrderType', () => {
     ['invalid', '{not json'],
     ['without an order class', JSON.stringify({ metadata: {} })],
     ['with an unknown order class', appData('unknown')],
-  ])('falls back to the order book class when the app data is %s', (_case, fullAppData) => {
-    expect(getOrderType({ class: OrderClass.MARKET, fullAppData })).toBe('swap')
-    expect(getOrderType({ class: OrderClass.LIMIT, fullAppData })).toBe('limit')
+  ])('falls back to limit when the app data is %s', (_case, fullAppData) => {
+    expect(getOrderType({ fullAppData })).toBe('limit')
   })
 })

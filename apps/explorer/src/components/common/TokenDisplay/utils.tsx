@@ -25,7 +25,7 @@ export function getTokenLabelBaseNode(erc20: TokenErc20, showAbbreviated?: boole
   const abbreviated = abbreviateString(erc20.address, 6, 4)
 
   if (showAbbreviated) {
-    return `${erc20.symbol ?? erc20.name ?? abbreviated}`
+    return `${erc20.symbol || erc20.name || abbreviated}`
   }
   if (erc20.name && erc20.symbol) {
     return `${erc20.name} (${erc20.symbol})`

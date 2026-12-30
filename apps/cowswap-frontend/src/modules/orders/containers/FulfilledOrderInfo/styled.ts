@@ -14,7 +14,7 @@ export const StyledFiatAmount = styled(FiatAmount)`
   margin: 0;
 `
 
-export const SurplusAmount = styled.div`
+export const SurplusAmount = styled.span`
   white-space: nowrap;
 `
 
@@ -22,11 +22,10 @@ export const FiatWrapper = styled.span`
   margin-left: 5px;
 `
 
-export const SurplusWrapper = styled.div`
+export const SurplusWrapper = styled.p`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  margin-top: 15px;
 
   > span:first-child {
     margin-right: 5px;

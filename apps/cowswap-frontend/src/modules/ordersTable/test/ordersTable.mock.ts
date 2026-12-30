@@ -1,5 +1,6 @@
 import { COW_TOKEN_TO_CHAIN, DAI, GNO_GNOSIS_CHAIN, USDC, WETH_GNOSIS_CHAIN } from '@cowprotocol/common-const'
-import { EnrichedOrder, OrderClass, OrderKind, SigningScheme } from '@cowprotocol/cow-sdk'
+import { EnrichedOrder, OrderKind, SigningScheme } from '@cowprotocol/cow-sdk'
+import { OrderClass } from '@cowprotocol/types'
 
 import { OrderStatus } from 'legacy/state/orders/actions'
 

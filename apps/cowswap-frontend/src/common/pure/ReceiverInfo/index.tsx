@@ -12,15 +12,16 @@ interface ReceiverInfoProps {
   receiver: Nullish<string>
   owner: string
   customPrefix?: ReactNode
+  as?: 'div' | 'p'
 }
 
-export function ReceiverInfo({ receiver, owner, customPrefix }: ReceiverInfoProps): ReactNode {
+export function ReceiverInfo({ receiver, owner, customPrefix, as: Root = 'div' }: ReceiverInfoProps): ReactNode {
   const toAddress = receiver && isSupportedAddress(receiver) ? shortenAddress(receiver) : receiver
 
   return (
     <>
       {toAddress && receiver && !areAddressesEqual(receiver, owner) && (
-        <div>
+        <Root>
           {customPrefix ? (
             customPrefix
           ) : (
@@ -29,7 +30,7 @@ export function ReceiverInfo({ receiver, owner, customPrefix }: ReceiverInfoProp
             </>
           )}{' '}
           <ExplorerLink id={receiver} label={toAddress} type="address" />
-        </div>
+        </Root>
       )}
     </>
   )

@@ -4,7 +4,7 @@ import { CrossChainOrder, BridgeStatus } from '@cowprotocol/sdk-bridging'
 
 import ms from 'ms.macro'
 import useSWR, { SWRConfiguration, SWRResponse } from 'swr'
-import { bridgingSdk } from 'tradingSdk/bridgingSdk'
+import { bridgeOrdersSdk } from 'tradingSdk/bridgingSdk'
 
 const UPDATE_INTERVAL = ms`5s`
 
@@ -36,7 +36,7 @@ export function useCrossChainOrder(
     ([chainId, orderUid]) => {
       if (!chainId || !orderUid) return null
 
-      return bridgingSdk.getOrder({
+      return bridgeOrdersSdk.getOrder({
         chainId,
         orderId: orderUid,
         settlementContractOverride: COW_PROTOCOL_SETTLEMENT_CONTRACT_ADDRESS,

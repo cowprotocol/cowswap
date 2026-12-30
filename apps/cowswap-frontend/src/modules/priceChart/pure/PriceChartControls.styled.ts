@@ -40,13 +40,18 @@ export const ChartTypeButton = styled(SegmentedControlButton)`
   height: 26px;
   padding: 4px;
 
+  &[aria-disabled='true'] {
+    color: var(${UI.COLOR_TEXT_OPACITY_50});
+    cursor: not-allowed;
+  }
+
   > svg {
     width: 18px;
     height: 18px;
   }
 `
 
-export const PeriodMenu = styled.div`
+export const ChartMenu = styled.div`
   position: relative;
   flex-shrink: 0;
 
@@ -55,9 +60,40 @@ export const PeriodMenu = styled.div`
     min-width: 80px;
     padding: 4px;
   }
+
+  &[data-asset-menu] {
+    flex-shrink: 1;
+    min-width: 0;
+
+    [data-reach-menu-items] {
+      top: 100%;
+    }
+
+    [data-reach-menu-button],
+    [data-reach-menu-items] {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    [data-reach-menu-button] {
+      justify-content: space-between;
+      height: auto;
+      min-height: 32px;
+    }
+
+    [data-reach-menu-button],
+    [role='menuitem'] {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    svg {
+      flex-shrink: 0;
+    }
+  }
 `
 
-export const PeriodMenuButton = styled(ContextMenuButton)`
+export const ChartMenuButton = styled(ContextMenuButton)`
   width: auto;
   height: 32px;
   gap: 6px;

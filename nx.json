@@ -19,6 +19,17 @@
     ]
   },
   "targetDefaults": {
+    "typecheck": {
+      "options": {
+        "command": "bun check --no-script -p {projectRoot}/tsconfig.lib.json",
+        "cwd": "."
+      },
+      "dependsOn": [],
+      "syncGenerators": [],
+      "outputs": [],
+      "cache": true,
+      "inputs": ["default", "^default", "{workspaceRoot}/tsconfig.base.json"]
+    },
     "nx-release-publish": {
       "options": {
         "packageRoot": "dist/libs/{projectName}"
@@ -41,7 +52,10 @@
       "cache": true
     },
     "lint": {
-      "inputs": ["production", "^production"],
+      "options": {
+        "command": "bun lint --no-script --no-native-plugin-rules '{projectRoot}/**/*.{ts,tsx,js,jsx}'"
+      },
+      "inputs": ["production", "^production", "{workspaceRoot}/eslint.config.js", "{workspaceRoot}/pnpm-lock.yaml"],
       "cache": true
     },
     "@nx/js:tsc": {
@@ -113,12 +127,6 @@
           "targetName": "build",
           "configName": "tsconfig.lib.json"
         }
-      }
-    },
-    {
-      "plugin": "@nx/eslint/plugin",
-      "options": {
-        "targetName": "eslint:lint"
       }
     }
   ],

@@ -227,7 +227,7 @@ describe('orderLifecycleAnalytics', () => {
     {
       name: 'swap',
       orderType: UiOrderType.SWAP,
-      order: buildOrder({ class: OrderClass.MARKET }),
+      order: buildOrder({ fullAppData: JSON.stringify({ metadata: { orderClass: { orderClass: 'market' } } }) }),
     },
     {
       name: 'limit',

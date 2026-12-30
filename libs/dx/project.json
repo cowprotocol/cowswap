@@ -12,9 +12,9 @@
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/dx/**/*.mjs"]
+        "command": "bun lint --no-script --no-native-plugin-rules 'libs/dx/**/*.mjs'"
       }
     }
   }
