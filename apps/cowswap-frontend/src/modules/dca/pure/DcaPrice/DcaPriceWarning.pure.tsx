@@ -11,6 +11,7 @@ export function DcaPriceWarning({
   price,
   quote,
   marketPrice,
+  marketMoved,
   buySymbol,
   onUsePreset,
 }: {
@@ -20,6 +21,7 @@ export function DcaPriceWarning({
   price: string | undefined
   quote: string | undefined
   marketPrice: string
+  marketMoved?: boolean
   buySymbol: string | undefined
   onUsePreset(): void
 }): ReactNode {
@@ -32,10 +34,11 @@ export function DcaPriceWarning({
   const outsideMarket = kind === 'outside'
   const buyWarning = outsideMarket
     ? t`${price} ${quote} is ${warningPercent}% below market. Buys wait for this price.`
-    : t`${buySymbol} is now ${marketPrice} ${quote}. A buy is skipped if ${buySymbol} rises more than ${warningPercent}%.`
+    : t`A buy is skipped if ${buySymbol} rises more than ${warningPercent}%.`
 
   return (
     <styledEl.PriceWarning>
+      {marketMoved && t`${buySymbol} rose to ${marketPrice} ${quote}.`}{' '}
       {isCap ? buyWarning : t`${price} ${quote} is ${warningPercent}% above market. Sales wait for this price.`}{' '}
       <styledEl.PriceWarningAction type="button" $ownLine={outsideMarket} onClick={onUsePreset}>
         {isCap ? t`Use +25%` : t`Use −20%`}

@@ -20,6 +20,7 @@ export interface DcaDraft {
     preset?: number
     isTypedValue?: boolean
     enteredInUsd?: boolean
+    marketAtEdit?: Fraction
   } | null
 }
 

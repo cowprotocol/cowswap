@@ -1,6 +1,7 @@
 import { USDC_MAINNET, WRAPPED_NATIVE_CURRENCIES } from '@cowprotocol/common-const'
 import { CurrencyAmount, Fraction, Token } from '@cowprotocol/currency'
 
+import { getPriceWarning } from './dcaPriceDetails.utils'
 import { getDcaDefaultLimit, getDcaMinimumPerTrade, getDcaPriceSide, looksLikeDollarPrice } from './dcaPriceLimit.utils'
 import { buildDcaSchedule, DCA_CADENCES, getDcaTradeCount, getWeeklyAlternative } from './dcaSchedule.utils'
 
@@ -12,6 +13,14 @@ const start = { kind: 'now', timestampSeconds: 1_794_787_200 } as const
 const draft: DcaDraft = { cadence: 'every2weeks', term: 'custom', customUnits: '8', startsAt: '', limit: null }
 
 describe('DCA schedule and price', () => {
+  it('distinguishes a near cap from a market move into the warning range', () => {
+    expect(getPriceWarning(5, true, 5)?.marketMoved).toBe(false)
+    expect(getPriceWarning(5, true, 25)?.marketMoved).toBe(true)
+    expect(getPriceWarning(5, true)?.kind).toBe('near')
+    expect(getPriceWarning(-1, true, 25)?.kind).toBe('outside')
+    expect(getPriceWarning(5, false, 25)?.kind).toBe('outside')
+  })
+
   it('uses the full spend and rounds the minimum up per trade', () => {
     const minimum = getDcaMinimumPerTrade(sellPerTrade, weth, { side: 'cap', price: new Fraction(3000) })
     expect(minimum?.quotient).toBe(33_333_333_333_333_334n)

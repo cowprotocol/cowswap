@@ -72,6 +72,10 @@ msgstr "Signature is undefined!"
 msgid "Activating DCA"
 msgstr "Activating DCA"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceUnitWarning.pure.tsx
+msgid "{entered} {quoteSymbol} per {baseSymbol} is more than {multiple} times the market price."
+msgstr "{entered} {quoteSymbol} per {baseSymbol} is more than {multiple} times the market price."
+
 #: apps/cowswap-frontend/src/common/constants/routes.ts
 #~ msgid "Trade tokenized real-world assets"
 #~ msgstr "Trade tokenized real-world assets"
@@ -160,6 +164,10 @@ msgstr ""
 "Did you know? {benefit}\n"
 "\n"
 "Start swapping on swap.cow.fi #CoWSwap @CoWSwap 🐮"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaMarketLabel.pure.tsx
+msgid "{price} {quote} per {base}"
+msgstr "{price} {quote} per {base}"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverCompetitionExpand/SolverCompetitionExpand.pure.tsx
 msgid "{winnerName} won"
@@ -1029,8 +1037,8 @@ msgid "One-click convert, <0>boost yield</0>"
 msgstr "One-click convert, <0>boost yield</0>"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceUnitWarning.pure.tsx
-msgid "{entered} {quoteSymbol} per {baseSymbol} is at least {multiple} times the market price."
-msgstr "{entered} {quoteSymbol} per {baseSymbol} is at least {multiple} times the market price."
+#~ msgid "{entered} {quoteSymbol} per {baseSymbol} is at least {multiple} times the market price."
+#~ msgstr "{entered} {quoteSymbol} per {baseSymbol} is at least {multiple} times the market price."
 
 #: apps/cowswap-frontend/src/pages/Account/Tokens/TokensOverview.tsx
 msgid "Name, symbol or address"
@@ -1480,6 +1488,7 @@ msgstr "Order amount cannot be zero."
 #~ msgid "Safe bundle flow context is not ready"
 #~ msgstr "Safe bundle flow context is not ready"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaMarketLabel.pure.tsx
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
 msgid "Max price"
 msgstr "Max price"
@@ -2061,8 +2070,8 @@ msgstr "{price} {quote} is {warningPercent}% above market. Sales wait for this p
 #~ msgstr "Partial approval may block <0>{ordersWithPermitLenght}</0> other orders"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
-msgid "{buySymbol} is now {marketPrice} {quote}. A buy is skipped if {buySymbol} rises more than {warningPercent}%."
-msgstr "{buySymbol} is now {marketPrice} {quote}. A buy is skipped if {buySymbol} rises more than {warningPercent}%."
+#~ msgid "{buySymbol} is now {marketPrice} {quote}. A buy is skipped if {buySymbol} rises more than {warningPercent}%."
+#~ msgstr "{buySymbol} is now {marketPrice} {quote}. A buy is skipped if {buySymbol} rises more than {warningPercent}%."
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/Settings/AdvancedOrdersSettings.tsx
 msgid "TWAP Settings"
@@ -3159,6 +3168,7 @@ msgstr "Let's slice some"
 #~ msgid "Unable to load affiliate code right now."
 #~ msgstr "Unable to load affiliate code right now."
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaMarketLabel.pure.tsx
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaReview/DcaLimitDetails.pure.tsx
 msgid "Min price"
 msgstr "Min price"
@@ -3334,6 +3344,10 @@ msgstr "Clear selection"
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/SwapAmountPreview/SwapAmountPreview.tsx
 msgid "<0/> on <1>{chainName}</1>"
 msgstr "<0/> on <1>{chainName}</1>"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceUnitWarning.pure.tsx
+msgid "{entered} {quoteSymbol} per {baseSymbol} is {multiple} times the market price."
+msgstr "{entered} {quoteSymbol} per {baseSymbol} is {multiple} times the market price."
 
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 #~ msgid "accepted"
@@ -3891,6 +3905,7 @@ msgid "Error loading price. Try again later."
 msgstr "Error loading price. Try again later."
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaMarketLabel.pure.tsx
 msgid "Min price vs market"
 msgstr "Min price vs market"
 
@@ -6957,6 +6972,10 @@ msgstr "No signatures yet"
 msgid "Sign TWAP"
 msgstr "Sign TWAP"
 
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
+msgid "{buySymbol} rose to {marketPrice} {quote}."
+msgstr "{buySymbol} rose to {marketPrice} {quote}."
+
 #: apps/cowswap-frontend/src/pages/Account/Affiliate.tsx
 #~ msgid "Invalid format"
 #~ msgstr "Invalid format"
@@ -7238,6 +7257,10 @@ msgstr "No order was submitted"
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/Settings/LimitOrdersSettings.pure.tsx
 msgid "Lock Limit Price"
 msgstr "Lock Limit Price"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaMarketLabel.pure.tsx
+msgid "vs market"
+msgstr "vs market"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
 msgid "{price} {quote} is {warningPercent}% below market. Buys wait for this price."
@@ -8153,6 +8176,7 @@ msgid "Update Pre-hook"
 msgstr "Update Pre-hook"
 
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaPriceFields.container.tsx
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaMarketLabel.pure.tsx
 msgid "Max price vs market"
 msgstr "Max price vs market"
 
@@ -9660,6 +9684,10 @@ msgstr "Click \"Approve {wrappedSymbol}\" to try again."
 #: apps/cowswap-frontend/src/modules/hooksStore/containers/PreHookButton/index.tsx
 msgid "Add Pre-Hook Action"
 msgstr "Add Pre-Hook Action"
+
+#: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceWarning.pure.tsx
+msgid "A buy is skipped if {buySymbol} rises more than {warningPercent}%."
+msgstr "A buy is skipped if {buySymbol} rises more than {warningPercent}%."
 
 #: apps/cowswap-frontend/src/legacy/components/Tokens/TokensTable.tsx
 msgid "Page {page} of {maxPage}"

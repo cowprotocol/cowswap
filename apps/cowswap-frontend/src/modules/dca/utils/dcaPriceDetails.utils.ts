@@ -57,7 +57,8 @@ export function getPriceDelta(price: Fraction | undefined, market: Fraction | un
 export function getPriceWarning(
   delta: number | undefined,
   isCap: boolean,
-): { percent: string; kind: 'outside' | 'high' | 'near' } | undefined {
+  initialDelta?: number,
+): { percent: string; kind: 'outside' | 'high' | 'near'; marketMoved?: boolean } | undefined {
   if (delta === undefined) return undefined
 
   const outsideMarket = isCap ? delta < 0 : delta > 0
@@ -65,5 +66,6 @@ export function getPriceWarning(
   if (outsideMarket) return { percent, kind: 'outside' }
   if (!isCap) return undefined
   if (delta > 100) return { percent, kind: 'high' }
-  return delta <= NEAR_MARKET_CAP_PERCENT ? { percent, kind: 'near' } : undefined
+  if (delta > NEAR_MARKET_CAP_PERCENT) return undefined
+  return { percent, kind: 'near', marketMoved: initialDelta !== undefined && initialDelta > NEAR_MARKET_CAP_PERCENT }
 }

@@ -28,9 +28,11 @@ export function DcaPriceUnitWarning({
   const premium = formatSliderPercent(delta)
   return (
     <styledEl.PriceWarning>
-      {multiple >= 2
-        ? t`${entered} ${quoteSymbol} per ${baseSymbol} is at least ${multiple} times the market price.`
-        : t`${entered} ${quoteSymbol} per ${baseSymbol} is less than half the market price.`}
+      {delta > 100 && delta % 100 === 0
+        ? t`${entered} ${quoteSymbol} per ${baseSymbol} is ${multiple} times the market price.`
+        : multiple >= 2
+          ? t`${entered} ${quoteSymbol} per ${baseSymbol} is more than ${multiple} times the market price.`
+          : t`${entered} ${quoteSymbol} per ${baseSymbol} is less than half the market price.`}
       <br />
       <Trans>Did you mean ${entered}?</Trans>{' '}
       <styledEl.PriceWarningAction type="button" $ownLine={false} onClick={applyDollarValue}>

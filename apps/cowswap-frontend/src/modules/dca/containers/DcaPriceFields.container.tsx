@@ -10,6 +10,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { DcaCustomPrice } from './DcaCustomPrice.container'
 
 import * as layoutStyles from '../pure/DcaFormLayout/DcaFormLayout.styled'
+import { DcaMarketLabel } from '../pure/DcaPrice/DcaMarketLabel.pure'
 import { DcaPriceSlider } from '../pure/DcaPrice/DcaPriceSlider.pure'
 import { DcaPriceWarning } from '../pure/DcaPrice/DcaPriceWarning.pure'
 import * as styledEl from '../pure/DcaPrice/styles'
@@ -41,11 +42,12 @@ export const DcaPriceFields = memo(function DcaPriceFields({
   const baseToken = isCap ? buyToken : sellToken
   const quoteToken = isCap ? sellToken : buyToken
   const quote = quoteToken?.symbol
+  const base = baseToken?.symbol
   const { t } = useLingui()
   const priceLabel = isCap ? t`Max price vs market` : t`Min price vs market`
   const presets = isCap ? [25, 50, 100] : [20, 30, 50]
   const updateLimit = (change: Omit<NonNullable<DcaDraft['limit']>, 'pair' | 'side'>): void =>
-    dispatch({ type: 'limitChanged', limit: { pair, side, ...change } })
+    dispatch({ type: 'limitChanged', limit: { pair, side, marketAtEdit: marketPrice, ...change } })
   const price = formatPrice(limitPrice)
   const priceLabelValue = (
     <strong>
@@ -53,12 +55,13 @@ export const DcaPriceFields = memo(function DcaPriceFields({
     </strong>
   )
   const delta = getPriceDelta(limitPrice, marketPrice)
-  const warning = selected === 'custom' ? getPriceWarning(delta, isCap) : undefined
+  const warning =
+    selected === 'custom' ? getPriceWarning(delta, isCap, getPriceDelta(limitPrice, limit?.marketAtEdit)) : undefined
 
   return (
     <styledEl.Price>
       <layoutStyles.ScheduleRow>
-        <span>{priceLabel}</span>
+        <DcaMarketLabel isCap={isCap} market={marketPrice} base={base} quote={quote} />
         <SegmentedRadioGroup<number | 'custom'>
           label={priceLabel}
           variant="fullWidth"
@@ -75,42 +78,43 @@ export const DcaPriceFields = memo(function DcaPriceFields({
         />
       </layoutStyles.ScheduleRow>
       {selected === 'custom' && (
-        <styledEl.CustomPriceCard>
-          <DcaCustomPrice
-            key={pair + ':' + side}
-            base={baseToken}
-            quote={quoteToken}
-            price={limitPrice}
-            tokenValue={limit?.isTypedValue ? limit.value : formatInputAmount(limitPrice)}
-            isCap={isCap}
-            unitWarning={unitWarning}
-            delta={delta}
-            onChange={(value, enteredInUsd) => updateLimit({ value, isTypedValue: true, enteredInUsd })}
-          />
-          {warning && !unitWarning && (
-            <DcaPriceWarning
+        <>
+          <styledEl.CustomPriceCard>
+            <DcaCustomPrice
+              key={pair + ':' + side}
+              base={baseToken}
+              quote={quoteToken}
+              price={limitPrice}
+              tokenValue={limit?.isTypedValue ? limit.value : formatInputAmount(limitPrice)}
               isCap={isCap}
-              kind={warning.kind}
-              percent={warning.percent}
-              price={price}
-              quote={quote}
-              marketPrice={formatPrice(marketPrice)}
-              buySymbol={buyToken?.symbol}
-              onUsePreset={() => updateLimit({ value: '', preset: presets[0] })}
+              unitWarning={unitWarning}
+              delta={delta}
+              onChange={(value, enteredInUsd) => updateLimit({ value, isTypedValue: true, enteredInUsd })}
             />
-          )}
-        </styledEl.CustomPriceCard>
-      )}
-      {selected === 'custom' && (
-        <DcaPriceSlider
-          blocked={unitWarning?.accepted === false}
-          market={marketPrice}
-          price={limitPrice}
-          priceDelta={delta}
-          isCap={isCap}
-          showNearMarketWarning={warning?.kind === 'near'}
-          onChange={(value) => updateLimit({ value })}
-        />
+            {warning && !unitWarning && (
+              <DcaPriceWarning
+                isCap={isCap}
+                kind={warning.kind}
+                percent={warning.percent}
+                price={price}
+                quote={quote}
+                marketPrice={formatPrice(marketPrice)}
+                marketMoved={warning.marketMoved}
+                buySymbol={base}
+                onUsePreset={() => updateLimit({ value: '', preset: presets[0] })}
+              />
+            )}
+          </styledEl.CustomPriceCard>
+          <DcaPriceSlider
+            blocked={unitWarning?.accepted === false}
+            market={marketPrice}
+            price={limitPrice}
+            priceDelta={delta}
+            isCap={isCap}
+            showNearMarketWarning={warning?.kind === 'near'}
+            onChange={(value) => updateLimit({ value })}
+          />
+        </>
       )}
       {price && !warning && !unitWarning && (
         <layoutStyles.PriceNote>
