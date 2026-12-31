@@ -36,7 +36,7 @@ export function CodeLinkingSubtitle(props: CodeLinkingSubtitleProps): ReactNode 
       <Trans>
         Earn <strong>{rewardAmount}</strong> per <strong>{triggerVolume}</strong> of eligible volume over{' '}
         <Plural value={timeCapDays} one="# day" few="# days" many="# days" other="# days" />. Rewards are paid out
-        weekly to your Ethereum wallet.
+        monthly to your Ethereum wallet.
       </Trans>{' '}
       <HowItWorks />
     </Subtitle>

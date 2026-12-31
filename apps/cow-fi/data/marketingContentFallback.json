@@ -62,7 +62,7 @@
         },
         {
           "title": "Earn rewards",
-          "description": "When referred wallets hit trading milestones, rewards are triggered for you and your traders. Paid weekly in USDC."
+          "description": "When referred wallets hit trading milestones, rewards are triggered for you and your traders. Paid monthly in USDC."
         }
       ]
     },
@@ -84,7 +84,7 @@
         },
         {
           "title": "When are rewards paid?",
-          "description": "Rewards are distributed every week in USDC. Hit a milestone, get paid - simple as that."
+          "description": "Rewards are distributed every month in USDC. Hit a milestone, get paid - simple as that."
         },
         {
           "title": "What counts as qualifying volume?",
@@ -98,7 +98,7 @@
     },
     "footer": {
       "title": "Ready to turn your audience into earnings?",
-      "description": "Generate your link. Share it. Earn USDC - every week.",
+      "description": "Generate your link. Share it. Earn USDC - every month.",
       "button": {
         "text": "Generate your referral link →",
         "url": "https://swap.cow.fi/#/account/affiliate",
