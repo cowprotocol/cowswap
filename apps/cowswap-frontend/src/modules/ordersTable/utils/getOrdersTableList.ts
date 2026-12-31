@@ -32,6 +32,10 @@ const ordersSorter = (a: OrderTableItem, b: OrderTableItem): number => {
   return bCreationTime.getTime() - aCreationTime.getTime()
 }
 
+export function getDcaOrdersTableList({ open, signing, history }: OrdersTableList): OrdersTableList {
+  return { open: signing.length ? open.concat(signing).sort(ordersSorter) : open, history, signing: [], unfillable: [] }
+}
+
 export function getOrdersTableList(
   orders: Order[],
   orderType: TabOrderTypes,

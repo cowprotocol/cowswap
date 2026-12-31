@@ -31,6 +31,7 @@ export function getPastTrades(
   indexed: TwapPartOrder[] | undefined,
   isCap: boolean,
   now: number,
+  outputUsd?: string,
 ): DcaPastTrade[] {
   const parts =
     indexed?.map((part) => indexedPart(part, order, now)) ?? item.children.map((part) => localPart(part, order))
@@ -45,16 +46,15 @@ export function getPastTrades(
         {
           number: Number.isInteger(offset) && offset >= 0 ? offset + 1 : index + 1,
           start: part.start,
-          orderId: part.id,
           explorerUrl: part.id ? getExplorerOrderLink(order.chainId, part.id as UID) : undefined,
           status: part.filled ? ('filled' as const) : ('skipped' as const),
-          ...amounts(part, item, isCap),
+          ...amounts(part, item, isCap, outputUsd),
         },
       ]
     })
 }
 
-function amounts(part: Part, item: OrderTableGroup, isCap: boolean): Partial<DcaPastTrade> {
+function amounts(part: Part, item: OrderTableGroup, isCap: boolean, outputUsd?: string): Partial<DcaPastTrade> {
   const { inputToken, outputToken } = item.parent
   if (!part.filled || !part.received || !part.sold) return {}
   const received = new BigNumber(part.received).shiftedBy(-outputToken.decimals)
@@ -65,6 +65,7 @@ function amounts(part: Part, item: OrderTableGroup, isCap: boolean): Partial<Dca
     sold: sold.toFixed(),
     received: received.toFixed(),
     fillPrice: (isCap ? sold.div(received) : received.div(sold)).toFixed(),
+    surplusUsd: outputUsd ? '$' + surplus.times(outputUsd).toFormat(2) : undefined,
     surplus: surplus.div(received).times(100).toFixed(2),
   }
 }

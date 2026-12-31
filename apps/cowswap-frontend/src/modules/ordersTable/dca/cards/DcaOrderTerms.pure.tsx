@@ -33,6 +33,12 @@ export function DcaOrderTerms(props: DcaOrderCardProps): ReactNode {
           </strong>
           <styledEl.Secondary>
             {cadence}
+            {props.safe && (
+              <>
+                {' '}
+                · <Trans>Safe</Trans>
+              </>
+            )}
             {recipient && (
               <>
                 {' '}
@@ -49,7 +55,15 @@ export function DcaOrderTerms(props: DcaOrderCardProps): ReactNode {
           </styledEl.MobileLabel>
           <strong>{props.avgFill ?? '—'}</strong>
           <styledEl.Secondary>
-            {props.filled === 0 ? <Trans>No fills</Trans> : surplus && <Trans>{surplus} surplus</Trans>}
+            {props.filled === 0 ? (
+              <Trans>No fills</Trans>
+            ) : (
+              surplus && (
+                <styledEl.Surplus>
+                  <Trans>{surplus} surplus</Trans>
+                </styledEl.Surplus>
+              )
+            )}
           </styledEl.Secondary>
         </styledEl.Limit>
       ) : (
@@ -66,7 +80,12 @@ export function DcaOrderTerms(props: DcaOrderCardProps): ReactNode {
       )}
       <styledEl.Next>
         <styledEl.MobileLabel>{history ? <Trans>Ended</Trans> : <Trans>Next</Trans>}</styledEl.MobileLabel>
-        <strong>{next ?? '—'}</strong>
+        <strong data-open={!!props.onOpenTrade}>{next ?? '—'}</strong>
+        {props.onOpenTrade && (
+          <styledEl.OpenTrade type="button" onClick={props.onOpenTrade}>
+            {next} →
+          </styledEl.OpenTrade>
+        )}
         {nextDetail && <styledEl.Secondary>{nextDetail}</styledEl.Secondary>}
       </styledEl.Next>
     </>

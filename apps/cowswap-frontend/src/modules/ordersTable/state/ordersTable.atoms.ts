@@ -34,11 +34,6 @@ import { observe } from 'jotai-effect'
 import { OrderStatus, Order } from 'legacy/state/orders/actions'
 import { ContractDeploymentBlocks } from 'legacy/state/orders/consts'
 
-import { ordersTableOrderTypeAtom } from 'modules/ordersTable/state/ordersTableOrderType.atom'
-import { ordersTablePageAtom, ordersTableTabIdAtom } from 'modules/ordersTable/state/params/ordersTableParams.atom'
-import { HistoryStatusFilter, getFilteredOrders } from 'modules/ordersTable/utils/getFilteredOrders'
-import { getOrdersTableList } from 'modules/ordersTable/utils/getOrdersTableList'
-import { buildOrdersTableUrl } from 'modules/ordersTable/utils/url/buildOrdersTableUrl'
 import { emulatedPartOrdersAtom } from 'modules/twap/state/emulatedPartOrdersAtom'
 import { emulatedTwapOrdersAtom } from 'modules/twap/state/emulatedTwapOrdersAtom'
 
@@ -48,10 +43,15 @@ import { ordersTableFiltersAtom } from './filters/ordersTableFilters.atom'
 import { UI_ORDER_TYPE_BY_TAB_ORDER_TYPE, EMPTY_ORDERS_TABLE_STATE } from './ordersTable.constants'
 import { OrdersTableState } from './ordersTable.types'
 import { logOrdersTableDebug, setIsOrderUnfillable } from './ordersTable.utils'
-import { getTabsAndCurrentTab } from './params/ordersTableParams.atom'
+import { isDcaTableAtom, ordersTableOrderTypeAtom } from './ordersTableOrderType.atom'
+import { ordersTablePageAtom, ordersTableTabIdAtom, getTabsAndCurrentTab } from './params/ordersTableParams.atom'
 import { pendingOrdersPermitValidityStateAtom } from './permit/pendingOrdersPermitValidity.atom'
 import { reduxOrdersStateAtom } from './redux/reduxOrders.atom'
 import { getReduxOrdersByOrderTypeFromNetworkState, getReduxOrdersStateByChain } from './redux/reduxOrders.utils'
+
+import { HistoryStatusFilter, getFilteredOrders } from '../utils/getFilteredOrders'
+import { getOrdersTableList, getDcaOrdersTableList } from '../utils/getOrdersTableList'
+import { buildOrdersTableUrl } from '../utils/url/buildOrdersTableUrl'
 
 import type { OptimisticAllowance } from 'entities/optimisticAllowance/types'
 
@@ -260,7 +260,7 @@ export function observeReduxOrders(get: Getter, set: Setter): void {
   const pendingOrdersPermitValidityState = get(pendingOrdersPermitValidityStateAtom)
 
   // All orders classified by tab (open, history, unfillable, signing):
-  const ordersList = getOrdersTableList(
+  const groupedOrders = getOrdersTableList(
     reduxOrders,
     orderType,
     chainId,
@@ -271,6 +271,9 @@ export function observeReduxOrders(get: Getter, set: Setter): void {
     setIsOrderUnfillable,
     { ...get(twapOrdersAtom), ...get(eoaTwapOrdersAtom) },
   )
+
+  const isDca = orderType === TabOrderTypes.ADVANCED && get(isDcaTableAtom)
+  const ordersList = isDca ? getDcaOrdersTableList(groupedOrders) : groupedOrders
 
   logOrdersTableDebug('4. ordersList =', ordersList)
 
@@ -296,7 +299,7 @@ export function observeReduxOrders(get: Getter, set: Setter): void {
   // `orders` after applying search and history status filter:
   const filteredOrders = getFilteredOrders(orders, {
     searchTerm,
-    // The status filter applied only if we are in the story tab:
+    isDca,
     historyStatusFilter: tabId === OrderTabId.HISTORY ? historyStatusFilter : HistoryStatusFilter.ALL,
   })
 

@@ -17,6 +17,10 @@ export interface DcaOrderCardProps {
   cadence: string
   priceProtectionKind: 'cap' | 'floor'
   priceLimit?: string
+  safe?: boolean
+  isScheduled?: boolean
+  onOpenTrade?(): void
+  surplusUsd?: string
   next?: string
   nextDetail?: string
   totalReceived?: ReactNode
@@ -61,6 +65,7 @@ export function DcaOrderCard(props: DcaOrderCardProps): ReactNode {
     mobileAction,
   } = props
   const detailsId = useId()
+  const hasMobileDetails = !!(onViewPastTrades || props.onOpenTrade)
   return (
     <styledEl.Container>
       <styledEl.Card data-expanded={expanded} data-tone={warning ? (warningTone ?? 'warning') : undefined}>
@@ -81,7 +86,7 @@ export function DcaOrderCard(props: DcaOrderCardProps): ReactNode {
           <styledEl.Status>{status}</styledEl.Status>
           {!props.hideToggle && (
             <styledEl.Toggle
-              data-past-link={!!onViewPastTrades}
+              data-past-link={hasMobileDetails}
               type="button"
               aria-expanded={expanded}
               aria-controls={expanded ? detailsId : undefined}
@@ -96,23 +101,28 @@ export function DcaOrderCard(props: DcaOrderCardProps): ReactNode {
               <ChevronDown size={16} aria-hidden />
             </styledEl.Toggle>
           )}
-          <styledEl.Actions>{actions}</styledEl.Actions>
+          <styledEl.Actions data-actions>{actions}</styledEl.Actions>
           {mobileAction && <styledEl.MobileAction>{mobileAction}</styledEl.MobileAction>}
           {!props.hideToggle && onViewPastTrades && (
             <styledEl.PastTrades type="button" onClick={onViewPastTrades}>
-              <Trans>Past trades</Trans> {tradeCount !== undefined && `(${tradeCount})`}{' '}
+              <span>
+                <Trans>Past trades</Trans> {tradeCount !== undefined && `(${tradeCount})`}
+              </span>
               <ArrowRight size={16} aria-hidden />
             </styledEl.PastTrades>
           )}
         </styledEl.Summary>
         {expanded && !props.hideToggle && (
-          <styledEl.Details id={detailsId} data-past-link={!!onViewPastTrades}>
-            <DcaOrderMetrics
-              totalReceived={props.totalReceived}
-              avgFill={props.avgFill}
-              surplus={props.surplus}
-              recipient={recipient}
-            />
+          <styledEl.Details id={detailsId} data-past-link={hasMobileDetails}>
+            {!props.isScheduled && (
+              <DcaOrderMetrics
+                totalReceived={props.totalReceived}
+                avgFill={props.avgFill}
+                surplus={props.surplus}
+                surplusUsd={props.surplusUsd}
+                recipient={recipient}
+              />
+            )}
             {details}
             {pastTrades}
           </styledEl.Details>

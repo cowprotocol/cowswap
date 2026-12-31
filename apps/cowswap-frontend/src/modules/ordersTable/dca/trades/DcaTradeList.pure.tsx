@@ -1,7 +1,9 @@
 import { type ReactNode, useState, useRef } from 'react'
 
+import { NewTooltip } from '@cowprotocol/ui'
+
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ArrowUpRight, ChevronDown } from 'react-feather'
+import { ArrowUpRight, ChevronDown, ChevronUp, Info, Search } from 'react-feather'
 
 import * as styledEl from './DcaPastTrades.styled'
 import { PAGE_SIZE } from './dcaTradeHistory.utils'
@@ -49,11 +51,17 @@ export function DcaTradeList(props: DcaTradeListProps): ReactNode {
             key={id}
             aria-pressed={filter === id}
             onClick={() => {
+              setJump(false)
               setFilter(id)
               move(1)
             }}
           >
             {label} ({count})
+            {id === 'skipped' && (
+              <NewTooltip content={t`These trades expired without spending your tokens.`}>
+                <Info size={13} />
+              </NewTooltip>
+            )}
           </button>
         ))}
         {plan.explorerUrl && (
@@ -62,9 +70,17 @@ export function DcaTradeList(props: DcaTradeListProps): ReactNode {
           </a>
         )}
       </styledEl.Toolbar>
-      <styledEl.Controls>
-        <button type="button" aria-expanded={jump} onClick={() => setJump(!jump)}>
-          <Trans>Jump to trade # or date...</Trans> <ChevronDown size={16} />
+      <styledEl.Controls
+        onKeyDown={(event) => {
+          if (jump && event.key === 'Escape') {
+            event.stopPropagation()
+            setJump(false)
+          }
+        }}
+      >
+        <button type="button" disabled={!count} aria-expanded={jump} onClick={() => setJump(!jump)}>
+          <Search size={15} /> <Trans>Jump to trade # or date...</Trans>
+          {jump ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>
         <button
           type="button"
@@ -73,12 +89,14 @@ export function DcaTradeList(props: DcaTradeListProps): ReactNode {
             move(1)
           }}
         >
-          ⇅ {newest ? t`Newest` : t`Oldest`}
+          <span aria-hidden>⇅</span> {newest ? t`Newest` : t`Oldest`}
         </button>
         {jump && (
           <DcaTradeJump
             key={filter}
             trades={filtered}
+            total={trades.length}
+            offset={offset}
             onJump={(index) => {
               setPage(Math.floor(index / PAGE_SIZE) + 1)
               setJump(false)
@@ -93,7 +111,7 @@ export function DcaTradeList(props: DcaTradeListProps): ReactNode {
         ))}
         {!count && <styledEl.Message>{t`No past trades.`}</styledEl.Message>}
       </styledEl.List>
-      <DcaTradePagination {...{ filtered, plan, trades, offset, current, pages, move }} />
+      <DcaTradePagination {...{ filtered, trades, offset, current, pages, move }} />
     </>
   )
 }

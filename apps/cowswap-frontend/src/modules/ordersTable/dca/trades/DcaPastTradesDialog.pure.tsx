@@ -10,6 +10,9 @@ import * as styledEl from './DcaPastTrades.styled'
 import { DcaPastTradesSummary } from './DcaPastTradesSummary.pure'
 import { DcaTradeList } from './DcaTradeList.pure'
 
+import { DcaBadge } from '../DcaBadge.pure'
+import { DcaTradeMenu } from '../DcaTradeMenu.pure'
+
 import type { DcaPastTrade, PastTradePlan } from './dcaPastTrades.types'
 
 export interface DcaPastTradesDialogProps {
@@ -62,17 +65,26 @@ export function DcaPastTradesDialog(props: DcaPastTradesDialogProps): ReactNode 
             </styledEl.Description>
             <DcaPastTradesSummary plan={plan} />
             {isDrawer && plan.current && (
-              <styledEl.Line>
-                <strong>
-                  <Trans>Open · #{number}</Trans>
-                </strong>
-                <span>{amount}</span>
-                <Trans>Until {until}</Trans>
-              </styledEl.Line>
+              <styledEl.OpenTrade>
+                <div>
+                  <strong>
+                    {amount} {plan.sellSymbol} → {plan.buySymbol}
+                  </strong>
+                  <span>
+                    <Trans>
+                      Trade #{number} · Open until {until}
+                    </Trans>
+                  </span>
+                </div>
+                <DcaBadge tone="active">
+                  <Trans>Open</Trans>
+                </DcaBadge>
+                <DcaTradeMenu trade={plan.current} />
+              </styledEl.OpenTrade>
             )}
           </>
         )}
-        {failed ? (
+        {failed && (
           <styledEl.Message role="alert">
             <Trans>Could not load all past trades.</Trans>
             {onRetry && (
@@ -81,12 +93,15 @@ export function DcaPastTradesDialog(props: DcaPastTradesDialogProps): ReactNode 
               </button>
             )}
           </styledEl.Message>
-        ) : trades && plan ? (
+        )}
+        {trades && plan ? (
           <DcaTradeList plan={plan} trades={trades} />
         ) : (
-          <styledEl.Message role="status">
-            <Trans>Loading...</Trans>
-          </styledEl.Message>
+          !failed && (
+            <styledEl.Message role="status">
+              <Trans>Loading...</Trans>
+            </styledEl.Message>
+          )
         )}
       </styledEl.Panel>
     </styledEl.Surface>

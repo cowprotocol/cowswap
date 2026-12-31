@@ -13,6 +13,7 @@ import type { OrderParams } from '../../utils/getOrderParams'
 
 export interface DcaWarningParams {
   order: Pick<TwapOrderItem, 'safeTxParams' | 'safeAddress' | 'chainId'> & {
+    status?: TwapOrderItem['status']
     order: Pick<TwapOrderItem['order'], 'partSellAmount'>
   }
   parent: Pick<ParsedOrder, 'inputToken' | 'status'>
@@ -24,6 +25,7 @@ type Warning = 'safe' | 'signatures' | 'funding' | 'approval' | 'both'
 
 export function getDcaActionWarning(params: DcaWarningParams): Warning | undefined {
   const { order, parent, isFallbackHandlerRequired } = params
+  if (order.status === 'Cancelling') return
   if (getIsFallbackHandlerUnfillable(parent.status, isFallbackHandlerRequired)) return 'safe'
   if (parent.status === OrderStatus.PRESIGNATURE_PENDING && order.safeTxParams && !order.safeTxParams.isExecuted)
     return 'signatures'

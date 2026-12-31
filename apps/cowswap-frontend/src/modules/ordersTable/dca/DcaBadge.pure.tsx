@@ -33,7 +33,7 @@ const Badge = styled.span`
   }
   &[data-tone='warning'] {
     color: var(${UI.COLOR_ALERT_TEXT});
-    background: var(${UI.COLOR_WARNING_BG});
+    background: var(${UI.COLOR_ALERT_BG});
   }
 `
 

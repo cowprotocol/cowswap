@@ -11,7 +11,13 @@ export function DcaOrderTotal(props: DcaOrderCardProps): ReactNode {
   return (
     <styledEl.Progress>
       <strong>
-        {totalSold ?? '—'} → {totalReceived ?? '—'}
+        {filled === 0 && totalSold ? (
+          <Trans>{totalSold} spent</Trans>
+        ) : (
+          <>
+            {totalSold ?? '—'} → {totalReceived ?? '—'}
+          </>
+        )}
       </strong>
       <styledEl.Secondary>
         {filled !== undefined && (

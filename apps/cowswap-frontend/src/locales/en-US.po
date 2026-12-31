@@ -41,6 +41,10 @@ msgstr "CONNECT WALLET TO PAINT"
 #~ msgid "selected"
 #~ msgstr "selected"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/containers/OrdersTableWidget/OrdersTableWidget.container.tsx
+msgid "All plans"
+msgstr "All plans"
+
 #: apps/cowswap-frontend/src/legacy/components/Tokens/TokensTableRow.tsx
 #: apps/cowswap-frontend/src/legacy/components/Tokens/TokensTableRow.tsx
 msgid "View token contract"
@@ -590,6 +594,10 @@ msgstr "Unwrapping {amountStr} {wrapped} to {native}"
 msgid "COMMIT · BURN {cost} {TOKEN_SYMBOL}"
 msgstr "COMMIT · BURN {cost} {TOKEN_SYMBOL}"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/state/params/ordersTableParams.atom.ts
+msgid "History"
+msgstr "History"
+
 #: apps/cowswap-frontend/src/pages/graffiti/StartOverlay.pure.tsx
 msgid "Free tokens, one per pixel you paint"
 msgstr "Free tokens, one per pixel you paint"
@@ -761,6 +769,7 @@ msgstr "ENTER CODE"
 #: apps/cowswap-frontend/src/common/pure/ToggleArrow/ToggleArrow.tsx
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookListItem/index.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaOpenTrade.pure.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaPastTradesDialog.pure.tsx
 msgid "Open"
 msgstr "Open"
 
@@ -813,6 +822,11 @@ msgstr ""
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaCancelRequest.tsx
 msgid "(up to {total} {symbol})."
 msgstr "(up to {total} {symbol})."
+
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTabs/OrdersTabs.pure.tsx
+#: apps/cowswap-frontend/src/pages/AdvancedOrders/AdvancedOrders.page.tsx
+msgid "Orders"
+msgstr "Orders"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmDetails.tsx
 #~ msgid "amount per"
@@ -964,8 +978,8 @@ msgid "Keep plan"
 msgstr "Keep plan"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradePagination.pure.tsx
-msgid "Export CSV"
-msgstr "Export CSV"
+#~ msgid "Export CSV"
+#~ msgstr "Export CSV"
 
 #: apps/cowswap-frontend/src/common/pure/ReceiveAmountInfo/FeeItem.tsx
 #: apps/cowswap-frontend/src/common/pure/ReceiveAmountInfo/NetworkFeeItem.tsx
@@ -1056,7 +1070,7 @@ msgstr "Request timed out. Please try again."
 msgid "(modified)"
 msgstr "(modified)"
 
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaOrderStatus.pure.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaOrderRow.container.tsx
 msgid "Blocked"
 msgstr "Blocked"
 
@@ -1821,6 +1835,10 @@ msgstr "Delegate (v)COW"
 #~ msgid "This deployment has not been independently audited. Bugs, vulnerabilities or unexpected behaviour could cause failed transactions or partial or total loss of assets."
 #~ msgstr "This deployment has not been independently audited. Bugs, vulnerabilities or unexpected behaviour could cause failed transactions or partial or total loss of assets."
 
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/cards/DcaOrderTotal.pure.tsx
+msgid "{totalSold} spent"
+msgstr "{totalSold} spent"
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverAuctionResult/SolverAuctionResult.pure.tsx
 msgid "Show less"
 msgstr "Show less"
@@ -2124,8 +2142,8 @@ msgid "Solvers"
 msgstr "Solvers"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradePreview.pure.tsx
-msgid "View past trades →"
-msgstr "View past trades →"
+#~ msgid "View past trades →"
+#~ msgstr "View past trades →"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/parseTwapError.ts
 msgid "The wallet request timed out. Please try again and complete signing in your wallet before the session expires."
@@ -2170,6 +2188,10 @@ msgstr "Bridge transaction costs."
 #: apps/cowswap-frontend/src/modules/twap/pure/DeadlineSelector/DeadlineSelector.pure.tsx
 msgid "Custom"
 msgstr "Custom"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/containers/OrdersTableWidget/OrdersTableWidget.container.tsx
+msgid "Filled plans"
+msgstr "Filled plans"
 
 #: apps/cowswap-frontend/src/modules/twap/containers/EoaTwapSigningPendingContent/EoaTwapSuccessContent.pure.tsx
 msgid "Open in CoW Explorer"
@@ -2341,8 +2363,8 @@ msgstr ""
 "Start swapping on swap.cow.fi"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionWarning.tsx
-msgid " & approve"
-msgstr " & approve"
+#~ msgid " & approve"
+#~ msgstr " & approve"
 
 #: apps/cowswap-frontend/src/pages/graffiti/ClaimScreens.pure.tsx
 msgid "Claim failed"
@@ -2511,6 +2533,10 @@ msgstr "You were part of a CoW"
 #: apps/cowswap-frontend/src/modules/twap/containers/TwapConfirmModal/TwapConfirmDetails.tsx
 msgid "Buy amount per part (1/{partsCount})"
 msgstr "Buy amount per part (1/{partsCount})"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradeMenu.pure.tsx
+#~ msgid "View receipt"
+#~ msgstr "View receipt"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
@@ -2793,6 +2819,10 @@ msgstr "Please read more in this"
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaCancelRequest.tsx
 msgid "Cancel plan"
 msgstr "Cancel plan"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/dcaPlanNotice.utils.ts
+msgid "{scheduled, plural, one {Stopping # trade} other {Stopping # trades}}"
+msgstr "{scheduled, plural, one {Stopping # trade} other {Stopping # trades}}"
 
 #: apps/cowswap-frontend/src/modules/rwa/pure/RwaConsentModal/index.tsx
 #~ msgid "Additional confirmation required for this token"
@@ -3100,6 +3130,10 @@ msgstr "Apply"
 msgid "Price Updated"
 msgstr "Price Updated"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaSchedulePreview.pure.tsx
+msgid "Previous"
+msgstr "Previous"
+
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/ProtocolFeeInfoBanner/index.tsx
 #~ msgid "From {PROTOCOL_FEE_START_DATETIME_UTC}, and pursuant to <0>CIP-74</0>, a 2 bps (0.02%) protocol fee will apply to all executed orders, including any limit and TWAP orders executed after this time, even if they were created earlier."
 #~ msgstr "From {PROTOCOL_FEE_START_DATETIME_UTC}, and pursuant to <0>CIP-74</0>, a 2 bps (0.02%) protocol fee will apply to all executed orders, including any limit and TWAP orders executed after this time, even if they were created earlier."
@@ -3245,6 +3279,10 @@ msgstr "Copy address"
 #: apps/cowswap-frontend/src/modules/tradeWidgetAddons/containers/RowQuoteId/QuoteIdTooltipContent.tsx
 msgid "Refresh in:"
 msgstr "Refresh in:"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionWarning.tsx
+msgid "Add {missing} {symbol} & approve"
+msgstr "Add {missing} {symbol} & approve"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 msgid "Your {tokenSymbol} was sent to {recipientNode}. <0>{explorerTitle} ↗</0>"
@@ -4220,7 +4258,7 @@ msgstr "Show progress"
 msgid "Mooo, we're hiring!"
 msgstr "Mooo, we're hiring!"
 
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeRow.pure.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradeMenu.pure.tsx
 msgid "Trade #{number} actions"
 msgstr "Trade #{number} actions"
 
@@ -4430,6 +4468,10 @@ msgstr "Leave setup"
 #: apps/cowswap-frontend/src/modules/affiliate/pure/PayoutHistoryTable.tsx
 #~ msgid "Copy tx hash"
 #~ msgstr "Copy tx hash"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/containers/OrdersTableWidget/OrdersTableWidget.container.tsx
+msgid "Cancelled plans"
+msgstr "Cancelled plans"
 
 #: apps/cowswap-frontend/src/modules/injectedWidget/pure/WidgetParamsErrorsScreen/index.tsx
 msgid "There are some errors with CoW Swap widget configuration"
@@ -5149,7 +5191,6 @@ msgid "{pendingCount} Pending"
 msgstr "{pendingCount} Pending"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/dcaOrderDates.utils.ts
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaPastTradesDialog.pure.tsx
 msgid "Until {until}"
 msgstr "Until {until}"
 
@@ -5157,6 +5198,10 @@ msgstr "Until {until}"
 #: apps/cowswap-frontend/src/modules/tokensList/containers/LpTokenListsWidget/index.tsx
 msgid "All"
 msgstr "All"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/OrdersTable.pure.tsx
+msgid "Showing 4 of {count} plans"
+msgstr "Showing 4 of {count} plans"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/InitialStep.tsx
 #~ msgid "batched together"
@@ -5214,6 +5259,10 @@ msgstr "Pending..."
 #: apps/cowswap-frontend/src/modules/orderProgressBar/constants.ts
 #~ msgid "Liquidity pools on CoW AMM grow faster than on other AMMs because they don't lose money to arbitrage bots."
 #~ msgstr "Liquidity pools on CoW AMM grow faster than on other AMMs because they don't lose money to arbitrage bots."
+
+#: apps/cowswap-frontend/src/modules/ordersTable/containers/OrdersTableWidget/OrdersTableWidget.container.tsx
+msgid "Expired plans"
+msgstr "Expired plans"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/dcaPlanNotice.utils.ts
 msgid "Waiting for price · Market {market} {symbol}"
@@ -5458,6 +5507,10 @@ msgstr "Since {accountProxyLabelString} is not an upgradeable smart-contract, it
 msgid "Account overview"
 msgstr "Account overview"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaCancelRequest.tsx
+msgid "Estimated network fee: ~{estimatedFee} (review in wallet)."
+msgstr "Estimated network fee: ~{estimatedFee} (review in wallet)."
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateTraderActivityTable.tsx
 #~ msgid "Network"
 #~ msgstr "Network"
@@ -5614,9 +5667,9 @@ msgstr "1 Hour"
 msgid "{prefix}-hooks allow you to automatically execute any action {position} your trade is executed"
 msgstr "{prefix}-hooks allow you to automatically execute any action {position} your trade is executed"
 
-#: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderFillsAt/index.tsx
-#~ msgid "Safe"
-#~ msgstr "Safe"
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/cards/DcaOrderTerms.pure.tsx
+msgid "Safe"
+msgstr "Safe"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverAuctionResult/SolverAuctionResult.pure.tsx
 #~ msgid "{0} also bid"
@@ -6012,6 +6065,7 @@ msgid "Auto"
 msgstr "Auto"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionMenu.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradeMenu.pure.tsx
 msgid "View on CoW Explorer"
 msgstr "View on CoW Explorer"
 
@@ -6297,6 +6351,10 @@ msgstr "Total claimable rewards:"
 msgid "View on"
 msgstr "View on"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaCancelRequest.tsx
+#~ msgid "Open trade #{openNumber} ({amount} {symbol}) may still fill until cancellation confirms."
+#~ msgstr "Open trade #{openNumber} ({amount} {symbol}) may still fill until cancellation confirms."
+
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/dcaPlanNotice.utils.ts
 msgid "1 open may fill"
 msgstr "1 open may fill"
@@ -6325,7 +6383,6 @@ msgstr "Hang in there. Calculating best price"
 #~ msgid "both {joinedSupportedTypes}"
 #~ msgstr "both {joinedSupportedTypes}"
 
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeRow.pure.tsx
 #: libs/common-utils/src/legacyAddressUtils.ts
 msgid "View on Explorer"
 msgstr "View on Explorer"
@@ -6618,6 +6675,10 @@ msgstr "A recent DNS incident has been resolved. CoW Swap contracts remain safe.
 msgid "CoW Swap's robust solver competition protects your slippage from being exploited by MEV bots."
 msgstr "CoW Swap's robust solver competition protects your slippage from being exploited by MEV bots."
 
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradePreview.pure.tsx
+msgid "View all {count} past trades →"
+msgstr "View all {count} past trades →"
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/ReferralCodeModal/controller.helpers.tsx
 #~ msgid "Rewards ended for this code. Try another."
 #~ msgstr "Rewards ended for this code. Try another."
@@ -6855,6 +6916,10 @@ msgstr "Unwrapping {sentAmount} to {receivedAmount}"
 #: apps/cowswap-frontend/src/modules/yield/pure/TargetPoolPreviewInfo.tsx
 msgid "When you swap (sell) <0/>, solvers handle the transaction by purchasing the required tokens, depositing them into the pool, and issuing LP tokens to you in return — all in a gas-less operation."
 msgstr "When you swap (sell) <0/>, solvers handle the transaction by purchasing the required tokens, depositing them into the pool, and issuing LP tokens to you in return — all in a gas-less operation."
+
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeList.pure.tsx
+msgid "These trades expired without spending your tokens."
+msgstr "These trades expired without spending your tokens."
 
 #: apps/cowswap-frontend/src/common/hooks/useBlockNumber/useBlockNumber.ts
 #~ msgid "BlockNumber hooks must be wrapped in a"
@@ -7183,8 +7248,8 @@ msgstr "Approval submitted. Waiting for network confirmation"
 #~ msgstr "Define custom total time"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionMenu.tsx
-msgid "This schedule is unavailable."
-msgstr "This schedule is unavailable."
+#~ msgid "This schedule is unavailable."
+#~ msgstr "This schedule is unavailable."
 
 #: apps/cowswap-frontend/src/pages/Account/Tokens/TokensOverview.tsx
 msgid "Deprecated network"
@@ -8259,8 +8324,8 @@ msgid "Action"
 msgstr "Action"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaCancelRequest.tsx
-msgid "· to"
-msgstr "· to"
+#~ msgid "· to"
+#~ msgstr "· to"
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/RateImpactIndicator/index.tsx
 msgid "This price is {displayedPercent}% higher than current market price. You could be selling your <0/> at a loss! Click on \"Market price\" to set your limit price to the current market price."
@@ -8406,8 +8471,8 @@ msgstr "Executing"
 #~ msgstr "BETA"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaPastTradesDialog.pure.tsx
-msgid "Open · #{number}"
-msgstr "Open · #{number}"
+#~ msgid "Open · #{number}"
+#~ msgstr "Open · #{number}"
 
 #: apps/cowswap-frontend/src/modules/account/pure/OrderFillabilityWarning/index.tsx
 msgid "Another order has used up the approval amount. Set a new token approval to proceed with your order."
@@ -8727,6 +8792,11 @@ msgstr "Selling {symbol} is not supported"
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Row/WarningTooltip/WarningTooltip.pure.tsx
 #~ msgid "before that time."
 #~ msgstr "before that time."
+
+#. placeholder {0}: Math.ceil(seconds / 60)
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/dcaOrderDates.utils.ts
+msgid "{0, plural, one {1 minute} other {# minutes}}"
+msgstr "{0, plural, one {1 minute} other {# minutes}}"
 
 #: apps/cowswap-frontend/src/modules/ethFlow/pure/EthFlowStepper/steps/Step1.tsx
 #: apps/cowswap-frontend/src/modules/ethFlow/pure/EthFlowStepper/steps/Step3.tsx
@@ -9422,6 +9492,7 @@ msgstr "FREE order placement and cancellation"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/cards/DcaOrderHeader.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/cards/DcaOrderTerms.pure.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaSchedulePreview.pure.tsx
 msgid "Next"
 msgstr "Next"
 
@@ -9831,6 +9902,11 @@ msgstr "Only confirm if you trust this dapp and recognize the target contract an
 msgid "{0, plural, one {Every minute} other {Every # minutes}}"
 msgstr "{0, plural, one {Every minute} other {Every # minutes}}"
 
+#. placeholder {0}: seconds / 86400
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/dcaOrderDates.utils.ts
+msgid "{0, plural, one {1 day} other {# days}}"
+msgstr "{0, plural, one {1 day} other {# days}}"
+
 #: apps/cowswap-frontend/src/modules/orderProgressBar/containers/TakeProfitPrompt/TakeProfitPrompt.container.tsx
 msgid "Take profit on your <0/>"
 msgstr "Take profit on your <0/>"
@@ -10022,7 +10098,6 @@ msgid "For more information, please refer to the <0>FAQ</0>."
 msgstr "For more information, please refer to the <0>FAQ</0>."
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaSummary/DcaSummaryText.pure.tsx
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/cards/DcaOrderMetrics.pure.tsx
 msgid "You"
 msgstr "You"
 
@@ -10062,6 +10137,10 @@ msgstr "Refreshing quote..."
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/dcaOrderSummary.utils.ts
 msgid "{0, plural, one {Every hour} other {Every # hours}}"
 msgstr "{0, plural, one {Every hour} other {Every # hours}}"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaOrderStatus.pure.tsx
+msgid "Safe blocked"
+msgstr "Safe blocked"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/cards/DcaOrderTerms.pure.tsx
 msgid "Min sell price"
@@ -10513,6 +10592,10 @@ msgstr "There was another identical order already submitted. Please try again."
 msgid "Swap from"
 msgstr "Swap from"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/OrdersTable.pure.tsx
+msgid "Show all {count} →"
+msgstr "Show all {count} →"
+
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveTooltipContent.pure.tsx
 msgid "<0>What happens?</0> Your order is grouped with others in the next batch."
 msgstr "<0>What happens?</0> Your order is grouped with others in the next batch."
@@ -10582,7 +10665,7 @@ msgstr "About surplus"
 #~ msgid "Aave Collateral Swap Flashloan"
 #~ msgstr "Aave Collateral Swap Flashloan"
 
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionWarning.tsx
+#: apps/cowswap-frontend/src/modules/twap/containers/SetupFallbackHandlerWarning/index.tsx
 msgid "Fix Safe setup"
 msgstr "Fix Safe setup"
 
@@ -10691,6 +10774,10 @@ msgstr "This trade has a price impact of at least {pct}%."
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderExpiryBanner.tsx
 msgid "Your referral code expired on {rewardsEndLabel}."
 msgstr "Your referral code expired on {rewardsEndLabel}."
+
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionWarning.tsx
+msgid "Needs {missing} more {symbol} approved"
+msgstr "Needs {missing} more {symbol} approved"
 
 #: apps/cowswap-frontend/src/legacy/components/ErrorBoundary/ErrorWithStackTrace.tsx
 msgid "Something went wrong"
@@ -11119,8 +11206,8 @@ msgid "every painted pixel burns 1 {TOKEN_SYMBOL} (SPL)"
 msgstr "every painted pixel burns 1 {TOKEN_SYMBOL} (SPL)"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionWarning.tsx
-msgid "Add {missing} {symbol}"
-msgstr "Add {missing} {symbol}"
+#~ msgid "Add {missing} {symbol}"
+#~ msgstr "Add {missing} {symbol}"
 
 #: apps/cowswap-frontend/src/modules/wallet/pure/PendingView/index.tsx
 msgid "Try Again"
@@ -11137,6 +11224,10 @@ msgstr "Cancel DCA plan"
 #: apps/cowswap-frontend/src/modules/trade/services/wrapNativeSolana/solanaWrapUnwrapCallback.ts
 #~ msgid "Unwrap {inputAmountStr} {wrapped} to {receiveAmountStr} {native}"
 #~ msgstr "Unwrap {inputAmountStr} {wrapped} to {receiveAmountStr} {native}"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaCancelRequest.tsx
+msgid "· to {recipient}"
+msgstr "· to {recipient}"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/steps/FinishedStep.tsx
 msgid "You sold"
@@ -11162,6 +11253,7 @@ msgstr "Add custom hook"
 
 #: apps/cowswap-frontend/src/legacy/components/Tokens/TokensTableRow.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionWarning.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaOrderRow.container.tsx
 #: apps/cowswap-frontend/src/modules/trade/services/solanaApprove/solanaApproveCallback.ts
 #: apps/cowswap-frontend/src/modules/trade/services/solanaFlow/planDelegateStep.ts
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
@@ -11311,6 +11403,10 @@ msgstr "Select"
 #~ msgid "Confirm {orderType}"
 #~ msgstr "Confirm {orderType}"
 
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaPastTradesDialog.pure.tsx
+msgid "Trade #{number} · Open until {until}"
+msgstr "Trade #{number} · Open until {until}"
+
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.ts
 #~ msgid "Order created"
 #~ msgstr "Order created"
@@ -11388,6 +11484,10 @@ msgstr "Notifications for swap and bridge orders aren't supported yet."
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/RateImpactIndicator/index.tsx
 msgid "This price is {displayedPercent}% lower than current market price. You could be selling your <0/> at a loss! Click on \"Market price\" to set your limit price to the current market price."
 msgstr "This price is {displayedPercent}% lower than current market price. You could be selling your <0/> at a loss! Click on \"Market price\" to set your limit price to the current market price."
+
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaCancelRequest.tsx
+msgid "Your open trade ({amount} {symbol}) may still fill until cancellation confirms."
+msgstr "Your open trade ({amount} {symbol}) may still fill until cancellation confirms."
 
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/ActiveOrdersWithAffectedPermit/ActiveOrdersWithAffectedPermit.tsx
 #~ msgid "There {areIs} <0>{ordersWithPermitLength}</0> existing {orderWord} using a <1/> token approval. If you sign a new one, only one order can fill. Continue with current permit amount or choose full approval so all orders can be filled."
@@ -12029,9 +12129,18 @@ msgstr "Simulation Successful"
 msgid "Continue setup"
 msgstr "Continue setup"
 
+#. placeholder {0}: seconds / 31536000
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/dcaOrderDates.utils.ts
+msgid "{0, plural, one {1 year} other {# years}}"
+msgstr "{0, plural, one {1 year} other {# years}}"
+
 #: apps/cowswap-frontend/src/modules/dca/containers/DcaCustomPrice.container.tsx
 msgid "Max price per <0/>"
 msgstr "Max price per <0/>"
+
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionWarning.tsx
+msgid "Needs {missing} more {symbol} for next trade"
+msgstr "Needs {missing} more {symbol} for next trade"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/deadlinePartsDisplay.ts
 msgid "{days, plural, one {# day} few {# days} many {# days} other {# days}}"
@@ -12050,8 +12159,8 @@ msgstr "<0>Any risk?</0> The price can move while you wait, but your order won�
 #~ msgstr "Placing TWAP"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaCancelRequest.tsx
-msgid "An open trade ({amount} {symbol}) may still fill until cancellation confirms."
-msgstr "An open trade ({amount} {symbol}) may still fill until cancellation confirms."
+#~ msgid "An open trade ({amount} {symbol}) may still fill until cancellation confirms."
+#~ msgstr "An open trade ({amount} {symbol}) may still fill until cancellation confirms."
 
 #: apps/cowswap-frontend/src/modules/erc20Approve/containers/ActiveOrdersWithAffectedPermit/ActiveOrdersWithAffectedPermit.tsx
 #~ msgid "Partial approval may block <0>{ordersWithPermitLength}</0> other {orderWord}"
@@ -12215,8 +12324,8 @@ msgid "User rejected signing COW claim transaction"
 msgstr "User rejected signing COW claim transaction"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaActionMenu.tsx
-msgid "Resets start, recipient and price protection."
-msgstr "Resets start, recipient and price protection."
+#~ msgid "Resets start, recipient and price protection."
+#~ msgstr "Resets start, recipient and price protection."
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeList.pure.tsx
 msgid "Explorer"
@@ -12233,8 +12342,8 @@ msgid "Cancelled"
 msgstr "Cancelled"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/actions/DcaCancelRequest.tsx
-msgid "Estimated network fee: ~{estimatedFee} {feeSymbol} (review in wallet)"
-msgstr "Estimated network fee: ~{estimatedFee} {feeSymbol} (review in wallet)"
+#~ msgid "Estimated network fee: ~{estimatedFee} {feeSymbol} (review in wallet)"
+#~ msgstr "Estimated network fee: ~{estimatedFee} {feeSymbol} (review in wallet)"
 
 #: apps/cowswap-frontend/src/modules/hooksStore/pure/HookDappIframeReview/HookDappIframeReview.pure.tsx
 msgid "Review hook request"
@@ -12330,8 +12439,8 @@ msgstr "You sell"
 #~ msgstr "Longer limit orders - place orders for up to a year."
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/dcaPlanNotice.utils.ts
-msgid "Stopping {scheduled} trades"
-msgstr "Stopping {scheduled} trades"
+#~ msgid "Stopping {scheduled} trades"
+#~ msgstr "Stopping {scheduled} trades"
 
 #: apps/cowswap-frontend/src/common/containers/MultipleOrdersCancellationModal/index.tsx
 msgid "User rejected signing the cancellation"

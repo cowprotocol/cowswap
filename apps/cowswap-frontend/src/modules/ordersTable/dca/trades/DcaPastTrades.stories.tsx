@@ -17,12 +17,13 @@ const plan: PastTradePlan = {
   filled: 142,
   skipped: 8,
   open: 1,
-  current: { number: 151, until: 'Nov 25, 14:00 UTC', amount: '100 USDC' },
+  current: { number: 151, until: '14:00 UTC', amount: '100', explorerUrl: 'https://explorer.cow.fi' },
   scheduled: 214,
   until: Date.UTC(2027, 5, 27) / 1000,
   totalReceived: '5.84 WETH',
   avgFill: '2,433 USDC',
   surplus: '+0.42%',
+  surplusUsd: '$59.68',
 }
 const trades: DcaPastTrade[] = Array.from({ length: 150 }, (_, index) => {
   const number = index + 1

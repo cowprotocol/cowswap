@@ -54,7 +54,7 @@ const ADVANCED_ORDERS_MAX_WIDTH = '1800px'
 
 // eslint-disable-next-line max-lines-per-function
 export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | TradeType.DCA }): ReactNode {
-  useOrdersTable(TabOrderTypes.ADVANCED)
+  useOrdersTable(TabOrderTypes.ADVANCED, tradeType === TradeType.DCA)
 
   const params = useParams()
   const isDca = tradeType === TradeType.DCA
@@ -146,7 +146,7 @@ export function AdvancedOrdersPage({ tradeType }: { tradeType: TradeType.TWAP | 
                   {isUpToMedium && (
                     <Modal.Header
                       sticky
-                      title={t`TWAP orders`}
+                      title={isDca ? t`Orders` : t`TWAP orders`}
                       titleAs={Dialog.Title}
                       onClose={() => setOrdersTableDrawerOpen(false)}
                     />

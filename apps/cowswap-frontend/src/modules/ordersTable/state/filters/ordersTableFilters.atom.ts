@@ -4,6 +4,7 @@ import { atomWithPartialUpdate } from '@cowprotocol/common-utils'
 
 import { HistoryStatusFilter } from '../../utils/getFilteredOrders'
 import { OrdersTableFilters } from '../ordersTable.types'
+import { isDcaTableAtom } from '../ordersTableOrderType.atom'
 
 export const DEFAULT_ORDERS_TABLE_FILTERS = {
   searchTerm: '',
@@ -20,7 +21,12 @@ export const { updateAtom: partiallyUpdateOrdersTableFiltersAtom } = atomWithPar
 export const ordersTableFiltersResetSignalAtom = atom(0)
 
 export const resetOrdersTableFiltersAtom = atom(null, (get, set) => {
-  set(ordersTableFiltersAtom, { ...DEFAULT_ORDERS_TABLE_FILTERS })
+  set(ordersTableFiltersAtom, {
+    ...DEFAULT_ORDERS_TABLE_FILTERS,
+    historyStatusFilter: get(isDcaTableAtom)
+      ? HistoryStatusFilter.ALL
+      : DEFAULT_ORDERS_TABLE_FILTERS.historyStatusFilter,
+  })
   set(ordersTableFiltersResetSignalAtom, (prevValue) => prevValue + 1)
 })
 

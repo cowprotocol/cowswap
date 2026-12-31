@@ -41,6 +41,26 @@ describe('DCA progress', () => {
     expect(getDcaTiming(order, 105, 1)).toMatchObject({ scheduled: 2, open: 0, skipped: 0 })
     expect(getDcaTiming(order, 165, 1).open).toBeUndefined()
   })
+  it('reconciles an open or already filled part after skips by expiry, independent of page order', () => {
+    const plan = { ...order, order: { ...order.order, n: 365 } }
+    const now = 100 + 150 * 60
+    const part = { id: 'part', expirationTime: new Date((now + 29) * 1000), status: 'pending' }
+    expect(getDcaTiming(plan, now, 142, [part])).toMatchObject({
+      open: 1,
+      skipped: 8,
+      scheduled: 214,
+      currentOrderId: 'part',
+    })
+    expect(getDcaTiming(plan, now, 142, [{ ...part, status: 'fulfilled' }])).toMatchObject({
+      open: 0,
+      skipped: 9,
+      scheduled: 214,
+    })
+    expect(getDcaTiming(plan, now, 142, []).nextStart).toBeUndefined()
+    expect(
+      getDcaTiming(plan, now, 142, [{ ...part, composableCowInfo: { isVirtualPart: true } }]).currentOrderId,
+    ).toBeUndefined()
+  })
   it('does not infer skips for cancelled plans or start before Safe execution', () => {
     expect(getDcaTiming({ ...order, status: TwapOrderStatus.Cancelled }, 301, 1).skipped).toBeUndefined()
     expect(getDcaTiming({ ...order, status: TwapOrderStatus.WaitSigning }, 301, 0)).toEqual({})

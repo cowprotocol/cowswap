@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { getSafeWebUrl } from '@cowprotocol/core'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
@@ -17,7 +17,13 @@ import type { OrderActions } from '../../state/ordersTable.types'
 const Warning = styled.div`
   font-size: 12px;
   line-height: 1.4;
-  color: var(${UI.COLOR_ALERT_TEXT});
+  color: inherit;
+  button {
+    background: transparent;
+    padding: 0;
+    border: 0;
+    font-size: inherit;
+  }
   button,
   a {
     cursor: pointer;
@@ -32,7 +38,6 @@ interface DcaActionWarningProps extends DcaWarningParams {
 
 export function DcaActionWarning(props: DcaActionWarningProps): ReactNode {
   const warning = getDcaActionWarning(props)
-  const [showSetup, setShowSetup] = useState(false)
   const { order, parent, actions, balancesAndAllowances } = props
   const { inputToken } = parent
   const { symbol } = inputToken
@@ -40,11 +45,7 @@ export function DcaActionWarning(props: DcaActionWarningProps): ReactNode {
   if (warning === 'safe')
     return (
       <Warning>
-        <Trans>Safe settings changed</Trans> ·{' '}
-        <button type="button" aria-expanded={showSetup} onClick={() => setShowSetup(!showSetup)}>
-          <Trans>Fix Safe setup</Trans>
-        </button>
-        {showSetup && <SetupFallbackHandlerWarning />}
+        <Trans>Safe settings changed</Trans> · <SetupFallbackHandlerWarning compact />
       </Warning>
     )
   if (warning === 'signatures' && order.safeTxParams) {
@@ -67,29 +68,41 @@ export function DcaActionWarning(props: DcaActionWarningProps): ReactNode {
       </Warning>
     )
   }
-  const balance = balancesAndAllowances.balances[getAddressKey(inputToken.address)]
-  const missing =
-    warning === 'approval' || balance === undefined
-      ? null
-      : CurrencyAmount.fromRawAmount(inputToken, BigInt(order.order.partSellAmount) - balance).toExact()
+  const key = getAddressKey(inputToken.address)
+  const amount = warning === 'approval' ? balancesAndAllowances.allowances[key] : balancesAndAllowances.balances[key]
+  if (amount === undefined) return null
+  const missing = CurrencyAmount.fromRawAmount(inputToken, BigInt(order.order.partSellAmount) - amount).toExact({
+    groupSeparator: ',',
+  })
   return (
     <Warning>
-      {missing ? (
+      {warning === 'funding' ? (
         <Trans>
-          Add {missing} {symbol}
+          Needs {missing} more {symbol} for next trade
+        </Trans>
+      ) : warning === 'both' ? (
+        <Trans>
+          Add {missing} {symbol} &amp; approve
         </Trans>
       ) : (
-        <Trans>Approval needed</Trans>
-      )}
-      {warning === 'both' && <Trans> &amp; approve</Trans>}
-      {warning !== 'funding' && (
         <>
-          {' '}
-          ·{' '}
+          <span data-approval-action>
+            <Trans>Approval needed</Trans>
+          </span>
+          <span data-mobile-approval>
+            <Trans>
+              Needs {missing} more {symbol} approved
+            </Trans>
+          </span>
+        </>
+      )}
+      {warning !== 'funding' && (
+        <span data-approval-action>
+          {' · '}
           <button type="button" onClick={() => actions.approveOrderToken(inputToken)}>
             <Trans>Approve {symbol}</Trans>
           </button>
-        </>
+        </span>
       )}
     </Warning>
   )

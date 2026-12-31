@@ -2,11 +2,11 @@ export interface DcaPastTrade {
   number: number
   start: number
   status: 'filled' | 'skipped'
-  orderId?: string
   explorerUrl?: string
   sold?: string
   received?: string
   fillPrice?: string
+  surplusUsd?: string
   surplus?: string
 }
 
@@ -24,11 +24,12 @@ export interface PastTradePlan {
   filled?: number
   skipped?: number
   open?: number
-  current?: { number: number; until: string; amount: string }
+  current?: { number: number; until: string; amount: string; explorerUrl?: string }
   scheduled?: number
   until?: number
   totalReceived?: string
   avgFill?: string
+  surplusUsd?: string
   surplus?: string
 }
 

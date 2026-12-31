@@ -26,7 +26,7 @@ export function DcaEmptyState(props: DcaEmptyStateProps): ReactNode {
           <Trans>Create a recurring trade to get started. Your funds stay in your wallet until each trade fills.</Trans>
         )}
       </span>
-      {!history && onCreate && (
+      {onCreate && (
         <ButtonPrimary onClick={onCreate}>
           <Trans>Create DCA plan</Trans>
         </ButtonPrimary>

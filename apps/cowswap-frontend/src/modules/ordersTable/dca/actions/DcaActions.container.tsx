@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 
-import { zeroAddress } from 'viem'
+import { CurrencyAmount } from '@cowprotocol/currency'
 
 import { useRepeatDcaPlan } from 'modules/dca'
 import type { TwapOrderItem } from 'modules/twap'
+import { useUsdAmount } from 'modules/usdAmount'
 
 import type { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
 import { DcaActionMenu } from './DcaActionMenu'
-import { DcaCancelRequest } from './DcaCancelRequest'
+import { DcaCancelRequest, type DcaCancelRequestProps } from './DcaCancelRequest'
 
 import { getActivityUrl } from '../../utils/url/getActivityUrl'
 
@@ -22,6 +23,7 @@ export interface DcaActionsProps {
   onViewPastTrades: () => void
   pastTradesCount?: number
   cadence?: string
+  recipient?: string
   counts?: { filled: number; skipped?: number; open?: number; scheduled?: number }
 }
 
@@ -30,11 +32,10 @@ export function DcaActions(props: DcaActionsProps): ReactNode {
   const link = getActivityUrl(order.chainId, parent)
   const repeat = useRepeatDcaPlan(order, parent.inputToken)
   const cancel = actions.getShowCancellationModal(parent, (request) => (
-    <DcaCancelRequest
+    <DcaCancelWithFee
       {...request}
       partSellAmount={order.order.partSellAmount}
-      receiver={order.order.receiver === zeroAddress ? undefined : order.order.receiver}
-      owner={order.resolvedOwner}
+      recipient={props.recipient}
       inputToken={parent.inputToken}
       outputToken={parent.outputToken}
       cadence={cadence}
@@ -45,9 +46,16 @@ export function DcaActions(props: DcaActionsProps): ReactNode {
     <DcaActionMenu
       link={link}
       repeat={repeat}
-      cancel={cancel}
+      cancel={order.status === 'Cancelling' ? null : cancel}
       onViewPastTrades={onViewPastTrades}
       pastTradesCount={pastTradesCount}
     />
   )
+}
+
+function DcaCancelWithFee(props: DcaCancelRequestProps): ReactNode {
+  const { txCost, nativeCurrency } = props
+  const fee = txCost ? CurrencyAmount.fromRawAmount(nativeCurrency, txCost) : undefined
+  const { value } = useUsdAmount(fee)
+  return <DcaCancelRequest {...props} feeUsd={value?.toFixed(2)} />
 }

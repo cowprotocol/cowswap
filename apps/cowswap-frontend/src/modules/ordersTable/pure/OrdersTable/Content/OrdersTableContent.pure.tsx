@@ -57,6 +57,11 @@ export function OrdersTableContent({ orderType, searchTerm, historyStatusFilter 
         onCreate={() => {
           setDrawerOpen(false)
           window.scrollTo({ top: 0 })
+          requestAnimationFrame(() =>
+            document
+              .querySelector<HTMLElement>('#input-currency-input input, input#input-currency-input')
+              ?.focus({ preventScroll: true }),
+          )
         }}
       />
     )

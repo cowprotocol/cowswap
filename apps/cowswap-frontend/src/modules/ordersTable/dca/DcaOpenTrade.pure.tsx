@@ -3,8 +3,10 @@ import type { ReactNode } from 'react'
 import { Trans } from '@lingui/react/macro'
 
 import { DcaBadge } from './DcaBadge.pure'
-interface DcaOpenTradeProps {
-  current: { number: number; amount: string; until: string }
+import { DcaTradeMenu } from './DcaTradeMenu.pure'
+
+export interface DcaOpenTradeProps {
+  current: { number: number; amount: string; until: string; explorerUrl?: string }
   sellSymbol: string
   buySymbol: string
 }
@@ -27,6 +29,9 @@ export function DcaOpenTrade(props: DcaOpenTradeProps): ReactNode {
         <DcaBadge tone="active">
           <Trans>Open</Trans>
         </DcaBadge>
+      </td>
+      <td>
+        <DcaTradeMenu trade={current} />
       </td>
     </tr>
   )

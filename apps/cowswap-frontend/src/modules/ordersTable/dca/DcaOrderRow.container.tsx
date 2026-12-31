@@ -1,23 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { shortenAddress } from '@cowprotocol/common-utils'
+import { zeroAddress } from 'viem'
+
+import { shortenAddress, getEtherscanLink, tryParseCurrencyAmount } from '@cowprotocol/common-utils'
 import { areAddressesEqual } from '@cowprotocol/cow-sdk'
-import type { Currency, Price } from '@cowprotocol/currency'
-import { CopyButton } from '@cowprotocol/ui'
+import type { Currency, Price, Token } from '@cowprotocol/currency'
+import { useENS } from '@cowprotocol/ens'
+import { ButtonPrimary, CopyButton, ExternalLink } from '@cowprotocol/ui'
 
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 
 import type { TwapOrderItem } from 'modules/twap'
+import { useUsdPrice } from 'modules/usdAmount'
 
 import { CurrencyLogoPair } from 'common/pure/CurrencyLogoPair'
 
 import { DcaActions, DcaActionWarning } from './actions/DcaActions.container'
 import { getDcaActionWarning, type DcaWarningParams } from './actions/dcaActionWarning.utils'
 import { DcaOrderCard } from './cards/DcaOrderCard.pure'
-import { getDcaDates } from './dcaOrderDates.utils'
+import { getDcaDates, getEndLabel } from './dcaOrderDates.utils'
 import { DcaOrderStatus } from './DcaOrderStatus.pure'
-import { getDcaOrderSummary } from './dcaOrderSummary.utils'
+import { getDcaOrderSummary, type DcaOrderSummary } from './dcaOrderSummary.utils'
 import { getPlanNotice } from './dcaPlanNotice.utils'
 import { DcaSchedulePreview } from './DcaSchedulePreview.pure'
 import { DcaTradePreview } from './DcaTradePreview.pure'
@@ -49,50 +53,53 @@ const warningTones = {
 export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
   const { item, order, history, actions, expanded, onToggle, parts, loading } = props
   const [showTrades, setShowTrades] = useState(false)
-  const [now, setNow] = useState(nowSeconds)
-  useEffect(() => {
-    if (history) return
-    const timer = setInterval(() => setNow(nowSeconds()), 15000)
-    return () => clearInterval(timer)
-  }, [history])
+  const now = useNowSeconds(history)
   const { parent } = item
   const { inputToken, outputToken, receiver } = parent
-  const summary = getDcaOrderSummary(item, order, now)
-  const { first, filled, skipped, priceProtectionKind, cadence } = summary
+  const symbol = inputToken.symbol
+  const summary = getDcaOrderSummary(item, order, now, parts)
+  const { outputUsd, surplusUsd } = useSurplusUsd(outputToken, summary.surplusAmount)
+  const { first, filled, priceProtectionKind, cadence } = summary
+  const isCap = priceProtectionKind === 'cap'
   const scheduled = !!first && first > now && !history
   const { current, next, nextDetail } = getDcaDates(order, summary, now, history)
-  const notice = getPlanNotice(props, summary, now)
   const warningProps = { ...props, parent }
   const warning = history ? undefined : getDcaActionWarning(warningProps)
-  const count = skipped === undefined ? undefined : filled + skipped
+  const { count, hideToggle } = getTradeVisibility(props, summary, scheduled)
+  const canApprove = warning === 'approval' || warning === 'both'
+  const blocked = warning === 'safe'
   const view = (): void => setShowTrades(true)
-  const isCap = priceProtectionKind === 'cap'
-  const recipient =
-    receiver && !areAddressesEqual(receiver, order.resolvedOwner) && !/^0x0+$/.test(receiver) ? (
-      <span>
-        {shortenAddress(receiver)} <CopyButton value={receiver} iconSize={12} iconOnly />
-      </span>
-    ) : undefined
-  const toggleLabel = scheduled ? t`View schedule` : undefined
+  const { recipient, recipientUrl, display } = useRecipient(receiver, order)
   return (
     <>
       <DcaOrderCard
         {...summary}
         numOfParts={order.order.n}
         history={history}
-        next={next}
-        nextDetail={nextDetail}
+        next={blocked ? t`Blocked` : next}
+        nextDetail={blocked ? getEndLabel(summary.end) : nextDetail}
+        safe={!parent.isEoaTwapOrder}
+        isScheduled={scheduled}
+        surplusUsd={surplusUsd}
+        onOpenTrade={current && !blocked ? view : undefined}
+        mobileAction={
+          canApprove && (
+            <ButtonPrimary onClick={() => actions.approveOrderToken(inputToken)}>
+              <Trans>Approve {symbol}</Trans>
+            </ButtonPrimary>
+          )
+        }
         tokenPair={<CurrencyLogoPair sellToken={inputToken} buyToken={outputToken} />}
-        recipient={recipient}
+        recipient={display}
         tradeCount={count}
         expanded={expanded}
         onToggle={onToggle}
-        toggleLabel={toggleLabel}
-        hideToggle={order.status === 'WaitSigning' || (order.status === 'Cancelled' && filled === 0 && !parts.length)}
-        onViewPastTrades={scheduled ? undefined : view}
-        warning={warning ? <DcaActionWarning {...warningProps} /> : notice}
+        toggleLabel={scheduled ? t`View schedule` : undefined}
+        hideToggle={hideToggle}
+        onViewPastTrades={count === 0 ? undefined : view}
+        warning={warning ? <DcaActionWarning {...warningProps} /> : getPlanNotice(props, summary, now)}
         warningTone={warning ? warningTones[warning] : 'neutral'}
-        status={<DcaOrderStatus order={order} warning={warning} scheduled={scheduled} />}
+        status={<DcaOrderStatus filled={filled} order={order} warning={warning} scheduled={scheduled} />}
         actions={
           <DcaActions
             order={order}
@@ -102,6 +109,7 @@ export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
             pastTradesCount={count}
             counts={summary}
             cadence={cadence}
+            recipient={recipient}
           />
         }
         details={
@@ -116,12 +124,8 @@ export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
               isCap={isCap}
               count={count}
               current={current}
-              trades={getPastTrades({ parent, children: parts }, order, undefined, isCap, now)}
+              trades={getPastTrades({ parent, children: parts }, order, undefined, isCap, now, outputUsd)}
               onViewPastTrades={view}
-              onReceipt={(id) => {
-                const part = parts.find((p) => p.id === id)
-                if (part) actions.selectReceiptOrder(part)
-              }}
             />
           ))
         }
@@ -132,6 +136,9 @@ export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
           now={now}
           item={item}
           twapOrder={order}
+          recipient={recipient}
+          recipientUrl={recipientUrl}
+          surplusUsd={surplusUsd}
           onDismiss={() => setShowTrades(false)}
         />
       )}
@@ -139,6 +146,61 @@ export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
   )
 }
 
+function getTradeVisibility(
+  { order, parts }: DcaOrderRowProps,
+  { filled, skipped, open }: DcaOrderSummary,
+  scheduled: boolean,
+): { count?: number; hideToggle: boolean } {
+  const hideToggle = order.status === 'WaitSigning' || (order.status === 'Cancelled' && filled === 0 && !parts.length)
+  if (hideToggle || scheduled) return { count: 0, hideToggle }
+  const count = skipped === undefined ? undefined : filled + skipped
+  return { count, hideToggle: !open && count === 0 }
+}
+
 function nowSeconds(): number {
   return Math.floor(Date.now() / 1000)
+}
+
+function useNowSeconds(history: boolean): number {
+  const [now, setNow] = useState(nowSeconds)
+  useEffect(() => {
+    if (history) return
+    const timer = setInterval(() => setNow(nowSeconds()), 15000)
+    return () => clearInterval(timer)
+  }, [history])
+  return now
+}
+
+function useRecipient(
+  receiver: string | null | undefined,
+  { chainId, resolvedOwner }: TwapOrderItem,
+): { display?: ReactNode; recipient?: string; recipientUrl?: string } {
+  const address =
+    receiver && !areAddressesEqual(receiver, resolvedOwner) && !areAddressesEqual(receiver, zeroAddress)
+      ? receiver
+      : undefined
+  const { name } = useENS(address as `0x${string}` | undefined)
+  if (!address) return {}
+  const label = name || shortenAddress(address)
+  const url = getEtherscanLink(chainId, 'address', address)
+  const display = (
+    <span title={address}>
+      <ExternalLink href={url}>{label}</ExternalLink>
+      <span data-recipient-copy>
+        {' '}
+        <CopyButton value={address} iconSize={12} iconOnly />
+      </span>
+    </span>
+  )
+  return { display, recipient: label, recipientUrl: url }
+}
+
+function useSurplusUsd(token: Token, surplus?: string): { outputUsd?: string; surplusUsd?: string } {
+  const price = useUsdPrice(token)?.price
+  if (!price) return {}
+  const amount = tryParseCurrencyAmount(surplus, token)
+  return {
+    outputUsd: price.toSignificant(12),
+    surplusUsd: amount ? '$' + price.quote(amount).toFixed(2, { groupSeparator: ',' }) : undefined,
+  }
 }

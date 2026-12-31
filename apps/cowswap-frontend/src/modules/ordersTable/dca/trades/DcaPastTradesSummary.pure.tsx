@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 
 import * as styledEl from './DcaPastTrades.styled'
+import { tradeDateLabel } from './dcaTradeHistory.utils'
 
 import { DcaOrderMetrics } from '../cards/DcaOrderMetrics.pure'
 import { DcaProgressBar } from '../cards/DcaProgressBar.pure'
@@ -32,8 +33,7 @@ export function DcaPastTradesSummary(props: DcaPastTradesSummaryProps): ReactNod
   const { t, i18n } = useLingui()
   const isCap = priceProtectionKind === 'cap'
   const percent = filled !== undefined && numOfParts > 0 ? Math.round((filled / numOfParts) * 100) : undefined
-  const date =
-    until && new Date(until * 1000).toLocaleDateString(i18n.locale, { month: 'short', day: 'numeric', year: 'numeric' })
+  const date = until && tradeDateLabel(until, i18n.locale, true)
   return (
     <styledEl.Summary>
       <styledEl.Line>
@@ -75,7 +75,12 @@ export function DcaPastTradesSummary(props: DcaPastTradesSummaryProps): ReactNod
           </>
         )}
       </span>
-      <DcaOrderMetrics totalReceived={totalReceived} avgFill={avgFill} surplus={surplus} hideRecipient />
+      <DcaOrderMetrics
+        totalReceived={totalReceived}
+        avgFill={avgFill}
+        surplus={surplus}
+        surplusUsd={props.plan.surplusUsd}
+      />
     </styledEl.Summary>
   )
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { Trans } from '@lingui/react/macro'
+import { AlertTriangle, Key } from 'react-feather'
 
 import type { TwapOrderItem } from 'modules/twap'
 
@@ -12,11 +13,18 @@ interface DcaOrderStatusProps {
   order: TwapOrderItem
   warning: ReturnType<typeof getDcaActionWarning>
   scheduled: boolean
+  filled?: number
 }
 
 export function DcaOrderStatus(props: DcaOrderStatusProps): ReactNode {
-  const { order, warning, scheduled } = props
-  switch (order.status) {
+  const { order, warning, scheduled, filled = 0 } = props
+  const status =
+    order.status === 'Expired' && filled > 0
+      ? filled === order.order.n
+        ? 'Fulfilled'
+        : 'PartiallyFilled'
+      : order.status
+  switch (status) {
     case 'Cancelled':
       return (
         <DcaBadge tone="danger">
@@ -32,7 +40,7 @@ export function DcaOrderStatus(props: DcaOrderStatusProps): ReactNode {
     case 'WaitSigning':
       return (
         <DcaBadge tone="warning">
-          <Trans>Signing</Trans>
+          <Key size={14} aria-hidden /> <Trans>Signing</Trans>
         </DcaBadge>
       )
     case 'Expired':
@@ -57,19 +65,19 @@ export function DcaOrderStatus(props: DcaOrderStatusProps): ReactNode {
   if (warning === 'safe')
     return (
       <DcaBadge tone="danger">
-        <Trans>Blocked</Trans>
+        <AlertTriangle size={14} aria-hidden /> <Trans>Safe blocked</Trans>
       </DcaBadge>
     )
-  if (warning === 'approval')
+  if (warning === 'approval' || warning === 'both')
     return (
       <DcaBadge tone="warning">
-        <Trans>Needs approval</Trans>
+        <AlertTriangle size={14} aria-hidden /> <Trans>Needs approval</Trans>
       </DcaBadge>
     )
   if (warning)
     return (
       <DcaBadge tone="warning">
-        <Trans>Low balance</Trans>
+        <AlertTriangle size={14} aria-hidden /> <Trans>Low balance</Trans>
       </DcaBadge>
     )
   if (scheduled)

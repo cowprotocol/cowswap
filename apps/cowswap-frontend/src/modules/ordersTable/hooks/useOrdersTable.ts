@@ -3,21 +3,19 @@ import { useLayoutEffect } from 'react'
 
 import { TabOrderTypes } from 'entities/routes/routes.atom'
 
-import {
-  DEFAULT_ORDERS_TABLE_FILTERS,
-  ordersTableFiltersAtom,
-} from 'modules/ordersTable/state/filters/ordersTableFilters.atom'
+import { resetOrdersTableFiltersAtom } from '../state/filters/ordersTableFilters.atom'
+import { isDcaTableAtom, ordersTableOrderTypeAtom } from '../state/ordersTableOrderType.atom'
 
-import { ordersTableOrderTypeAtom } from '../state/ordersTableOrderType.atom'
-
-export function useOrdersTable(orderType: TabOrderTypes): void {
+export function useOrdersTable(orderType: TabOrderTypes, isDca = false): void {
   const setOrdersTableOrderType = useSetAtom(ordersTableOrderTypeAtom)
-  const setOrdersTableFilters = useSetAtom(ordersTableFiltersAtom)
+  const setIsDca = useSetAtom(isDcaTableAtom)
+  const resetFilters = useSetAtom(resetOrdersTableFiltersAtom)
 
   // Using useEffect instead of useLayoutEffect will create a race condition between the page we are leaving and the one
   // we are going to (e.g. LIMIT => ADVANCED).
   useLayoutEffect(() => {
     setOrdersTableOrderType(orderType)
-    setOrdersTableFilters(DEFAULT_ORDERS_TABLE_FILTERS)
-  }, [orderType, setOrdersTableOrderType, setOrdersTableFilters])
+    setIsDca(isDca)
+    resetFilters()
+  }, [orderType, isDca, setOrdersTableOrderType, setIsDca, resetFilters])
 }

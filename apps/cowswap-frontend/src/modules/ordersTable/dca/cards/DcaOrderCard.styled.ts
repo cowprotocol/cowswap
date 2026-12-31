@@ -13,10 +13,12 @@ export const Container = styled.div`
 const columns = css`
   display: grid;
   --columns: 211fr 117fr 101fr 224fr;
+  --toggle-width: 121px;
   &[data-history='true'] {
-    --columns: 196fr 158fr 106fr 193fr;
+    --columns: 201fr 146fr 126fr 177fr;
+    --toggle-width: 98px;
   }
-  grid-template-columns: var(--columns) 106px 125px 28px;
+  grid-template-columns: var(--columns) 132px var(--toggle-width) 32px;
   align-items: center;
   column-gap: 0;
   padding-inline: 24px;
@@ -28,12 +30,28 @@ export const Header = styled.div`
   ${font('FONT_SMALL', 'medium')};
   color: var(${UI.COLOR_TEXT_OPACITY_70});
   min-height: 36px;
-  grid-template-columns: var(--columns) 259px;
+  grid-template-columns: var(--columns) calc(164px + var(--toggle-width));
 `
 
 export const Card = styled.article`
   border-top: 1px solid var(${UI.COLOR_TEXT_OPACITY_10});
   background: var(${UI.COLOR_PAPER});
+
+  [data-recipient-copy],
+  [data-mobile-approval] {
+    display: none;
+  }
+  td:last-child button[aria-label],
+  [data-actions] button[aria-label] {
+    border: 0;
+    background: transparent;
+    color: var(${UI.COLOR_TEXT_OPACITY_70});
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+  }
 
   &[data-expanded='true'] {
     background: var(${UI.COLOR_PRIMARY_OPACITY_10});
@@ -41,12 +59,12 @@ export const Card = styled.article`
   }
 
   &[data-tone='warning'] {
-    background: var(${UI.COLOR_WARNING_BG});
-    box-shadow: inset 3px 0 var(${UI.COLOR_WARNING});
+    background: color-mix(in srgb, var(${UI.COLOR_ALERT_BG}) 38%, var(${UI.COLOR_PAPER}));
+    box-shadow: inset 3px 0 var(${UI.COLOR_ALERT_TEXT});
   }
 
   &[data-tone='danger'] {
-    background: var(${UI.COLOR_DANGER_BG});
+    background: color-mix(in srgb, var(${UI.COLOR_DANGER_BG}) 36%, var(${UI.COLOR_PAPER}));
     box-shadow: inset 3px 0 var(${UI.COLOR_DANGER});
   }
 `
@@ -65,6 +83,7 @@ export const Summary = styled.div`
 
 export const Plan = styled.div`
   grid-area: plan;
+  padding-inline-end: 6px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -84,15 +103,44 @@ export const Limit = styled(Cell)`
 `
 export const Next = styled(Cell)`
   grid-area: next;
+  ${Card}[data-tone='danger'] & strong {
+    color: var(${UI.COLOR_DANGER});
+  }
 `
 export const Status = styled.div`
   grid-area: status;
 `
 export const Actions = styled.div`
   grid-area: actions;
+  justify-self: end;
 `
 export const Progress = styled(Cell)`
   grid-area: progress;
+  ${font('FONT_SMALL')};
+  color: var(${UI.COLOR_TEXT_OPACITY_70});
+  strong {
+    color: var(${UI.COLOR_TEXT_PAPER});
+  }
+  ${Card}[data-tone='warning'] & {
+    color: var(${UI.COLOR_ALERT_TEXT});
+  }
+  ${Card}[data-tone='danger'] & {
+    color: var(${UI.COLOR_DANGER});
+  }
+`
+
+export const Surplus = styled.span`
+  color: var(${UI.COLOR_SUCCESS});
+`
+
+export const OpenTrade = styled.button`
+  display: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(${UI.COLOR_PRIMARY_PAPER});
+  ${font('FONT_NORMAL', 'semibold')};
+  cursor: pointer;
 `
 
 export const Secondary = styled.span`
@@ -114,7 +162,7 @@ export const ProgressBar = styled.div`
   }
 
   span + span {
-    background: var(${UI.COLOR_WARNING});
+    background: var(${UI.COLOR_ALERT_TEXT});
   }
 `
 
@@ -124,7 +172,10 @@ export const Toggle = styled.button`
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 6px;
+  padding: 6px 2px;
+  svg {
+    flex-shrink: 0;
+  }
   background: var(${UI.COLOR_PAPER});
   border: 1px solid var(${UI.COLOR_TEXT_OPACITY_15});
   border-radius: 12px;
@@ -161,6 +212,9 @@ export const Metrics = styled.dl`
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  a::after {
+    content: ' ↗';
+  }
   dt {
     display: flex;
     align-items: center;
@@ -185,8 +239,13 @@ export const MobileUnit = styled.span`
 export const MobileAction = styled.div`
   display: none;
   grid-area: cta;
-  > * {
+  && > button {
     width: 100%;
+    height: 42px;
+    min-height: 42px;
+    border-radius: 12px;
+    padding: 0 12px;
+    ${font('FONT_NORMAL', 'semibold')};
   }
 `
 
@@ -194,7 +253,7 @@ export const PastTrades = styled.button`
   grid-area: toggle;
   display: none;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 4px;
   cursor: pointer;
   padding: 14px 0 0;
@@ -213,6 +272,7 @@ export const responsive = `
     border: 1px solid var(${UI.COLOR_TEXT_OPACITY_15});
     border-radius: 16px;
     margin: 0 12px 12px;
+    box-shadow: none;
   }
   ${Summary}${Summary} {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -227,7 +287,9 @@ export const responsive = `
     padding: 16px;
   }
   ${Summary} > :not(${Status}):not(${Actions}) { margin-top: 14px; }
-  ${Actions}${Actions} { justify-self: end; }
+  ${Summary} [data-recipient-copy], ${Summary} [data-mobile-approval] { display: inline; }
+  ${Summary} [data-approval-action], ${Next} strong[data-open=true] { display: none; }
+  ${OpenTrade}${OpenTrade} { display: inline; }
   ${Details}${Details} { margin-inline: 12px; }
   ${Metrics}${Metrics} { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; }
   ${ProgressBar}${ProgressBar} { width: 100%; }
@@ -249,9 +311,14 @@ export const Empty = styled.div`
   gap: 8px;
 
   span {
-    max-width: 430px;
+    max-width: 370px;
   }
-  button {
+  && button {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 20px;
+    border-radius: 12px;
+    ${font('FONT_NORMAL', 'semibold')};
     margin-top: 12px;
     width: auto;
   }

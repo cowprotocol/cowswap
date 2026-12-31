@@ -4,8 +4,17 @@ import { ContextMenuTooltip, ContextMenuItemButton, ContextMenuExternalLink, UI 
 
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { List, MoreVertical, Repeat, XCircle } from 'react-feather'
+import { FileText, MoreVertical, Repeat, Trash2 } from 'react-feather'
 import styled from 'styled-components/macro'
+
+const Trigger = styled.button`
+  display: flex;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+`
 
 const Menu = styled.div`
   width: 200px;
@@ -16,13 +25,6 @@ const Menu = styled.div`
     border: 0;
     border-top: 1px solid var(${UI.COLOR_TEXT_OPACITY_10});
     margin: 4px;
-  }
-  small {
-    display: block;
-    color: var(${UI.COLOR_TEXT_OPACITY_70});
-    font-size: 11px;
-    line-height: 1.35;
-    margin-top: 3px;
   }
   button:disabled {
     cursor: not-allowed;
@@ -42,32 +44,25 @@ export function DcaActionMenu(props: DcaActionMenuProps): ReactNode {
   const { link, repeat, cancel, onViewPastTrades, pastTradesCount } = props
   const content = (
     <Menu>
-      <ContextMenuItemButton type="button" onClick={onViewPastTrades}>
-        <List size={16} />
-        <span>
-          <Trans>View past trades</Trans>
-          {pastTradesCount !== undefined && ` (${pastTradesCount})`}
-        </span>
-      </ContextMenuItemButton>
+      {pastTradesCount !== 0 && (
+        <ContextMenuItemButton type="button" onClick={onViewPastTrades}>
+          <FileText size={16} />
+          <span>
+            <Trans>View past trades</Trans>
+            {pastTradesCount !== undefined && ` (${pastTradesCount})`}
+          </span>
+        </ContextMenuItemButton>
+      )}
       {link && <ContextMenuExternalLink href={link} label={t`View on CoW Explorer`} />}
       <ContextMenuItemButton type="button" disabled={!repeat} onClick={repeat}>
         <Repeat size={16} />
-        <span>
-          <Trans>Repeat plan</Trans>
-          <small>
-            {repeat ? (
-              <Trans>Resets start, recipient and price protection.</Trans>
-            ) : (
-              <Trans>This schedule is unavailable.</Trans>
-            )}
-          </small>
-        </span>
+        <Trans>Repeat plan</Trans>
       </ContextMenuItemButton>
       {cancel && (
         <>
           <hr />
           <ContextMenuItemButton type="button" variant="danger" onClick={cancel}>
-            <XCircle size={16} />
+            <Trash2 size={16} />
             <Trans>Cancel plan</Trans>
           </ContextMenuItemButton>
         </>
@@ -76,9 +71,9 @@ export function DcaActionMenu(props: DcaActionMenuProps): ReactNode {
   )
   return (
     <ContextMenuTooltip content={content}>
-      <button type="button" aria-label={t`Plan actions`}>
+      <Trigger type="button" aria-label={t`Plan actions`}>
         <MoreVertical size={20} />
-      </button>
+      </Trigger>
     </ContextMenuTooltip>
   )
 }

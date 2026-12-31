@@ -91,7 +91,7 @@ export function OrdersTableRowGroup({
     twapOrder,
     parent,
     currentPage,
-    !usesLocalChildren && !isCollapsed,
+    !usesLocalChildren && shouldFetchParts(isCollapsed, isDcaTable, isHistoryTab),
     isDcaTable,
   )
   const childrenPage = usesLocalChildren ? children.slice(step - ORDERS_TABLE_PAGE_SIZE, step) : indexedParts.orders
@@ -228,4 +228,8 @@ function buildChildrenWithParams(
     order: child,
     orderParams: getOrderParams(chainId, balancesAndAllowances, child),
   }))
+}
+
+function shouldFetchParts(collapsed: boolean, dca: boolean | undefined, history: boolean): boolean {
+  return !collapsed || (!!dca && !history)
 }

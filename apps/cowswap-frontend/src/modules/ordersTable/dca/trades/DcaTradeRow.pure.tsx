@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ArrowUpRight, MoreVertical } from 'react-feather'
 
 import * as styledEl from './DcaPastTrades.styled'
 import { formatTradeAmount } from './dcaPastTrades.utils'
+
+import { DcaTradeMenu } from '../DcaTradeMenu.pure'
 
 import type { DcaPastTrade, PastTradePlan } from './dcaPastTrades.types'
 
@@ -18,7 +19,7 @@ export function DcaTradeRow(props: DcaTradeRowProps): ReactNode {
   const { t, i18n } = useLingui()
   const { buySymbol, sellSymbol, priceProtectionKind } = plan
   const isCap = priceProtectionKind === 'cap'
-  const { status, start, number, received, surplus, explorerUrl, fillPrice } = trade
+  const { status, start, number, received, surplus, fillPrice } = trade
   const date = new Date(start * 1000).toLocaleString(i18n.locale, {
     month: 'short',
     day: 'numeric',
@@ -43,16 +44,7 @@ export function DcaTradeRow(props: DcaTradeRowProps): ReactNode {
           </styledEl.Surplus>
         )}
         <styledEl.Badge data-filled={filled}>{filled ? t`Filled` : t`Skipped`}</styledEl.Badge>
-        {explorerUrl && (
-          <styledEl.Menu>
-            <summary aria-label={t`Trade #${number} actions`}>
-              <MoreVertical size={16} />
-            </summary>
-            <a href={explorerUrl} target="_blank" rel="noreferrer">
-              <Trans>View on Explorer</Trans> <ArrowUpRight size={14} />
-            </a>
-          </styledEl.Menu>
-        )}
+        <DcaTradeMenu trade={trade} />
       </styledEl.Line>
       <styledEl.Line>
         <span>

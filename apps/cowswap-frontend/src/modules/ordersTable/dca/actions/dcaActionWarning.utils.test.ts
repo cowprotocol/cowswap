@@ -18,6 +18,15 @@ const props: DcaWarningParams = {
   isFallbackHandlerRequired: false,
 }
 describe('getDcaActionWarning', () => {
+  it('does not replace the cancellation notice with a setup or funding warning', () => {
+    expect(
+      getDcaActionWarning({
+        ...props,
+        order: { ...props.order, status: 'Cancelling' },
+        isFallbackHandlerRequired: true,
+      }),
+    ).toBeUndefined()
+  })
   it('prioritizes Safe repair before allowance or funding', () => {
     expect(getDcaActionWarning({ ...props, isFallbackHandlerRequired: true })).toBe('safe')
   })

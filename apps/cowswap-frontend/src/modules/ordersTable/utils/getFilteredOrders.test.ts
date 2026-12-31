@@ -17,6 +17,18 @@ describe('getFilteredOrders', () => {
     expect(filterIds(orders, HistoryStatusFilter.ALL)).toEqual(['filled', 'cancelled', 'expired'])
   })
 
+  it('keeps cancelled plans with fills under Cancelled only in DCA', () => {
+    const order = { ...ordersMock[3], status: OrderStatus.CANCELLED }
+    const orders = [{ parent: order, children: [] }]
+    const filters = { searchTerm: '', isDca: true }
+    expect(getFilteredOrders(orders, { ...filters, historyStatusFilter: HistoryStatusFilter.CANCELLED })).toEqual(
+      orders,
+    )
+    expect(getFilteredOrders(orders, { ...filters, historyStatusFilter: HistoryStatusFilter.FILLED })).toEqual([])
+    expect(getFilteredOrders(orders, { ...filters, historyStatusFilter: HistoryStatusFilter.ALL })).toEqual(orders)
+    expect(filterIds([order], HistoryStatusFilter.FILLED)).toEqual([order.id])
+  })
+
   it('includes fulfilled orders whose execution fee lowers the displayed fill percentage', () => {
     const filled = {
       ...ordersMock[3],

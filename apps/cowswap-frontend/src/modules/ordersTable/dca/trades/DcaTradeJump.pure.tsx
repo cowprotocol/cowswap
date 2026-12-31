@@ -6,37 +6,32 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import * as styledEl from './DcaPastTrades.styled'
 import { DcaTradeCalendar } from './DcaTradeCalendar.pure'
-import { findTradeIndex } from './dcaTradeHistory.utils'
+import { tradeDateLabel, findTradeIndex, utcTradeDate, PAGE_SIZE } from './dcaTradeHistory.utils'
 
 import type { DcaPastTrade } from './dcaPastTrades.types'
 
 interface DcaTradeJumpProps {
   trades: DcaPastTrade[]
+  total: number
+  offset: number
   onJump(index: number): void
 }
 
 export function DcaTradeJump(props: DcaTradeJumpProps): ReactNode {
-  const { trades, onJump } = props
+  const { trades, offset, total, onJump } = props
   const { t, i18n } = useLingui()
   const [number, setNumber] = useState('')
   const [mode, setMode] = useState<'number' | 'date'>('number')
   const oldest = trades[0]?.number < trades[trades.length - 1]?.number ? trades[0] : trades[trades.length - 1]
   const latest = trades[0] === oldest ? trades[trades.length - 1] : trades[0]
-  const [date, setDate] = useState(() => new Date((latest?.start ?? 0) * 1000).toISOString().slice(0, 10))
+  const [date, setDate] = useState(() => utcTradeDate(latest?.start ?? 0))
   const index = findTradeIndex(trades, number, mode === 'date' ? date : '')
   const target = trades[index]
-  const total = latest?.number
-  const label =
-    target &&
-    new Date(target.start * 1000).toLocaleDateString(i18n.locale, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      timeZone: 'UTC',
-    })
+  const label = target && tradeDateLabel(target.start, i18n.locale, mode === 'number')
   if (!trades.length) return null
   return (
     <styledEl.Jump
+      data-base-ui-swipe-ignore=""
       onSubmit={(event) => {
         event.preventDefault()
         if (index >= 0) onJump(index)
@@ -70,36 +65,47 @@ export function DcaTradeJump(props: DcaTradeJumpProps): ReactNode {
             </button>
           </styledEl.Line>
           {target && <span>{t`Trade #${number} of ${total} · ${label}`}</span>}
-          <styledEl.Toolbar>
+          <styledEl.Quick>
             <Trans>Quick</Trans>
-            <button type="button" onClick={() => setNumber(String(oldest.number))}>
-              #{oldest.number} <Trans>Oldest</Trans>
-            </button>
-            <button type="button" onClick={() => setNumber(String(latest.number))}>
-              #{latest.number} <Trans>Latest</Trans>
-            </button>
-          </styledEl.Toolbar>
+            {[oldest, latest].map((trade, i) => {
+              const position = trades.indexOf(trade)
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={position >= offset && position < offset + PAGE_SIZE}
+                  onClick={() => setNumber(String(trade.number))}
+                >
+                  #{trade.number} ({i ? t`Latest` : t`Oldest`})
+                </button>
+              )
+            })}
+          </styledEl.Quick>
         </>
       ) : (
         <>
-          <DcaTradeCalendar trades={trades} value={date} onChange={setDate} />
-          <styledEl.Toolbar>
-            {[7, 30].map((days) => (
-              <button
-                key={days}
-                type="button"
-                onClick={() => setDate(new Date(Date.now() - days * 86400000).toISOString().slice(0, 10))}
-              >
-                <Trans>{days}d ago</Trans>
-              </button>
-            ))}
-            <button type="button" onClick={() => setDate(new Date(oldest.start * 1000).toISOString().slice(0, 10))}>
+          <DcaTradeCalendar key={date} trades={trades} value={date} onChange={setDate} />
+          <styledEl.Quick>
+            {[7, 30].map((days) => {
+              const shortcut = utcTradeDate(Date.now() / 1000, days)
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  disabled={findTradeIndex(trades, '', shortcut) < 0}
+                  onClick={() => setDate(shortcut)}
+                >
+                  <Trans>{days}d ago</Trans>
+                </button>
+              )
+            })}
+            <button type="button" onClick={() => setDate(utcTradeDate(oldest.start))}>
               <Trans>Start</Trans>
             </button>
-          </styledEl.Toolbar>
-          <button type="submit" disabled={index < 0}>
-            {label ? t`Jump to ${label}` : t`Jump to date`}
-          </button>
+            <button type="submit" disabled={index < 0}>
+              {label ? t`Jump to ${label}` : t`Jump to date`}
+            </button>
+          </styledEl.Quick>
         </>
       )}
       {(number || mode === 'date') && index < 0 && (

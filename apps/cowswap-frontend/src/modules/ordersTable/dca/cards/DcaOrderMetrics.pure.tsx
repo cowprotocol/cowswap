@@ -12,14 +12,14 @@ interface DcaOrderMetricsProps {
   avgFill?: ReactNode
   surplus?: ReactNode
   recipient?: ReactNode
-  hideRecipient?: boolean
+  surplusUsd?: string
 }
 
 export function DcaOrderMetrics(props: DcaOrderMetricsProps): ReactNode {
-  const { totalReceived, avgFill, surplus, recipient } = props
+  const { totalReceived, avgFill, surplus, surplusUsd, recipient } = props
   const { t } = useLingui()
   return (
-    <styledEl.Metrics data-compact={props.hideRecipient}>
+    <styledEl.Metrics data-compact={!recipient}>
       <div>
         <dt>
           <Trans>Total received</Trans>
@@ -39,14 +39,28 @@ export function DcaOrderMetrics(props: DcaOrderMetricsProps): ReactNode {
             <Info size={13} aria-label={t`About surplus`} />
           </NewTooltip>
         </dt>
-        <dd>{surplus ?? '—'}</dd>
+        <dd>
+          {surplus ? (
+            <styledEl.Surplus>
+              {surplusUsd ? (
+                <>
+                  +{surplusUsd} ({surplus})
+                </>
+              ) : (
+                surplus
+              )}
+            </styledEl.Surplus>
+          ) : (
+            '—'
+          )}
+        </dd>
       </div>
-      {!props.hideRecipient && (
+      {recipient && (
         <div>
           <dt>
             <Trans>Recipient</Trans>
           </dt>
-          <dd>{recipient ?? <Trans>You</Trans>}</dd>
+          <dd>{recipient}</dd>
         </div>
       )}
     </styledEl.Metrics>

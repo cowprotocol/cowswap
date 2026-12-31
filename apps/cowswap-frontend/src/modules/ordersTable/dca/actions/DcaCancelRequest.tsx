@@ -9,7 +9,6 @@ import { X } from 'react-feather'
 import styled from 'styled-components/macro'
 
 import type { RequestCancellationModalProps } from 'common/pure/CancellationModal/types'
-import { ReceiverInfo } from 'common/pure/ReceiverInfo'
 
 import type { DcaActionsProps } from './DcaActions.container'
 
@@ -38,9 +37,21 @@ const Request = styled.div`
     color: inherit;
     cursor: pointer;
   }
-  footer button {
-    font-size: 16px;
-    padding: 14px;
+  && footer button {
+    flex: 1;
+    height: 42px;
+    min-height: 42px;
+    padding: 0 8px;
+    font-size: 15px;
+    border: 0;
+    border-radius: 12px;
+    &:first-child {
+      background: var(${UI.COLOR_PAPER_DARKER});
+      color: var(${UI.COLOR_TEXT_PAPER});
+    }
+    &:hover {
+      opacity: 0.85;
+    }
   }
   p {
     margin: 0;
@@ -52,9 +63,6 @@ const Summary = styled.div`
   border-radius: 14px;
   padding: 16px;
   background: var(${UI.COLOR_PAPER_DARKER});
-  div {
-    display: inline;
-  }
   p {
     border-top: 1px solid var(${UI.COLOR_TEXT_OPACITY_10});
     padding-top: 10px;
@@ -67,24 +75,24 @@ const Fee = styled.div`
   background: var(${UI.COLOR_ALERT_BG});
 `
 
+export interface DcaCancelRequestProps
+  extends RequestCancellationModalProps,
+    Pick<DcaActionsProps, 'counts' | 'cadence' | 'recipient'> {
+  partSellAmount: string
+  inputToken: Token
+  outputToken: Token
+  feeUsd?: string
+}
+
 interface DcaCancelCountsProps {
   counts: NonNullable<DcaActionsProps['counts']>
   amount: CurrencyAmount<Token>
 }
 
-interface DcaCancelRequestProps extends RequestCancellationModalProps, Pick<DcaActionsProps, 'counts' | 'cadence'> {
-  partSellAmount: string
-  inputToken: Token
-  outputToken: Token
-  owner: string
-  receiver?: string
-}
-
 export function DcaCancelRequest(props: DcaCancelRequestProps): ReactNode {
   const {
     partSellAmount,
-    receiver,
-    owner,
+    recipient,
     inputToken,
     outputToken,
     cadence,
@@ -92,14 +100,18 @@ export function DcaCancelRequest(props: DcaCancelRequestProps): ReactNode {
     onDismiss,
     triggerCancellation,
     defaultType,
+    feeUsd,
     txCost,
     nativeCurrency,
   } = props
   const part = CurrencyAmount.fromRawAmount(inputToken, partSellAmount)
   const amount = part.toExact({ groupSeparator: ',' })
   const symbol = inputToken.symbol
-  const feeSymbol = nativeCurrency.symbol
-  const estimatedFee = txCost ? CurrencyAmount.fromRawAmount(nativeCurrency, txCost).toSignificant(5) : undefined
+  const estimatedFee = feeUsd
+    ? '$' + feeUsd
+    : txCost
+      ? CurrencyAmount.fromRawAmount(nativeCurrency, txCost).toSignificant(5) + ' ' + nativeCurrency.symbol
+      : undefined
   return (
     <Request>
       <header>
@@ -111,8 +123,7 @@ export function DcaCancelRequest(props: DcaCancelRequestProps): ReactNode {
       <Summary>
         <strong>
           {amount} {symbol} → {outputToken.symbol}
-          {cadence && ` · ${cadence}`}{' '}
-          <ReceiverInfo receiver={receiver} owner={owner} customPrefix={<Trans>· to</Trans>} />
+          {cadence && ` · ${cadence}`} {recipient && <Trans>· to {recipient}</Trans>}
         </strong>
         {counts && <DcaCancelCounts counts={counts} amount={part} />}
       </Summary>
@@ -122,16 +133,14 @@ export function DcaCancelRequest(props: DcaCancelRequestProps): ReactNode {
       {counts?.open !== 0 && (
         <p>
           <Trans>
-            An open trade ({amount} {symbol}) may still fill until cancellation confirms.
+            Your open trade ({amount} {symbol}) may still fill until cancellation confirms.
           </Trans>
         </p>
       )}
       {defaultType === 'onChain' && (
         <Fee>
           {estimatedFee ? (
-            <Trans>
-              Estimated network fee: ~{estimatedFee} {feeSymbol} (review in wallet)
-            </Trans>
+            <Trans>Estimated network fee: ~{estimatedFee} (review in wallet).</Trans>
           ) : (
             <Trans>Review the network fee in your wallet.</Trans>
           )}

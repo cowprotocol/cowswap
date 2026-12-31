@@ -2,6 +2,8 @@ import { atom } from 'jotai'
 
 import { TabOrderTypes } from 'entities/routes/routes.atom'
 
+export const isDcaTableAtom = atom(false)
+
 /**
  * Writable order type for the orders table. Set by `useOrdersTable` hook instead of reading it directly from the URL
  * using `locationOrderTypeAtom` to prevent the orders table from updating before the page is rendered (e.g. when going
