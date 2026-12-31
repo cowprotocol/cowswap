@@ -1,14 +1,17 @@
 import { atom } from 'jotai'
 import { atomWithReset } from 'jotai/utils'
+import type { ReactElement } from 'react'
 
 import { TokenWithLogo } from '@cowprotocol/common-const'
 import { Command } from '@cowprotocol/types'
 
 import type { Order } from 'legacy/state/orders/actions'
 
+import type { RequestCancellationModalProps } from 'common/pure/CancellationModal/types'
 import { MAINNET_NATIVE_CURRENCY } from 'lib/hooks/useNativeCurrency'
 
 export type CancellationModalContext = {
+  renderRequest?: (props: RequestCancellationModalProps) => ReactElement
   order?: Order
   chainId: number | null
   orderId: string | null

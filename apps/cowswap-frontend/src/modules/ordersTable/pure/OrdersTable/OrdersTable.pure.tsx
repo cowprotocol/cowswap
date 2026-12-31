@@ -8,9 +8,8 @@ import { ordersToCancelSetAtom } from 'entities/ordersToCancel/ordersToCancel.at
 import { TabOrderTypes, OrderTabId } from 'entities/routes/routes.atom'
 
 import { usePendingOrdersPrices } from 'modules/orders'
-import { useOrderActions } from 'modules/ordersTable/hooks/useOrderActions'
-import { ordersTableStateAtom } from 'modules/ordersTable/state/ordersTable.atoms'
 
+import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 import { isOrderCancellable } from 'common/utils/isOrderCancellable'
 import { isOrderOffChainCancellable } from 'common/utils/isOrderOffChainCancellable'
 
@@ -21,7 +20,10 @@ import { Rows, TableBox, TableInner, TableWrapper } from './OrdersTable.styled'
 import { OrdersTablePagination } from './Pagination/OrdersTablePagination.pure'
 import { OrdersTableRow } from './Row/OrdersTableRow.pure'
 
+import { DcaOrderHeader } from '../../dca/cards/DcaOrderHeader.pure'
 import { useGetBuildOrdersTableUrl } from '../../hooks/url/useGetBuildOrdersTableUrl'
+import { useOrderActions } from '../../hooks/useOrderActions'
+import { ordersTableStateAtom } from '../../state/ordersTable.atoms'
 import { ordersTablePageAtom } from '../../state/params/ordersTableParams.atom'
 import { ORDERS_TABLE_PAGE_SIZE } from '../../state/params/ordersTableParams.constants'
 import { getParsedOrderFromTableItem, isParsedOrder } from '../../utils/orderTableGroupUtils'
@@ -53,6 +55,7 @@ export function OrdersTable({ orderType, currentTab }: OrdersTableProps): ReactN
   }, [])
 
   const isTwapTable = orderType === TabOrderTypes.ADVANCED
+  const isDcaTable = useDcaTable(isTwapTable, currentTab)
   const isSolana = isSolanaChain(chainId)
   // Solana has no off-chain (EIP-712) signing concept, so `allowsOffchainSigning` never applies there -
   // its batch cancellation is a bundled on-chain transaction instead, gated only on being on a Solana chain.
@@ -97,21 +100,34 @@ export function OrdersTable({ orderType, currentTab }: OrdersTableProps): ReactN
     <TableWrapper id="orders-table">
       <TableBox>
         <TableInner onScroll={onScroll}>
-          <OrdersTableHeader
-            currentTab={currentTab}
-            ordersPage={ordersPage}
-            cancellableOrders={cancellableOrders}
-            allOrdersSelected={allOrdersSelected}
-            visibleHeaders={visibleHeaders}
-            isRowSelectable={isRowSelectable}
-            isTwapTable={isTwapTable}
-          />
+          {isDcaTable ? (
+            <DcaOrderHeader history={currentTab === OrderTabId.HISTORY} />
+          ) : (
+            <OrdersTableHeader
+              currentTab={currentTab}
+              ordersPage={ordersPage}
+              cancellableOrders={cancellableOrders}
+              allOrdersSelected={allOrdersSelected}
+              visibleHeaders={visibleHeaders}
+              isRowSelectable={isRowSelectable}
+              isTwapTable={isTwapTable}
+            />
+          )}
 
           <Rows>
             {ordersPage.map((item) => {
               const id = isParsedOrder(item) ? item.id : item.parent.id
 
-              return <OrdersTableRow key={id} currentTab={currentTab} isTwapTable={isTwapTable} item={item} />
+              const key = isDcaTable && !isParsedOrder(item) ? (item.parent.composableCowInfo?.twapOrderHash ?? id) : id
+              return (
+                <OrdersTableRow
+                  key={key}
+                  isDcaTable={isDcaTable}
+                  currentTab={currentTab}
+                  isTwapTable={isTwapTable}
+                  item={item}
+                />
+              )
             })}
           </Rows>
         </TableInner>
@@ -132,4 +148,9 @@ export function OrdersTable({ orderType, currentTab }: OrdersTableProps): ReactN
       )}
     </TableWrapper>
   )
+}
+
+function useDcaTable(advanced: boolean, tab: OrderTabId | null): boolean {
+  const type = useTradeTypeInfoFromUrl()?.tradeType
+  return advanced && type === TradeType.DCA && tab !== OrderTabId.SIGNING
 }

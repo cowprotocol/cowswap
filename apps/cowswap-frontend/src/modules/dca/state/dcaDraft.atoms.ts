@@ -40,6 +40,7 @@ export const dcaScheduleDraftAtom = selectAtom(
 )
 
 type DcaDraftEvent =
+  | { type: 'planRepeated'; draft: DcaDraft }
   | { type: 'cadenceChanged'; cadence: DcaCadenceKey }
   | { type: 'durationPresetChanged'; durationPreset: number | 'custom'; numOfParts: number }
   | { type: 'startChanged'; startDateInput: string }
@@ -59,6 +60,8 @@ function changeDurationPreset(draft: DcaDraft, durationPreset: number | 'custom'
 
 function dcaDraftReducer(draft: DcaDraft, event: DcaDraftEvent): DcaDraft {
   switch (event.type) {
+    case 'planRepeated':
+      return event.draft
     case 'cadenceChanged':
       return { ...draft, cadence: event.cadence, durationPreset: null, customDurationInput: '', startDateInput: '' }
     case 'durationPresetChanged':

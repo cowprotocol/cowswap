@@ -3,14 +3,18 @@ import { ReactNode } from 'react'
 
 import { useWalletInfo } from '@cowprotocol/wallet'
 
-import { TabOrderTypes } from 'entities/routes/routes.atom'
+import { OrderTabId, TabOrderTypes } from 'entities/routes/routes.atom'
+
+import { useSetOrdersTableDrawerOpen } from 'modules/trade'
 
 import { useIsProviderNetworkUnsupported } from 'common/hooks/useIsProviderNetworkUnsupported'
+import { TradeType, useTradeTypeInfoFromUrl } from 'common/modules/tradeNavigation'
 
 import { OrdersTableNoOrdersContent } from './NoOrders/OrdersTableNoOrdersContent'
 import { OrdersTableNoWalletContent } from './NoWallet/OrdersTableNoWalletContent'
 import { OrdersTableUnsupportedNetworkContent } from './UnsupportedNetwork/OrdersTableUnsupportedNetworkContent'
 
+import { DcaEmptyState } from '../../../dca/cards/DcaEmptyState.pure'
 import { ordersTableStateAtom } from '../../../state/ordersTable.atoms'
 import { ordersTableTabIdAtom } from '../../../state/params/ordersTableParams.atom'
 import { HistoryStatusFilter } from '../../../utils/getFilteredOrders'
@@ -23,6 +27,8 @@ interface OrdersTableContentProps {
 }
 
 export function OrdersTableContent({ orderType, searchTerm, historyStatusFilter }: OrdersTableContentProps): ReactNode {
+  const setDrawerOpen = useSetOrdersTableDrawerOpen()
+  const tradeType = useTradeTypeInfoFromUrl()?.tradeType
   const currentTabId = useAtomValue(ordersTableTabIdAtom)
   const { orders, filteredOrders, hasHydratedOrders } = useAtomValue(ordersTableStateAtom)
   const isProviderNetworkUnsupported = useIsProviderNetworkUnsupported()
@@ -34,6 +40,26 @@ export function OrdersTableContent({ orderType, searchTerm, historyStatusFilter 
 
   if (isProviderNetworkUnsupported) {
     return <OrdersTableUnsupportedNetworkContent />
+  }
+
+  if (
+    tradeType === TradeType.DCA &&
+    orderType === TabOrderTypes.ADVANCED &&
+    hasHydratedOrders &&
+    !orders?.length &&
+    !searchTerm &&
+    filteredOrders?.length === 0 &&
+    (currentTabId === OrderTabId.OPEN || currentTabId === OrderTabId.HISTORY)
+  ) {
+    return (
+      <DcaEmptyState
+        history={currentTabId === OrderTabId.HISTORY}
+        onCreate={() => {
+          setDrawerOpen(false)
+          window.scrollTo({ top: 0 })
+        }}
+      />
+    )
   }
 
   return filteredOrders?.length === 0 ? (

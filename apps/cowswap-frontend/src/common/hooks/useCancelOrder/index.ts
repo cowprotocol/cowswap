@@ -37,6 +37,8 @@ import { useSolanaCancelOrder } from './useSolanaCancelOrder'
 
 export type UseCancelOrderReturn = Command | null
 
+type GetCancellation = (order: Order, renderRequest?: CancellationModalContext['renderRequest']) => UseCancelOrderReturn
+
 /**
  *
  * This hook encapsulates all the logic related to order cancellation, be it off or on-chain
@@ -47,7 +49,7 @@ export type UseCancelOrderReturn = Command | null
  * It checks whether the order is eligible for cancellation and set's up which type of cancellation can be used (on or off-chain)
  * In case the order is not eligible, it returns null. This should be used to control whether a cancel button should be displayed
  */
-export function useCancelOrder(): (order: Order) => UseCancelOrderReturn {
+export function useCancelOrder(): GetCancellation {
   const { chainId } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
   const openModal = useOpenModal(ApplicationModal.CANCELLATION)
@@ -64,7 +66,7 @@ export function useCancelOrder(): (order: Order) => UseCancelOrderReturn {
   const nativeCurrency = useNativeCurrency()
 
   return useCallback(
-    (order: Order) => {
+    (order: Order, renderRequest?: CancellationModalContext['renderRequest']) => {
       // Check the 'cancellability'
 
       // The wallet must support off-chain signing
@@ -106,6 +108,7 @@ export function useCancelOrder(): (order: Order) => UseCancelOrderReturn {
 
           // Updates the cancellation context with details pertaining the order
           setContext({
+            renderRequest,
             orderId: order.id,
             order,
             chainId,

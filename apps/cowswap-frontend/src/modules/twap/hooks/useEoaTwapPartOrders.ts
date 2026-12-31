@@ -37,6 +37,7 @@ export function useEoaTwapPartOrders(
   parent: ParsedOrder,
   page: number,
   enabled: boolean,
+  newestFirst = false,
 ): EoaTwapPartOrdersResult {
   const partOrdersCount = twapOrder?.partOrdersCount ?? 0
   const { data: partPage, isLoading } = useSWR(
@@ -51,17 +52,20 @@ export function useEoaTwapPartOrders(
           twapOrder.updatedAtBlock,
           twapOrder.status,
           twapOrder.executionInfo,
+          newestFirst,
         ] as const)
       : null,
     async ([, eventId, chainId, page, pageSize]) => {
       try {
-        const partPage = await programmaticOrdersApi.fetchEoaTwapPartOrders(eventId, chainId, page, pageSize)
+        const partPage = newestFirst
+          ? await programmaticOrdersApi.fetchEoaTwapPartOrders(eventId, chainId, page, pageSize, 'desc')
+          : await programmaticOrdersApi.fetchEoaTwapPartOrders(eventId, chainId, page, pageSize)
         logTwap.debug('Fetched EOA TWAP part orders', {
           orderCount: partPage.items.length,
           page,
         })
 
-        return { ...partPage, eventId, chainId, page }
+        return { ...partPage, eventId, chainId, page, newestFirst }
       } catch (err: unknown) {
         const error = normalizeError(err)
 
@@ -88,6 +92,7 @@ export function useEoaTwapPartOrders(
       !partPage ||
       partPage.eventId !== twapOrder.id ||
       partPage.chainId !== twapOrder.chainId ||
+      partPage.newestFirst !== newestFirst ||
       partPage.page !== page
     )
       return { orders: [], isLoading }
@@ -99,11 +104,17 @@ export function useEoaTwapPartOrders(
     return {
       // Convert API part orders into table orders and mark the final TWAP part.
       orders: partPage.items.map((partOrder, index) =>
-        mapPartOrder(partOrder, twapOrder, parent, offset + index === partPage.totalCount - 1, transactions),
+        mapPartOrder(
+          partOrder,
+          twapOrder,
+          parent,
+          offset + index === (newestFirst ? 0 : partPage.totalCount - 1),
+          transactions,
+        ),
       ),
       isLoading: false,
     }
-  }, [enabled, isLoading, page, parent, partPage, partOrdersCount, twapOrder, transactions])
+  }, [enabled, isLoading, newestFirst, page, parent, partPage, partOrdersCount, twapOrder, transactions])
 }
 
 function mapApiAdditionalInfo(

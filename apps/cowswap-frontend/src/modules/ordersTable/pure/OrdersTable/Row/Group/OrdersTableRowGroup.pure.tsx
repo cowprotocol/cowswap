@@ -23,6 +23,10 @@ import { getOrderParams, type OrderParams } from '../../../../utils/getOrderPara
 import { TwapStatusAndToggle } from '../../../TwapStatusAndToggle/TwapStatusAndToggle.pure'
 import { OrdersTablePagination } from '../../Pagination/OrdersTablePagination.pure'
 
+const DcaOrderRow = React.lazy(async () => ({
+  default: (await import('../../../../dca/DcaOrderRow.container')).DcaOrderRow,
+}))
+
 const GroupBox = styled.div``
 const PartPageState = styled.div`
   padding: 16px;
@@ -46,6 +50,7 @@ export interface OrdersTableRowGroupProps {
   orderActions: OrderActions
   chainId: SupportedChainId
   balancesAndAllowances: BalancesAndAllowances
+  isDcaTable?: boolean
   isTwapTable?: boolean
 }
 
@@ -64,6 +69,7 @@ export function OrdersTableRowGroup({
   chainId,
   balancesAndAllowances,
   isTwapTable,
+  isDcaTable,
 }: OrdersTableRowGroupProps): ReactNode {
   const { parent, children } = item
 
@@ -76,12 +82,18 @@ export function OrdersTableRowGroup({
 
   const twapOrder = useTwapOrderById(parent.id)
   const isEoaTwapOrder = parent.isEoaTwapOrder === true
-  const isOptimisticEoaOrder = isEoaTwapOrder && twapOrder?.partOrdersCount === undefined
+  const isOptimisticEoaOrder = twapOrder?.partOrdersCount === undefined
   // Safe and optimistic EOA orders use local children; indexed EOA orders fetch their parts.
   const usesLocalChildren = !isEoaTwapOrder || isOptimisticEoaOrder
   const childrenLength = usesLocalChildren ? children.length : (twapOrder?.partOrdersCount ?? 0)
   const step = currentPage * ORDERS_TABLE_PAGE_SIZE
-  const indexedParts = useEoaTwapPartOrders(twapOrder, parent, currentPage, !usesLocalChildren && !isCollapsed)
+  const indexedParts = useEoaTwapPartOrders(
+    twapOrder,
+    parent,
+    currentPage,
+    !usesLocalChildren && !isCollapsed,
+    isDcaTable,
+  )
   const childrenPage = usesLocalChildren ? children.slice(step - ORDERS_TABLE_PAGE_SIZE, step) : indexedParts.orders
 
   useEffect(() => {
@@ -102,9 +114,42 @@ export function OrdersTableRowGroup({
     balancesAndAllowances,
   }
 
-  const eoaTwapPartSellAmount = isEoaTwapOrder ? twapOrder?.order.partSellAmount : undefined
-  const parentOrderParams = getOrderParams(chainId, balancesAndAllowances, parent, undefined, eoaTwapPartSellAmount)
+  const eoaTwapPartSellAmount = twapOrder?.order.partSellAmount
 
+  if (isDcaTable && twapOrder) {
+    return (
+      <React.Suspense
+        fallback={
+          <PartPageState>
+            <Trans>Loading...</Trans>
+          </PartPageState>
+        }
+      >
+        <DcaOrderRow
+          spotPrice={spotPrice}
+          item={item}
+          order={twapOrder}
+          actions={orderActions}
+          history={isHistoryTab}
+          expanded={!isCollapsed}
+          onToggle={() => setIsCollapsed((value) => !value)}
+          isFallbackHandlerRequired={isFallbackHandlerRequired}
+          balancesAndAllowances={balancesAndAllowances}
+          orderParams={getOrderParams(
+            chainId,
+            balancesAndAllowances,
+            { ...parent, sellAmount: twapOrder.order.partSellAmount, partiallyFillable: false },
+            undefined,
+            eoaTwapPartSellAmount,
+          )}
+          parts={usesLocalChildren ? children : indexedParts.orders}
+          loading={indexedParts.isLoading}
+        />
+      </React.Suspense>
+    )
+  }
+
+  const parentOrderParams = getOrderParams(chainId, balancesAndAllowances, parent, undefined, eoaTwapPartSellAmount)
   // Create an array of child order data with their orderParams
   const childrenWithParams = buildChildrenWithParams(usesLocalChildren ? children : [], chainId, balancesAndAllowances)
 

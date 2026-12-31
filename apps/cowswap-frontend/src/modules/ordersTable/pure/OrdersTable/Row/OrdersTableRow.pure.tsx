@@ -8,12 +8,12 @@ import { ordersToCancelSetAtom } from 'entities/ordersToCancel/ordersToCancel.at
 import { OrderTabId } from 'entities/routes/routes.atom'
 
 import { useGetSpotPrice, usePendingOrdersPrices } from 'modules/orders'
-import { useOrderActions } from 'modules/ordersTable/hooks/useOrderActions'
-import { ordersTableStateAtom } from 'modules/ordersTable/state/ordersTable.atoms'
 
 import { OrdersTableRowGroup } from './Group/OrdersTableRowGroup.pure'
 
 import { OrderRow } from '../../../containers/OrderRow/OrderRow.container'
+import { useOrderActions } from '../../../hooks/useOrderActions'
+import { ordersTableStateAtom } from '../../../state/ordersTable.atoms'
 import { OrderTableItem } from '../../../state/ordersTable.types'
 import { useGetPendingOrdersPermitValidityState } from '../../../state/permit/usePendingOrderPermitValidity'
 import { getOrderParams } from '../../../utils/getOrderParams'
@@ -21,11 +21,12 @@ import { getParsedOrderFromTableItem, isParsedOrder } from '../../../utils/order
 
 interface OrderTableRowProps {
   currentTab: OrderTabId
+  isDcaTable?: boolean
   isTwapTable: boolean
   item: OrderTableItem
 }
 
-export function OrdersTableRow({ currentTab, isTwapTable, item }: OrderTableRowProps): ReactNode {
+export function OrdersTableRow({ currentTab, isTwapTable, isDcaTable, item }: OrderTableRowProps): ReactNode {
   const { chainId } = useWalletInfo()
   const { allowsOffchainSigning } = useWalletDetails()
   const ordersTableState = useAtomValue(ordersTableStateAtom)
@@ -72,6 +73,7 @@ export function OrdersTableRow({ currentTab, isTwapTable, item }: OrderTableRowP
   } else {
     return (
       <OrdersTableRowGroup
+        isDcaTable={isDcaTable}
         item={item}
         chainId={chainId}
         balancesAndAllowances={balancesAndAllowances}

@@ -64,11 +64,12 @@ class ProgrammaticOrdersApi {
     chainId: SupportedChainId,
     page: number,
     pageSize: number,
+    direction: 'asc' | 'desc' = 'asc',
   ): Promise<QueryPage<TwapPartOrder>> {
     return this.api.getTwapPartOrders(
       { eventId, chainId },
       {
-        direction: 'asc',
+        direction,
         offset: (page - 1) * pageSize,
         limit: pageSize,
       },

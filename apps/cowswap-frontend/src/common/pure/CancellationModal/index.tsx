@@ -23,8 +23,17 @@ export type CancellationModalProps = {
 
 export function CancellationModal(props: CancellationModalProps): ReactElement | null {
   const { isOpen, onDismiss, context, orderSummary } = props
-  const { chainId, orderId, error, defaultType, isPendingSignature, triggerCancellation, txCost, nativeCurrency } =
-    context
+  const {
+    renderRequest,
+    chainId,
+    orderId,
+    error,
+    defaultType,
+    isPendingSignature,
+    triggerCancellation,
+    txCost,
+    nativeCurrency,
+  } = context
 
   const shortId = shortenOrderId(orderId || '')
 
@@ -54,19 +63,19 @@ export function CancellationModal(props: CancellationModalProps): ReactElement |
         />
       )
     } else {
-      return (
-        <RequestCancellationModal
-          onDismiss={onDismiss}
-          triggerCancellation={triggerCancellation}
-          summary={orderSummary}
-          shortId={shortId}
-          defaultType={defaultType}
-          txCost={txCost}
-          nativeCurrency={nativeCurrency}
-        />
-      )
+      const props = {
+        onDismiss,
+        triggerCancellation,
+        summary: orderSummary,
+        shortId,
+        defaultType,
+        txCost,
+        nativeCurrency,
+      }
+      return renderRequest ? renderRequest(props) : <RequestCancellationModal {...props} />
     }
   }, [
+    renderRequest,
     triggerCancellation,
     chainId,
     orderId,
@@ -82,7 +91,7 @@ export function CancellationModal(props: CancellationModalProps): ReactElement |
 
   return (
     content && (
-      <Modal isOpen={isOpen} onDismiss={onDismiss}>
+      <Modal maxWidth={renderRequest ? 470 : undefined} isOpen={isOpen} onDismiss={onDismiss}>
         {content}
       </Modal>
     )
