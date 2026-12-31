@@ -27,7 +27,11 @@ const Chart = styled.div`
   }
 `
 
-const BENEFITS = [{ content: msg`Stays in wallet` }, { content: msg`MEV-protected` }, { content: msg`Cancel anytime` }]
+const BENEFITS = [
+  { content: msg`Stays in wallet` },
+  { content: msg`Protect from MEV` },
+  { content: msg`Cancel anytime` },
+]
 
 const PRICE_POINTS = [
   [58, 24],
@@ -42,13 +46,13 @@ export function DcaUnlockScreen({ onUnlock }: { onUnlock(): void }): ReactNode {
   return (
     <UnlockWidgetScreen
       id="dca"
-      title={t`Dollar-cost average any token`}
+      title={t`Reduce market timing risk with DCA`}
       subtitle={t`Buy or sell daily, weekly, or every 30 days to average your price over time.`}
       items={BENEFITS}
       illustration={<AveragePriceIllustration />}
       buttonLink="https://cow.fi/learn/how-to-dca-with-twap-orders-on-cow-swap"
       buttonLinkLabel={t`How DCA works`}
-      buttonText={t`Set up DCA`}
+      buttonText={t`DCA now`}
       handleUnlock={onUnlock}
     />
   )
