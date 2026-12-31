@@ -12,7 +12,7 @@ import { dcaPartSellTokenAmountAtom } from './dcaOrder.atoms'
 import { getDcaNumberOfParts } from '../utils/dcaSchedule.utils'
 import { getDcaTiming } from '../utils/dcaTiming.utils'
 
-const advancedWidgetDeadlineAtom = atom((get) => getInjectedWidgetDeadline(get, TradeType.ADVANCED))
+export const advancedWidgetDeadlineAtom = atom((get) => getInjectedWidgetDeadline(get, TradeType.ADVANCED))
 
 export const dcaNumOfPartsAtom = atom((get) =>
   getDcaNumberOfParts(get(dcaScheduleDraftAtom), get(advancedWidgetDeadlineAtom)),

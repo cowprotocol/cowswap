@@ -67,10 +67,14 @@ const ActionButton = styled(ButtonPrimary)`
 
 const pendingTxHashAtom = atom<string | null>(null)
 
+interface SetupFallbackHandlerWarningProps {
+  compact?: boolean
+}
+
 // TODO: Break down this large function into smaller functions
 // TODO: Add proper return type annotation
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function SetupFallbackHandlerWarning() {
+export function SetupFallbackHandlerWarning(props: SetupFallbackHandlerWarningProps) {
   const [pendingTxHash, setPendingTxHash] = useAtom(pendingTxHashAtom)
   const [fbHandlerCheckInProgress, setFbHandlerCheckInProgress] = useState(false)
   const [isFbHandlerInitiallyChecked, setIsFbHandlerInitiallyChecked] = useState(false)
@@ -138,7 +142,7 @@ export function SetupFallbackHandlerWarning() {
    * This check is needed for the case when the first TWAP order with fallback handler setup is created
    */
   useEffect(() => {
-    if (fbHandlerCheckInProgress) return
+    if (props.compact || fbHandlerCheckInProgress) return
 
     const timeout = setTimeout(() => {
       checkFallbackHandler().finally(() => {
@@ -147,12 +151,20 @@ export function SetupFallbackHandlerWarning() {
     }, 500)
 
     return () => clearTimeout(timeout)
-  }, [checkFallbackHandler, fbHandlerCheckInProgress])
+  }, [checkFallbackHandler, fbHandlerCheckInProgress, props.compact])
 
   /**
    * Don't render the banner until the fallback handler is checked at least once
    */
-  if (!isFbHandlerInitiallyChecked) return null
+  if (!props.compact && !isFbHandlerInitiallyChecked) return null
+
+  if (props.compact) {
+    return (
+      <button type="button" disabled={isSendingTx || isTransactionPending} onClick={handleUpdateClick}>
+        {isSendingTx || isTransactionPending ? <Loader /> : <Trans>Fix Safe setup</Trans>}
+      </button>
+    )
+  }
 
   return (
     <div>

@@ -6,7 +6,7 @@ import { OrderStatus } from 'legacy/state/orders/actions'
 
 import { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
-import { getOrdersTableList } from './getOrdersTableList'
+import { getDcaOrdersTableList, getOrdersTableList } from './getOrdersTableList'
 
 import { PendingOrdersPermitValidityState } from '../state/permit/pendingOrdersPermitValidity.atom'
 import { ordersMock } from '../test/ordersTable.mock'
@@ -47,6 +47,21 @@ function makePendingOrder(overrides: Partial<ParsedOrder> = {}): ParsedOrder {
 describe('getOrdersTableList', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+  })
+
+  it('shows signing and unfillable plans once in DCA Open, preserving TWAP lists', () => {
+    const pending = makePendingOrder({ creationTime: new Date(100), isUnfillable: true })
+    const signing = makePendingOrder({ creationTime: new Date(200), status: OrderStatus.PRESIGNATURE_PENDING })
+    const cancelled = makePendingOrder({ status: OrderStatus.CANCELLED })
+    const lists = { open: [pending], unfillable: [pending], signing: [signing], history: [cancelled] }
+    expect(getDcaOrdersTableList(lists)).toEqual({
+      open: [signing, pending],
+      unfillable: [],
+      signing: [],
+      history: [cancelled],
+    })
+    expect(lists.open).toEqual([pending])
+    expect(lists.signing).toEqual([signing])
   })
 
   it('keeps persisted unfillable flag when fillability is unknown', () => {

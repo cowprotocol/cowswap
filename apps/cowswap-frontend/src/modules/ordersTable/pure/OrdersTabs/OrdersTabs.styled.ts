@@ -3,25 +3,27 @@ import { Media, UI } from '@cowprotocol/ui'
 import { Link } from 'react-router'
 import styled from 'styled-components/macro'
 
-export const Tabs = styled.div`
+export const Tabs = styled.div<{ $dca: boolean }>`
   display: flex;
   flex-flow: row nowrap;
   gap: 2px;
   margin: 0;
 
   ${Media.upToMedium()} {
-    display: none;
+    display: ${({ $dca }) => ($dca ? 'flex' : 'none')};
+    flex-wrap: wrap;
+    width: 100%;
   }
 `
 
-export const SelectContainer = styled.div`
+export const SelectContainer = styled.div<{ $dca?: boolean }>`
   display: none;
   width: 100%;
   margin: 0;
   position: relative;
 
   ${Media.upToMedium()} {
-    display: block;
+    display: ${({ $dca }) => ($dca ? 'none' : 'block')};
   }
 
   &::after {
@@ -131,4 +133,13 @@ export const TabButton = styled(Link)<{
   > svg > path {
     fill: currentColor;
   }
+`
+
+export const Title = styled.strong`
+  align-self: center;
+  font-size: 20px;
+  ${Media.upToMedium()} {
+    display: none;
+  }
+  margin: 0 16px 0 10px;
 `

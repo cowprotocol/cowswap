@@ -8,6 +8,7 @@ import {
 } from './ordersTableFilters.atom'
 
 import { HistoryStatusFilter } from '../../utils/getFilteredOrders'
+import { isDcaTableAtom } from '../ordersTableOrderType.atom'
 
 describe('resetOrdersTableFiltersAtom', () => {
   it('restores default filters', () => {
@@ -22,6 +23,16 @@ describe('resetOrdersTableFiltersAtom', () => {
 
     expect(store.get(ordersTableFiltersAtom)).toEqual(DEFAULT_ORDERS_TABLE_FILTERS)
     expect(store.get(ordersTableFiltersAtom)).not.toBe(DEFAULT_ORDERS_TABLE_FILTERS)
+  })
+
+  it('includes cancellations by default only on DCA', () => {
+    const store = createStore()
+    store.set(isDcaTableAtom, true)
+    store.set(resetOrdersTableFiltersAtom)
+    expect(store.get(ordersTableFiltersAtom).historyStatusFilter).toBe(HistoryStatusFilter.ALL)
+    store.set(isDcaTableAtom, false)
+    store.set(resetOrdersTableFiltersAtom)
+    expect(store.get(ordersTableFiltersAtom).historyStatusFilter).toBe(HistoryStatusFilter.FILLED)
   })
 
   it('increments the reset signal', () => {

@@ -6,11 +6,11 @@
   "schemaVersion": 2,
   "apps": {
     "@cowprotocol/cow-fi": 5.4,
-    "@cowprotocol/cowswap": 12.6,
+    "@cowprotocol/cowswap": 12.7,
     "@cowprotocol/explorer": 12,
     "@cowprotocol/rwa-frontend": 5.9,
     "@cowprotocol/sdk-tools": 10.2,
-    "@cowprotocol/storybook": 3.6,
+    "@cowprotocol/storybook": 7.2,
     "@cowprotocol/widget-configurator": 11.7,
   },
   "packages": {

@@ -1,15 +1,14 @@
 import { useAtomValue } from 'jotai'
-import { ReactNode, useCallback, useMemo } from 'react'
+import { ReactNode, useCallback, useMemo, useState } from 'react'
 
 import { isSolanaChain } from '@cowprotocol/cow-sdk'
 import { useWalletInfo, useWalletDetails } from '@cowprotocol/wallet'
 
+import { Trans } from '@lingui/react/macro'
 import { ordersToCancelSetAtom } from 'entities/ordersToCancel/ordersToCancel.atom'
 import { TabOrderTypes, OrderTabId } from 'entities/routes/routes.atom'
 
 import { usePendingOrdersPrices } from 'modules/orders'
-import { useOrderActions } from 'modules/ordersTable/hooks/useOrderActions'
-import { ordersTableStateAtom } from 'modules/ordersTable/state/ordersTable.atoms'
 
 import { isOrderCancellable } from 'common/utils/isOrderCancellable'
 import { isOrderOffChainCancellable } from 'common/utils/isOrderOffChainCancellable'
@@ -17,14 +16,18 @@ import { isOrderOffChainCancellable } from 'common/utils/isOrderOffChainCancella
 import { TABLE_HEADERS, TWAP_TABLE_HEADERS } from './Header/ordersTableHeader.constants'
 import { OrdersTableHeader } from './Header/OrdersTableHeader.pure'
 import { LoadMoreOrdersSection } from './LoadMore/Section/LoadMoreOrdersSection'
-import { Rows, TableBox, TableInner, TableWrapper } from './OrdersTable.styled'
+import { DcaFooter, Rows, TableBox, TableInner, TableWrapper } from './OrdersTable.styled'
 import { OrdersTablePagination } from './Pagination/OrdersTablePagination.pure'
 import { OrdersTableRow } from './Row/OrdersTableRow.pure'
 
+import { DcaOrderHeader } from '../../dca/pure/DcaOrderCard/DcaOrderHeader.pure'
 import { useGetBuildOrdersTableUrl } from '../../hooks/url/useGetBuildOrdersTableUrl'
+import { useOrderActions } from '../../hooks/useOrderActions'
+import { ordersTableStateAtom } from '../../state/ordersTable.atoms'
+import { isDcaTableAtom } from '../../state/ordersTableOrderType.atom'
 import { ordersTablePageAtom } from '../../state/params/ordersTableParams.atom'
 import { ORDERS_TABLE_PAGE_SIZE } from '../../state/params/ordersTableParams.constants'
-import { getParsedOrderFromTableItem, isParsedOrder } from '../../utils/orderTableGroupUtils'
+import { getParsedOrderFromTableItem } from '../../utils/orderTableGroupUtils'
 
 export interface OrdersTableProps {
   orderType: TabOrderTypes
@@ -45,7 +48,11 @@ export function OrdersTable({ orderType, currentTab }: OrdersTableProps): ReactN
 
   const step = currentPageNumber * ORDERS_TABLE_PAGE_SIZE
 
-  const ordersPage = (filteredOrders || []).slice(step - ORDERS_TABLE_PAGE_SIZE, step)
+  const isDcaTable = useAtomValue(isDcaTableAtom)
+  const [showAll, setShowAll] = useState(false)
+  const count = filteredOrders.length
+  const preview = shouldPreview(isDcaTable, currentTab, showAll, count)
+  const ordersPage = filteredOrders.slice(step - ORDERS_TABLE_PAGE_SIZE, preview ? 4 : step)
 
   const onScroll = useCallback(() => {
     // Emit event to close OrderContextMenu
@@ -53,9 +60,8 @@ export function OrdersTable({ orderType, currentTab }: OrdersTableProps): ReactN
   }, [])
 
   const isTwapTable = orderType === TabOrderTypes.ADVANCED
+
   const isSolana = isSolanaChain(chainId)
-  // Solana has no off-chain (EIP-712) signing concept, so `allowsOffchainSigning` never applies there -
-  // its batch cancellation is a bundled on-chain transaction instead, gated only on being on a Solana chain.
   const isRowSelectable = (!!allowsOffchainSigning || isSolana) && !isTwapTable
 
   const cancellableOrders = useMemo(
@@ -90,46 +96,68 @@ export function OrdersTable({ orderType, currentTab }: OrdersTableProps): ReactN
 
   if (!currentTab || !chainId || !balancesAndAllowances || !orderActions || !pendingOrdersPrices) return null
 
-  const totalFilteredOrders = filteredOrders?.length || 0
-  const lastPageNumber = Math.ceil(totalFilteredOrders / ORDERS_TABLE_PAGE_SIZE)
-
   return (
     <TableWrapper id="orders-table">
       <TableBox>
         <TableInner onScroll={onScroll}>
-          <OrdersTableHeader
-            currentTab={currentTab}
-            ordersPage={ordersPage}
-            cancellableOrders={cancellableOrders}
-            allOrdersSelected={allOrdersSelected}
-            visibleHeaders={visibleHeaders}
-            isRowSelectable={isRowSelectable}
-            isTwapTable={isTwapTable}
-          />
+          {isDcaTable ? (
+            <DcaOrderHeader history={currentTab === OrderTabId.HISTORY} />
+          ) : (
+            <OrdersTableHeader
+              currentTab={currentTab}
+              ordersPage={ordersPage}
+              cancellableOrders={cancellableOrders}
+              allOrdersSelected={allOrdersSelected}
+              visibleHeaders={visibleHeaders}
+              isRowSelectable={isRowSelectable}
+              isTwapTable={isTwapTable}
+            />
+          )}
 
           <Rows>
             {ordersPage.map((item) => {
-              const id = isParsedOrder(item) ? item.id : item.parent.id
-
-              return <OrdersTableRow key={id} currentTab={currentTab} isTwapTable={isTwapTable} item={item} />
+              const parent = getParsedOrderFromTableItem(item)
+              const key = isDcaTable ? (parent.composableCowInfo?.twapOrderHash ?? parent.id) : parent.id
+              return (
+                <OrdersTableRow
+                  key={key}
+                  isDcaTable={isDcaTable}
+                  currentTab={currentTab}
+                  isTwapTable={isTwapTable}
+                  item={item}
+                />
+              )
             })}
           </Rows>
         </TableInner>
       </TableBox>
 
+      {preview && (
+        <DcaFooter>
+          <Trans>Showing 4 of {count} plans</Trans>
+          <button type="button" onClick={() => setShowAll(true)}>
+            <Trans>Show all {count} →</Trans>
+          </button>
+        </DcaFooter>
+      )}
+
       {/* Only show pagination if more than 1 page available */}
-      {totalFilteredOrders > ORDERS_TABLE_PAGE_SIZE && (
+      {count > ORDERS_TABLE_PAGE_SIZE && (
         <OrdersTablePagination
           getPageUrl={getPageUrl}
           pageSize={ORDERS_TABLE_PAGE_SIZE}
-          totalCount={totalFilteredOrders}
+          totalCount={count}
           currentPage={currentPageNumber}
         />
       )}
 
-      {currentTab === OrderTabId.OPEN && currentPageNumber === lastPageNumber && (
-        <LoadMoreOrdersSection totalOpenOrders={totalFilteredOrders} orderType={orderType} />
+      {!isDcaTable && currentTab === OrderTabId.OPEN && step >= count && (
+        <LoadMoreOrdersSection totalOpenOrders={count} orderType={orderType} />
       )}
     </TableWrapper>
   )
+}
+
+function shouldPreview(dca: boolean, tab: OrderTabId | null, showAll: boolean, count: number): boolean {
+  return dca && tab === OrderTabId.HISTORY && !showAll && count > 4 && count <= ORDERS_TABLE_PAGE_SIZE
 }

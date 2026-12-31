@@ -39,3 +39,18 @@ export const Rows = styled.div`
     flex-flow: column wrap;
   }
 `
+
+export const DcaFooter = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  color: var(${UI.COLOR_TEXT_OPACITY_70});
+  font-size: 13px;
+
+  button {
+    color: var(${UI.COLOR_PRIMARY_PAPER});
+    font-weight: 600;
+    cursor: pointer;
+  }
+`

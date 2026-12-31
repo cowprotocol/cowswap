@@ -11,14 +11,13 @@ import { useLingui } from '@lingui/react/macro'
 import { OrderTabId } from 'entities/routes/routes.atom'
 import SVG from 'react-inlinesvg'
 
-import { ordersTableTabsAtom } from 'modules/ordersTable/state/params/ordersTableParams.atom'
-
 import { useNavigate } from 'common/hooks/useNavigate'
 
 import * as styledEl from './OrdersTabs.styled'
 
 import { useGetBuildOrdersTableUrl } from '../../hooks/url/useGetBuildOrdersTableUrl'
-import { ordersTableTabIdAtom } from '../../state/params/ordersTableParams.atom'
+import { isDcaTableAtom } from '../../state/ordersTableOrderType.atom'
+import { ordersTableTabsAtom, ordersTableTabIdAtom } from '../../state/params/ordersTableParams.atom'
 
 export function OrdersTabs(): ReactNode {
   const { i18n } = useLingui()
@@ -26,6 +25,7 @@ export function OrdersTabs(): ReactNode {
   const buildOrdersTableUrl = useGetBuildOrdersTableUrl()
   const navigate = useNavigate()
 
+  const dca = useAtomValue(isDcaTableAtom)
   const tabs = useAtomValue(ordersTableTabsAtom)
   const currentTabId = useAtomValue(ordersTableTabIdAtom)
 
@@ -36,7 +36,7 @@ export function OrdersTabs(): ReactNode {
 
   return (
     <>
-      <styledEl.SelectContainer>
+      <styledEl.SelectContainer $dca={dca}>
         <styledEl.Select value={currentTabId || undefined} onChange={handleSelectChange}>
           {tabs.map((tab) => {
             const isUnfillable = tab.id === 'unfillable'
@@ -52,7 +52,8 @@ export function OrdersTabs(): ReactNode {
         </styledEl.Select>
       </styledEl.SelectContainer>
 
-      <styledEl.Tabs>
+      <styledEl.Tabs $dca={dca}>
+        {dca && <styledEl.Title>{t`Orders`}</styledEl.Title>}
         {tabs.map((tab) => {
           const isUnfillable = tab.id === 'unfillable'
           const isSigning = tab.id === 'signing'

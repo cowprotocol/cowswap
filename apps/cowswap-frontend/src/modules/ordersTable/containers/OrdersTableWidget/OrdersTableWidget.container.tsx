@@ -27,6 +27,7 @@ import { usePartiallyUpdateOrdersTableFiltersAtom } from '../../hooks/usePartial
 import { OrdersTableContainer } from '../../pure/OrdersTable/Container/OrdersTableContainer.pure'
 import { ordersTableFiltersAtom, ordersTableFiltersResetSignalAtom } from '../../state/filters/ordersTableFilters.atom'
 import { ordersTableStateAtom } from '../../state/ordersTable.atoms'
+import { isDcaTableAtom } from '../../state/ordersTableOrderType.atom'
 import { ordersTableParamsAtom } from '../../state/params/ordersTableParams.atom'
 import { ORDERS_TABLE_PAGE_SIZE } from '../../state/params/ordersTableParams.constants'
 import { HistoryStatusFilter } from '../../utils/getFilteredOrders'
@@ -49,6 +50,7 @@ export interface OrdersTableWidgetProps {
 export function OrdersTableWidget({ orderType }: OrdersTableWidgetProps): ReactNode {
   const { i18n } = useLingui()
 
+  const isDca = useAtomValue(isDcaTableAtom)
   const filters = useAtomValue(ordersTableFiltersAtom)
   const { searchTerm: searchTermFilter, historyStatusFilter } = filters
   const partiallyUpdateOrdersTableFilters = usePartiallyUpdateOrdersTableFiltersAtom()
@@ -112,7 +114,9 @@ export function OrdersTableWidget({ orderType }: OrdersTableWidgetProps): ReactN
       {hasPendingOrdersInCurrentPage && <UnfillableOrdersUpdater orders={pendingOrdersInCurrentPage} />}
 
       <OrdersTableContainer orderType={orderType}>
-        {hasPendingOrdersInCurrentPage && <MultipleCancellationMenu pendingOrders={pendingOrdersInCurrentPage} />}
+        {!isDca && hasPendingOrdersInCurrentPage && (
+          <MultipleCancellationMenu pendingOrders={pendingOrdersInCurrentPage} />
+        )}
 
         {/* Show filters only if there are orders */}
         {!!reduxOrders?.length && (
@@ -121,10 +125,10 @@ export function OrdersTableWidget({ orderType }: OrdersTableWidgetProps): ReactN
             {currentTabId === OrderTabId.HISTORY && (
               <SelectContainer>
                 <Select name="historyStatusFilter" value={historyStatusFilter} onChange={handleSelectChange}>
-                  <option value="filled">{i18n._('Filled orders')}</option>
-                  <option value="cancelled">{i18n._('Cancelled orders')}</option>
-                  <option value="expired">{i18n._('Expired orders')}</option>
-                  <option value="all">{i18n._('All orders')}</option>
+                  <option value="filled">{isDca ? t`Filled plans` : i18n._('Filled orders')}</option>
+                  <option value="cancelled">{isDca ? t`Cancelled plans` : i18n._('Cancelled orders')}</option>
+                  <option value="expired">{isDca ? t`Expired plans` : i18n._('Expired orders')}</option>
+                  <option value="all">{isDca ? t`All plans` : i18n._('All orders')}</option>
                 </Select>
               </SelectContainer>
             )}

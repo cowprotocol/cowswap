@@ -11,6 +11,7 @@ import { getParsedOrderFromTableItem } from './orderTableGroupUtils'
 import { OrderTableItem } from '../state/ordersTable.types'
 
 export interface UseFilteredOrdersFilters {
+  isDca?: boolean
   searchTerm: string
   historyStatusFilter: HistoryStatusFilter
 }
@@ -24,7 +25,7 @@ export enum HistoryStatusFilter {
 
 export function getFilteredOrders(
   orders: OrderTableItem[],
-  { searchTerm, historyStatusFilter }: UseFilteredOrdersFilters,
+  { searchTerm, historyStatusFilter, isDca }: UseFilteredOrdersFilters,
 ): OrderTableItem[] {
   if (!searchTerm && historyStatusFilter === HistoryStatusFilter.ALL) return orders
 
@@ -33,7 +34,7 @@ export function getFilteredOrders(
   // First try exact symbol matches (case-insensitive)
   const exactMatches = orders.filter((order) => {
     const parsedOrder = getParsedOrderFromTableItem(order)
-    const displayBasedOnFilled = filterByStatus(parsedOrder, historyStatusFilter)
+    const displayBasedOnFilled = filterByStatus(parsedOrder, historyStatusFilter, isDca)
 
     return displayBasedOnFilled && filterBySymbolExact(parsedOrder, searchTermLower)
   })
@@ -46,7 +47,7 @@ export function getFilteredOrders(
   // Otherwise, fall back to partial matches and address search
   return orders.filter((order) => {
     const parsedOrder = getParsedOrderFromTableItem(order)
-    const displayBasedOnFilled = filterByStatus(parsedOrder, historyStatusFilter)
+    const displayBasedOnFilled = filterByStatus(parsedOrder, historyStatusFilter, isDca)
 
     if (!displayBasedOnFilled) return false
 
@@ -85,19 +86,14 @@ function filterByAddress(parsedOrder: ParsedOrder, searchTermLower: string): boo
   return false
 }
 
-function filterByStatus(parsedOrder: ParsedOrder, status: HistoryStatusFilter): boolean {
-  if (status === HistoryStatusFilter.FILLED)
-    return parsedOrder.status === OrderStatus.FULFILLED || isOrderFilled(parsedOrder) || isPartiallyFilled(parsedOrder)
+function filterByStatus(parsedOrder: ParsedOrder, status: HistoryStatusFilter, isDca?: boolean): boolean {
+  if (status === HistoryStatusFilter.ALL) return true
+  if (isDca && parsedOrder.status === OrderStatus.CANCELLED) return status === HistoryStatusFilter.CANCELLED
 
-  if (status === HistoryStatusFilter.CANCELLED)
-    return (
-      parsedOrder.status === OrderStatus.CANCELLED && !(isOrderFilled(parsedOrder) || isPartiallyFilled(parsedOrder))
-    )
-
-  if (status === HistoryStatusFilter.EXPIRED)
-    return parsedOrder.status === OrderStatus.EXPIRED && !(isOrderFilled(parsedOrder) || isPartiallyFilled(parsedOrder))
-
-  return true
+  const hasFills = isOrderFilled(parsedOrder) || isPartiallyFilled(parsedOrder)
+  if (status === HistoryStatusFilter.FILLED) return parsedOrder.status === OrderStatus.FULFILLED || hasFills
+  if (status === HistoryStatusFilter.CANCELLED) return parsedOrder.status === OrderStatus.CANCELLED && !hasFills
+  return parsedOrder.status === OrderStatus.EXPIRED && !hasFills
 }
 
 function filterBySymbolExact(parsedOrder: ParsedOrder, searchTermLower: string): boolean {

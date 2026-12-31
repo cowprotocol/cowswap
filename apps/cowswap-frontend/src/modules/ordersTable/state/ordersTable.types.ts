@@ -6,18 +6,21 @@ import type { Command } from '@cowprotocol/types'
 
 import type { Order } from 'legacy/state/orders/actions'
 
-import type { HistoryStatusFilter } from 'modules/ordersTable/utils/getFilteredOrders'
-
 import type { UseCancelOrderReturn } from 'common/hooks/useCancelOrder'
+import type { CancellationModalContext } from 'common/hooks/useCancelOrder/state'
 import type { ParsedOrder } from 'utils/orderUtils/parseOrder'
 
+import type { HistoryStatusFilter } from '../utils/getFilteredOrders'
 import type { OrderTabId } from 'entities/routes/routes.atom'
 
 export type AlternativeOrderModalContext = { showAlternativeOrderModal: Command; isEdit: boolean } | null
 
 export interface OrderActions {
   /** Null when the order can't be cancelled individually; see `useGetShowCancellationModal`. */
-  getShowCancellationModal: (order: ParsedOrder) => UseCancelOrderReturn
+  getShowCancellationModal: (
+    order: ParsedOrder,
+    renderRequest?: CancellationModalContext['renderRequest'],
+  ) => UseCancelOrderReturn
   /** Null unless the order was cancelled before it expired and still holds rent the owner can take back. */
   getReclaimRent: (order: ParsedOrder) => Command | null
   getAlternativeOrderModalContext: (order: ParsedOrder) => AlternativeOrderModalContext

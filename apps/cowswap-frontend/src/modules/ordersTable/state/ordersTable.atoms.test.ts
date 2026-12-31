@@ -26,8 +26,6 @@ import { twapOrdersAtom } from 'entities/twap/state/twapOrdersAtom'
 
 import { OrderStatus } from 'legacy/state/orders/actions'
 
-import { ordersTablePageAtom, ordersTableTabIdAtom } from 'modules/ordersTable/state/params/ordersTableParams.atom'
-import { HistoryStatusFilter } from 'modules/ordersTable/utils/getFilteredOrders'
 import { emulatedPartOrdersAtom } from 'modules/twap/state/emulatedPartOrdersAtom'
 import { emulatedTwapOrdersAtom } from 'modules/twap/state/emulatedTwapOrdersAtom'
 
@@ -41,10 +39,13 @@ import {
   ordersTableStateAtom,
 } from './ordersTable.atoms'
 import { EMPTY_ORDERS_LIST, EMPTY_ORDERS_TABLE_STATE } from './ordersTable.constants'
-import { ordersTableOrderTypeAtom } from './ordersTableOrderType.atom'
+import { isDcaTableAtom, ordersTableOrderTypeAtom } from './ordersTableOrderType.atom'
+import { ordersTablePageAtom, ordersTableTabIdAtom } from './params/ordersTableParams.atom'
 import { pendingOrdersPermitValidityStateAtom } from './permit/pendingOrdersPermitValidity.atom'
 import { reduxOrdersStateAtom } from './redux/reduxOrders.atom'
 import { getReduxOrdersByOrderTypeFromNetworkState, getReduxOrdersStateByChain } from './redux/reduxOrders.utils'
+
+import { HistoryStatusFilter } from '../utils/getFilteredOrders'
 
 jest.mock('@cowprotocol/balances-and-allowances', () => {
   const { atom } = require('jotai') as typeof import('jotai')
@@ -325,6 +326,7 @@ describe('observeReduxOrders', () => {
       },
     )
     expect(getFilteredOrders).toHaveBeenCalledWith([openOrder], {
+      isDca: false,
       historyStatusFilter: HistoryStatusFilter.ALL,
       searchTerm: '',
     })
@@ -492,6 +494,7 @@ describe('observeReduxOrders', () => {
       new Map<unknown, unknown>([
         [walletInfoAtom, { account, chainId: 1, connector }],
         [ordersTableOrderTypeAtom, TabOrderTypes.ADVANCED],
+        [isDcaTableAtom, false],
         [reduxOrdersStateAtom, {}],
         [tradeSpenderAtom, spender],
         [balancesAtom, balancesState],

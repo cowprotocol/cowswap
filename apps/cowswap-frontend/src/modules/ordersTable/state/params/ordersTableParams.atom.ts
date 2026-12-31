@@ -10,6 +10,7 @@ import { OrdersTableList } from 'modules/ordersTable'
 import { OrderTab, ORDERS_TABLE_PAGE_SIZE } from './ordersTableParams.constants'
 
 import { ordersTableStateAtom } from '../ordersTable.atoms'
+import { isDcaTableAtom } from '../ordersTableOrderType.atom'
 
 export interface GetTabIdParams {
   hasHydratedOrders: boolean
@@ -65,7 +66,12 @@ export const ordersTableTabsAndCurrentTabAtom = atom((get) => {
   const { hasHydratedOrders, ordersList } = get(ordersTableStateAtom)
   const tabParam = get(tabParamAtom)
 
-  return getTabsAndCurrentTab({ hasHydratedOrders, ordersList, tabParam })
+  const result = getTabsAndCurrentTab({ hasHydratedOrders, ordersList, tabParam })
+  if (get(isDcaTableAtom)) {
+    const history = result.tabs.find((tab) => tab.id === OrderTabId.HISTORY)
+    if (history) history.title = msg`History`
+  }
+  return result
 })
 
 export const ordersTableTabsAtom = atom((get) => {
