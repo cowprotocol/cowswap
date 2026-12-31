@@ -30,13 +30,12 @@ export function formatTradeAmount(value: string): string {
 export function getPastTrades(
   item: OrderTableGroup,
   order: TwapOrderItem,
-  indexed: TwapPartOrder[] | undefined,
   isCap: boolean,
-  now: number,
-  outputUsd?: string,
+  { indexed, outputUsd }: { indexed?: { parts: TwapPartOrder[]; now: number }; outputUsd?: string } = {},
 ): DcaPastTrade[] {
   const parts =
-    indexed?.map((part) => indexedPart(part, order, now)) ?? item.children.map((part) => localPart(part, order))
+    indexed?.parts.map((part) => indexedPart(part, order, indexed.now)) ??
+    item.children.map((part) => localPart(part, order))
   const first = getDcaOrderStart(order)
   return parts
     .sort((a, b) => a.start - b.start)

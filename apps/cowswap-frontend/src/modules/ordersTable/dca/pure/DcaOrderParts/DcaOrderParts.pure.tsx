@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 
@@ -38,12 +38,15 @@ const tradeTimeOptions: Intl.DateTimeFormatOptions = {
 export function DcaOrderParts(props: DcaOrderPartsProps): ReactNode {
   const { sellSymbol, buySymbol, isCap, current, trades, onViewPastTrades } = props
   const { i18n } = useLingui()
-  const date = new Intl.DateTimeFormat(i18n.locale, tradeTimeOptions)
+  const date = useMemo(() => new Intl.DateTimeFormat(i18n.locale, tradeTimeOptions), [i18n.locale])
   const unit = isCap ? sellSymbol + '/' + buySymbol : buySymbol + '/' + sellSymbol
   const count = props.count ?? trades.length
-  const visible = [...trades].sort((a, b) => b.number - a.number).slice(0, count > 5 ? 3 : 5)
   const { scheduled = 0, partSellAmount } = props
-  if (current || scheduled) visible.reverse()
+  const ascending = Boolean(current || scheduled)
+  const visible = useMemo(() => {
+    const latest = [...trades].sort((a, b) => b.number - a.number).slice(0, count > 5 ? 3 : 5)
+    return ascending ? latest.reverse() : latest
+  }, [trades, count, ascending])
   const [page, setPage] = useState(1)
   const size = visible.length
   const { total, currentPage, upcoming } = getPreviewPage(props, page, size + Number(!!current))

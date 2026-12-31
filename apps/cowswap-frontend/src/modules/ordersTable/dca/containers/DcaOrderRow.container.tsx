@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useAtomValue } from 'jotai'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import type { Currency, Price } from '@cowprotocol/currency'
 import { ButtonPrimary } from '@cowprotocol/ui'
@@ -14,12 +15,12 @@ import { DcaActionWarning } from './DcaActionWarning.container'
 import { DcaOrderActions } from './DcaOrderActions.container'
 import { DcaPastTrades } from './DcaPastTrades.container'
 
-import { useDcaNowSeconds } from '../hooks/useDcaNowSeconds'
 import { useDcaRecipient } from '../hooks/useDcaRecipient'
 import { useDcaSurplusUsd } from '../hooks/useDcaSurplusUsd'
 import { DcaOrderCard } from '../pure/DcaOrderCard/DcaOrderCard.pure'
 import { DcaOrderStatus } from '../pure/DcaOrderCard/DcaOrderStatus.pure'
 import { DcaOrderParts } from '../pure/DcaOrderParts/DcaOrderParts.pure'
+import { dcaOrderClockAtom, dcaHistoryClockAtom, nowSeconds } from '../state/dcaOrderClock.atom'
 import { getDcaActionWarning, type DcaWarningParams } from '../utils/dcaActionWarning.utils'
 import { getDcaOrderDates, getEndLabel } from '../utils/dcaOrderDates.utils'
 import { getDcaOrderSummary, type DcaOrderSummary } from '../utils/dcaOrderSummary.utils'
@@ -27,6 +28,7 @@ import { getPastTrades } from '../utils/dcaPastTrades.utils'
 import { getPlanNotice } from '../utils/dcaPlanNotice.utils'
 
 import type { OrderActions, OrderTableGroup } from '../../state/ordersTable.types'
+import type { DcaPastTrade } from '../dcaPastTrades.types'
 
 interface DcaOrderRowProps extends Omit<DcaWarningParams, 'parent' | 'order'> {
   order: TwapOrderItem
@@ -49,21 +51,21 @@ const warningTones = {
 } as const
 
 export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
-  const { item, order, history, actions, expanded, onToggle, parts, loading } = props
+  const { item, order, history, actions, expanded, onToggle, parts } = props
   const [showTrades, setShowTrades] = useState(false)
-  const now = useDcaNowSeconds(history)
+  const now = useAtomValue(history ? dcaHistoryClockAtom : dcaOrderClockAtom) ?? nowSeconds()
   const { parent } = item
   const { inputToken, outputToken, receiver } = parent
   const symbol = inputToken.symbol
   const summary = getDcaOrderSummary(item, order, now, parts)
   const { outputUsd, surplusUsd } = useDcaSurplusUsd(outputToken, summary.surplusAmount)
-  const { first, filled, priceProtectionKind, cadence } = summary
+  const { filled, priceProtectionKind, cadence } = summary
   const isCap = priceProtectionKind === 'cap'
-  const scheduled = !!first && first > now && !history
+  const { scheduled, count, hideToggle } = getTradeVisibility(props, summary, now)
+  const trades = usePreviewTrades(props, scheduled, isCap, outputUsd)
   const { current, next, nextDetail } = getDcaOrderDates(order, summary, now, history)
   const warningProps = { ...props, parent }
   const warning = history ? undefined : getDcaActionWarning(warningProps)
-  const { count, hideToggle } = getTradeVisibility(props, summary, scheduled)
   const canApprove = warning === 'approval' || warning === 'both'
   const blocked = warning === 'safe'
   const view = (): void => setShowTrades(true)
@@ -114,7 +116,7 @@ export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
         }
         details={
           expanded &&
-          (loading && !scheduled ? (
+          (!trades ? (
             <Trans>Loading...</Trans>
           ) : (
             <DcaOrderParts
@@ -125,7 +127,7 @@ export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
               isCap={isCap}
               count={count}
               current={current}
-              trades={getPastTrades({ parent, children: parts }, order, undefined, isCap, now, outputUsd)}
+              trades={trades}
               onViewPastTrades={view}
             />
           ))
@@ -148,12 +150,26 @@ export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
 }
 
 function getTradeVisibility(
-  { order, parts }: DcaOrderRowProps,
-  { filled, skipped, open, scheduled: remaining }: DcaOrderSummary,
-  scheduled: boolean,
-): { count?: number; hideToggle: boolean } {
+  { order, parts, history }: DcaOrderRowProps,
+  { first, filled, skipped, open, scheduled: remaining }: DcaOrderSummary,
+  now: number,
+): { scheduled: boolean; count?: number; hideToggle: boolean } {
+  const scheduled = !!first && first > now && !history
   const hideToggle = order.status === 'WaitSigning' || (order.status === 'Cancelled' && filled === 0 && !parts.length)
-  if (hideToggle || scheduled) return { count: 0, hideToggle }
+  if (hideToggle || scheduled) return { scheduled, count: 0, hideToggle }
   const count = skipped === undefined ? undefined : filled + skipped
-  return { count, hideToggle: !remaining && !open && count === 0 }
+  return { scheduled, count, hideToggle: !remaining && !open && count === 0 }
+}
+
+function usePreviewTrades(
+  { item: { parent }, order, parts, expanded, loading }: DcaOrderRowProps,
+  scheduled: boolean,
+  isCap: boolean,
+  outputUsd?: string,
+): DcaPastTrade[] | undefined {
+  const visible = expanded && (!loading || scheduled)
+  return useMemo(
+    () => (visible ? getPastTrades({ parent, children: parts }, order, isCap, { outputUsd }) : undefined),
+    [visible, parent, parts, order, isCap, outputUsd],
+  )
 }

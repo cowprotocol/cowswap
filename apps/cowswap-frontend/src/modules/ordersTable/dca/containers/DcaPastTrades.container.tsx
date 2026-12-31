@@ -69,7 +69,9 @@ export function DcaPastTrades(props: DcaPastTradesProps): ReactNode {
     until: summary.end,
   }
   const trades =
-    indexed && !data ? undefined : getPastTrades(item, twapOrder, data, summary.priceProtectionKind === 'cap', now)
+    indexed && !data
+      ? undefined
+      : getPastTrades(item, twapOrder, summary.priceProtectionKind === 'cap', { indexed: data && { parts: data, now } })
   const incomplete = trades && trades.length < summary.filled + (summary.skipped ?? 0)
   return (
     <DcaPastTradesDialog
