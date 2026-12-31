@@ -23,7 +23,6 @@ import { getDcaDates, getEndLabel } from './dcaOrderDates.utils'
 import { DcaOrderStatus } from './DcaOrderStatus.pure'
 import { getDcaOrderSummary, type DcaOrderSummary } from './dcaOrderSummary.utils'
 import { getPlanNotice } from './dcaPlanNotice.utils'
-import { DcaSchedulePreview } from './DcaSchedulePreview.pure'
 import { DcaTradePreview } from './DcaTradePreview.pure'
 import { DcaPastTrades } from './trades/DcaPastTrades.container'
 import { getPastTrades } from './trades/dcaPastTrades.utils'
@@ -114,13 +113,14 @@ export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
         }
         details={
           expanded &&
-          (scheduled ? (
-            <DcaSchedulePreview order={order} />
-          ) : loading ? (
+          (loading && !scheduled ? (
             <Trans>Loading...</Trans>
           ) : (
             <DcaTradePreview
               {...summary}
+              timing={order.order}
+              numOfParts={order.order.n}
+              scheduled={history ? 0 : summary.scheduled}
               isCap={isCap}
               count={count}
               current={current}
@@ -148,13 +148,13 @@ export function DcaOrderRow(props: DcaOrderRowProps): ReactNode {
 
 function getTradeVisibility(
   { order, parts }: DcaOrderRowProps,
-  { filled, skipped, open }: DcaOrderSummary,
+  { filled, skipped, open, scheduled: remaining }: DcaOrderSummary,
   scheduled: boolean,
 ): { count?: number; hideToggle: boolean } {
   const hideToggle = order.status === 'WaitSigning' || (order.status === 'Cancelled' && filled === 0 && !parts.length)
   if (hideToggle || scheduled) return { count: 0, hideToggle }
   const count = skipped === undefined ? undefined : filled + skipped
-  return { count, hideToggle: !open && count === 0 }
+  return { count, hideToggle: !remaining && !open && count === 0 }
 }
 
 function nowSeconds(): number {

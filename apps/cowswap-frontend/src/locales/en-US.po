@@ -1389,6 +1389,7 @@ msgid "Terms"
 msgstr "Terms"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaOrderStatus.pure.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradePreview.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrderStatusBox/getOrderStatusTitleAndColor.ts
 msgid "Scheduled"
 msgstr "Scheduled"
@@ -2397,7 +2398,7 @@ msgstr "DCA activation needs more time. Do not submit the plan again."
 #~ msgstr "fee"
 
 #: apps/cowswap-frontend/src/modules/dca/pure/DcaPrice/DcaPriceSlider.pure.tsx
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradePreview.pure.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaPastTradeRow.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeList.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeRow.pure.tsx
 msgid "Skipped"
@@ -3131,8 +3132,8 @@ msgid "Price Updated"
 msgstr "Price Updated"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaSchedulePreview.pure.tsx
-msgid "Previous"
-msgstr "Previous"
+#~ msgid "Previous"
+#~ msgstr "Previous"
 
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/ProtocolFeeInfoBanner/index.tsx
 #~ msgid "From {PROTOCOL_FEE_START_DATETIME_UTC}, and pursuant to <0>CIP-74</0>, a 2 bps (0.02%) protocol fee will apply to all executed orders, including any limit and TWAP orders executed after this time, even if they were created earlier."
@@ -5454,7 +5455,7 @@ msgstr "2 weeks"
 msgid "This wallet has no SOL for the transaction fee. Add a little SOL and try again (your {TOKEN_SYMBOL} are fine)."
 msgstr "This wallet has no SOL for the transaction fee. Add a little SOL and try again (your {TOKEN_SYMBOL} are fine)."
 
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradePreview.pure.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaPastTradeRow.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeRow.pure.tsx
 msgid "Not spent"
 msgstr "Not spent"
@@ -7603,7 +7604,7 @@ msgstr "Advanced chart"
 #~ msgid "Are you sure you want to cancel {ordersCount} orders?"
 #~ msgstr "Are you sure you want to cancel {ordersCount} orders?"
 
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradePreview.pure.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaPastTradeRow.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeRow.pure.tsx
 msgid "+{surplus}% surplus"
 msgstr "+{surplus}% surplus"
@@ -9492,7 +9493,6 @@ msgstr "FREE order placement and cancellation"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/cards/DcaOrderHeader.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/cards/DcaOrderTerms.pure.tsx
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaSchedulePreview.pure.tsx
 msgid "Next"
 msgstr "Next"
 
@@ -11963,8 +11963,8 @@ msgid "{value} sec"
 msgstr "{value} sec"
 
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaSchedulePreview.pure.tsx
-msgid "Scheduled starts"
-msgstr "Scheduled starts"
+#~ msgid "Scheduled starts"
+#~ msgstr "Scheduled starts"
 
 #: apps/cowswap-frontend/src/common/containers/UnsupportedTokenReason/index.tsx
 msgid "{symbol} is unsupported: not a mint of the SPL Token or Token-2022 program"
@@ -13137,7 +13137,7 @@ msgstr "Add token"
 #~ msgstr "Chart updated {time} ago"
 
 #: apps/cowswap-frontend/src/modules/account/containers/Transaction/StatusDetails.tsx
-#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaTradePreview.pure.tsx
+#: apps/cowswap-frontend/src/modules/ordersTable/dca/DcaPastTradeRow.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeList.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/dca/trades/DcaTradeRow.pure.tsx
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Header/ordersTableHeader.constants.tsx

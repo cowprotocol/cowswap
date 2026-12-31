@@ -13,7 +13,6 @@ import { DcaOrderHeader } from './DcaOrderHeader.pure'
 
 import { DcaActionMenu } from '../actions/DcaActionMenu'
 import { DcaBadge } from '../DcaBadge.pure'
-import { DcaSchedulePreview } from '../DcaSchedulePreview.pure'
 import { DcaTradePreview } from '../DcaTradePreview.pure'
 import { DcaPastTradesDialog } from '../trades/DcaPastTradesDialog.pure'
 
@@ -36,17 +35,19 @@ function CardExample(props: DcaOrderCardProps): ReactElement {
     surplus,
   } = props
   const isCap = priceProtectionKind === 'cap'
-  const trades = getTrades(props)
   const onViewPastTrades = (): void => setDialog(true)
+  const interval = props.cadence === 'Every week' ? 7 : props.cadence === 'Every 30 days' ? 30 : 1
+  const trades = getTrades(props, interval)
   const current = props.open
     ? { number: trades.length + 1, until: '14:00 UTC', amount: partSellAmount, explorerUrl }
     : undefined
-  const details = props.isScheduled ? (
-    <DcaSchedulePreview
-      order={{ order: { n: props.numOfParts, t0: Date.UTC(2026, 10, 25, 14) / 1000, t: 86400, span: 0 } }}
-    />
-  ) : (
+  const details = (
     <DcaTradePreview
+      numOfParts={props.numOfParts}
+      partSellAmount={partSellAmount}
+      scheduled={props.scheduled}
+      first={Date.UTC(2026, 10, 25, 14) / 1000 - (props.numOfParts - (props.scheduled ?? 0)) * interval * 86400}
+      timing={{ t: interval * 86400, span: 0 }}
       trades={[...trades].reverse()}
       sellSymbol={sellSymbol}
       buySymbol={buySymbol}
@@ -106,10 +107,9 @@ function CardExample(props: DcaOrderCardProps): ReactElement {
   )
 }
 
-function getTrades(props: DcaOrderCardProps): DcaPastTrade[] {
+function getTrades(props: DcaOrderCardProps, interval: number): DcaPastTrade[] {
   const { tradeCount, partSellAmount, priceProtectionKind } = props
   const isCap = priceProtectionKind === 'cap'
-  const interval = props.cadence === 'Every week' ? 7 : props.cadence === 'Every 30 days' ? 30 : 1
   return Array.from({ length: tradeCount ?? 0 }, (_, i): DcaPastTrade => {
     const start = Date.UTC(2026, 10, 24, 14) / 1000 - i * 86400 * interval
     const number = (tradeCount ?? 0) - i
@@ -195,7 +195,8 @@ export const NoFills: Story = {
   args: {
     ...History.args,
     status: <DcaBadge tone="danger">Cancelled</DcaBadge>,
-    nextDetail: 'Cancelled before start',
+    next: undefined,
+    nextDetail: undefined,
     numOfParts: 12,
     recipient: undefined,
     cadence: 'Every week',
@@ -205,6 +206,7 @@ export const NoFills: Story = {
     totalReceived: undefined,
     avgFill: undefined,
     surplus: undefined,
+    surplusUsd: undefined,
     hideToggle: true,
     tradeCount: 0,
   },
