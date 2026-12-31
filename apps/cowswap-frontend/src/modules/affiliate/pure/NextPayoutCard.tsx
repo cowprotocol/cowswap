@@ -37,7 +37,7 @@ export function NextPayoutCard({ payout, showLoader }: NextPayoutCardProps): Rea
       </PayoutValue>
       <BottomMetaRow>
         <InlineNote>
-          <Trans>Paid weekly by Friday via airdrop</Trans>
+          <Trans>Paid monthly via airdrop</Trans>
         </InlineNote>
       </BottomMetaRow>
     </ColumnThreeCard>
