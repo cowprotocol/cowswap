@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 
 import { useMediaQuery } from '@cowprotocol/common-hooks'
-import { Media } from '@cowprotocol/ui'
+import { CloseIconButton, ExternalLink, LinkStyledButton, Media } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ArrowUpRight, X } from 'react-feather'
+import { ArrowUpRight } from 'react-feather'
 
 import { DcaPastTradesSummary } from './DcaPastTradesSummary.pure'
 import { DcaTradeList } from './DcaTradeList.pure'
@@ -28,7 +28,13 @@ export function DcaPastTradesDialog(props: DcaPastTradesDialogProps): ReactNode 
   const { t } = useLingui()
   const isDrawer = useMediaQuery(Media.upToSmall(false))
   const title = isDrawer ? t`Trades` : t`Past trades`
-  const recipient = plan?.recipient
+  const recipient = plan?.recipientUrl ? (
+    <ExternalLink href={plan.recipientUrl}>
+      {plan.recipient} <ArrowUpRight size={12} />
+    </ExternalLink>
+  ) : (
+    plan?.recipient
+  )
   const { number, until, amount } = plan?.current ?? {}
   return (
     <styledEl.Surface
@@ -42,9 +48,7 @@ export function DcaPastTradesDialog(props: DcaPastTradesDialogProps): ReactNode 
       <styledEl.Panel>
         <styledEl.Header>
           <h2>{title}</h2>
-          <button type="button" onClick={onDismiss} aria-label={t`Close`}>
-            <X size={20} />
-          </button>
+          <CloseIconButton onClick={onDismiss} closeOnEscape={false} />
         </styledEl.Header>
         {plan && (
           <>
@@ -53,13 +57,7 @@ export function DcaPastTradesDialog(props: DcaPastTradesDialogProps): ReactNode 
               {plan.recipient && (
                 <>
                   {' '}
-                  ·{' '}
-                  <Trans>
-                    to{' '}
-                    <a href={plan.recipientUrl} target="_blank" rel="noreferrer">
-                      {recipient} <ArrowUpRight size={12} />
-                    </a>
-                  </Trans>
+                  · <Trans>to {recipient}</Trans>
                 </>
               )}
             </styledEl.Description>
@@ -88,9 +86,9 @@ export function DcaPastTradesDialog(props: DcaPastTradesDialogProps): ReactNode 
           <styledEl.Message role="alert">
             <Trans>Could not load all past trades.</Trans>
             {onRetry && (
-              <button type="button" onClick={onRetry}>
+              <LinkStyledButton type="button" onClick={onRetry}>
                 <Trans>Try again</Trans>
-              </button>
+              </LinkStyledButton>
             )}
           </styledEl.Message>
         )}

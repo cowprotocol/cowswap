@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 
+import { LinkStyledButton } from '@cowprotocol/ui'
+
 import { Trans, useLingui } from '@lingui/react/macro'
 
 import { DcaOpenPartRow } from './DcaOpenPartRow.pure'
@@ -105,9 +107,9 @@ export function DcaOrderParts(props: DcaOrderPartsProps): ReactNode {
                     Latest {size} of {count} past trades
                   </Trans>
                 )}
-                <button type="button" onClick={onViewPastTrades}>
+                <LinkStyledButton type="button" onClick={onViewPastTrades}>
                   <Trans>View all {count} past trades →</Trans>
-                </button>
+                </LinkStyledButton>
               </td>
             </tr>
           </tfoot>

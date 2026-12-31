@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { getSafeWebUrl } from '@cowprotocol/core'
 import { getAddressKey } from '@cowprotocol/cow-sdk'
 import { CurrencyAmount } from '@cowprotocol/currency'
-import { ExternalLink } from '@cowprotocol/ui'
+import { ExternalLink, LinkStyledButton } from '@cowprotocol/ui'
 
 import { Trans } from '@lingui/react/macro'
 
@@ -80,9 +80,9 @@ export function DcaActionWarning(props: DcaActionWarningProps): ReactNode {
       {warning !== 'funding' && (
         <span data-approval-action>
           {' · '}
-          <button type="button" onClick={() => actions.approveOrderToken(inputToken)}>
+          <LinkStyledButton type="button" onClick={() => actions.approveOrderToken(inputToken)}>
             <Trans>Approve {symbol}</Trans>
-          </button>
+          </LinkStyledButton>
         </span>
       )}
     </styledEl.Warning>

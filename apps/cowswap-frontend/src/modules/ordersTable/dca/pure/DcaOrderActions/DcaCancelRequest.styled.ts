@@ -1,4 +1,4 @@
-import { UI } from '@cowprotocol/ui'
+import { font, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
@@ -7,8 +7,7 @@ export const Request = styled.div`
   gap: 16px;
   padding: 24px;
   color: var(${UI.COLOR_TEXT_PAPER});
-  font-size: 14px;
-  line-height: 1.5;
+  ${font('FONT_NORMAL')};
   overflow-wrap: anywhere;
   header,
   footer {
@@ -18,29 +17,23 @@ export const Request = styled.div`
     gap: 12px;
   }
   header {
-    font-weight: 600;
-    font-size: 20px;
+    ${font('FONT_LARGER', 'semibold')};
   }
   header button {
-    border: 0;
     background: transparent;
-    color: inherit;
-    cursor: pointer;
+    border: 0;
+    padding: 0;
+    margin-block: -7px;
   }
-  && footer button {
+  footer button {
     flex: 1;
-    height: 42px;
     min-height: 42px;
     padding: 0 8px;
-    font-size: 15px;
-    border: 0;
+    ${font('FONT_NORMAL_PLUS', 'semibold')};
     border-radius: 12px;
     &:first-child {
       background: var(${UI.COLOR_PAPER_DARKER});
       color: var(${UI.COLOR_TEXT_PAPER});
-    }
-    &:hover {
-      opacity: 0.85;
     }
   }
   p {
@@ -57,10 +50,4 @@ export const Summary = styled.div`
     border-top: 1px solid var(${UI.COLOR_TEXT_OPACITY_10});
     padding-top: 10px;
   }
-`
-export const Fee = styled.div`
-  border-radius: 12px;
-  padding: 12px;
-  color: var(${UI.COLOR_ALERT_TEXT});
-  background: var(${UI.COLOR_ALERT_BG});
 `

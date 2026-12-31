@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
 
 import { CurrencyAmount, type Token } from '@cowprotocol/currency'
-import { ButtonError, ButtonSecondary } from '@cowprotocol/ui'
+import { ButtonError, ButtonSecondary, CloseIconButton, InlineBanner, StatusColorVariant } from '@cowprotocol/ui'
 
-import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { X } from 'react-feather'
 
 import type { RequestCancellationModalProps } from 'common/pure/CancellationModal/types'
 
@@ -51,9 +49,7 @@ export function DcaCancelRequest(props: DcaCancelRequestProps): ReactNode {
     <styledEl.Request>
       <header>
         <Trans>Cancel DCA plan</Trans>
-        <button type="button" onClick={onDismiss} aria-label={t`Close`}>
-          <X size={20} />
-        </button>
+        <CloseIconButton onClick={onDismiss} closeOnEscape={false} />
       </header>
       <styledEl.Summary>
         <strong>
@@ -73,13 +69,13 @@ export function DcaCancelRequest(props: DcaCancelRequestProps): ReactNode {
         </p>
       )}
       {defaultType === 'onChain' && (
-        <styledEl.Fee>
+        <InlineBanner bannerType={StatusColorVariant.Alert} hideIcon padding="12px" borderRadius="12px">
           {estimatedFee ? (
             <Trans>Estimated network fee: ~{estimatedFee} (review in wallet).</Trans>
           ) : (
             <Trans>Review the network fee in your wallet.</Trans>
           )}
-        </styledEl.Fee>
+        </InlineBanner>
       )}
       <footer>
         <ButtonSecondary onClick={onDismiss}>

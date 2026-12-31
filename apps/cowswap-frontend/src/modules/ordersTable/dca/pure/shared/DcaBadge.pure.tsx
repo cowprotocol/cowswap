@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { UI } from '@cowprotocol/ui'
+import { font, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
@@ -15,9 +15,7 @@ const Badge = styled.span`
   gap: 4px;
   padding: 4px 8px;
   border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.2;
-  font-weight: 600;
+  ${font('FONT_SMALL', 'semibold')};
   background: var(${UI.COLOR_PAPER_DARKER});
   &[data-tone='active'] {
     color: var(${UI.COLOR_PRIMARY_PAPER});

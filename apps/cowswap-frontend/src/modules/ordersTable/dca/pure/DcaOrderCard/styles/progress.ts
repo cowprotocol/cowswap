@@ -1,4 +1,4 @@
-import { font, UI } from '@cowprotocol/ui'
+import { font, LinkStyledButton, UI } from '@cowprotocol/ui'
 
 import styled from 'styled-components/macro'
 
@@ -23,14 +23,10 @@ export const Surplus = styled.span`
   color: var(${UI.COLOR_SUCCESS});
 `
 
-export const OpenTrade = styled.button`
+export const OpenTrade = styled(LinkStyledButton)`
   display: none;
-  border: none;
-  background: transparent;
-  padding: 0;
   color: var(${UI.COLOR_PRIMARY_PAPER});
   ${font('FONT_NORMAL', 'semibold')};
-  cursor: pointer;
 `
 
 export const Secondary = styled.span`

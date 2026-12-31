@@ -64,13 +64,13 @@ export const Line = styled.div`
   min-width: 0;
 `
 export const Header = styled(Line)`
+  button {
+    font-size: var(--size);
+    margin-block: -9px;
+  }
   h2 {
     margin: 0;
     ${font('FONT_LARGE', 'bold')};
-  }
-  button {
-    width: 26px;
-    height: 26px;
   }
 `
 export const Description = styled.div`

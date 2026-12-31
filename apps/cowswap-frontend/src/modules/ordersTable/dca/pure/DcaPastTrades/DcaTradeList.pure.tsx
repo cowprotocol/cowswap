@@ -1,6 +1,6 @@
 import { type ReactNode, useState, useRef } from 'react'
 
-import { NewTooltip } from '@cowprotocol/ui'
+import { ExternalLink, NewTooltip } from '@cowprotocol/ui'
 
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ArrowUpRight, ChevronDown, ChevronUp, Info, Search } from 'react-feather'
@@ -60,9 +60,9 @@ export function DcaTradeList(props: DcaTradeListProps): ReactNode {
           </button>
         ))}
         {plan.explorerUrl && (
-          <a href={plan.explorerUrl} target="_blank" rel="noreferrer">
+          <ExternalLink href={plan.explorerUrl}>
             <Trans>Explorer</Trans> <ArrowUpRight size={14} />
-          </a>
+          </ExternalLink>
         )}
       </styledEl.Toolbar>
       <styledEl.Controls

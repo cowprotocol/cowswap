@@ -22,8 +22,7 @@ export const Table = styled.table`
   }
   th,
   small {
-    ${font('FONT_SMALL')};
-    font-weight: 400;
+    ${font('FONT_SMALL', 'regular')};
     color: var(${UI.COLOR_TEXT_OPACITY_70});
   }
   th:first-child {
@@ -46,12 +45,8 @@ export const Table = styled.table`
   }
   tfoot button {
     float: right;
-    border: 0;
-    background: transparent;
-    padding: 0;
     color: var(${UI.COLOR_PRIMARY_PAPER});
-    font-weight: 600;
-    cursor: pointer;
+    ${font('FONT_NORMAL', 'semibold')};
   }
   td:nth-child(3) small {
     color: var(${UI.COLOR_SUCCESS});

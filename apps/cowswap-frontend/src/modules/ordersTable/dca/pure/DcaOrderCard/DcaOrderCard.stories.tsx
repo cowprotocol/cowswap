@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react'
 
 import { DAI, USDC_MAINNET, WETH_MAINNET, COW_TOKEN_MAINNET, WBTC } from '@cowprotocol/common-const'
-import { ButtonPrimary, CopyButton } from '@cowprotocol/ui'
+import { ButtonPrimary, CopyButton, ExternalLink } from '@cowprotocol/ui'
 
 import { AlertTriangle, Key } from 'react-feather'
 
@@ -64,7 +64,7 @@ function CardExample(props: DcaOrderCardProps): ReactElement {
         recipient={
           typeof recipient === 'string' ? (
             <span>
-              <a href={explorerUrl}>{recipient}</a>
+              <ExternalLink href={explorerUrl}>{recipient}</ExternalLink>
               <span data-recipient-copy>
                 {' '}
                 <CopyButton value="0x71C000000000000000000000000000000000089A" iconSize={12} iconOnly />
@@ -97,6 +97,8 @@ function CardExample(props: DcaOrderCardProps): ReactElement {
             ...props,
             current,
             recipient: recipient ? String(recipient) : undefined,
+            recipientUrl: recipient ? explorerUrl : undefined,
+            explorerUrl,
             totalReceived: String(totalReceived),
             avgFill: avgFill?.toString(),
             surplus: surplus?.toString(),
