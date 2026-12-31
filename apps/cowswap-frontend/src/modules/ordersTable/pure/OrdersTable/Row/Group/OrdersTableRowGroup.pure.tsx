@@ -24,7 +24,7 @@ import { TwapStatusAndToggle } from '../../../TwapStatusAndToggle/TwapStatusAndT
 import { OrdersTablePagination } from '../../Pagination/OrdersTablePagination.pure'
 
 const DcaOrderRow = React.lazy(async () => ({
-  default: (await import('../../../../dca/DcaOrderRow.container')).DcaOrderRow,
+  default: (await import('../../../../dca/containers/DcaOrderRow.container')).DcaOrderRow,
 }))
 
 const GroupBox = styled.div``

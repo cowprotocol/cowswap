@@ -1,0 +1,140 @@
+import { font, Media, UI } from '@cowprotocol/ui'
+
+import styled from 'styled-components/macro'
+
+import { Line } from './layout'
+
+export const Toolbar = styled.div`
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  button {
+    padding: 7px 10px;
+    border-radius: 24px;
+    background: var(${UI.COLOR_PAPER_DARKER});
+    ${font('FONT_SMALL', 'semibold')};
+  }
+  button[aria-pressed='true'] {
+    background: var(${UI.COLOR_PRIMARY_OPACITY_10});
+    color: var(${UI.COLOR_PRIMARY_PAPER});
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  a {
+    margin-left: auto;
+    ${font('FONT_SMALL', 'semibold')};
+  }
+  ${Media.upToSmall()} {
+    gap: 4px;
+    button {
+      padding: 6px 8px;
+    }
+  }
+`
+export const Controls = styled.div`
+  position: relative;
+  display: flex;
+  gap: 8px;
+  > button {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(${UI.COLOR_PAPER_DARKER});
+    ${font('FONT_SMALL', 'semibold')};
+  }
+  > button:first-child {
+    min-width: 0;
+    flex: 1;
+    justify-content: flex-start;
+    gap: 6px;
+    svg:last-child {
+      margin-left: auto;
+    }
+    border: 1px solid var(${UI.COLOR_TEXT_OPACITY_15});
+    border-radius: 10px;
+    background: transparent;
+    color: var(${UI.COLOR_TEXT_OPACITY_70});
+    text-align: left;
+  }
+`
+export const List = styled.div`
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 76px;
+  max-height: 452px;
+  flex: 1 1 auto;
+  border: 1px solid var(${UI.COLOR_TEXT_OPACITY_15});
+  border-radius: 14px;
+`
+export const Row = styled.div`
+  padding: 12px 14px;
+  min-height: 75px;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  & + & {
+    border-top: 1px solid var(${UI.COLOR_TEXT_OPACITY_10});
+  }
+  strong {
+    ${font('FONT_NORMAL', 'semibold')};
+  }
+  ${Line}:last-child {
+    color: var(${UI.COLOR_TEXT_OPACITY_70});
+  }
+  ${Media.upToSmall()} {
+    padding: 10px;
+  }
+`
+export const Badge = styled.span`
+  margin-left: auto;
+  border-radius: 16px;
+  padding: 3px 8px;
+  background: var(${UI.COLOR_ALERT_BG});
+  color: var(${UI.COLOR_ALERT_TEXT});
+  ${font('FONT_SMALL', 'semibold')};
+  &[data-filled='true'] {
+    background: var(${UI.COLOR_SUCCESS_BG});
+    color: var(${UI.COLOR_SUCCESS_TEXT});
+  }
+`
+export const Surplus = styled.span`
+  color: var(${UI.COLOR_SUCCESS_TEXT});
+  ${font('FONT_SMALL', 'semibold')};
+`
+export const OpenTrade = styled(Line)`
+  border-radius: 14px;
+  border: 1px solid var(${UI.COLOR_TEXT_OPACITY_15});
+  padding: 10px 12px;
+  gap: 8px;
+  > div:first-child {
+    display: grid;
+    gap: 3px;
+    margin-right: auto;
+    span {
+      color: var(${UI.COLOR_TEXT_OPACITY_70});
+    }
+  }
+`
+export const Footer = styled(Line)`
+  color: var(${UI.COLOR_TEXT_OPACITY_70});
+`
+export const Pages = styled.div`
+  border-radius: 10px;
+  border: 1px solid var(${UI.COLOR_TEXT_OPACITY_15});
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  button {
+    padding: 8px;
+  }
+`
+export const Message = styled.div`
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 75px;
+  button {
+    color: var(${UI.COLOR_PRIMARY_PAPER});
+  }
+`

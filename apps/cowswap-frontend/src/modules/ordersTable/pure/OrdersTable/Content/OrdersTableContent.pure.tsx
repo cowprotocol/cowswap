@@ -14,7 +14,7 @@ import { OrdersTableNoOrdersContent } from './NoOrders/OrdersTableNoOrdersConten
 import { OrdersTableNoWalletContent } from './NoWallet/OrdersTableNoWalletContent'
 import { OrdersTableUnsupportedNetworkContent } from './UnsupportedNetwork/OrdersTableUnsupportedNetworkContent'
 
-import { DcaEmptyState } from '../../../dca/cards/DcaEmptyState.pure'
+import { DcaEmptyState } from '../../../dca/pure/shared/DcaEmptyState.pure'
 import { ordersTableStateAtom } from '../../../state/ordersTable.atoms'
 import { ordersTableTabIdAtom } from '../../../state/params/ordersTableParams.atom'
 import { HistoryStatusFilter } from '../../../utils/getFilteredOrders'

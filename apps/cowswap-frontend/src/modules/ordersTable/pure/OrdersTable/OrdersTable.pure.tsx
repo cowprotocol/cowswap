@@ -20,7 +20,7 @@ import { DcaFooter, Rows, TableBox, TableInner, TableWrapper } from './OrdersTab
 import { OrdersTablePagination } from './Pagination/OrdersTablePagination.pure'
 import { OrdersTableRow } from './Row/OrdersTableRow.pure'
 
-import { DcaOrderHeader } from '../../dca/cards/DcaOrderHeader.pure'
+import { DcaOrderHeader } from '../../dca/pure/DcaOrderCard/DcaOrderHeader.pure'
 import { useGetBuildOrdersTableUrl } from '../../hooks/url/useGetBuildOrdersTableUrl'
 import { useOrderActions } from '../../hooks/useOrderActions'
 import { ordersTableStateAtom } from '../../state/ordersTable.atoms'
