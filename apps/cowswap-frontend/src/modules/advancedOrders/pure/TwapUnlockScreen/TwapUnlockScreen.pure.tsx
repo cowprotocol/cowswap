@@ -10,7 +10,7 @@ import { TWAP_LEARN_MORE_LINK } from 'modules/twap/const'
 
 import * as Styled from './TwapUnlockScreen.styled'
 
-const BENEFITS = [{ content: msg`Keep surplus` }, { content: msg`MEV-protected` }, { content: msg`Cancel anytime` }]
+const BENEFITS = [{ content: msg`Keep surplus` }, { content: msg`Protect from MEV` }, { content: msg`Cancel anytime` }]
 const PART_OPACITIES = [1, 1, 1, 0.7, 0.4, 0.2]
 
 export function TwapUnlockScreen({ onUnlock }: { onUnlock(): void }): ReactNode {
@@ -20,8 +20,8 @@ export function TwapUnlockScreen({ onUnlock }: { onUnlock(): void }): ReactNode 
   return (
     <UnlockWidgetScreen
       id="advanced-orders"
-      title={t`Split large orders with TWAP`}
-      subtitle={t`Reduce price impact by trading over time, directly from your wallet.`}
+      title={t`Reduce price impact with TWAP orders`}
+      subtitle={t`TWAP orders put more money in your pocket by splitting large orders into smaller parts. Seriously, that’s it.`}
       items={BENEFITS}
       illustration={
         <Styled.Diagram>
@@ -92,7 +92,7 @@ export function TwapUnlockScreen({ onUnlock }: { onUnlock(): void }): ReactNode 
       }
       buttonLink={TWAP_LEARN_MORE_LINK}
       buttonLinkLabel={t`How TWAP works`}
-      buttonText={t`Set up TWAP`}
+      buttonText={t`TWAP now`}
       handleUnlock={onUnlock}
     />
   )

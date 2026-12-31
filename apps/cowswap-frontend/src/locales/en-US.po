@@ -508,8 +508,8 @@ msgstr "Order fetch failed. This may be due to a server or network connectivity 
 #~ msgstr "Trade your way - personalize the interface and customize your limit orders"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
-msgid "Reduce price impact by trading over time, directly from your wallet."
-msgstr "Reduce price impact by trading over time, directly from your wallet."
+#~ msgid "Reduce price impact by trading over time, directly from your wallet."
+#~ msgstr "Reduce price impact by trading over time, directly from your wallet."
 
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 msgid "Approving <0/> <1/>"
@@ -2617,6 +2617,10 @@ msgstr "Recipient override"
 msgid "Info"
 msgstr "Info"
 
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
+msgid "TWAP orders put more money in your pocket by splitting large orders into smaller parts. Seriously, that’s it."
+msgstr "TWAP orders put more money in your pocket by splitting large orders into smaller parts. Seriously, that’s it."
+
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Header/ordersTableHeader.constants.tsx
 msgid "Market price"
 msgstr "Market price"
@@ -2743,8 +2747,8 @@ msgid "Need help"
 msgstr "Need help"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
-msgid "Set up DCA"
-msgstr "Set up DCA"
+#~ msgid "Set up DCA"
+#~ msgstr "Set up DCA"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/TransactionSubmittedContent/SurplusModal.tsx
 msgid "CoW Swap is the only token exchange that gets you extra tokens."
@@ -3480,6 +3484,10 @@ msgstr "Create a pool"
 #~ msgid "Please connect your wallet to one of our supported networks:<0/>{chainLabels}"
 #~ msgstr "Please connect your wallet to one of our supported networks:<0/>{chainLabels}"
 
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
+msgid "TWAP now"
+msgstr "TWAP now"
+
 #: apps/cowswap-frontend/src/modules/tokensList/pure/SelectTokenModal/MobileChainSelector.tsx
 msgid "View all ({totalChains})"
 msgstr "View all ({totalChains})"
@@ -3975,9 +3983,8 @@ msgid "Pre"
 msgstr "Pre"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
-#: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
-msgid "MEV-protected"
-msgstr "MEV-protected"
+#~ msgid "MEV-protected"
+#~ msgstr "MEV-protected"
 
 #: apps/cowswap-frontend/src/modules/orderProgressBar/pure/SolverAuctionResult/SolverAuctionResult.pure.tsx
 msgid "It was the only bid this time."
@@ -5142,6 +5149,11 @@ msgstr "Select a token to view its price chart."
 msgid "Unsupported network"
 msgstr "Unsupported network"
 
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
+msgid "Protect from MEV"
+msgstr "Protect from MEV"
+
 #: apps/cowswap-frontend/src/modules/affiliate/pure/AffiliateLinkedCodeNotification.tsx
 #~ msgid "Code <0>{code}</0> is linked for the next {timeCapDays} days"
 #~ msgstr "Code <0>{code}</0> is linked for the next {timeCapDays} days"
@@ -5550,6 +5562,10 @@ msgstr "Creation time"
 msgid "Unfillable · {label}"
 msgstr "Unfillable · {label}"
 
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
+msgid "Reduce price impact with TWAP orders"
+msgstr "Reduce price impact with TWAP orders"
+
 #: apps/cowswap-frontend/src/modules/ordersTable/pure/OrdersTable/Content/NoOrders/OrdersTableNoOrdersContent.utils.tsx
 msgid "Try adjusting your search term"
 msgstr "Try adjusting your search term"
@@ -5575,8 +5591,8 @@ msgstr "Smaller parts over time, so less price impact"
 #~ msgstr "{0} didn't bid"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
-msgid "Split large orders with TWAP"
-msgstr "Split large orders with TWAP"
+#~ msgid "Split large orders with TWAP"
+#~ msgstr "Split large orders with TWAP"
 
 #: apps/cowswap-frontend/src/modules/bridge/pure/BridgeAccordionSummary.tsx
 msgid "{bridgeEstimatedTime, plural, one {Estimated bridge transaction time: # minute} few {Estimated bridge transaction time: # minutes} many {Estimated bridge transaction time: # minutes} other {Estimated bridge transaction time: # minutes}}"
@@ -6093,6 +6109,10 @@ msgstr "Order Submitted"
 #: apps/cowswap-frontend/src/api/cowProtocol/errors/OperatorError.ts
 msgid "The order you are trying to cancel does not exist."
 msgstr "The order you are trying to cancel does not exist."
+
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "DCA now"
+msgstr "DCA now"
 
 #: apps/cowswap-frontend/src/modules/affiliate/containers/AffiliateTraderStats.tsx
 msgid "Left to next {rewardAmountLabel}"
@@ -6844,8 +6864,8 @@ msgstr ""
 "Start swapping on swap.cow.fi"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
-msgid "Dollar-cost average any token"
-msgstr "Dollar-cost average any token"
+#~ msgid "Dollar-cost average any token"
+#~ msgstr "Dollar-cost average any token"
 
 #: libs/hook-dapp-lib/src/hookDappsRegistry.ts
 #~ msgid "The swap adapter contracts integrate Aave Flash Loans and CoW Swap to facilitate advanced actions like swapping debt assets. Learn more at https://aave.com/docs/developers/smart-contracts/swap-features."
@@ -7576,6 +7596,10 @@ msgstr "The order was not accepted by the network."
 #: apps/cowswap-frontend/src/modules/limitOrders/pure/ExecutionPriceTooltip/index.tsx
 msgid "Current network fees"
 msgstr "Current network fees"
+
+#: apps/cowswap-frontend/src/modules/advancedOrders/pure/DcaUnlockScreen/DcaUnlockScreen.tsx
+msgid "Reduce market timing risk with DCA"
+msgstr "Reduce market timing risk with DCA"
 
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
 #: apps/cowswap-frontend/src/modules/twap/utils/buildEoaTwapConfirmationPendingSteps.tsx
@@ -11730,8 +11754,8 @@ msgstr "Confirm bridging"
 #~ msgstr "<0>COW vesting from the GNO lock</0> is vested linearly over four years, starting on"
 
 #: apps/cowswap-frontend/src/modules/advancedOrders/pure/TwapUnlockScreen/TwapUnlockScreen.pure.tsx
-msgid "Set up TWAP"
-msgstr "Set up TWAP"
+#~ msgid "Set up TWAP"
+#~ msgstr "Set up TWAP"
 
 #: apps/cowswap-frontend/src/modules/swap/pure/WaitAndSaveRow/WaitAndSaveRow.pure.tsx
 #~ msgid "Save at least <0>{saveAmount}<1> · Join batch in <2/></1></0>"
