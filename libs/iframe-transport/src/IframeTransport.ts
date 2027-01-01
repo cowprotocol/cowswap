@@ -10,7 +10,20 @@ interface EventData {
   method: string
 }
 
+type MessageCallback = (payload: never) => void
+
+interface RegisteredListenerEntry<T> {
+  callback: MessageCallback
+  method: T
+}
+
 export class IframeTransport<MethodsEmitPayloadMap extends AbstractRecord> {
+  private readonly methodListeners = new WeakMap<
+    Window,
+    Map<keyof MethodsEmitPayloadMap, WeakMap<MessageCallback, Set<WindowListener>>>
+  >()
+  private readonly listenerEntries = new WeakMap<WindowListener, RegisteredListenerEntry<keyof MethodsEmitPayloadMap>>()
+
   constructor(public readonly key: string) {}
 
   postMessageToWindow<T extends keyof MethodsEmitPayloadMap>(
@@ -77,20 +90,73 @@ export class IframeTransport<MethodsEmitPayloadMap extends AbstractRecord> {
     }
 
     contentWindow.addEventListener('message', listener)
+    this.trackListener(contentWindow, method, callback, listener)
 
     return listener
   }
 
   stopListeningToMessageFromWindow<T extends keyof MethodsEmitPayloadMap>(
     contentWindow: Window,
-    _method: T,
+    method: T,
     callback: (payload: MethodsEmitPayloadMap[T]) => void,
   ): void {
-    contentWindow.removeEventListener('message', callback as never)
+    const callbackListeners = this.methodListeners.get(contentWindow)?.get(method)
+    const registeredListeners = callbackListeners?.get(callback)
+
+    if (!registeredListeners) return
+
+    for (const listener of registeredListeners) {
+      contentWindow.removeEventListener('message', listener)
+      this.listenerEntries.delete(listener)
+    }
+
+    callbackListeners?.delete(callback)
   }
 
   stopListeningWindowListener(contentWindow: Window, callback: WindowListener): void {
     contentWindow.removeEventListener('message', callback)
+
+    const entry = this.listenerEntries.get(callback)
+    if (!entry) return
+
+    const callbackListeners = this.methodListeners.get(contentWindow)?.get(entry.method)
+    const registeredListeners = callbackListeners?.get(entry.callback)
+
+    if (!registeredListeners?.delete(callback)) return
+
+    if (registeredListeners.size === 0) {
+      callbackListeners?.delete(entry.callback)
+    }
+
+    this.listenerEntries.delete(callback)
+  }
+
+  private trackListener(
+    contentWindow: Window,
+    method: keyof MethodsEmitPayloadMap,
+    callback: MessageCallback,
+    listener: WindowListener,
+  ): void {
+    let windowListeners = this.methodListeners.get(contentWindow)
+    if (!windowListeners) {
+      windowListeners = new Map()
+      this.methodListeners.set(contentWindow, windowListeners)
+    }
+
+    let callbackListeners = windowListeners.get(method)
+    if (!callbackListeners) {
+      callbackListeners = new WeakMap()
+      windowListeners.set(method, callbackListeners)
+    }
+
+    let registeredListeners = callbackListeners.get(callback)
+    if (!registeredListeners) {
+      registeredListeners = new Set()
+      callbackListeners.set(callback, registeredListeners)
+    }
+
+    registeredListeners.add(listener)
+    this.listenerEntries.set(listener, { method, callback })
   }
 }
 
