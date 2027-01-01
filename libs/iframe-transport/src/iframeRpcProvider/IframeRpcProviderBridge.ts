@@ -112,16 +112,16 @@ export class IframeRpcProviderBridge {
     // Disconnect the previous provider
     if (this.ethereumProvider) {
       this.disconnect()
-    } else {
-      // Listen for messages coming to the main window (from the iFrame window)
-      iframeRpcProviderTransport.listenToMessageFromWindow(
-        window,
-        this.iframeWindow,
-        IframeRpcProviderEvents.PROVIDER_RPC_REQUEST,
-        this.processRpcCallFromWindow,
-        this.iframeOrigin,
-      )
     }
+
+    // Listen for messages coming to the main window (from the iFrame window)
+    iframeRpcProviderTransport.listenToMessageFromWindow(
+      window,
+      this.iframeWindow,
+      IframeRpcProviderEvents.PROVIDER_RPC_REQUEST,
+      this.processRpcCallFromWindow,
+      this.iframeOrigin,
+    )
 
     // Save the provider
     this.ethereumProvider = newProvider
